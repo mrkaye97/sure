@@ -144,10 +144,12 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "filters imports by status and type" do
-    get api_v1_imports_url, params: { status: "complete", type: "PdfImport" }, headers: api_headers(@api_key)
+    get api_v1_imports_url, params: { status: "pending", type: "TransactionImport" }, headers: api_headers(@api_key)
 
     assert_response :success
-    assert_equal [ imports(:pdf_processed).id ], JSON.parse(response.body)["data"].map { |data| data["id"] }
+    expected = @family.imports.where(status: "pending", type: "TransactionImport").ids
+    assert_includes expected, imports(:transaction).id
+    assert_equal expected.sort, JSON.parse(response.body)["data"].map { |data| data["id"] }.sort
   end
 
   test "rejects an unknown status or type" do
@@ -168,19 +170,6 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     get api_v1_imports_url, params: { status: "" }, headers: api_headers(@api_key)
 
     assert_response :unprocessable_entity
-  end
-
-  test "filters keep imports of statements the member cannot view hidden" do
-    member_key = read_only_key_for(users(:family_member))
-    private_import = pdf_import_with_row(account: accounts(:investment))
-    shared_import = pdf_import_with_row(account: accounts(:depository))
-
-    get api_v1_imports_url, params: { type: "PdfImport", per_page: 100 }, headers: api_headers(member_key)
-
-    assert_response :success
-    listed_ids = JSON.parse(response.body)["data"].map { |import| import["id"] }
-    assert_includes listed_ids, shared_import.id
-    assert_not_includes listed_ids, private_import.id
   end
 
   test "caps per_page at 100 on imports and their rows" do
@@ -325,7 +314,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not expose another family's import rows" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_import = other_family.imports.create!(type: "TransactionImport", raw_file_str: "date,amount,name")
 
     get rows_api_v1_import_url(other_import), headers: api_headers(@api_key)
@@ -333,70 +322,6 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
     json_response = JSON.parse(response.body)
     assert_equal "not_found", json_response["error"]
-  end
-
-  test "should not list an import of a statement the member cannot view" do
-    member_key = read_only_key_for(users(:family_member))
-    private_import = pdf_import_with_row(account: accounts(:investment))
-    shared_import = pdf_import_with_row(account: accounts(:depository))
-
-    get api_v1_imports_url, params: { per_page: 100 }, headers: api_headers(member_key)
-
-    assert_response :success
-    json_response = JSON.parse(response.body)
-    listed_ids = json_response["data"].map { |import| import["id"] }
-    assert_not_includes listed_ids, private_import.id
-    assert_includes listed_ids, shared_import.id
-    assert_includes listed_ids, @diagnostic_import.id
-    assert_equal listed_ids.size, json_response["meta"]["total_count"]
-  end
-
-  test "should not show an import of a statement the member cannot view" do
-    member_key = read_only_key_for(users(:family_member))
-    private_import = pdf_import_with_row(account: accounts(:investment))
-
-    get api_v1_import_url(private_import), headers: api_headers(member_key)
-
-    assert_response :not_found
-    assert_equal "not_found", JSON.parse(response.body)["error"]
-
-    get api_v1_import_url(private_import), headers: api_headers(@read_only_api_key)
-    assert_response :success
-  end
-
-  test "should not list rows of an import of a statement the member cannot view" do
-    member_key = read_only_key_for(users(:family_member))
-    private_import = pdf_import_with_row(account: accounts(:investment))
-    shared_import = pdf_import_with_row(account: accounts(:depository))
-
-    get rows_api_v1_import_url(private_import), headers: api_headers(member_key)
-
-    assert_response :not_found
-    assert_equal "not_found", JSON.parse(response.body)["error"]
-
-    get rows_api_v1_import_url(shared_import), headers: api_headers(member_key)
-    assert_response :success
-    assert_equal [ "Statement line" ], JSON.parse(response.body)["data"].map { |row| row.dig("fields", "name") }
-
-    get rows_api_v1_import_url(private_import), headers: api_headers(@read_only_api_key)
-    assert_response :success
-    assert_equal 1, JSON.parse(response.body)["data"].size
-  end
-
-  test "should hide an unlinked statement import from a guest" do
-    guest = @family.users.create!(
-      first_name: "Guest", last_name: "Viewer", email: "guest-#{SecureRandom.hex(4)}@example.com",
-      password: "Password123!", role: "guest", onboarded_at: Time.current
-    )
-    guest_key = read_only_key_for(guest)
-    unlinked_import = pdf_import_with_row(account: nil)
-
-    get api_v1_imports_url, params: { per_page: 100 }, headers: api_headers(guest_key)
-    assert_response :success
-    assert_not_includes JSON.parse(response.body)["data"].map { |import| import["id"] }, unlinked_import.id
-
-    get rows_api_v1_import_url(unlinked_import), headers: api_headers(guest_key)
-    assert_response :not_found
   end
 
   test "should require authentication for import row diagnostics" do
@@ -1326,7 +1251,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should return not found for preflight account outside family" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_depository = Depository.create!(subtype: "checking")
     other_account = Account.create!(
       family: other_family,
@@ -1562,7 +1487,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not create import for account in another family" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_depository = Depository.create!(subtype: "checking")
     other_account = Account.create!(family: other_family, name: "Other Account", currency: "USD", classification: "asset", accountable: other_depository, balance: 0)
 

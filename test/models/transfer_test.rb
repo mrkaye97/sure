@@ -341,10 +341,6 @@ class TransferTest < ActiveSupport::TestCase
     assert_equal "investment_contribution", Transfer.kind_for_account(accounts(:investment))
   end
 
-  test "kind_for_account returns investment_contribution for crypto accounts" do
-    assert_equal "investment_contribution", Transfer.kind_for_account(accounts(:crypto))
-  end
-
   test "kind_for_account returns loan_payment for loan accounts" do
     assert_equal "loan_payment", Transfer.kind_for_account(accounts(:loan))
   end
@@ -355,11 +351,6 @@ class TransferTest < ActiveSupport::TestCase
 
   test "kind_for_account returns funds_movement for depository accounts" do
     assert_equal "funds_movement", Transfer.kind_for_account(accounts(:depository))
-  end
-
-  test "kind_for_account returns funds_movement for investment-to-investment transfers" do
-    assert_equal "funds_movement", Transfer.kind_for_account(accounts(:crypto), from_account: accounts(:investment))
-    assert_equal "funds_movement", Transfer.kind_for_account(accounts(:investment), from_account: accounts(:crypto))
   end
 
   test "kind_for_account still returns investment_contribution when the source isn't an investment account" do
@@ -421,15 +412,6 @@ class TransferTest < ActiveSupport::TestCase
     transfer.stubs(:to_account).returns(nil)
 
     assert_not transfer.categorizable?
-  end
-
-  test "categorizable? matches how Transfer::Creator classifies investment-to-investment transfers" do
-    outflow_entry = create_transaction(date: Date.current, account: accounts(:investment), amount: 500, kind: "funds_movement")
-    inflow_entry = create_transaction(date: Date.current, account: accounts(:crypto), amount: -500, kind: "funds_movement")
-
-    transfer = Transfer.create!(inflow_transaction: inflow_entry.transaction, outflow_transaction: outflow_entry.transaction)
-
-    refute transfer.categorizable?
   end
 
   test "has_source_fee? returns true when source fee present" do

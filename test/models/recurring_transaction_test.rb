@@ -1398,7 +1398,7 @@ class RecurringTransactionTest < ActiveSupport::TestCase
   end
 
   test "validation rejects destination on different family" do
-    other_family = Family.create!(name: "Other", locale: "en", date_format: "%Y-%m-%d", currency: "USD")
+    other_family = Family.create!(name: "Other", date_format: "%Y-%m-%d", currency: "USD")
     other_account = other_family.accounts.create!(name: "Other depository", balance: 0, currency: "USD", accountable: Depository.new)
 
     rt = @family.recurring_transactions.build(
@@ -1417,7 +1417,7 @@ class RecurringTransactionTest < ActiveSupport::TestCase
   end
 
   test "validation rejects a source account from a different family" do
-    other_family = Family.create!(name: "Other", locale: "en", date_format: "%Y-%m-%d", currency: "USD")
+    other_family = Family.create!(name: "Other", date_format: "%Y-%m-%d", currency: "USD")
     other_account = other_family.accounts.create!(name: "Other depository", balance: 0, currency: "USD", accountable: Depository.new)
 
     rt = build_recurring(account: other_account)
@@ -1429,7 +1429,7 @@ class RecurringTransactionTest < ActiveSupport::TestCase
   test "validation rejects a transfer whose endpoints both sit in another family" do
     # The endpoint pair is internally consistent here, so only the check
     # against the bill's own family can catch it.
-    other_family = Family.create!(name: "Other", locale: "en", date_format: "%Y-%m-%d", currency: "USD")
+    other_family = Family.create!(name: "Other", date_format: "%Y-%m-%d", currency: "USD")
     other_source = other_family.accounts.create!(name: "Other depository", balance: 0, currency: "USD", accountable: Depository.new)
     other_destination = other_family.accounts.create!(name: "Other card", balance: 0, currency: "USD", accountable: CreditCard.new)
 

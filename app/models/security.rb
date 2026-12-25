@@ -30,31 +30,14 @@ class Security < ApplicationRecord
     Provider::Registry.for_concept(:securities).provider_keys.map(&:to_s)
   end
 
-  # Builds the Brandfetch crypto URL for a base asset (e.g. "BTC"). Returns
-  # nil when Brandfetch isn't configured.
-  # The symbol goes into a URL path segment, and it comes from provider data —
-  # an on-chain token can be called anything its deployer chose. A slash, a
-  # question mark or a hash would not merely break the link: they would point
-  # the path elsewhere on the CDN, or push the client id into a fragment where
-  # Brandfetch never sees it. Guarded here rather than at each call site, since
-  # six of them reach this method from four different providers.
-  SAFE_CRYPTO_SYMBOL = /\A[A-Za-z0-9][A-Za-z0-9.\-]{0,31}\z/
-
-  def self.brandfetch_crypto_url(base_asset)
-    return nil if base_asset.blank?
-    return nil unless base_asset.to_s.match?(SAFE_CRYPTO_SYMBOL)
-
-    Setting.brand_fetch_icon_url(base_asset, namespace: "crypto")
-  end
-
   # Classification taxonomy: the six-class / twelve-sub-class scheme other
   # portfolio trackers use, so an import maps onto it without a translation
   # table. The database enforces the same sets (chk_securities_asset_class,
   # chk_securities_asset_sub_class, chk_securities_classification_source);
   # adding a value means changing both, deliberately.
   #
-  # `apply_classification_defaults` fills the two kinds a provider cannot
-  # answer (cash, crypto) and `apply_default_region` fills the region;
+  # `apply_classification_defaults` fills the one kind a provider cannot
+  # answer (cash) and `apply_default_region` fills the region;
   # everything else stays unclassified (NULL) until a provider, the user or an
   # approved proposal answers it.
   #
@@ -88,7 +71,7 @@ class Security < ApplicationRecord
   # Same shape as Holding's cost-basis provenance: who set the classification,
   # so a later writer knows whether it may replace it. `classification_locked`
   # is the user's veto over every source.
-  CLASSIFICATION_SOURCES = %w[provider manual ai default].freeze
+  CLASSIFICATION_SOURCES = %w[provider manual default].freeze
 
   # Country code -> portfolio region and developed/emerging. Data in
   # config/regions.yml, which carries the reasoning for the five-region split
@@ -112,8 +95,6 @@ class Security < ApplicationRecord
   ].freeze
 
   before_validation :upcase_symbols
-  # Declared after :upcase_symbols deliberately -- `crypto?` compares against a
-  # canonical MIC, and that callback is what canonicalises it.
   before_validation :apply_classification_defaults
   # Before the region is derived: a country changed by a writer that named no
   # source is no longer the hint the row recorded.
@@ -136,7 +117,6 @@ class Security < ApplicationRecord
   # One DELETE: a world fund lists thousands of rows, and Security::Constituent
   # has no callbacks for a per-row destroy to run.
   has_many :constituents, class_name: "Security::Constituent", dependent: :delete_all
-  has_many :classification_proposals, class_name: "Security::ClassificationProposal", dependent: :delete_all
 
   validates :ticker, presence: true
   validates :ticker, uniqueness: { scope: :exchange_operating_mic, case_sensitive: false }
@@ -262,28 +242,7 @@ class Security < ApplicationRecord
     end
   end
 
-  # True when this security represents a crypto asset. Today the only signal
-  # is the Binance ISO MIC — when we add a second crypto provider, extend
-  # this check rather than duplicating the test at every call site.
-  def crypto?
-    exchange_operating_mic == Provider::BinancePublic::BINANCE_MIC
-  end
-
-  # Strips the display-currency suffix from a crypto ticker (BTCUSD -> BTC,
-  # ETHEUR -> ETH). Returns nil for non-crypto securities or when the ticker
-  # doesn't end in a supported quote.
-  def crypto_base_asset
-    return nil unless crypto?
-
-    # Delegated rather than parsed here: this stripped a fiat suffix only, so it
-    # answered nil for the "CRYPTO:BTC" form the holdings processors store — the
-    # form every crypto integration writes — and those securities carried no
-    # logo at all. The provider already parses every shape it accepts.
-    Provider::BinancePublic.parse_ticker(ticker)&.dig(:base)
-  end
-
   # Single source of truth for which logo URL the UI should render.
-  # - Crypto keeps its dedicated Brandfetch-crypto shape.
   # - When a website domain is known, Brandfetch (consistent client_id + size)
   #   wins, falling back to any stored logo_url.
   # - With no domain, a stored provider logo (e.g. T-Invest's CDN for MOEX
@@ -292,9 +251,7 @@ class Security < ApplicationRecord
   # A stored Brandfetch logo_url is rewritten to the current size and client
   # id, since holdings and the API render this value without transforming it.
   def display_logo_url
-    if crypto?
-      self.class.brandfetch_crypto_url(crypto_base_asset).presence || stored_logo_url
-    elsif website_url.present?
+    if website_url.present?
       brandfetch_icon_url.presence || stored_logo_url
     else
       stored_logo_url || brandfetch_icon_url.presence
@@ -485,7 +442,7 @@ class Security < ApplicationRecord
       nil
     end
 
-    # The weakest writer in the precedence order (default -> provider -> ai ->
+    # The weakest writer in the precedence order (default -> provider ->
     # manual), so it fills only what is still empty and never touches a
     # security whose classification the user has locked. That is what makes it
     # safe on every save, which is also how an existing security picks these
@@ -493,29 +450,23 @@ class Security < ApplicationRecord
     #
     # The stronger writers enforce the order, not this code: the provider
     # writer, `Security::Provided#classification_attributes_from`, reads
-    # `classification_source` and replaces a `default`, but never `manual` or
-    # `ai`.
+    # `classification_source` and replaces a `default`, but never `manual`.
     def apply_classification_defaults
       return if classification_locked?
 
       apply_default_asset_class
     end
 
-    # Only the two kinds a provider cannot answer. An ordinary listed
+    # Only the one kind a provider cannot answer. An ordinary listed
     # instrument is left alone on purpose: "listed in the US" says nothing
     # about whether it is a stock, an ETF or a bond, and guessing would mark
     # it `default` and make the provider's later answer look like an
     # overwrite rather than the first real classification.
     def apply_default_asset_class
       return if asset_class.present? && asset_sub_class.present?
+      return unless cash?
 
-      defaults =
-        if cash?
-          [ "liquidity", "cash" ]
-        elsif crypto?
-          [ "alternative_investment", "cryptocurrency" ]
-        end
-      return if defaults.nil?
+      defaults = [ "liquidity", "cash" ]
 
       # Each field is filled on its own. Guarding on "either is set" left a
       # half-classified security half-classified for good -- an asset class
@@ -618,11 +569,7 @@ class Security < ApplicationRecord
     end
 
     def generate_logo_url_from_brandfetch
-      self.logo_url = if crypto?
-        self.class.brandfetch_crypto_url(crypto_base_asset)
-      else
-        brandfetch_icon_url
-      end
+      self.logo_url = brandfetch_icon_url
     end
 
     # When a user remaps a security to a different provider (via the holdings

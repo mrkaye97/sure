@@ -21,13 +21,18 @@ class PlaidAccount::Investments::HoldingsProcessor
 
       # Parse quantity and price into BigDecimal for proper arithmetic
       quantity_bd = parse_decimal(plaid_holding["quantity"])
-      price_bd = parse_decimal(plaid_holding["institution_price"])
+      next if quantity_bd.nil?
 
-      # Skip if essential values are missing
-      next if quantity_bd.nil? || price_bd.nil?
+      # Institutions quote some bonds and CDs as a percent of par and others as
+      # a fraction of it, so quantity * institution_price can be 100x too large.
+      reported_price_bd = parse_decimal(plaid_holding["institution_price"])
+      amount_bd = parse_decimal(plaid_holding["institution_value"]) || (reported_price_bd && quantity_bd * reported_price_bd)
+      next if amount_bd.nil?
 
-      # Compute amount using BigDecimal arithmetic to avoid floating point drift
-      amount_bd = quantity_bd * price_bd
+      price_bd = quantity_bd.nonzero? ? amount_bd / quantity_bd : reported_price_bd
+      # Plaid's cost_basis is the whole position's; holdings store it per unit.
+      total_cost_basis = parse_decimal(plaid_holding["cost_basis"])
+      cost_basis = total_cost_basis / quantity_bd if total_cost_basis&.positive? && quantity_bd.nonzero?
 
       import_adapter.import_holding(
         security: security,
@@ -36,10 +41,13 @@ class PlaidAccount::Investments::HoldingsProcessor
         currency: plaid_holding["iso_currency_code"] || @currency || account.currency,
         date: snapshot_date,
         price: price_bd,
+        cost_basis: cost_basis,
         account_provider_id: plaid_account.account_provider&.id,
         source: "plaid",
         delete_future_holdings: false  # Plaid doesn't allow holdings deletion
       )
+
+      record_offline_security_price(security, snapshot_date, price_bd) if security.offline? && quantity_bd.nonzero?
     end
 
     retire_rows_after(snapshot_date)
@@ -47,6 +55,22 @@ class PlaidAccount::Investments::HoldingsProcessor
 
   private
     attr_reader :plaid_account, :security_resolver
+
+    # Offline securities (CDs, municipal bonds) have no market data, so days
+    # without a stored price value them at $0. The first price Plaid gives also
+    # fills the days before it.
+    def record_offline_security_price(security, date, price)
+      now = Time.current
+      row_for = ->(day) { { security_id: security.id, date: day, price: price, currency: account.currency, created_at: now, updated_at: now } }
+      unique_by = %i[security_id date currency]
+
+      Security::Price.upsert_all([ row_for.call(date) ], unique_by: unique_by)
+
+      first_priced_date = Security::Price.where(security_id: security.id, currency: account.currency).minimum(:date)
+      return unless account.start_date < first_priced_date
+
+      Security::Price.insert_all((account.start_date...first_priced_date).map(&row_for), unique_by: unique_by)
+    end
 
     # A snapshot can be dated before the last one (that sync had no usable
     # price date and landed on today). Plaid's own rows after it would stay the

@@ -24,15 +24,6 @@ class RetirementPlans::FundingAccountsTest < ActionDispatch::IntegrationTest
     assert_select "input[type=checkbox][value='#{accounts(:loan).id}']", count: 0
   end
 
-  test "ticking accounts links exactly those" do
-    assert_difference "@plan.funding_links.count", 2 do
-      patch retirement_plan_url, params: { retirement_plan: { funding_account_ids: [ "", accounts(:depository).id, accounts(:crypto).id ] } }
-    end
-
-    assert_redirected_to retirement_plan_path
-    assert_equal [ accounts(:depository).id, accounts(:crypto).id ].sort, @plan.funding_links.pluck(:account_id).sort
-  end
-
   test "a save replaces the linked accounts, and none ticked goes back to the default set" do
     @plan.funding_links.create!(account: accounts(:investment))
 

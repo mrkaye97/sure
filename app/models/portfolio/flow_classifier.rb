@@ -1,6 +1,6 @@
 # The one place that says what a cash movement in an investment account *is*.
 #
-# Every entry in an investment or crypto account is one of five things:
+# Every entry in an investment account is one of five things:
 #
 #   :external_inflow   money or assets arriving from outside the scope
 #   :external_outflow  money or assets leaving the scope

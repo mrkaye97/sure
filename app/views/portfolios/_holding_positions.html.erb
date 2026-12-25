@@ -9,7 +9,7 @@
 <%= render DS::Table.new(rows: row.positions, inset: true, label: t("portfolios.holdings.positions_caption", ticker: row.ticker), data: { portfolio_positions: row.ticker }) do |table| %>
   <% table.with_column(t("portfolios.holdings.columns.account")) { |holding| holding.account.name } %>
 
-  <% table.with_column(t("portfolios.holdings.columns.qty"), numeric: true, class: "text-secondary privacy-sensitive") { |holding| format_quantity(holding.qty, exact: holding.security.crypto?) } %>
+  <% table.with_column(t("portfolios.holdings.columns.qty"), numeric: true, class: "text-secondary privacy-sensitive") { |holding| format_quantity(holding.qty) } %>
 
   <%# avg_cost, not the raw column: the statement preloads the trade-history
       fallback for every holding, so a position whose basis is computed shows

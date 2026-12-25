@@ -56,12 +56,6 @@ RSpec.configure do |config|
             in: :header,
             description: 'API key for authentication. Generate one from your account settings.'
           },
-          financekitPublisher: {
-            type: :http,
-            scheme: :bearer,
-            bearerFormat: 'opaque publisher credential',
-            description: 'Revocable credential restricted to one FinanceKit publisher upload URL.'
-          },
           oauth2: {
             type: :oauth2,
             flows: {
@@ -302,103 +296,6 @@ RSpec.configure do |config|
               mfa_required: { type: :boolean }
             }
           },
-          ToolCall: {
-            type: :object,
-            required: %w[id function_name function_arguments created_at],
-            properties: {
-              id: { type: :string, format: :uuid },
-              function_name: { type: :string },
-              function_arguments: { type: :object, additionalProperties: true },
-              function_result: { type: :object, additionalProperties: true, nullable: true },
-              created_at: { type: :string, format: :'date-time' }
-            }
-          },
-          Message: {
-            type: :object,
-            required: %w[id type role content created_at updated_at],
-            properties: {
-              id: { type: :string, format: :uuid },
-              type: { type: :string, enum: %w[user_message assistant_message] },
-              role: { type: :string, enum: %w[user assistant] },
-              content: { type: :string },
-              model: { type: :string, nullable: true },
-              created_at: { type: :string, format: :'date-time' },
-              updated_at: { type: :string, format: :'date-time' },
-              tool_calls: {
-                type: :array,
-                items: { '$ref' => '#/components/schemas/ToolCall' },
-                nullable: true
-              }
-            }
-          },
-          MessageResponse: {
-            allOf: [
-              { '$ref' => '#/components/schemas/Message' },
-              {
-                type: :object,
-                required: %w[chat_id],
-                properties: {
-                  chat_id: { type: :string, format: :uuid },
-                  ai_response_status: { type: :string, enum: %w[pending complete failed], nullable: true },
-                  ai_response_message: { type: :string, nullable: true }
-                }
-              }
-            ]
-          },
-          ChatResource: {
-            type: :object,
-            required: %w[id title created_at updated_at],
-            properties: {
-              id: { type: :string, format: :uuid },
-              title: { type: :string },
-              error: { type: :string, nullable: true },
-              created_at: { type: :string, format: :'date-time' },
-              updated_at: { type: :string, format: :'date-time' }
-            }
-          },
-          ChatSummary: {
-            allOf: [
-              { '$ref' => '#/components/schemas/ChatResource' },
-              {
-                type: :object,
-                required: %w[message_count],
-                properties: {
-                  message_count: { type: :integer, minimum: 0 },
-                  last_message_at: { type: :string, format: :'date-time', nullable: true }
-                }
-              }
-            ]
-          },
-          ChatDetail: {
-            allOf: [
-              { '$ref' => '#/components/schemas/ChatResource' },
-              {
-                type: :object,
-                required: %w[messages],
-                properties: {
-                  messages: {
-                    type: :array,
-                    items: { '$ref' => '#/components/schemas/Message' }
-                  },
-                  pagination: {
-                    '$ref' => '#/components/schemas/Pagination',
-                    nullable: true
-                  }
-                }
-              }
-            ]
-          },
-          ChatCollection: {
-            type: :object,
-            required: %w[chats pagination],
-            properties: {
-              chats: {
-                type: :array,
-                items: { '$ref' => '#/components/schemas/ChatSummary' }
-              },
-              pagination: { '$ref' => '#/components/schemas/Pagination' }
-            }
-          },
           Insight: {
             type: :object,
             required: %w[id type title body priority status],
@@ -436,14 +333,6 @@ RSpec.configure do |config|
               environment: { type: :string, enum: %w[sandbox production] },
               platform: { type: :string, enum: %w[ios] },
               last_registered_at: { type: :string, format: :'date-time' }
-            }
-          },
-          RetryResponse: {
-            type: :object,
-            required: %w[message message_id],
-            properties: {
-              message: { type: :string },
-              message_id: { type: :string, format: :uuid }
             }
           },
           Account: {
@@ -491,12 +380,11 @@ RSpec.configure do |config|
           },
           FamilySettings: {
             type: :object,
-            required: %w[id currency locale date_format month_start_day moniker default_account_sharing custom_enabled_currencies enabled_currencies created_at updated_at],
+            required: %w[id currency date_format month_start_day moniker default_account_sharing custom_enabled_currencies enabled_currencies created_at updated_at],
             properties: {
               id: { type: :string, format: :uuid },
               name: { type: :string, nullable: true },
               currency: { type: :string },
-              locale: { type: :string },
               date_format: { type: :string },
               country: { type: :string, nullable: true },
               timezone: { type: :string, nullable: true },
@@ -864,7 +752,7 @@ RSpec.configure do |config|
               effective_date: { type: :string, format: :date, nullable: true },
               position: { type: :integer, description: 'Run order within the family; rules run from the lowest position up and the top rule wins per attribute' },
               stop_processing: { type: :boolean, description: 'When true, rules further down do not change transactions this rule matches' },
-              apply_immediately: { type: :boolean, description: 'When true, the rule also runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize, via the API or by the assistant (splits, transfers and conversions to trades wait for the nightly run); otherwise it only runs on the nightly and sync runs' },
+              apply_immediately: { type: :boolean, description: 'When true, the rule also runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize or via the API (splits, transfers and conversions to trades wait for the nightly run); otherwise it only runs on the nightly and sync runs' },
               conditions: {
                 type: :array,
                 items: { '$ref' => '#/components/schemas/RuleCondition' }
@@ -908,7 +796,7 @@ RSpec.configure do |config|
           },
           RuleRun: {
             type: :object,
-            required: %w[id rule_id rule_name execution_type status transactions_queued transactions_processed transactions_modified pending_jobs_count executed_at rule created_at updated_at],
+            required: %w[id rule_id rule_name execution_type status transactions_queued transactions_processed transactions_modified executed_at rule created_at updated_at],
             properties: {
               id: { type: :string, format: :uuid },
               rule_id: { type: :string, format: :uuid },
@@ -918,7 +806,6 @@ RSpec.configure do |config|
               transactions_queued: { type: :integer, minimum: 0 },
               transactions_processed: { type: :integer, minimum: 0 },
               transactions_modified: { type: :integer, minimum: 0 },
-              pending_jobs_count: { type: :integer, minimum: 0 },
               executed_at: { type: :string, format: :'date-time' },
               error_message: { type: :string, nullable: true },
               rule: {
@@ -941,26 +828,6 @@ RSpec.configure do |config|
             required: %w[data],
             properties: {
               data: { '$ref' => '#/components/schemas/RuleRun' }
-            }
-          },
-          RuleRunProgress: {
-            type: :object,
-            required: %w[data],
-            properties: {
-              data: {
-                type: :object,
-                required: %w[rule_run_id status transactions_queued transactions_awaiting_ai transactions_modified finished updated_at],
-                properties: {
-                  rule_run_id: { type: :string, format: :uuid },
-                  status: { type: :string, enum: %w[pending success failed] },
-                  transactions_queued: { type: :integer, minimum: 0 },
-                  transactions_awaiting_ai: { type: :integer, minimum: 0,
-                                              description: 'Transactions still waiting for an AI answer; counts down to 0 as batches are applied' },
-                  transactions_modified: { type: :integer, minimum: 0 },
-                  finished: { type: :boolean, description: 'True once the run is no longer pending and none of its jobs is still running; a failed run with a job still running is not finished yet' },
-                  updated_at: { type: :string, format: :'date-time' }
-                }
-              }
             }
           },
           RuleRunCollection: {
@@ -2210,10 +2077,6 @@ RSpec.configure do |config|
       }
     }
   }
-
-  config.openapi_specs["openapi.yaml"][:components][:schemas].merge!(
-    JSON.parse(Rails.root.join("docs/api/financekit/schemas.json").read)
-  )
 
   config.openapi_format = :yaml
 end

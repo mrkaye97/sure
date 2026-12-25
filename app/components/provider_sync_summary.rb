@@ -14,8 +14,8 @@
 # @example With custom institution count
 #   <%= render ProviderSyncSummary.new(
 #     stats: @sync_stats,
-#     provider_item: @simplefin_item,
-#     institutions_count: @simplefin_item.connected_institutions.size
+#     provider_item: @plaid_item,
+#     institutions_count: @plaid_item.connected_institutions.size
 #   ) %>
 #
 class ProviderSyncSummary < ViewComponent::Base

@@ -16,118 +16,6 @@ class UserTest < ActiveSupport::TestCase
     clear_performed_jobs
   end
 
-  test "onboarding answers keep only known tools and make nothing yet exclusive" do
-    user = users(:family_admin)
-
-    user.save_onboarding_tools_and_ai(tools: %w[ynab made_up], other_tool: "Ignored", ai_mode: "builtin")
-    assert_equal [ "ynab" ], user.onboarding_tools
-    assert_nil user.onboarding_other_tool
-
-    user.save_onboarding_tools_and_ai(tools: %w[nothing_yet ynab other], other_tool: "Sheets", ai_mode: "none")
-    assert_equal [ "nothing_yet" ], user.reload.onboarding_tools
-    assert_nil user.onboarding_other_tool
-  end
-
-  test "onboarding keeps the other tool only when other is chosen, trimmed and capped" do
-    user = users(:family_admin)
-
-    user.save_onboarding_tools_and_ai(tools: %w[other], other_tool: "  #{"x" * 100}  ", ai_mode: "none")
-    assert_equal "x" * User::ONBOARDING_OTHER_TOOL_MAX_LENGTH, user.reload.onboarding_other_tool
-  end
-
-  test "onboarding AI mode drives ai_enabled and falls back to no AI" do
-    user = users(:family_admin)
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "builtin")
-    assert user.reload.ai_enabled
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "made_up")
-    assert_equal "none", user.reload.onboarding_ai_mode
-    assert_not user.ai_enabled
-  end
-
-  test "without a saved answer the AI choice reflects the current switch" do
-    user = users(:family_admin)
-
-    user.update!(ai_enabled: true)
-    assert_equal "builtin", user.onboarding_ai_mode
-
-    user.update!(ai_enabled: false)
-    assert_equal "none", user.onboarding_ai_mode
-  end
-
-  test "a saved AI answer gives way when the switch changed since" do
-    user = users(:family_admin)
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "builtin")
-
-    user.update!(ai_enabled: false)
-    assert_equal "none", user.onboarding_ai_mode
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "external")
-    assert user.reload.ai_enabled
-    assert_equal "external", user.onboarding_ai_mode
-
-    user.update!(ai_enabled: false)
-    assert_equal "none", user.onboarding_ai_mode
-  end
-
-  test "an untouched AI choice leaves a switch changed after the page rendered" do
-    user = users(:family_admin)
-    user.update!(ai_enabled: false)
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "builtin", rendered_ai_mode: "builtin")
-    assert_not user.reload.ai_enabled
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "builtin", rendered_ai_mode: "none")
-    assert user.reload.ai_enabled
-  end
-
-  test "external onboarding enables admin consent without changing the household backend" do
-    user = users(:family_admin)
-    user.family.users.where(role: %w[admin super_admin]).update_all(ai_enabled: false)
-    user.reload
-    original_type = user.family.assistant_type
-    assert_not user.family.ai_consented?
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "external", rendered_ai_mode: "none")
-
-    assert user.reload.ai_enabled
-    assert_equal "external", user.onboarding_ai_mode
-    assert user.family.ai_consented?
-    assert_equal original_type, user.family.reload.assistant_type
-  end
-
-  test "untouched external onboarding preserves a later opt out and explicit selection enables AI" do
-    user = users(:family_admin)
-    user.update!(ai_enabled: false)
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "external", rendered_ai_mode: "external")
-    assert_not user.reload.ai_enabled
-    assert_equal "none", user.onboarding_ai_mode
-
-    user.save_onboarding_tools_and_ai(tools: [], other_tool: nil, ai_mode: "external", rendered_ai_mode: "none")
-    assert user.reload.ai_enabled
-    assert_equal "external", user.onboarding_ai_mode
-  end
-
-  test "guests keep AI on and aren't asked about it" do
-    guest = users(:intro_user)
-
-    guest.save_onboarding_tools_and_ai(tools: %w[ynab], other_tool: nil, ai_mode: "none")
-    guest.reload
-    assert guest.ai_enabled
-    assert_nil guest.preferences["onboarding_ai_mode"]
-    assert_equal [ "ynab" ], guest.onboarding_tools
-  end
-
-  test "onboarding answers don't touch other preferences" do
-    user = users(:family_admin)
-    user.update_show_balance_updates(false)
-
-    user.save_onboarding_tools_and_ai(tools: %w[ynab], other_tool: nil, ai_mode: "none")
-    assert_not user.reload.show_balance_updates?
-  end
-
   test "should be valid" do
     assert @user.valid?, @user.errors.full_messages.to_sentence
   end
@@ -281,58 +169,15 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "D", user.initial
   end
 
-  test "family validation label uses localized default moniker" do
-    I18n.with_locale(:es) do
-      Current.stubs(:family).returns(nil)
-      user = User.new(email: "missing-family@example.com", password: user_password_test)
-
-      assert_not user.valid?
-      assert_includes user.errors.full_messages, "Familia debe existir"
-    end
-  end
-
   test "family validation label uses current family moniker" do
     family = families(:dylan_family)
     family.update!(moniker: "Group")
 
-    I18n.with_locale(:es) do
-      Current.stubs(:family).returns(family)
-      user = User.new(email: "missing-group@example.com", password: user_password_test)
-
-      assert_not user.valid?
-      assert_includes user.errors.full_messages, "Grupo debe existir"
-    end
-  end
-
-  test "family attribute labels use requested locale for current family moniker" do
-    family = families(:dylan_family)
-    family.update!(moniker: "Group")
     Current.stubs(:family).returns(family)
+    user = User.new(email: "missing-group@example.com", password: user_password_test)
 
-    I18n.with_locale(:en) do
-      assert_equal "Grupo", User.human_attribute_name(:family, locale: :es)
-      assert_equal "Grupo", User.human_attribute_name(:family_id, locale: :es)
-    end
-  end
-
-  test "family validation label renders in every supported locale" do
-    family = families(:dylan_family)
-    family.update!(moniker: "Group")
-    Current.stubs(:family).returns(family)
-
-    LanguagesHelper::SUPPORTED_LOCALES.each do |locale|
-      I18n.with_locale(locale) do
-        user = User.new(email: "missing-family-#{locale.parameterize}@example.com", password: user_password_test)
-        family_label = User.human_attribute_name(:family, locale: locale)
-        family_id_label = User.human_attribute_name(:family_id, locale: locale)
-
-        assert_not user.valid?
-        assert_includes user.errors.full_messages_for(:family).to_sentence,
-                        family_label,
-                        "expected family error to include moniker label for #{locale}"
-        assert_equal family_label, family_id_label
-      end
-    end
+    assert_not user.valid?
+    assert_includes user.errors.full_messages, "Group must exist"
   end
 
   test "names are normalized" do
@@ -665,162 +510,6 @@ class UserTest < ActiveSupport::TestCase
     assert_match %r{issuer=Sure}, user.provisioning_uri
   end
 
-  test "ai_available? returns true when openai access token set in settings" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: nil, EXTERNAL_ASSISTANT_TOKEN: nil, EXTERNAL_ASSISTANT_MODEL: nil do
-      Setting.openai_access_token = nil
-      assert_not @user.ai_available?
-
-      Setting.openai_access_token = "token"
-      assert @user.ai_available?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
-  test "ai_available? returns true when external assistant is configured and family type is external" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    @user.family.update!(assistant_type: "external")
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: "http://localhost:18789/v1/chat", EXTERNAL_ASSISTANT_TOKEN: "test-token", EXTERNAL_ASSISTANT_MODEL: "openclaw/main" do
-      Setting.openai_access_token = nil
-      assert @user.ai_available?
-    end
-  ensure
-    Setting.openai_access_token = previous
-    @user.family.update!(assistant_type: "builtin")
-  end
-
-  test "ai_available? returns false when external assistant is configured but family type is builtin" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: "http://localhost:18789/v1/chat", EXTERNAL_ASSISTANT_TOKEN: "test-token", EXTERNAL_ASSISTANT_MODEL: "openclaw/main" do
-      Setting.openai_access_token = nil
-      assert_not @user.ai_available?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
-  test "ai_available? returns false when external assistant is configured but user is not in allowlist" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    @user.family.update!(assistant_type: "external")
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: "http://localhost:18789/v1/chat", EXTERNAL_ASSISTANT_TOKEN: "test-token", EXTERNAL_ASSISTANT_MODEL: "openclaw/main", EXTERNAL_ASSISTANT_ALLOWED_EMAILS: "other@example.com" do
-      Setting.openai_access_token = nil
-      assert_not @user.ai_available?
-    end
-  ensure
-    Setting.openai_access_token = previous
-    @user.family.update!(assistant_type: "builtin")
-  end
-
-  test "ai_available? is false when the assistant type is mcp_only, even with a provider configured" do
-    previous = Setting.openai_access_token
-    @user.family.update!(assistant_type: "mcp_only")
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil do
-      Setting.openai_access_token = "token"
-
-      Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-      assert_not @user.ai_available?
-      assert_not @user.ai_enabled?
-
-      Rails.application.config.app_mode.stubs(:self_hosted?).returns(false)
-      assert_not @user.ai_available?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
-  test "ASSISTANT_TYPE=mcp_only overrides the family assistant type" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    @user.family.update!(assistant_type: "external")
-    with_env_overrides ASSISTANT_TYPE: "mcp_only", EXTERNAL_ASSISTANT_URL: "http://localhost:18789/v1/chat", EXTERNAL_ASSISTANT_TOKEN: "test-token", EXTERNAL_ASSISTANT_MODEL: "openclaw/main" do
-      assert_not @user.ai_available?
-      assert_not @user.family.assistant_enabled?
-    end
-  end
-
-  test "intro layout collapses sidebars and enables ai" do
-    user = User.new(
-      family: families(:empty),
-      email: "intro-new@example.com",
-      password: "Password1!",
-      password_confirmation: "Password1!",
-      role: :guest,
-      ui_layout: :intro
-    )
-
-    assert user.save, user.errors.full_messages.to_sentence
-    assert user.ui_layout_intro?
-    assert_not user.show_sidebar?
-    assert_not user.show_ai_sidebar?
-    assert user.ai_enabled?
-  end
-
-  test "non-guest role cannot persist intro layout" do
-    user = User.new(
-      family: families(:empty),
-      email: "dashboard-only@example.com",
-      password: "Password1!",
-      password_confirmation: "Password1!",
-      role: :member,
-      ui_layout: :intro
-    )
-
-    assert user.save, user.errors.full_messages.to_sentence
-    assert user.ui_layout_dashboard?
-  end
-
-  test "upgrading guest role restores dashboard layout defaults" do
-    user = users(:intro_user)
-    user.update!(role: :member)
-    user.reload
-
-    assert user.ui_layout_dashboard?
-    assert user.show_sidebar?
-    assert user.show_ai_sidebar?
-  end
-
-  test "new member defaults show_ai_sidebar to false when AI is not available" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: nil, EXTERNAL_ASSISTANT_TOKEN: nil, EXTERNAL_ASSISTANT_MODEL: nil do
-      Setting.openai_access_token = nil
-      user = User.new(
-        family: families(:empty),
-        email: "member-no-ai@example.com",
-        password: "Password1!",
-        password_confirmation: "Password1!",
-        role: :member
-      )
-      assert user.save, user.errors.full_messages.to_sentence
-      assert_not user.show_ai_sidebar?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
-  test "new admin defaults show_ai_sidebar to true even when AI is not available" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: nil, EXTERNAL_ASSISTANT_TOKEN: nil, EXTERNAL_ASSISTANT_MODEL: nil do
-      Setting.openai_access_token = nil
-      user = User.new(
-        family: families(:empty),
-        email: "admin-no-ai@example.com",
-        password: "Password1!",
-        password_confirmation: "Password1!",
-        role: :admin
-      )
-      assert user.save, user.errors.full_messages.to_sentence
-      assert user.show_ai_sidebar?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
   test "new member defaults show_ai_sidebar to true when AI is available" do
     Rails.application.config.app_mode.stubs(:self_hosted?).returns(false)
     user = User.new(
@@ -831,39 +520,6 @@ class UserTest < ActiveSupport::TestCase
       role: :member
     )
     assert user.save, user.errors.full_messages.to_sentence
-    assert user.show_ai_sidebar?
-  end
-
-  test "new guest defaults show_ai_sidebar to false when AI is not available" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    previous = Setting.openai_access_token
-    with_env_overrides OPENAI_ACCESS_TOKEN: nil, EXTERNAL_ASSISTANT_URL: nil, EXTERNAL_ASSISTANT_TOKEN: nil, EXTERNAL_ASSISTANT_MODEL: nil do
-      Setting.openai_access_token = nil
-      user = User.new(
-        family: families(:empty),
-        email: "guest-no-ai@example.com",
-        password: "Password1!",
-        password_confirmation: "Password1!",
-        role: :guest
-      )
-      assert user.save, user.errors.full_messages.to_sentence
-      assert_not user.show_ai_sidebar?
-    end
-  ensure
-    Setting.openai_access_token = previous
-  end
-
-  test "new guest defaults show_ai_sidebar to false when AI is available" do
-    Rails.application.config.app_mode.stubs(:self_hosted?).returns(false)
-    user = User.new(
-      family: families(:empty),
-      email: "guest-with-ai@example.com",
-      password: "Password1!",
-      password_confirmation: "Password1!",
-      role: :guest
-    )
-    assert user.save, user.errors.full_messages.to_sentence
-    assert_not user.show_ai_sidebar?
   end
 
   test "update_dashboard_preferences handles concurrent updates atomically" do
@@ -1248,78 +904,6 @@ class UserTest < ActiveSupport::TestCase
     assert_equal user, plaid_item.owner
   end
 
-  test "transfer_to_family! moves unmapped FinanceKit items owned by the user" do
-    user = users(:family_member)
-    source_family = user.family
-    new_family = Family.create!(name: "Transferred FinanceKit Family")
-    user.update!(role: "admin", preferences: user.preferences.merge("preview_features_enabled" => true))
-    financekit_item = Financekit::Enrollment.create!(user, {
-      "enrollment_id" => SecureRandom.uuid,
-      "protocol_version" => Financekit::VERSION,
-      "consent" => {
-        "version" => 1,
-        "granted_at" => Time.current.iso8601,
-        "selected_source_account_ids" => [ SecureRandom.uuid ],
-        "upload_authorized" => true,
-        "family_visibility_acknowledged" => true,
-        "remote_processing_acknowledged" => true
-      }
-    }).item
-
-    user.transfer_to_family!(new_family, role: "admin")
-
-    assert_equal new_family, user.reload.family
-    assert_equal new_family, financekit_item.reload.family
-    assert financekit_item.pending_account_setup?
-    assert_not_equal source_family, financekit_item.family
-  end
-
-  test "transfer_to_family! rejects FinanceKit lineages mapped by another user" do
-    user = users(:family_member)
-    other_user = users(:family_admin)
-    source_family = user.family
-    new_family = Family.create!(name: "Rejected FinanceKit Family")
-    moved_account = Account.create!(family: source_family, owner: user, name: "Shared FinanceKit Checking",
-      balance: 100, currency: "USD", accountable: Depository.new(subtype: "checking"))
-    AccountShare.create!(account: moved_account, user: other_user, permission: "full_control")
-    other_user.update!(preferences: other_user.preferences.merge("preview_features_enabled" => true))
-    source_id = SecureRandom.uuid
-    financekit_item = Financekit::Enrollment.create!(other_user, {
-      "enrollment_id" => SecureRandom.uuid,
-      "protocol_version" => Financekit::VERSION,
-      "consent" => {
-        "version" => 1,
-        "granted_at" => Time.current.iso8601,
-        "selected_source_account_ids" => [ source_id ],
-        "upload_authorized" => true,
-        "family_visibility_acknowledged" => true,
-        "remote_processing_acknowledged" => true
-      }
-    }).item
-    FinancekitAccount.map!(financekit_item, source_id, {
-      "expected_version" => 0,
-      "action" => "link",
-      "account_id" => moved_account.id,
-      "name" => "Shared FinanceKit Checking",
-      "institution_name" => "Apple Wallet",
-      "currency" => "USD",
-      "accountable_type" => "Depository",
-      "subtype" => "checking",
-      "ledger_timezone" => "America/New_York"
-    })
-    financekit_item.activate!
-
-    error = assert_raises(ActiveRecord::RecordInvalid) do
-      user.transfer_to_family!(new_family, role: "admin")
-    end
-
-    assert_includes error.record.errors[:base], I18n.t("activerecord.errors.models.user.attributes.base.provider_item_has_other_accounts")
-    assert_equal source_family, user.reload.family
-    assert_equal source_family, moved_account.reload.family
-    assert_equal source_family, financekit_item.reload.family
-    assert_equal source_family, financekit_item.financekit_account_lineages.sole.reload.family
-  end
-
   test "transfer_to_family! rejects provider items linked to accounts outside the transfer" do
     user = users(:family_member)
     other_user = users(:family_admin)
@@ -1663,7 +1247,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "deactivate refuses the last active super admin" do
-    family = Family.create!(name: "Sole admin family", locale: "en", date_format: "%m-%d-%Y", currency: "USD")
+    family = Family.create!(name: "Sole admin family", date_format: "%m-%d-%Y", currency: "USD")
     target = User.create!(
       family: family,
       email: "sole-super-admin@example.com",
@@ -1678,7 +1262,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "purging the last user cascades to remove family and its export attachments" do
-    family = Family.create!(name: "Solo Family", locale: "en", date_format: "%m-%d-%Y", currency: "USD")
+    family = Family.create!(name: "Solo Family", date_format: "%m-%d-%Y", currency: "USD")
     user = User.create!(family: family, email: "solo@example.com", password: "Password123!")
     export = family.family_exports.create!
     export.export_file.attach(

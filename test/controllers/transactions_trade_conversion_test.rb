@@ -5,8 +5,7 @@ class TransactionsTradeConversionTest < ActionDispatch::IntegrationTest
 
   setup do
     @user = users(:family_admin)
-    @account = accounts(:crypto)
-    @account.crypto.update!(subtype: "exchange")
+    @account = accounts(:investment)
     @entry = create_transaction(account: @account, amount: 100)
     sign_in @user
   end
@@ -60,7 +59,7 @@ class TransactionsTradeConversionTest < ActionDispatch::IntegrationTest
   end
 
   test "conversion action follows the account's trade capability" do
-    [ @account, accounts(:investment), accounts(:depository) ].each do |account|
+    [ @account, accounts(:depository) ].each do |account|
       entry = create_transaction(account: account)
 
       get transaction_url(entry), headers: { "Turbo-Frame" => "drawer" }
@@ -69,15 +68,10 @@ class TransactionsTradeConversionTest < ActionDispatch::IntegrationTest
       assert_select "form[action=?]", convert_to_trade_transaction_path(entry.transaction),
         count: account.supports_trades? ? 1 : 0
     end
-
-    @account.crypto.update!(subtype: "wallet")
-    get transaction_url(@entry), headers: { "Turbo-Frame" => "drawer" }
-    assert_response :success
-    assert_select "form[action=?]", convert_to_trade_transaction_path(@entry.transaction), count: 0
   end
 
   %w[Buy Sell].each do |label|
-    test "converts a synced crypto exchange transaction to a #{label.downcase}" do
+    test "converts a synced brokerage transaction to a #{label.downcase}" do
       @entry.update!(external_id: "provider-transaction", amount: label == "Buy" ? 100 : -100)
 
       assert_difference "Trade.count", 1 do
@@ -100,22 +94,18 @@ class TransactionsTradeConversionTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "wallets and bank accounts cannot open or submit the conversion" do
-    @account.crypto.update!(subtype: "wallet")
+  test "bank accounts cannot open or submit the conversion" do
+    entry = create_transaction(account: accounts(:depository))
+    get convert_to_trade_transaction_url(entry.transaction), headers: { "Turbo-Frame" => "modal" }
+    assert_redirected_to transactions_path
 
-    [ @account, accounts(:depository) ].each do |account|
-      entry = create_transaction(account: account)
-      get convert_to_trade_transaction_url(entry.transaction), headers: { "Turbo-Frame" => "modal" }
-      assert_redirected_to transactions_path
-
-      assert_no_difference "Trade.count" do
-        post create_trade_from_transaction_transaction_url(entry.transaction), params: {
-          security_id: securities(:aapl).id, qty: 2, price: 50, investment_activity_label: "Buy"
-        }
-      end
-      assert_redirected_to transactions_path
-      assert_not entry.reload.excluded?
+    assert_no_difference "Trade.count" do
+      post create_trade_from_transaction_transaction_url(entry.transaction), params: {
+        security_id: securities(:aapl).id, qty: 2, price: 50, investment_activity_label: "Buy"
+      }
     end
+    assert_redirected_to transactions_path
+    assert_not entry.reload.excluded?
   end
 
   test "an excluded transaction cannot produce another trade" do

@@ -256,35 +256,6 @@ class Security::MergerTest < ActiveSupport::TestCase
     assert_equal [ other_tag ], @listed.tags_for(families(:empty)).to_a
   end
 
-  test "merging a placeholder preserves family proposals and their review times" do
-    family = families(:dylan_family)
-    other = families(:empty)
-    pending = @placeholder.classification_proposals.create!(family: other, region: "europe")
-    rejected = @placeholder.classification_proposals.create!(family: family, asset_class: "equity")
-    rejected.reject!
-    @listed.classification_proposals.create!(family: family, region: "north_america")
-    reviewed_at = rejected.updated_at
-    proposed_at = pending.updated_at
-
-    Security::Merger.new(from: @placeholder, into: @listed).merge!
-
-    assert_equal [ rejected.id, pending.id ].sort, @listed.classification_proposals.pluck(:id).sort
-    assert_equal [ "rejected", reviewed_at ], [ rejected.reload.status, rejected.updated_at ]
-    assert_equal [ "pending", proposed_at ], [ pending.reload.status, pending.updated_at ]
-  end
-
-  test "a proposal already reviewed on the destination wins a collision" do
-    family = families(:dylan_family)
-    @placeholder.classification_proposals.create!(family: family, region: "europe")
-    kept = @listed.classification_proposals.create!(family: family, region: "north_america")
-    kept.reject!
-
-    Security::Merger.new(from: @placeholder, into: @listed).merge!
-
-    assert_equal kept, @listed.classification_proposals.sole
-    assert_predicate kept.reload, :rejected?
-  end
-
   test "copies a locked manual classification onto an unlocked target" do
     lock_classification(@placeholder, asset_class: "equity", asset_sub_class: "etf", sector: "Technology", industry: "Software", region: "europe")
     before = classification_of(@listed)
@@ -293,25 +264,6 @@ class Security::MergerTest < ActiveSupport::TestCase
 
     assert_equal({ "asset_class" => nil, "asset_sub_class" => nil, "sector" => nil, "industry" => nil, "region" => nil, "classification_source" => nil, "classification_locked" => false }, before)
     assert_equal({ "asset_class" => "equity", "asset_sub_class" => "etf", "sector" => "Technology", "industry" => "Software", "region" => "europe", "classification_source" => "manual", "classification_locked" => true },
-      classification_of(@listed))
-  end
-
-  test "copies an approved AI classification, unlocked, onto an unclassified target" do
-    @placeholder.update!(asset_class: "fixed_income", asset_sub_class: "bond", sector: "Government", classification_source: "ai")
-
-    Security::Merger.new(from: @placeholder, into: @listed).merge!
-
-    assert_equal({ "asset_class" => "fixed_income", "asset_sub_class" => "bond", "sector" => "Government", "industry" => nil, "region" => nil, "classification_source" => "ai", "classification_locked" => false },
-      classification_of(@listed))
-  end
-
-  test "a copied classification keeps the target's fields the source left blank" do
-    @listed.update!(asset_class: "equity", asset_sub_class: "stock", sector: "Financials", industry: "Banks", region: "north_america", classification_source: "ai")
-    lock_classification(@placeholder, asset_class: "fixed_income", asset_sub_class: "bond")
-
-    Security::Merger.new(from: @placeholder, into: @listed).merge!
-
-    assert_equal({ "asset_class" => "fixed_income", "asset_sub_class" => "bond", "sector" => "Financials", "industry" => "Banks", "region" => "north_america", "classification_source" => "manual", "classification_locked" => true },
       classification_of(@listed))
   end
 
@@ -352,25 +304,6 @@ class Security::MergerTest < ActiveSupport::TestCase
     Security::Merger.new(from: other, into: @listed).merge!
 
     assert_equal [ "equity", nil ], @listed.reload.attributes.values_at("asset_class", "asset_sub_class")
-  end
-
-  test "a manual source outranks an AI target, and nothing else outranks the target" do
-    [
-      [ "manual", "ai", true ],
-      [ "ai", "ai", false ],
-      [ "manual", "manual", false ],
-      [ "ai", "manual", false ]
-    ].each do |source, target, copies|
-      @listed.update!(asset_class: "fixed_income", asset_sub_class: "bond", sector: "Government", classification_source: target, classification_locked: false)
-      placeholder = Security.create!(ticker: "MRG#{source.upcase}#{target.upcase}", offline: true, offline_reason: "resolution_pending")
-      placeholder.update!(asset_class: "equity", asset_sub_class: "stock", sector: "Technology", classification_source: source)
-      before = classification_of(@listed)
-
-      Security::Merger.new(from: placeholder, into: @listed).merge!
-
-      expected = copies ? before.merge("asset_class" => "equity", "asset_sub_class" => "stock", "sector" => "Technology", "classification_source" => source) : before
-      assert_equal expected, classification_of(@listed), "#{source} source onto #{target} target"
-    end
   end
 
   test "classifies a target that fails validation for an unrelated reason" do
@@ -506,20 +439,6 @@ class Security::MergerTest < ActiveSupport::TestCase
 
     assert_equal [ "ZZZ" ], @listed.constituents.pluck(:ticker)
     assert_not Security::Constituent.where(security_id: @placeholder.id).exists?
-  end
-
-  test "a group keeps the first asserted classification and the first constituents" do
-    first = Security.create!(ticker: "MRGA", offline: true, offline_reason: "resolution_pending")
-    second = Security.create!(ticker: "MRGB", offline: true, offline_reason: "resolution_pending")
-    first.update!(asset_class: "equity", asset_sub_class: "stock", sector: "Technology", classification_source: "ai")
-    second.update!(asset_class: "fixed_income", asset_sub_class: "bond", sector: "Government", classification_source: "ai")
-    first.constituents.create!(ticker: "AAA", weight: 100)
-    second.constituents.create!(ticker: "BBB", weight: 100)
-
-    Security::Merger.merge_group!([ first, second ], into: @listed, account_ids: Set.new)
-
-    assert_equal [ "equity", "Technology", "ai" ], @listed.reload.attributes.values_at("asset_class", "sector", "classification_source")
-    assert_equal [ "AAA" ], @listed.constituents.pluck(:ticker)
   end
 
   private

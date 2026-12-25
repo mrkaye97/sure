@@ -5,9 +5,8 @@ class Provider
     attr_reader :details, :failure_code
 
     # Builds a provider error. `details` holds opaque response metadata
-    # (e.g. the upstream body); `failure_code` is an optional symbol the
-    # admin AI status page and health probe key on so they can show a
-    # specific, actionable reason instead of a generic message.
+    # (e.g. the upstream body); `failure_code` is an optional symbol callers
+    # can branch on.
     def initialize(message, details: nil, failure_code: nil)
       super(message)
       @details = details

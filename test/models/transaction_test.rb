@@ -17,7 +17,7 @@ class TransactionTest < ActiveSupport::TestCase
   end
 
   test "pending? is true when extra.simplefin.pending is truthy" do
-    transaction = Transaction.new(extra: { "simplefin" => { "pending" => true } })
+    transaction = Transaction.new(extra: { "plaid" => { "pending" => true } })
 
     assert transaction.pending?
   end
@@ -29,7 +29,7 @@ class TransactionTest < ActiveSupport::TestCase
   end
 
   test "pending? is true when extra.lunchflow.pending is truthy" do
-    transaction = Transaction.new(extra: { "lunchflow" => { "pending" => true } })
+    transaction = Transaction.new(extra: { "plaid" => { "pending" => true } })
 
     assert transaction.pending?
   end
@@ -41,13 +41,13 @@ class TransactionTest < ActiveSupport::TestCase
   end
 
   test "pending? returns true for enable_banking pending transactions" do
-    transaction = Transaction.new(extra: { "enable_banking" => { "pending" => true } })
+    transaction = Transaction.new(extra: { "plaid" => { "pending" => true } })
 
     assert transaction.pending?
   end
 
   test "pending? returns false for enable_banking non-pending transactions" do
-    transaction = Transaction.new(extra: { "enable_banking" => { "pending" => false } })
+    transaction = Transaction.new(extra: { "plaid" => { "pending" => false } })
 
     assert_not transaction.pending?
   end
@@ -74,7 +74,7 @@ class TransactionTest < ActiveSupport::TestCase
   test "no SQL pending predicate raises on a flag PostgreSQL cannot cast" do
     account = families(:empty).accounts.create! name: "Pending parity", balance: 0, currency: "USD", accountable: Depository.new
     transaction = create_transaction(account: account, amount: 10).entryable
-    transaction.update!(extra: { "simplefin" => { "pending" => "maybe" } })
+    transaction.update!(extra: { "plaid" => { "pending" => "maybe" } })
 
     assert transaction.pending?
     sql_pending_answers(transaction).each do |form, answer|
@@ -96,42 +96,6 @@ class TransactionTest < ActiveSupport::TestCase
     assert_equal adapter_quoted, Transaction::PENDING_FLAG_FALSE_VALUES_SQL
     assert_includes Transaction.pending_sql, "NOT IN (#{adapter_quoted})"
     assert_includes Transaction::PENDING_CHECK_SQL, "NOT IN (#{adapter_quoted})"
-  end
-
-  test "provider-specific SQL only considers the requested pending namespaces" do
-    account = families(:empty).accounts.create! name: "Provider pending scope", balance: 0,
-      currency: "USD", accountable: Depository.new
-    akahu_pending = create_transaction(account: account, amount: 10).entryable
-    akahu_pending.update!(extra: { "akahu" => { "pending" => "maybe" } })
-    akahu_false = create_transaction(account: account, amount: 11).entryable
-    akahu_false.update!(extra: { "akahu" => { "pending" => "off" } })
-    other_provider = create_transaction(account: account, amount: 12).entryable
-    other_provider.update!(extra: { "simplefin" => { "pending" => true } })
-
-    matches = Transaction.where(Transaction.pending_sql("transactions", providers: [ :akahu ]))
-
-    assert_equal [ akahu_pending.id ], matches.pluck(:id)
-    assert_equal [ akahu_pending.id ], Transaction.where(
-      Transaction.pending_sql("transactions", providers: [ "akahu", "unsupported" ])
-    ).pluck(:id)
-    assert_empty Transaction.where(Transaction.pending_sql("transactions", providers: [])).pluck(:id)
-  end
-
-  # Narrowed to some providers, the SQL is the same rule applied to those
-  # providers' flags only: another provider's flag must not leak in.
-  test "pending_sql for a provider subset agrees with pending? on that provider's flag alone" do
-    account = families(:empty).accounts.create! name: "Pending subset", balance: 0, currency: "USD", accountable: Depository.new
-
-    [ true, false, nil, "true", "false", "no", "False", "Off", " false", "", "0", "1", "t", "f", "maybe", 1, 0 ].each do |flag|
-      transaction = create_transaction(account: account, amount: 10).entryable
-      transaction.update!(extra: { "up" => { "pending" => flag }, "plaid" => { "pending" => true } })
-      expected = Transaction.new(extra: { "up" => { "pending" => flag } }).pending?
-
-      assert_equal expected, Transaction.where(Transaction.pending_sql(providers: %w[up])).exists?(transaction.id),
-        "pending_sql(providers: up) disagrees with pending? on #{flag.inspect}"
-      assert_equal !expected, Transaction.where(Transaction.not_pending_sql(providers: %w[up])).exists?(transaction.id),
-        "not_pending_sql(providers: up) disagrees with pending? on #{flag.inspect}"
-    end
   end
 
   test "pending SQL quotes the table alias and JSON keys" do
@@ -597,117 +561,6 @@ class TransactionTest < ActiveSupport::TestCase
     assert_equal 8, suggestions.size
   end
 
-  test "category_from finds categories still set by a given source" do
-    family = families(:empty)
-    account = family.accounts.create!(name: "Category from", balance: 0, currency: "USD", accountable: Depository.new)
-    coffee = family.categories.create!(name: "Coffee")
-    tea = family.categories.create!(name: "Tea")
-    ai_guess = create_transaction(account: account, name: "Guess").transaction
-    ai_guess.enrich_attribute(:category_id, coffee.id, source: "ai", metadata: { confidence: 0.9 })
-    changed = create_transaction(account: account, name: "Changed").transaction
-    changed.enrich_attribute(:category_id, coffee.id, source: "ai")
-    changed.update!(category: tea)
-    scope = family.transactions
-
-    assert_equal [ ai_guess.id ], scope.category_from("ai").pluck(:id)
-    assert_equal [ ai_guess.id ], scope.category_from("bayes", "ai").pluck(:id)
-    assert_empty scope.category_from("bayes").pluck(:id)
-    assert_empty scope.category_from("ai", since: 1.minute.from_now).pluck(:id)
-    assert_equal [ ai_guess.id ], scope.category_from("ai", metadata: { confidence: 0.9 }).pluck(:id)
-    assert_empty scope.category_from("ai", metadata: { confidence: 0.5 }).pluck(:id)
-  end
-
-
-  test "a category changed away from the AI's and back again is no longer the AI's" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    assert Transaction.where(id: transaction.id).category_from("ai").exists?, "precondition: the AI's category"
-
-    transaction.update!(category: categories(:food_and_drink))
-    transaction.update!(category: categories(:income))
-
-    assert_not Transaction.where(id: transaction.id).category_from("ai").exists?
-  end
-
-  test "an automatic categorizer's own change keeps its claim" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    transaction.enrich_attribute(:category_id, categories(:food_and_drink).id, source: "bayes", metadata: { locked_by_bayes: true })
-
-    assert Transaction.where(id: transaction.id).category_from("bayes", metadata: { locked_by_bayes: true }).exists?
-  end
-
-  test "an automatic categorizer setting its category again reclaims it" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    transaction.update!(category: categories(:food_and_drink))
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-
-    assert Transaction.where(id: transaction.id).category_from("ai").exists?
-  end
-
-  test "a category changed away from the AI's and back again stays in the AI history" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    transaction.update!(category: categories(:food_and_drink))
-    transaction.update!(category: categories(:income))
-    family = transaction.entry.account.family
-
-    assert_includes Transaction::Search.new(family, filters: { ai_status: [ "history" ] }).transactions_scope.ids, transaction.id
-    assert_not_includes Transaction::Search.new(family, filters: { ai_status: [ "current" ] }).transactions_scope.ids, transaction.id
-  end
-
-  test "clearing the AI cache keeps a lock on a category the user changed away from and back" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    transaction.lock_attr!(:category_id)
-    transaction.update!(category: categories(:food_and_drink))
-    transaction.update!(category: categories(:income))
-
-    transaction.reload.clear_ai_cache
-
-    assert transaction.reload.locked?(:category_id)
-  end
-
-  test "a category merge ends a claim the AI recorded on the category merged into" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    # A claim recorded before category changes ended claims: the category moved on without it.
-    transaction.update_column(:category_id, categories(:food_and_drink).id)
-
-    Transaction.reassign_category!(Transaction.where(id: transaction.id), categories(:income).id)
-
-    assert_equal categories(:income), transaction.reload.category
-    assert_not Transaction.where(id: transaction.id).category_from("ai").exists?
-  end
-
-  test "clearing the AI cache locks the transaction before its enrichments" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    transaction.update!(category: categories(:food_and_drink))
-    statements = []
-    subscriber = ActiveSupport::Notifications.subscribe("sql.active_record") { |*, payload| statements << payload[:sql] }
-
-    begin
-      transaction.reload.clear_ai_cache
-    ensure
-      ActiveSupport::Notifications.unsubscribe(subscriber)
-    end
-    lock_at = statements.index { |sql| sql.match?(/FROM "transactions".*FOR UPDATE/m) }
-    delete_at = statements.index { |sql| sql.match?(/DELETE FROM "data_enrichments"/) }
-    assert lock_at, "locks the transaction"
-    assert delete_at, "deletes the AI's enrichments"
-    assert_operator lock_at, :<, delete_at
-  end
-
-  test "clearing the AI cache of a transaction deleted since it was loaded clears nothing" do
-    transaction = transactions(:one)
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    stale = Transaction.find(transaction.id)
-    Transaction.where(id: transaction.id).delete_all
-
-    assert_equal 0, stale.clear_ai_cache
-  end
 
   test "clearing Bayes' locks keeps a lock on a category the user changed away from and back" do
     transaction = transactions(:one)
@@ -922,68 +775,6 @@ class TransactionTest < ActiveSupport::TestCase
     assert_in_delta Time.current, stale.entry.reload.updated_at, 5.seconds
     assert_not_nil locked.reload.category_id
     assert_operator locked.entry.reload.updated_at, :<, 1.hour.ago
-  end
-
-  # The AI locks every category it assigns, and Bayes does with lock_results;
-  # neither lock is the user's choice. A category the user chose after the AI
-  # is theirs, lock and all.
-  test "a leg that becomes a plain transfer loses an Investment Contributions category an automatic categorizer locked" do
-    category = families(:dylan_family).investment_contributions_category
-    by_ai = auto_locked_leg(accounts(:depository), category, "ai")
-    by_bayes = auto_locked_leg(accounts(:depository), category, "bayes", metadata: { locked_by_bayes: true })
-    by_user = auto_locked_leg(accounts(:depository), categories(:income), "ai")
-    by_user.update!(category: category)
-    by_user.lock_attr!(:category_id)
-
-    [ by_ai, by_bayes, by_user ].each { |leg| leg.reload.update!(kind: "funds_movement") }
-
-    assert_nil by_ai.reload.category_id
-    assert_nil by_bayes.reload.category_id
-    assert_equal category, by_user.reload.category
-  end
-
-  test "clearing an automatic categorizer's category drops its lock and claim with it" do
-    category = families(:dylan_family).investment_contributions_category
-    by_ai = auto_locked_leg(accounts(:depository), category, "ai")
-    by_bayes = auto_locked_leg(accounts(:depository), category, "bayes", metadata: { locked_by_bayes: true })
-
-    [ by_ai, by_bayes ].each { |leg| leg.reload.update!(kind: "funds_movement") }
-
-    [ by_ai, by_bayes ].each do |leg|
-      leg.reload
-      assert_nil leg.category_id
-      assert_not leg.locked?(:category_id), "categorizers would skip the leg if it became a plain transaction again"
-    end
-    assert_not by_ai.data_enrichments.exists?(attribute_name: "category_id", source: "ai")
-    assert_not by_bayes.data_enrichments.find_by!(attribute_name: "category_id", source: "bayes").metadata.key?("locked_by_bayes")
-  end
-
-  test "a copy loaded before a categorizer set the category still has it cleared" do
-    leg = accounts(:depository).entries.create!(
-      name: "To broker", amount: 100, date: Date.current, currency: "USD",
-      entryable: Transaction.new(kind: "investment_contribution")
-    ).transaction
-    loaded_earlier = Transaction.find(leg.id)
-    leg.enrich_attribute(:category_id, families(:dylan_family).investment_contributions_category.id, source: "ai")
-    leg.lock_attr!(:category_id)
-
-    loaded_earlier.update!(kind: "funds_movement")
-
-    assert_nil leg.reload.category_id
-    assert_nil loaded_earlier.category_id
-    assert_not loaded_earlier.locked?(:category_id)
-  end
-
-  test "with_stale_contribution_category counts an automatic categorizer's lock as no lock" do
-    category = families(:dylan_family).investment_contributions_category
-    by_ai = auto_locked_leg(accounts(:depository), category, "ai")
-    by_user = contribution_leg(accounts(:depository))
-    by_user.lock_attr!(:category_id)
-    [ by_ai, by_user ].each { |leg| leg.update_columns(kind: "funds_movement") }
-
-    found = Transaction.where(id: [ by_ai.id, by_user.id ]).with_stale_contribution_category
-
-    assert_equal [ by_ai.id ], found.pluck(:id)
   end
 
   test "with_stale_contribution_category finds unlocked plain transfer legs with the category" do

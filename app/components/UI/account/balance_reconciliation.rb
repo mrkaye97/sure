@@ -18,8 +18,6 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
       loan_items
     when "Property", "Vehicle"
       asset_items
-    when "Crypto"
-      crypto_items
     else
       default_items
     end
@@ -111,24 +109,6 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
       end
 
       items << { label: t_label(:final_value), value: balance.end_balance_money, tooltip: t_tooltip(:final_value), style: :final }
-      items
-    end
-
-    def crypto_items
-      items = [
-        { label: t_label(:start_balance), value: balance.start_balance_money, tooltip: t_tooltip(:start_balance_crypto), style: :start }
-      ]
-
-      items << { label: t_label(:buys), value: balance.cash_outflows_money * -1, tooltip: t_tooltip(:buys), style: :flow } if balance.cash_outflows != 0
-      items << { label: t_label(:sells), value: balance.cash_inflows_money, tooltip: t_tooltip(:sells), style: :flow } if balance.cash_inflows != 0
-      items << { label: t_label(:market_changes), value: balance.net_market_flows_money, tooltip: t_tooltip(:market_changes), style: :flow } if balance.net_market_flows != 0
-
-      if has_adjustments?
-        items << { label: t_label(:end_balance), value: end_balance_before_adjustments, tooltip: t_tooltip(:end_balance_crypto), style: :subtotal }
-        items << { label: t_label(:adjustments), value: total_adjustments, tooltip: t_tooltip(:adjustments), style: :adjustment }
-      end
-
-      items << { label: t_label(:final_balance), value: balance.end_balance_money, tooltip: t_tooltip(:final_balance_crypto), style: :final }
       items
     end
 

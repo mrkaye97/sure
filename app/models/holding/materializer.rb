@@ -44,6 +44,8 @@ class Holding::Materializer
     # than the account or the reverse-calculated holdings.
     cleanup_stale_calculated_rows_on_latest_provider_snapshot
 
+    carry_provider_cost_basis_over_calculated_rows
+
     # Clear the holdings association cache (without eagerly reloading) so subsequent
     # Balance calculations rebuild from the freshly-persisted rows on demand. Using
     # `reset` instead of `reload` avoids materializing the entire collection here when
@@ -59,6 +61,32 @@ class Holding::Materializer
     def calculate_holdings
       @calculator = @calculated_by || calculator
       @holdings = @calculated_holdings || @calculator.calculate
+    end
+
+    # Providers send only a few months of trades, so a cost basis calculated from
+    # them leaves out the shares held before. Each provider figure replaces the
+    # calculated ones until the next provider snapshot.
+    def carry_provider_cost_basis_over_calculated_rows
+      snapshots = account.holdings
+        .where.not(account_provider_id: nil)
+        .where(cost_basis_source: "provider")
+        .where.not(cost_basis: nil)
+      snapshots = snapshots.where(security_id: security_ids) if security_ids
+
+      snapshots.order(:date).pluck(:security_id, :currency, :date, :cost_basis)
+        .group_by { |security_id, currency, _, _| [ security_id, currency ] }
+        .each do |(security_id, currency), rows|
+          periods = rows.chunk_while { |a, b| a[3] == b[3] }.map { |run| [ run.first[2], run.first[3] ] }
+          periods.each_with_index do |(start_date, cost_basis), i|
+            end_date = periods[i + 1]&.first
+            account.holdings
+              .where(security_id: security_id, currency: currency, cost_basis_locked: false, cost_basis_source: [ nil, "calculated" ])
+              .where(date: start_date...end_date)
+              # Leaves updated_at alone: Holding::CurrentForInvestmentAccounts treats
+              # provider rows updated on the latest import day as current holdings.
+              .update_all(cost_basis: cost_basis, cost_basis_source: "provider")
+          end
+        end
     end
 
     # Lot quantities and costs come from the calculator's lot books; a derived

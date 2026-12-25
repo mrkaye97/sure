@@ -126,7 +126,7 @@ class Rule::ConditionFilter::TransactionAdditionalDetailTest < ActiveSupport::Te
     # @return [Entry] a Redbark-shaped row carrying the fields the processor stores
     def redbark_entry(name, merchant_category_code:, id: nil)
       entry = create_transaction(
-        account: @account, name: name, source: "redbark", external_id: "redbark_#{name}"
+        account: @account, name: name, source: "plaid", external_id: "redbark_#{name}"
       )
 
       entry.transaction.update!(extra: { "redbark" => {

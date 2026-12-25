@@ -198,14 +198,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert @recurring_transaction.reload.active?
   end
 
-  # Pause is offered from the Bills drawer and the bill's page as well as from
-  # this settings page, and it used to send all of them here.
-  test "toggle_status returns to the page it was pressed on" do
-    post toggle_status_recurring_transaction_url(@recurring_transaction), headers: { "Referer" => bills_url }
-
-    assert_redirected_to bills_url
-  end
-
   # The dialog is delivered into the shared <turbo-frame id="modal"> that every page
   # layout already renders empty. If this action responds with a full page layout,
   # the response carries two frames with that id, Turbo matches the empty one first,
@@ -461,42 +453,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/comes due/, response.body)
   end
 
-  test "removing a bill never touches the ledger and lands back on bills" do
-    due = Date.current + 5
-    bill = @family.recurring_transactions.create!(
-      name: "City Water", account: accounts(:depository), amount: 45, currency: "USD",
-      expected_day_of_month: due.day, anchor_date: due, last_occurrence_date: due,
-      next_expected_date: due, status: "active", manual: true
-    )
-    RecurringTransaction::OccurrenceGenerator.new(bill).generate!
-    entry = accounts(:depository).entries.create!(
-      date: Date.current, amount: 45, currency: "USD", name: "CITY WATER",
-      entryable: Transaction.new
-    )
-    occurrence = bill.recurring_occurrences.order(:due_on).first
-    RecurringTransaction::Allocator.new(occurrence).allocate!(amount: "45", entry: entry)
-
-    delete recurring_transaction_url(bill), headers: { "HTTP_REFERER" => bills_url }
-
-    assert_redirected_to bills_url
-    assert_equal I18n.t("recurring_transactions.deleted"), flash[:notice]
-    assert Entry.exists?(entry.id), "removing a bill must never delete ledger entries"
-  end
-
-  # A bill visited at its own URL opens in the drawer over the overview, so
-  # going back there after removing it would reopen it, or 404 on it.
-  test "deleting a bill from its own URL lands on the overview" do
-    bill = @family.recurring_transactions.create!(
-      name: "City Water", account: accounts(:depository), amount: 45, currency: "USD",
-      expected_day_of_month: 5, last_occurrence_date: 1.month.ago.to_date,
-      next_expected_date: Date.current, status: "active", manual: true
-    )
-
-    delete recurring_transaction_url(bill), headers: { "HTTP_REFERER" => bill_url(bill) }
-
-    assert_redirected_to bills_url
-  end
-
   # Which kind this is was settled by the entry point that opened the dialog.
   # The checkbox asked it again, and ticking it reshaped nothing: you filled in
   # bill-shaped labels, pressed Save bill, and got an income record.
@@ -603,19 +559,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal due.day, detection.day_of_month
     assert bill.recurring_occurrences.reload.exists?(due_on: due),
            "the declared bill's occurrence must materialize immediately"
-  end
-
-  test "create keeps the category chosen on the add form" do
-    post recurring_transactions_url, params: {
-      recurring_transaction: {
-        name: "Pet Cover", amount: "54.73", account_id: accounts(:depository).id,
-        first_due_on: (Date.current + 5).iso8601, frequency_preset: "monthly",
-        category_id: categories(:food_and_drink).id
-      }
-    }
-
-    assert_redirected_to bills_path
-    assert_equal categories(:food_and_drink), @family.recurring_transactions.order(:created_at).last.category
   end
 
   test "create leaves a declared paycheck uncategorised" do
@@ -768,39 +711,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
                                first_due_on: (Date.current + 3).iso8601, frequency_preset: "monthly" }
     }
     assert_equal 2, @family.recurring_transactions.where(name: "STREAMCO").count
-  end
-
-  test "creating a bill with frequency once schedules that date and no other" do
-    due = Date.current + 20
-
-    assert_difference "@family.recurring_transactions.count", 1 do
-      post recurring_transactions_url, params: {
-        recurring_transaction: {
-          name: "Car registration",
-          amount: "320",
-          account_id: accounts(:depository).id,
-          first_due_on: due.iso8601,
-          frequency_preset: "once"
-        }
-      }
-    end
-
-    bill = @family.recurring_transactions.find_by!(name: "Car registration")
-    assert bill.one_off?
-    assert_equal due, bill.anchor_date
-    assert_equal due, bill.next_expected_date
-    assert_equal [ due ], bill.recurring_occurrences.reload.pluck(:due_on)
-    assert_empty bill.schedule.occurrences_between(due + 1, due + 400)
-
-    get edit_recurring_transaction_url(bill), headers: { "Turbo-Frame" => "modal" }
-    assert_response :success
-    assert_select "option[selected][value=?]", "once"
-    assert_select "input[name=?][value=?]", "recurring_transaction[frequency_once_on]", due.iso8601
-
-    get bill_url(bill, display: "history"),
-        headers: { "Turbo-Frame" => ActionView::RecordIdentifier.dom_id(bill, :history) }
-    assert_response :success
-    assert_match I18n.t("bills.detail.once_kind_hint"), response.body
   end
 
   test "a one-off dated in the past still materializes, and its date can move" do
@@ -1230,28 +1140,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
 
   # --- Suggested-series review: confirm/dismiss from either page ---
 
-  test "confirming from the Bills page returns there and reconstructs the bill's history" do
-    last_month_ninth = Date.current.beginning_of_month + 8.days - 1.month
-    suggestion = @family.recurring_transactions.create!(
-      name: "CITY WATER", account: accounts(:depository), amount: 80, currency: "USD",
-      expected_day_of_month: 9, last_occurrence_date: last_month_ninth,
-      next_expected_date: last_month_ninth + 1.month, status: "suggested", manual: false
-    )
-    accounts(:depository).entries.create!(
-      date: last_month_ninth, amount: 80, currency: "USD", name: "CITY WATER",
-      entryable: Transaction.new
-    )
-
-    post confirm_recurring_transaction_url(suggestion), headers: { "HTTP_REFERER" => bills_url }
-
-    assert_redirected_to bills_url
-    assert suggestion.reload.active?
-    assert_operator suggestion.recurring_occurrences.count, :>, 0,
-      "confirming must materialize the schedule"
-    assert suggestion.recurring_occurrences.paid.where(due_on: last_month_ninth).exists?,
-      "confirming must close history a real entry anchors"
-  end
-
   test "confirming while a pipeline holds the family lock queues the history instead of dropping it" do
     paid_on, suggestion, entry = suggested_bill_with_past_payment
 
@@ -1383,19 +1271,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     post confirm_recurring_transaction_url(suggestion)
 
     assert_equal state, suggestion.recurring_occurrences.order(:due_on).pluck(:due_on, :status)
-  end
-
-  test "dismissing from the Bills page tombstones and returns there" do
-    suggestion = @family.recurring_transactions.create!(
-      name: "PHANTOM SUB", account: accounts(:depository), amount: 12, currency: "USD",
-      expected_day_of_month: 5, last_occurrence_date: 1.month.ago.to_date,
-      next_expected_date: Date.current, status: "suggested", manual: false
-    )
-
-    post dismiss_recurring_transaction_url(suggestion), headers: { "HTTP_REFERER" => bills_url }
-
-    assert_redirected_to bills_url
-    assert suggestion.reload.ended?
   end
 
   test "settings reviews detected income in its own strip, not as a possible bill" do
@@ -1717,89 +1592,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "https://pay.example/theirs", read_only_sibling.reload.payment_url
   end
 
-  # "Create bill" from a transaction used to save a second bill for a payment
-  # that was already paying one (#4368): the declared bill is keyed by name,
-  # the detected one by merchant, so no unique index could ever collide.
-  test "new from a transaction a bill already covers names that bill and links to it" do
-    entry, detected = covered_entry_and_detected_bill
-
-    get new_recurring_transaction_url(entry_id: entry.id), headers: { "Turbo-Frame" => "modal" }
-
-    assert_response :success
-    assert_match I18n.t("recurring_transactions.new.covered_title"), response.body
-    assert_select "a[href=?]", bill_path(detected), text: I18n.t("recurring_transactions.new.covered_open")
-    assert_select "input[type=hidden][name=entry_id][value=?]", entry.id
-    assert_select "input[type=hidden][name=allow_duplicate][value=1]"
-    assert_select "a[href=?]", confirm_recurring_transaction_path(detected), count: 0
-  end
-
-  # An inflow is covered by a recurring income, not a bill, and the dialog
-  # around it is already the income one, so the warning speaks of income too.
-  test "new from a deposit a recurring income covers speaks of income" do
-    entry = accounts(:depository).entries.create!(
-      date: Date.current, amount: -1840, currency: "USD", name: "ACME PAYROLL",
-      entryable: Transaction.new(merchant: covering_merchant)
-    )
-    income = @family.recurring_transactions.create!(
-      account: accounts(:depository), merchant: covering_merchant, name: nil, bill_type: "income",
-      amount: -1840, currency: "USD", expected_day_of_month: Date.current.day,
-      last_occurrence_date: 1.month.ago.to_date, next_expected_date: Date.current,
-      status: "active", manual: false, occurrence_count: 2
-    )
-
-    { "active" => %w[covered_income_title covered_title], "suggested" => %w[covered_income_suggested_title covered_suggested_title] }.each do |status, (income_title, bill_title)|
-      income.update!(status: status)
-
-      get new_recurring_transaction_url(entry_id: entry.id), headers: { "Turbo-Frame" => "modal" }
-
-      assert_response :success
-      assert_match I18n.t("recurring_transactions.new.#{income_title}"), response.body
-      assert_no_match I18n.t("recurring_transactions.new.#{bill_title}"), response.body
-      assert_select "a[href=?]", bill_path(income), text: I18n.t("recurring_transactions.new.covered_income_open")
-      assert_match I18n.t("recurring_transactions.new.covered_income_create_anyway"), response.body
-    end
-    assert_select "a[href=?]", confirm_recurring_transaction_path(income), text: I18n.t("recurring_transactions.new.covered_income_confirm")
-  end
-
-  # A suggestion is a bill Sure found and is waiting on. Saving a separate one
-  # now would only become a duplicate when the suggestion is confirmed, so the
-  # dialog offers the confirm instead, with the separate bill still behind it.
-  test "new from a transaction a suggested bill covers offers to confirm it" do
-    entry, suggested = covered_entry_and_detected_bill(status: "suggested")
-
-    get new_recurring_transaction_url(entry_id: entry.id), headers: { "Turbo-Frame" => "modal" }
-
-    assert_response :success
-    assert_match I18n.t("recurring_transactions.new.covered_suggested_title"), response.body
-    assert_no_match I18n.t("recurring_transactions.new.covered_title"), response.body
-    # Confirming links payments within the bill's tolerance, not necessarily
-    # this one: covering accepts 0.5x to 2x. The copy must not promise it.
-    assert_select "p", text: I18n.t("recurring_transactions.new.covered_suggested_body", name: suggested.display_name)
-    assert_no_match "track this payment", response.body
-    assert_select "a[href=?][data-turbo-method=post][data-turbo-frame=_top]",
-                  confirm_recurring_transaction_path(suggested),
-                  text: I18n.t("recurring_transactions.new.covered_confirm")
-    assert_select "a[href=?]", bill_path(suggested), text: I18n.t("recurring_transactions.new.covered_open")
-    assert_select "input[type=hidden][name=allow_duplicate][value=1]"
-  end
-
-  # The confirm action 404s for a read-only share, so the dialog must not
-  # offer a button that can only fail.
-  test "a read-only share is told about the suggestion but not offered the confirm" do
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    # The credit card fixture is shared with the member read_only.
-    entry, suggested = covered_entry_and_detected_bill(status: "suggested", account: accounts(:credit_card))
-
-    sign_in member
-    get new_recurring_transaction_url(entry_id: entry.id), headers: { "Turbo-Frame" => "modal" }
-
-    assert_response :success
-    assert_match I18n.t("recurring_transactions.new.covered_suggested_title"), response.body
-    assert_select "a[href=?]", confirm_recurring_transaction_path(suggested), count: 0
-    assert_select "a[href=?]", bill_path(suggested)
-  end
-
   test "new from a transaction no bill covers shows no warning" do
     entry = accounts(:depository).entries.create!(
       date: Date.current, amount: 100, currency: "USD", name: "FRESH CHARGE",
@@ -1812,30 +1604,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match I18n.t("recurring_transactions.new.covered_title"), response.body
     assert_select "input[type=hidden][name=entry_id][value=?]", entry.id
     assert_select "input[name=allow_duplicate]", count: 0
-  end
-
-  # The submitted fields carry only a name; the detected bill has a merchant
-  # and no name. Identity has to come from the posted entry, or this passes.
-  test "create refuses a second bill for a transaction a merchant-keyed bill covers" do
-    entry, detected = covered_entry_and_detected_bill
-
-    assert_no_difference "RecurringTransaction.count" do
-      post recurring_transactions_url, params: covered_create_params(entry)
-    end
-
-    assert_response :unprocessable_entity
-    assert_match I18n.t("recurring_transactions.new.covered_title"), response.body
-    assert_select "a[href=?]", bill_path(detected)
-  end
-
-  test "create makes the separate bill when asked to" do
-    entry, = covered_entry_and_detected_bill
-
-    assert_difference "RecurringTransaction.count", 1 do
-      post recurring_transactions_url, params: covered_create_params(entry).merge(allow_duplicate: "1")
-    end
-
-    assert_redirected_to bills_path
   end
 
   # The dialog only ever posts "1". Anything else, such as the "0" or "false"
@@ -1866,19 +1634,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "input[type=hidden][name=entry_id][value=?]", entry.id
     assert_select "input[name=allow_duplicate]", count: 0
-  end
-
-  test "create from a transaction no bill covers still saves" do
-    entry = accounts(:depository).entries.create!(
-      date: Date.current, amount: 100, currency: "USD", name: "FRESH CHARGE",
-      entryable: Transaction.new(merchant: covering_merchant)
-    )
-
-    assert_difference "RecurringTransaction.count", 1 do
-      post recurring_transactions_url, params: covered_create_params(entry)
-    end
-
-    assert_redirected_to bills_path
   end
 
   # "Create a separate bill anyway" is a choice the user already made. A
@@ -1912,34 +1667,6 @@ class RecurringTransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_select "input[type=hidden][name=entry_id][value=?]", entry.id
     assert_select "input[name=allow_duplicate]", count: 0
-  end
-
-  # Two submissions from the same transaction could both see no covering bill
-  # and both save, and so could a submission racing an allocation of that
-  # transaction or a "Mark as recurring" on it. The check and the save hold
-  # the entry lock the Allocator takes, so each waits for the other.
-  test "create checks for a covering bill and saves while holding the entry lock" do
-    entry = accounts(:depository).entries.create!(
-      date: Date.current, amount: 100, currency: "USD", name: "FRESH CHARGE",
-      entryable: Transaction.new(merchant: covering_merchant)
-    )
-    connection = ActiveRecord::Base.connection
-    outside = connection.open_transactions
-    seen = {}
-
-    RecurringTransactionsController.any_instance.stubs(:covering_series_for)
-      .with { seen[:check] = [ connection.open_transactions, entry_lock_held?(entry) ]; true }.returns(nil)
-    RecurringTransaction::DeclaredBill.stubs(:save)
-      .with { seen[:save] = [ connection.open_transactions, entry_lock_held?(entry) ]; true }.returns(true)
-    assert_not entry_lock_held?(entry), "precondition: nothing holds the entry lock before the request"
-
-    post recurring_transactions_url, params: covered_create_params(entry)
-
-    assert_redirected_to bills_path
-    assert_operator seen[:check].first, :>, outside, "the covering check ran outside a transaction"
-    assert_operator seen[:save].first, :>, outside, "the save ran outside a transaction"
-    assert seen[:check].last, "the covering check ran without the entry lock"
-    assert seen[:save].last, "the save ran without the entry lock"
   end
 
   # The save now runs inside the lock's transaction, so a unique-index

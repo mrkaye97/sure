@@ -51,35 +51,13 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "assistant read functions convert before combining amounts" do
-    calls = {
-      Assistant::Function::GetAccounts => { "include_balance_series" => true },
-      Assistant::Function::GetBalanceSheet => {},
-      Assistant::Function::GetHoldings => { "page" => 1 },
-      Assistant::Function::GetIncomeStatement => { "start_date" => 1.year.ago.to_date.iso8601, "end_date" => Date.current.iso8601 },
-      Assistant::Function::GetTransactions => {},
-      Assistant::Function::GetBudget => {},
-      Assistant::Function::GetInsights => {},
-      Assistant::Function::GetRecurringTransactions => {},
-      Assistant::Function::GetValuations => {},
-      Assistant::Function::GetBills => {}
-    }
-
-    assert_no_currency_mismatch do
-      calls.each do |function, params|
-        result = function.new(@user).call(params)
-        assert_not result.is_a?(Hash) && result.with_indifferent_access[:error].present?, "#{function.name.demodulize} returned an error"
-      end
-    end
-  end
-
   test "pages convert before combining amounts" do
     sign_in @user
 
     # The trade page is left out: its unrealized gain still subtracts a cost
     # basis in the trade's currency from a price in the security's. That
     # call site is fixed in a separate change.
-    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /bills /insights /recurring_transactions]
+    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /insights /recurring_transactions]
     paths << budget_path(Budget.date_to_param(Date.current))
     paths += @family.accounts.map { |account| account_path(account) }
     paths += Holding.where(account: @family.accounts).map { |holding| holding_path(holding) }

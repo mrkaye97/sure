@@ -8,12 +8,6 @@ en:
       feature_request: Write a feature request
       bug_report: File a bug report
       discuss: "Discuss %{product} with others"
-    intro:
-      not_authorized: "Intro is only available to guest users."
-      welcome: "Welcome!"
-      coming_soon: Intro experience coming soon
-      description: "We're building a richer onboarding journey to learn about your goals, milestones, and day-to-day needs. For now, head over to the chat sidebar to start a conversation with Sure and let us know where you are in your financial journey."
-      start_chatting: Start chatting
     redis_configuration_error:
       page_title: Redis Configuration Required - Sure
       heading: Redis Configuration Required

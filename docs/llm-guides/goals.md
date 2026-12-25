@@ -99,7 +99,7 @@ Locales:
 
 A goal records a name, target amount, optional target date, color, optional
 icon, optional notes, currency, and an AASM `state` (`active` / `paused` /
-`completed` / `archived`). It links cash, investment and crypto accounts via the
+`completed` / `archived`). It links cash and investment accounts via the
 join table `goal_accounts`.
 
 The goal's *progress* is computed live from its linked accounts. There is
@@ -127,8 +127,7 @@ until it is reopened or restored. An archived goal that never completed has no
 snapshot and keeps the live calculation.
 
 Market gains come from `balances.net_market_flows`, which is derived from
-holdings, so an account synced as a bare balance with no holdings (common for
-crypto wallets) has none: its contribution progress equals its balance and
+holdings, so an account synced as a bare balance with no holdings has none: its contribution progress equals its balance and
 price moves still show up.
 
 A `GoalPledge` is an intent: amount, account, kind, status, expires_at.
@@ -138,7 +137,7 @@ enum is `transfer` / `manual_save`; kind is decided at create time by
 
 ## Currencies and account allocations
 
-A goal can link cash, investment and crypto accounts in different currencies.
+A goal can link cash and investment accounts in different currencies.
 New goals use the family's display currency, matching the target field; an
 existing goal's currency remains locked. Target, progress, consumed amount and pledges use goal
 currency. Each `GoalAccount#allocated_amount` remains in its account's currency.
@@ -283,7 +282,7 @@ would otherwise touch `updated_at` on every matched pledge and reset the
 `simplefin_account_id`. This mirrors the `Account.manual` query scope.
 
 `Account#default_pledge_kind` is per-account: manual cash accounts get
-`manual_save`; connected accounts and every investment or crypto account
+`manual_save`; connected accounts and every investment account
 (`balance_type == :investment`, manual or not) get `transfer`, because a
 positive valuation delta there is usually a market move, not a deposit. A
 goal with one manual and one connected linked account works correctly; the

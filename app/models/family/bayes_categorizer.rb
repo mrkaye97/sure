@@ -9,8 +9,8 @@
 #   P(c) × P(words | c) × P(merchant | c) × P(account | c)
 #        × P(direction | c) × N(log10|amount| ; c, direction, currency)
 # with every factor its own distribution, so a long description doesn't
-# outweigh the merchant, account or amount. Unlike AutoCategorizer it
-# needs no provider — pure Ruby, trained on the fly and memoized per instance.
+# outweigh the merchant, account or amount. Pure
+# Ruby, trained on the fly and memoized per instance.
 class Family::BayesCategorizer
   DIRECTIONS = %w[in out].freeze
   # The original guard: no classifying until there's a real signal to train on.

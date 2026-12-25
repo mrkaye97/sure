@@ -1340,10 +1340,6 @@ class Provider::YahooFinanceTest < ActiveSupport::TestCase
     assert_not Provider::YahooFinance.venue_supported?("XHKG", ticker: "0005")
   end
 
-  test "venue_supported? rejects a crypto ticker" do
-    assert_not Provider::YahooFinance.venue_supported?(nil, ticker: "CRYPTO:BTC")
-  end
-
   test "normalize_symbol does not double-suffix already suffixed symbols" do
     assert_equal "RELIANCE.NS", @provider.send(:normalize_symbol, "RELIANCE.NS", "XNSE")
     assert_equal "500325.BO",   @provider.send(:normalize_symbol, "500325.BO", "XBOM")

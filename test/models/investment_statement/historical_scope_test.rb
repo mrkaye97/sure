@@ -5,25 +5,6 @@ class InvestmentStatement::HistoricalScopeTest < ActiveSupport::TestCase
     @family = families(:empty)
   end
 
-  test "includes disabled investment accounts and excludes other types and excluded accounts" do
-    active = create_account(accountable: Investment.new)
-    crypto = create_account(accountable: Crypto.new)
-    disabled = create_account(accountable: Investment.new)
-    disabled.update!(status: "disabled", disabled_at: 3.days.ago)
-    depository = create_account(accountable: Depository.new)
-    excluded = create_account(accountable: Investment.new)
-    excluded.update!(exclude_from_reports: true)
-    deleted = create_account(accountable: Investment.new)
-    deleted.update!(status: "pending_deletion")
-
-    scope = InvestmentStatement::HistoricalScope.new(@family)
-
-    assert_equal [ active.id, crypto.id, disabled.id ].sort, scope.account_ids.sort
-    assert_not_includes scope.account_ids, depository.id
-    assert_not_includes scope.account_ids, excluded.id
-    assert_not_includes scope.account_ids, deleted.id
-  end
-
   test "active_until_dates covers only disabled accounts, cut off the day before disabling" do
     active = create_account(accountable: Investment.new)
     disabled = create_account(accountable: Investment.new)

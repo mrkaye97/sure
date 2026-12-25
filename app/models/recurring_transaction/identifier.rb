@@ -36,7 +36,7 @@ class RecurringTransaction
     # accountable_type is nullable, and SQL NOT IN never matches NULL, so the
     # predicates below admit NULL explicitly rather than silently dropping
     # entries from an account whose type was never set.
-    NON_BILLABLE_ACCOUNTABLE_TYPES = %w[Investment Crypto].freeze
+    NON_BILLABLE_ACCOUNTABLE_TYPES = %w[Investment].freeze
 
     # Read-only: recurring-shaped patterns NOT already covered by an
     # existing series, for the add-dialog picker. Two consistent

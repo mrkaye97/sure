@@ -7,7 +7,7 @@ require "sidekiq/api"
 # queue depths, jobs currently executing) so an operator can tell a running
 # job from one whose worker died and mark the latter as lost.
 #
-# Unlike BackgroundJobHealth this fails CLOSED: when Redis is unreachable,
+# This fails CLOSED: when Redis is unreachable,
 # liveness is unknown and destructive actions are refused rather than the
 # console pretending everything is healthy.
 class BackgroundJobConsole

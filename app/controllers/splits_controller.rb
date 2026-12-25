@@ -14,13 +14,19 @@ class SplitsController < ApplicationController
 
     # A rule run, an API request or a double submit can split it between the check above and
     # here; split_once! re-checks under a lock.
-    unless @entry.split_once!(build_splits)
+    amortize = params[:amortize_over_year].present?
+    unless @entry.split_once!(amortize ? @entry.parts_amortized_over_year : build_splits)
       redirect_back_or_to transactions_path, alert: t("splits.create.not_splittable")
       return
     end
     @entry.sync_account_later
 
-    redirect_back_or_to transactions_path, notice: t("splits.create.success")
+    if amortize
+      # The parts aren't on the date the user was looking at.
+      redirect_to transactions_path(q: { search: @entry.name }), notice: t("splits.create.amortized", year: @entry.date.year)
+    else
+      redirect_back_or_to transactions_path, notice: t("splits.create.success")
+    end
   rescue ActiveRecord::RecordInvalid => e
     redirect_back_or_to transactions_path, alert: e.message
   end

@@ -38,8 +38,8 @@ class Api::V1::TradesController < Api::V1::BaseController
 
     unless account.supports_trades?
       return render_validation_error(
-        "Account does not support trades (investment or crypto exchange only)",
-        [ "Account must be an investment or crypto exchange account" ]
+        "Account does not support trades (investment only)",
+        [ "Account must be an investment account" ]
       )
     end
 

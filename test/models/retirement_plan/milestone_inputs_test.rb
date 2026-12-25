@@ -27,14 +27,6 @@ class RetirementPlan::MilestoneInputsTest < ActiveSupport::TestCase
     list.find { |m| m.key == key }
   end
 
-  test "the milestones measure against the simple projection's FI number" do
-    # 80,000 clears a quarter of 300,000 (75,000) but not of 400,000 (100,000).
-    assert find(@plan.milestones(as_of: AS_OF), "fi_25").reached_already
-
-    @plan.update!(safe_withdrawal_rate: BigDecimal("0.03"))
-    assert_not find(RetirementPlan.find(@plan.id).milestones(as_of: AS_OF), "fi_25").reached_already
-  end
-
   test "Coast FI measures to the plan's retirement date" do
     RetirementPlan::Milestones.expects(:new).with(has_entries(retirement_year: 2046, first_year: 2026, birth_year: 1980))
                               .returns(stub(all: []))
@@ -58,16 +50,6 @@ class RetirementPlan::MilestoneInputsTest < ActiveSupport::TestCase
     RetirementPlan::Milestones.expects(:new).with(has_entries(rows: drawn.rows, retirement_year: 2046, path_retirement_year: 2030)).returns(stub(all: []))
 
     @plan.milestones(as_of: AS_OF, simulation: drawn)
-  end
-
-  # A simulation built before the balance moved still starts at 80,000. The
-  # milestones read that start, not today's 50,000, so the quarter it
-  # already clears stays reached on the path they are drawn against.
-  test "the milestones start from the assets of the simulation handed in" do
-    drawn = @plan.simulation(as_of: AS_OF)
-    Balance.joins(:account).where(accounts: { owner_id: @member.id }, date: AS_OF).update_all(balance: 50_000)
-
-    assert find(RetirementPlan.find(@plan.id).milestones(as_of: AS_OF, simulation: drawn), "fi_25").reached_already
   end
 
   test "a plan that cannot be simulated has no milestones" do

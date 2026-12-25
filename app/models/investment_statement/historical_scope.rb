@@ -12,7 +12,7 @@
 # non-zero, in which case the series' final point includes that residual
 # balance (up to the account's cut-off date) and portfolio_value does not.
 class InvestmentStatement::HistoricalScope
-  INVESTMENT_ACCOUNTABLE_TYPES = %w[Investment Crypto].freeze
+  INVESTMENT_ACCOUNTABLE_TYPES = %w[Investment].freeze
 
   # `account_ids` narrows the scope to those accounts; nil keeps every one.
   def initialize(family, user: nil, account_ids: nil)

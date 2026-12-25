@@ -16,9 +16,7 @@ module SettingsHelper
     { name: -> { t("settings.settings_nav.recurring_transactions_label") }, path: :recurring_transactions_path },
     { name: -> { t("settings.settings_nav.statement_vault_label") }, path: :account_statements_path, condition: :admin_user? },
     # Advanced section
-    { name: -> { t("settings.settings_nav.ai_prompts_label") }, path: :settings_ai_prompts_path, condition: :admin_user? },
     { name: -> { t("settings.settings_nav.classifier_label") }, path: :settings_classifier_path, condition: :admin_user? },
-    { name: -> { t("settings.settings_nav.llm_usage_label") }, path: :settings_llm_usage_path, condition: :admin_user? },
     { name: -> { t("settings.settings_nav.api_key_label") }, path: :settings_api_keys_path, condition: :admin_user? },
     { name: -> { t("settings.settings_nav.self_hosting_label") }, path: :settings_hosting_path, condition: :self_hosted_and_admin? },
     { name: -> { t("settings.settings_nav.imports_label") }, path: :imports_path, condition: :admin_user? },
@@ -63,27 +61,9 @@ module SettingsHelper
     return { status: :off } unless Settings::ProvidersController::FAMILY_PANEL_KEYS.include?(key)
 
     items = instance_variable_get(:"@#{key}_items")
-    items = items&.select(&:credentials_configured?) if key == "snaptrade"
     return { status: :off } unless items&.any?
 
-    case key
-    when "enable_banking" then enable_banking_summary
-    when "truelayer" then truelayer_summary
-    when "trade_republic" then trade_republic_summary
-    else sync_based_summary(key)
-    end
-  end
-
-  def financekit_provider_summary(connections)
-    return { status: :off } if connections.empty?
-
-    items = connections.map { |connection| connection[:item] }
-    count = connections.flat_map { |connection| connection[:accounts].map(&:id) }.uniq.size
-    {
-      status: items.any? { |item| item.status == "repair_required" } ? :warn : :ok,
-      meta: t("settings.providers.financekit.linked_accounts", count: count),
-      last_synced_at: items.filter_map(&:last_imported_at).max
-    }
+    sync_based_summary(key)
   end
 
   def settings_nav_footer
@@ -184,83 +164,6 @@ module SettingsHelper
       end
 
       base.merge(last_synced_at: last_synced_at)
-    end
-
-    def enable_banking_summary
-      health = @provider_sync_health&.dig("enable_banking") || {}
-      last_synced_at = health[:last_synced_at]
-
-      return { status: :err, meta: t("settings.providers.meta.sync_error"), last_synced_at: nil } if health[:error]
-
-      valid_items = @enable_banking_items&.reject(&:needs_authorization?) || []
-
-      # All items have expired, missing or rejected sessions — need re-authorization
-      if valid_items.empty?
-        return { status: :warn, meta: t("settings.providers.meta.reconsent_required"), last_synced_at: last_synced_at }
-      end
-
-      expiring = valid_items.find do |item|
-        item.session_expires_at.present? && item.session_expires_at < 7.days.from_now
-      end
-
-      if expiring
-        days = [ ((expiring.session_expires_at - Time.current) / 1.day).ceil, 1 ].max
-        return { status: :warn, meta: t("settings.providers.meta.reconsent_needed", count: days), last_synced_at: last_synced_at }
-      end
-
-      return { status: :warn, meta: t("settings.providers.meta.no_recent_sync"), last_synced_at: last_synced_at } if health[:stale]
-
-      if last_synced_at.present?
-        { status: :ok, meta: t("settings.providers.meta.last_synced", time: concise_time_ago(last_synced_at)), last_synced_at: last_synced_at }
-      else
-        { status: :ok, last_synced_at: nil }
-      end
-    end
-
-    # Like Enable Banking, the row warns before a session ends and once a
-    # connection has to log in again. A Trade Republic login lasts only
-    # 24 hours, so the warning starts two hours before the end. A login
-    # comes first: an ended session no longer syncs, so a failed last sync
-    # would otherwise show until the next login.
-    def trade_republic_summary
-      summary = sync_based_summary("trade_republic")
-
-      if @trade_republic_items.any?(&:needs_login?)
-        return summary.merge(status: :warn, meta: t("settings.providers.meta.login_required"))
-      end
-      return summary if summary[:status] == :err
-
-      expiring = @trade_republic_items
-        .select { |item| item.ready_for_sync? && item.session_expires_at.present? && item.session_expires_at < 2.hours.from_now }
-        .min_by(&:session_expires_at)
-      return summary unless expiring
-
-      summary.merge(status: :warn, meta: trade_republic_session_expiry("settings.providers.meta.login_expires_soon", expiring.session_expires_at))
-    end
-
-    def truelayer_summary
-      health = @provider_sync_health&.dig("truelayer") || {}
-      last_synced_at = health[:last_synced_at]
-
-      return { status: :err, meta: t("settings.providers.meta.sync_error"), last_synced_at: nil } if health[:error]
-
-      connected = @truelayer_items.select(&:connected?)
-      return { status: :ok, last_synced_at: nil } if connected.empty?
-      return { status: :warn, meta: t("settings.providers.meta.reconsent_required"), last_synced_at: last_synced_at } if connected.any?(&:requires_update?)
-
-      expiring = connected.select { |item| item.consent_expiring_soon?(within: 7.days) }.min_by(&:consent_expires_at)
-      if expiring
-        days = [ ((expiring.consent_expires_at - Time.current) / 1.day).ceil, 1 ].max
-        return { status: :warn, meta: t("settings.providers.meta.reconsent_needed", count: days), last_synced_at: last_synced_at }
-      end
-
-      return { status: :warn, meta: t("settings.providers.meta.no_recent_sync"), last_synced_at: last_synced_at } if health[:stale]
-
-      if last_synced_at.present?
-        { status: :ok, meta: t("settings.providers.meta.last_synced", time: concise_time_ago(last_synced_at)), last_synced_at: last_synced_at }
-      else
-        { status: :ok, last_synced_at: nil }
-      end
     end
 
     def not_self_hosted?

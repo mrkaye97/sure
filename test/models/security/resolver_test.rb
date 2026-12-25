@@ -127,40 +127,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
     assert_nil resolved.reload.price_provider, "Unknown providers should be rejected"
   end
 
-  test "resolves Binance crypto match for a non-AE family" do
-    # Regression: BinancePublic search results carry country_code="AE" (the ISO
-    # 10383 MIC country), but the transactions controller passes the family's
-    # country (e.g. "US"). The resolver used to require an exact country match
-    # for both exact and close paths, so non-AE families would fall through to
-    # offline_security for every Binance pick — the user saw their BTCUSD
-    # holding resolve to an offline security that never fetched prices.
-    binance_match = Security.new(
-      ticker: "BTCUSD",
-      exchange_operating_mic: "BNCX",
-      country_code: nil,
-      price_provider: "binance_public"
-    )
-
-    Security.expects(:search_provider)
-            .with("BTCUSD", exchange_operating_mic: "BNCX", country_code: "US", technical_failure: anything)
-            .returns([ binance_match ])
-
-    Setting.stubs(:enabled_securities_providers).returns([ "binance_public" ])
-
-    resolved = Security::Resolver.new(
-      "BTCUSD",
-      exchange_operating_mic: "BNCX",
-      country_code: "US",
-      price_provider: "binance_public"
-    ).resolve
-
-    assert resolved.persisted?
-    refute resolved.offline, "Binance security must not fall through to offline_security"
-    assert_equal "BTCUSD",         resolved.ticker
-    assert_equal "BNCX",           resolved.exchange_operating_mic
-    assert_equal "binance_public", resolved.price_provider
-  end
-
   # A result with no country (crypto, or a provider that leaves it out) says
   # nothing about where the row is listed, so the row keeps its own.
   test "a provider match with no country keeps the row's trusted country" do
@@ -179,39 +145,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
     assert_equal "US", resolved.country_code
     assert_nil resolved.country_source
     assert_equal "north_america", resolved.region
-  end
-
-  test "resolved provider match copies name but not logo_url from the search result" do
-    # Name is backfilled directly from the search match (it's already known
-    # at resolve time and some providers, e.g. TwelveData on lower plan
-    # tiers, gate /profile entirely — without this the name would never
-    # populate). logo_url deliberately stays untouched: it's sourced from
-    # fetch_security_info/Brandfetch instead, so those paths still run
-    # exactly as before on first sync.
-    match = Security.new(
-      ticker: "BTCUSD",
-      exchange_operating_mic: "BNCX",
-      country_code: nil,
-      name: "BTC",
-      logo_url: "https://cdn.brandfetch.io/crypto/BTC/icon/fallback/lettermark/w/120/h/120?c=test",
-      price_provider: "binance_public"
-    )
-
-    Security.expects(:search_provider)
-            .with("BTCUSD", exchange_operating_mic: "BNCX", country_code: "US", technical_failure: anything)
-            .returns([ match ])
-
-    Setting.stubs(:enabled_securities_providers).returns([ "binance_public" ])
-
-    resolved = Security::Resolver.new(
-      "BTCUSD",
-      exchange_operating_mic: "BNCX",
-      country_code: "US",
-      price_provider: "binance_public"
-    ).resolve
-
-    assert_equal "BTC", resolved.reload.name, "Resolver should copy name from the search match"
-    assert_nil resolved.logo_url, "Resolver must not copy logo_url from the search match"
   end
 
   test "does not overwrite an existing (e.g. user-edited) name on re-resolve" do

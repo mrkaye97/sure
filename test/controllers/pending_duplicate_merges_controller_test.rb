@@ -143,7 +143,7 @@ class PendingDuplicateMergesControllerTest < ActionDispatch::IntegrationTest
   test "create rejects merge with a transaction whose pending flag is \"no\"" do
     pending_transaction = create_pending_transaction(amount: -50, account: @account)
     said_no = create_transaction(amount: -50, account: @account)
-    said_no.entryable.update!(extra: { "simplefin" => { "pending" => "no" } })
+    said_no.entryable.update!(extra: { "plaid" => { "pending" => "no" } })
 
     assert_no_difference "Entry.count" do
       post transaction_pending_duplicate_merges_path(pending_transaction), params: {
@@ -213,7 +213,7 @@ class PendingDuplicateMergesControllerTest < ActionDispatch::IntegrationTest
       # Mark it as pending by adding extra metadata
       transaction.entryable.update!(
         extra: {
-          "simplefin" => {
+          "plaid" => {
             "pending" => true
           }
         }

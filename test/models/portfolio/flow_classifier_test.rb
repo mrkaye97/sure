@@ -482,7 +482,7 @@ class Portfolio::FlowClassifierTest < ActiveSupport::TestCase
 
   test "excluded entries, pending transactions and valuations are not classified" do
     excluded = create_portfolio_trade(account: @brokerage, qty: 1, price: 10, excluded: true)
-    pending = create_labelled_transaction(account: @brokerage, label: "Dividend", amount: -10, extra: { "simplefin" => { "pending" => true } })
+    pending = create_labelled_transaction(account: @brokerage, label: "Dividend", amount: -10, extra: { "plaid" => { "pending" => true } })
     valuation = @brokerage.entries.create!(name: "Valuation", date: Date.current, amount: 1000, currency: "USD", entryable: Valuation.new(kind: "reconciliation"))
 
     assert_nil @family_scope.classify(excluded)

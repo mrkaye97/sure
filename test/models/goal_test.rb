@@ -61,22 +61,6 @@ class GoalTest < ActiveSupport::TestCase
   # the backend has I18n::Backend::Fallbacks mixed in, so a missing German key
   # resolves to the English string and a plain `.present?` assertion passes
   # while a German family reads English in the dialog.
-  test "confirm_delete copy resolves in every locale that ships goal translations" do
-    locales = Rails.root.glob("config/locales/views/goals/*.yml").map { |f| f.basename(".yml").to_s.to_sym }
-    assert_operator locales.size, :>=, 7, "goal locale files disappeared — check the glob"
-
-    locales.each do |locale|
-      body = I18n.t("goals.show.confirm_delete_body", name: "Wedding", locale: locale, fallback: false, default: nil)
-      assert body, "#{locale} is missing goals.show.confirm_delete_body"
-      assert_includes body, "Wedding", "#{locale} dropped the %{name} interpolation"
-
-      %w[confirm_delete_title confirm_delete_cta].each do |key|
-        assert I18n.t("goals.show.#{key}", locale: locale, fallback: false, default: nil).present?,
-               "#{locale} is missing goals.show.#{key}"
-      end
-    end
-  end
-
   # The days-left segment is returned separately so the view can keep it
   # unbroken; joined into one string it wrapped after "days" on a phone.
   test "header_summary_parts keeps the days-left phrase in its own segment" do
@@ -169,24 +153,16 @@ class GoalTest < ActiveSupport::TestCase
     assert goal.errors[:progress_basis].any?
   end
 
-  test "crypto accounts are fundable and stay on the basis the goal was given" do
-    new_goal = @family.goals.new(name: "BTC", target_amount: 100, currency: "USD")
-    new_goal.goal_accounts.build(account: accounts(:crypto))
-    assert new_goal.valid?, new_goal.errors.full_messages.to_sentence
-    new_goal.save!
-    assert_equal "balance", new_goal.reload.progress_basis
-  end
-
   test "non-fundable account types are rejected" do
     credit = accounts(:credit_card)
     new_goal = @family.goals.new(name: "Test", target_amount: 100, currency: "USD")
     new_goal.goal_accounts.build(account: credit)
     assert_not new_goal.valid?
-    assert_includes new_goal.errors[:linked_accounts], "All linked accounts must be cash, investment or crypto accounts."
+    assert_includes new_goal.errors[:linked_accounts], "All linked accounts must be cash or investment accounts."
   end
 
   test "linked accounts must belong to family" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
     foreign_account = Account.create!(
       family: other_family,
       accountable: Depository.new,
@@ -924,22 +900,6 @@ class GoalTest < ActiveSupport::TestCase
 
   test "investment accounts default to transfer pledge kind, never manual_save" do
     assert_equal "transfer", accounts(:investment).default_pledge_kind
-  end
-
-  test "manual crypto accounts default to transfer pledge kind, never manual_save" do
-    crypto = accounts(:crypto)
-    assert crypto.manual?
-    assert_equal "transfer", crypto.default_pledge_kind
-  end
-
-  test "a valuation delta on a crypto account never matches a pledge" do
-    crypto = accounts(:crypto)
-    goal = goals(:vacation_italy)
-    goal.goal_accounts.create!(account: crypto)
-    pledge = goal.goal_pledges.create!(account: crypto, amount: 100, kind: "manual_save")
-    entry = crypto.entries.create!(name: "Reconciliation", date: Date.current, amount: 1100, currency: crypto.currency,
-                                   entryable: Valuation.new(kind: "reconciliation"))
-    assert_not pledge.matches?(entry, valuation_delta: 100)
   end
 
   # Linking an account never re-bases a goal. Before, this flipped a

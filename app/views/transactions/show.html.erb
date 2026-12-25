@@ -195,12 +195,11 @@
     <% if (details = build_transaction_extra_details(@entry)) %>
       <% dialog.with_section(title: t(".additional_details"), open: false) do %>
         <div class="px-3 py-2 space-y-3">
-          <% if details[:kind] == :simplefin || details[:kind] == :plaid %>
+          <% if details[:kind] == :plaid %>
             <%# build_transaction_extra_details already drops blank values, so every
                 key present here has something to show. Its keys double as locale
-                keys: payee/description/memo for SimpleFIN, original_description/
-                payment_channel/transaction_code for Plaid. %>
-            <% named_details = details[details[:kind]] %>
+                keys: original_description/payment_channel/transaction_code. %>
+            <% named_details = details[:plaid] %>
             <% if named_details.present? %>
               <dl class="space-y-2">
                 <% named_details.each do |key, value| %>
@@ -337,7 +336,7 @@
             <% end %>
           </div>
         <% end %>
-        <% if @entry.account.investment? || @entry.account.crypto? %>
+        <% if @entry.account.investment? %>
           <div class="pb-4">
             <%= styled_form_with model: @entry,
                   url: transaction_path(@entry),
@@ -450,9 +449,8 @@
               ) %>
             </div>
           <% end %>
-          <%# Which bills this transaction paid. Bills has always linked out to
-              transactions; without this the trip back was a dead end. Loading
-              and preview-gating live with BillsHelper#entry_bill_allocations. %>
+          <%# Which bills this transaction paid. Loading and preview-gating
+              live with RecurringTransactionsHelper#entry_bill_allocations. %>
           <% applied_to = entry_bill_allocations(@entry) %>
           <% if applied_to.any? %>
             <div class="p-3 space-y-2">
@@ -462,7 +460,7 @@
                 <div class="flex items-center justify-between gap-2 text-sm">
                   <div>
                     <%= link_to occurrence.recurring_transaction.display_name,
-                                bill_path(occurrence.recurring_transaction, occurrence: occurrence.id),
+                                recurring_occurrence_path(occurrence),
                                 class: "text-primary font-medium hover:underline",
                                 data: { turbo_frame: "drawer", turbo_prefetch: false } %>
                     <p class="text-secondary text-xs privacy-sensitive">

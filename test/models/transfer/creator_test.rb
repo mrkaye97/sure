@@ -74,34 +74,6 @@ class Transfer::CreatorTest < ActiveSupport::TestCase
     assert_equal "funds_movement", inflow.kind
   end
 
-  test "creates investment contribution when transferring from depository to crypto" do
-    crypto_account = accounts(:crypto)
-
-    creator = Transfer::Creator.new(
-      family: @family,
-      source_account_id: @source_account.id,
-      destination_account_id: crypto_account.id,
-      date: @date,
-      amount: @amount
-    )
-
-    transfer = creator.create
-
-    assert transfer.persisted?
-
-    # Verify outflow transaction is investment_contribution (not funds_movement)
-    outflow = transfer.outflow_transaction
-    assert_equal "investment_contribution", outflow.kind
-    assert_equal "Transfer to #{crypto_account.name}", outflow.entry.name
-    assert_equal @investment_category, outflow.category
-
-    # Verify inflow transaction with currency handling
-    inflow = transfer.inflow_transaction
-    assert_equal "funds_movement", inflow.kind
-    assert_equal "Transfer from #{@source_account.name}", inflow.entry.name
-    assert_equal crypto_account.currency, inflow.entry.currency
-  end
-
   test "creates funds_movement for investment to investment transfer (rollover)" do
     # Rollover case: investment → investment should stay as funds_movement
     other_investment = @family.accounts.create!(name: "IRA", balance: 5000, currency: "USD", accountable: Investment.new)

@@ -215,35 +215,19 @@ preserve the same routing, privacy, and opt-out behavior for both features.
 `Usage` captures all daily events through the same shared feedback
 client, environment/opt-out gates, pseudonym generation and error handling. The
 web controller concern only selects qualifying responses and supplies user,
-family-local date and resolved IP; assistant/MCP hooks and Sidekiq middleware supply
-their event names. User-scoped web claims remain in Rails cache; installation
+family-local date and resolved IP; Sidekiq middleware supplies
+its event name. User-scoped web claims remain in Rails cache; installation
 claims use Sidekiq Redis.
-
-`ai_assistant_served_daily` records an attempted LLM chat request through the
-built-in assistant or the external assistant client. Web and mobile/API chat
-entry points share these paths. Viewing a chat page, enqueueing a response, and
-non-chat AI features do not trigger it. Tool-call rounds and provider retries
-share the same daily claim. A failed LLM request still counts as an attempt.
-Externally initiated MCP clients that do not call Sure's chat backend are not
-observable through this event.
 
 `job_served_daily` records entry into Sidekiq server job execution, including
 Active Job wrappers, scheduled jobs and retries. It does not count enqueueing or
 web requests; failing jobs still count. Capture uses the feedback SDK directly,
 not another Sidekiq job, so it cannot create a telemetry-job loop.
 
-`mcp_call_served_daily` records an authenticated `tools/call` execution attempt
-through Sure's MCP endpoint, using either OAuth or the environment token. The
-tool must exist and be available to the authenticated user; a tool failure still
-counts. Initialization, tool listing, notifications, malformed JSON/JSON-RPC,
-rejected authentication, invalid sessions/protocol versions and unknown or unavailable
-tools do not count. Tool names, arguments and results are not sent. The built-in
-assistant's internal tool calls do not trigger this event.
-
 `api_served_daily` records a successful (HTTP 2xx) authenticated REST API v1
 response, with one independent daily claim per installation and client category.
 Both OAuth and API-key authentication qualify. Public login/version responses,
-rejected authentication, rate limits, other non-2xx responses, and MCP traffic do
+rejected authentication, rate limits and other non-2xx responses do
 not count. The optional `X-Sure-Client` header selects one of these fixed values:
 
 - `sure_cli`

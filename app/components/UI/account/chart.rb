@@ -218,7 +218,7 @@ class UI::Account::Chart < ApplicationComponent
   # Label displayed above the main indicator, based on account type and chart view.
   def title
     case account.accountable_type
-    when "Investment", "Crypto"
+    when "Investment"
       case view
       when "balance"
         I18n.t("UI.account.chart.title.total_account_value")
@@ -448,7 +448,7 @@ class UI::Account::Chart < ApplicationComponent
     end
 
     def localized_percent(percent)
-      ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1, locale: I18n.locale)
+      ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1)
     end
 
     def chart_params

@@ -111,7 +111,7 @@ class Goal < ApplicationRecord
   monetize :target_amount
 
   # Account types that can back a goal (see linked_accounts_must_be_fundable).
-  FUNDABLE_ACCOUNT_TYPES = %w[Depository Investment Crypto].freeze
+  FUNDABLE_ACCOUNT_TYPES = %w[Depository Investment].freeze
 
   # States in which a goal has let go of the money it was holding, and so
   # drops out of the shared pool. `completed` belongs here: reaching a goal
@@ -1111,7 +1111,7 @@ class Goal < ApplicationRecord
   end
 
   # "I just transferred" when any linked account resolves pledges via a transfer
-  # (synced accounts AND investment/crypto accounts, per default_pledge_kind); "I just
+  # (synced accounts AND investment accounts, per default_pledge_kind); "I just
   # saved" only for manual cash accounts. Keyed off default_pledge_kind so the
   # copy matches the kind actually saved — a manual brokerage uses transfer, not
   # manual_save, so it must not show the "update your manual balance" path.

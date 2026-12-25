@@ -160,7 +160,7 @@ class Api::V1::UsersControllerTest < ActionDispatch::IntegrationTest
   # -- Delete account --------------------------------------------------------
 
   test "destroy deactivates user and returns 200" do
-    solo_family = Family.create!(name: "Solo Family", currency: "USD", locale: "en", date_format: "%m-%d-%Y")
+    solo_family = Family.create!(name: "Solo Family", currency: "USD", date_format: "%m-%d-%Y")
     solo_user = solo_family.users.create!(
       email: "solo@example.com",
       password: "Password123!",

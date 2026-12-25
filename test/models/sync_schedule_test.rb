@@ -23,20 +23,10 @@ class SyncScheduleTest < ActiveSupport::TestCase
     assert duplicate.errors[:syncable_id].any?
   end
 
-  test "only provider connections may be scheduled" do
-    account = SyncSchedule.new(syncable: accounts(:depository), interval_minutes: 30)
-    family = SyncSchedule.new(syncable: families(:dylan_family), interval_minutes: 30)
-
-    assert_not account.valid?
-    assert_not family.valid?
-    assert SyncSchedule.new(syncable: wise_items(:one), interval_minutes: 30).valid?
-  end
-
   test "schedulable associations are the family's syncable item associations" do
     associations = SyncSchedule.schedulable_associations
 
     assert_equal :plaid_items, associations["PlaidItem"]
-    assert_equal :truelayer_items, associations["TruelayerItem"]
     assert_not associations.key?("Account")
   end
 
@@ -124,33 +114,9 @@ class SyncScheduleTest < ActiveSupport::TestCase
     assert_equal 1, SyncSchedule.where(syncable: @item).count
   end
 
-  test "admins may edit any connection's schedule, members only one they own on an ownable provider" do
-    admin = users(:family_admin)
-    member = users(:family_member)
-    redbark = redbark_items(:one)
-
-    assert SyncSchedule.editable_by?(@item, admin)
-    assert SyncSchedule.editable_by?(redbark, admin)
-    assert_not SyncSchedule.editable_by?(@item, member)
-    assert_not SyncSchedule.editable_by?(redbark, member)
-    assert_not SyncSchedule.editable_by?(@item, nil)
-
-    @item.update!(owner: member)
-    assert SyncSchedule.editable_by?(@item, member)
-  end
-
   test "a connection being deleted takes no schedule" do
     @item.update_column(:scheduled_for_deletion, true)
 
     assert_not SyncSchedule.editable_by?(@item, users(:family_admin))
-  end
-
-  test "due lists schedules whose time has come" do
-    due = @item.create_sync_schedule!(interval_minutes: 15)
-    due.update_column(:next_run_at, 1.minute.ago)
-    later = wise_items(:one).create_sync_schedule!(interval_minutes: 15)
-
-    assert_includes SyncSchedule.due, due
-    assert_not_includes SyncSchedule.due, later
   end
 end

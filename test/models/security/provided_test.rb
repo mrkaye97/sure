@@ -292,43 +292,12 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     end
   end
 
-  test "the substitute keeps the default's position" do
-    yahoo = stub_yahoo_finance
-
-    without_securities_keys([ "twelve_data", "binance_public" ]) do
-      providers = Security.providers
-
-      assert_equal yahoo, providers.first
-      assert_equal [ Provider::YahooFinance, Provider::BinancePublic ], providers.map(&:class)
-    end
-  end
-
   test "an unassigned share stays on the substitute beside Binance" do
     yahoo = stub_yahoo_finance
     share = Security.create!(ticker: "RDDT", exchange_operating_mic: "XNYS")
 
     without_securities_keys([ "twelve_data", "binance_public" ]) do
       assert_equal yahoo, share.price_data_provider
-    end
-  end
-
-  test "an unassigned crypto security goes to Binance, not the substitute" do
-    stub_yahoo_finance
-    crypto = Security.create!(ticker: "CRYPTO:BTC", exchange_operating_mic: nil)
-    binance_listed = Security.create!(ticker: "ETHUSD", exchange_operating_mic: Provider::BinancePublic::BINANCE_MIC)
-
-    without_securities_keys([ "twelve_data", "binance_public" ]) do
-      assert_instance_of Provider::BinancePublic, crypto.price_data_provider
-      assert_instance_of Provider::BinancePublic, binance_listed.price_data_provider
-    end
-  end
-
-  test "the substitute alone leaves an unassigned crypto security unpriced" do
-    stub_yahoo_finance
-    crypto = Security.create!(ticker: "CRYPTO:BTC", exchange_operating_mic: nil)
-
-    without_securities_keys([ "twelve_data" ]) do
-      assert_nil crypto.price_data_provider
     end
   end
 

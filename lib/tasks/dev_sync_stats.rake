@@ -120,11 +120,6 @@ namespace :dev do
       puts "Generating fake sync stats for testing..."
 
       DevSyncStatsHelpers.generate_fake_stats_for_items(PlaidItem, "plaid")
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SimplefinItem, "simplefin")
-      DevSyncStatsHelpers.generate_fake_stats_for_items(LunchflowItem, "lunchflow")
-      DevSyncStatsHelpers.generate_fake_stats_for_items(EnableBankingItem, "enable_banking")
-      DevSyncStatsHelpers.generate_fake_stats_for_items(CoinstatsItem, "coinstats")
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SophtronItem, "sophtron")
 
       puts "Done! Refresh your browser to see the sync summaries."
     end
@@ -151,11 +146,6 @@ namespace :dev do
       puts "Generating fake sync stats with errors and warnings..."
 
       DevSyncStatsHelpers.generate_fake_stats_for_items(PlaidItem, "plaid", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SimplefinItem, "simplefin", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(LunchflowItem, "lunchflow", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(EnableBankingItem, "enable_banking", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(CoinstatsItem, "coinstats", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SophtronItem, "sophtron", include_issues: true)
       puts "Done! Refresh your browser to see the sync summaries with issues."
     end
 
@@ -173,25 +163,6 @@ namespace :dev do
       end
 
       puts "Creating fake provider items for family: #{family.name || family.id}..."
-
-      # Create a fake SimpleFIN item
-      simplefin_item = family.simplefin_items.create!(
-        name: "Test SimpleFIN Connection",
-        access_url: "https://test.simplefin.org/fake"
-      )
-      puts "  Created SimplefinItem: #{simplefin_item.name}"
-
-      # Create fake SimpleFIN accounts
-      3.times do |i|
-        simplefin_item.simplefin_accounts.create!(
-          name: "Test Account #{i + 1}",
-          account_id: "test-account-#{SecureRandom.hex(8)}",
-          currency: "USD",
-          current_balance: rand(1000..50000),
-          account_type: %w[checking savings credit_card].sample
-        )
-      end
-      puts "    Created 3 SimplefinAccounts"
 
       # Create a fake Plaid item (requires access_token)
       plaid_item = family.plaid_items.create!(
@@ -214,103 +185,8 @@ namespace :dev do
       end
       puts "    Created 2 PlaidAccounts"
 
-      # Create a fake Lunchflow item
-      lunchflow_item = family.lunchflow_items.create!(
-        name: "Test Lunchflow Connection",
-        api_key: "test-api-key-#{SecureRandom.hex(16)}"
-      )
-      puts "  Created LunchflowItem: #{lunchflow_item.name}"
-
-      # Create fake Lunchflow accounts
-      2.times do |i|
-        lunchflow_item.lunchflow_accounts.create!(
-          name: "Test Lunchflow Account #{i + 1}",
-          account_id: "test-lunchflow-#{SecureRandom.hex(8)}",
-          currency: "USD",
-          current_balance: rand(1000..50000)
-        )
-      end
-      puts "    Created 2 LunchflowAccounts"
-
-      # Create a fake Sophtron item
-      sophtron_item = family.sophtron_items.create!(
-        name: "Test Sophtron Connection",
-        user_id: "test-user-id-#{SecureRandom.hex(16)}",
-        access_key: "test-access-key-#{SecureRandom.hex(32)}"
-      )
-      puts "  Created SophtronItem: #{sophtron_item.name}"
-
-      # Create fake Sophtron accounts
-      2.times do |i|
-        sophtron_item.sophtron_accounts.create!(
-          name: "Test Sophtron Account #{i + 1}",
-          account_id: "test-sophtron-#{SecureRandom.hex(8)}",
-          customer_id: "test-sophtron-#{SecureRandom.hex(8)}",
-          member_id: "test-sophtron-#{SecureRandom.hex(8)}",
-          currency: "USD",
-          current_balance: rand(1000..50000)
-        )
-      end
-      puts "    Created 2 SophtronAccounts"
-
-      # Create a fake CoinStats item
-      coinstats_item = family.coinstats_items.create!(
-        name: "Test CoinStats Connection",
-        api_key: "test-coinstats-key-#{SecureRandom.hex(16)}",
-        institution_name: "CoinStats"
-      )
-      puts "  Created CoinstatsItem: #{coinstats_item.name}"
-
-      # Create fake CoinStats accounts (wallets)
-      3.times do |i|
-        coinstats_item.coinstats_accounts.create!(
-          name: "Test Wallet #{i + 1}",
-          account_id: "test-wallet-#{SecureRandom.hex(8)}",
-          currency: "USD",
-          current_balance: rand(100..10000),
-          account_type: %w[wallet exchange defi].sample
-        )
-      end
-      puts "    Created 3 CoinstatsAccounts"
-
-      # Create a fake EnableBanking item
-      begin
-        enable_banking_item = family.enable_banking_items.create!(
-          name: "Test EnableBanking Connection",
-          institution_name: "Test Bank EU",
-          institution_id: "test-bank-#{SecureRandom.hex(8)}",
-          country_code: "DE",
-          aspsp_name: "Test Bank",
-          aspsp_id: "test-aspsp-#{SecureRandom.hex(8)}",
-          application_id: "test-app-#{SecureRandom.hex(8)}",
-          client_certificate: "-----BEGIN CERTIFICATE-----\nTEST_CERTIFICATE\n-----END CERTIFICATE-----"
-        )
-        puts "  Created EnableBankingItem: #{enable_banking_item.institution_name}"
-
-        # Create fake EnableBanking accounts
-        2.times do |i|
-          uid = "test-eb-uid-#{SecureRandom.hex(8)}"
-          enable_banking_item.enable_banking_accounts.create!(
-            name: "Test EU Account #{i + 1}",
-            uid: uid,
-            account_id: "test-eb-account-#{SecureRandom.hex(8)}",
-            currency: "EUR",
-            current_balance: rand(1000..50000),
-            iban: "DE#{rand(10..99)}#{SecureRandom.hex(10).upcase[0..17]}"
-          )
-        end
-        puts "    Created 2 EnableBankingAccounts"
-      rescue => e
-        puts "  Failed to create EnableBankingItem: #{e.message}"
-      end
-
       puts "\nNow generating sync stats for the test providers..."
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SimplefinItem, "simplefin", include_issues: true)
       DevSyncStatsHelpers.generate_fake_stats_for_items(PlaidItem, "plaid", include_issues: false)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(LunchflowItem, "lunchflow", include_issues: false)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(CoinstatsItem, "coinstats", include_issues: true)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(EnableBankingItem, "enable_banking", include_issues: false)
-      DevSyncStatsHelpers.generate_fake_stats_for_items(SophtronItem, "sophtron", include_issues: false)
 
       puts "\nDone! Visit /accounts to see the sync summaries."
     end
@@ -326,12 +202,7 @@ namespace :dev do
 
       # Remove items that start with "Test "
       count = 0
-      count += SimplefinItem.where("name LIKE ?", "Test %").destroy_all.count
       count += PlaidItem.where("name LIKE ?", "Test %").destroy_all.count
-      count += LunchflowItem.where("name LIKE ?", "Test %").destroy_all.count
-      count += CoinstatsItem.where("name LIKE ?", "Test %").destroy_all.count
-      count += EnableBankingItem.where("name LIKE ? OR institution_name LIKE ?", "Test %", "Test %").destroy_all.count
-      count += SophtronItem.where("name LIKE ?", "Test %").destroy_all.count
 
       puts "Removed #{count} test provider items. Done!"
     end

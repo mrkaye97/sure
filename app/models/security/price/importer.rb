@@ -36,7 +36,7 @@ class Security::Price::Importer
     prev_currency = prev_price_currency || db_price_currency || "USD"
 
     # Fallback for holdings that predate the asset's listing on the provider
-    # (e.g. a 2018 BTCEUR trade vs. Binance's 2020-01-03 listing date, or a
+    # (e.g. a 2018 trade vs. a 2020-01-03 listing date, or a
     # 2023 RDDT trade vs. the 2024-03-21 IPO on Yahoo/Twelve Data). We can't
     # anchor a price on or before start_date, but provider_prices has real
     # data later in the range — advance fill_start_date to the earliest
@@ -146,7 +146,7 @@ class Security::Price::Importer
     # Update when the column is currently blank, OR when we've discovered
     # an EARLIER date than the stored one — the latter covers the
     # clear_cache-driven case where a provider has extended its backward
-    # coverage (e.g. Binance backfilling older BTCEUR history) and we
+    # coverage (e.g. a provider backfilling older history) and we
     # want subsequent syncs to reflect the new earlier clamp. We never
     # move the column forward from a previously-discovered earlier value,
     # since that would silently hide older rows already in the DB.
@@ -307,7 +307,7 @@ class Security::Price::Importer
 
     # Effective start date after clamping to the security's known first
     # provider-available price date. Unlike start_date, this shrinks when the
-    # provider's history (e.g. Binance BTCEUR listed 2020-01-03, RDDT IPO
+    # provider's history (e.g. RDDT IPO
     # 2024-03-21) begins after the user's original start_date. Falls through
     # to start_date for any security that has never tripped the fallback.
     def clamped_start_date

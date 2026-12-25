@@ -1,7 +1,7 @@
 module AutoMatchesHelper
   # A first sync can pull years of history, so pending matches are often
   # old. "Oct 30" alone reads as this October; the date gains the year
-  # whenever it falls in another one. Same rule as BillsHelper#bills_upcoming_date.
+  # whenever it falls in another one. Same rule as RecurringTransactionsHelper#bills_upcoming_date.
   def auto_match_date(date)
     l(date, format: date.year == Date.current.year ? :short : :short_with_year)
   end

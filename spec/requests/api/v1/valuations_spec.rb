@@ -7,7 +7,6 @@ RSpec.describe 'API V1 Valuations', type: :request do
     Family.create!(
       name: 'API Family',
       currency: 'USD',
-      locale: 'en',
       date_format: '%m-%d-%Y'
     )
   end

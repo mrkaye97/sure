@@ -1,7 +1,7 @@
 #!/bin/sh
 # Guard against starting Postgres on a data directory created by another
-# major version. Used by the devcontainer; compose.example.yml and
-# compose.example.ai.yml carry the same check inline, because self-hosters
+# major version. Used by the devcontainer; compose.example.yml
+# carries the same check inline, because self-hosters
 # only download the compose file.
 #
 # Usage: db-version-check.sh <volume-dir> <expected-major>

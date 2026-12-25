@@ -24,9 +24,8 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
       entryable: Transaction.new
     )
 
-    visit bills_url
-    # The switcher and the empty state both offer Add bill; either works.
-    click_on I18n.t("bills.index.add_bill"), match: :first
+    visit recurring_transactions_url
+    click_on I18n.t("recurring_transactions.new.title")
     fill_in I18n.t("recurring_transactions.form.name_label"), with: "Watson Property"
     fill_in I18n.t("recurring_transactions.form.amount_label"), with: "2150"
     # A Date, not a typed string: Capybara sets it as ISO, where typed digits
@@ -38,21 +37,9 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
 
     assert_text "Watson Property"
 
-    # Scan, then inspect: the row itself opens the bill's drawer. It is due in
-    # ten days, so the row carries no call to action -- there is nothing to
-    # chase yet -- and the verb lives in the drawer, spelled out.
-    #
-    # Targeted by name: the index materializes the fixture family's series on
-    # first visit now, so "first row" is no longer this bill. Its Next up item
-    # may come first, and opens the same drawer.
-    find("a[data-turbo-frame='drawer']", text: "Watson Property", match: :first).click
-    within("dialog[open]") do
-      click_on I18n.t("bills.find_payment")
-    end
-
-    # Act: the payment drawer leads with what is owed. Its "remaining" line
-    # reads exactly like the bill drawer's, so wait on its own control first.
-    within("dialog[open]") { assert_link I18n.t("recurring_occurrences.show.mark_paid") }
+    bill = @family.recurring_transactions.find_by!(name: "Watson Property")
+    occurrence = bill.recurring_occurrences.find_by!(due_on: due)
+    visit recurring_occurrence_url(occurrence)
     assert_text I18n.t("recurring_occurrences.show.remaining", amount: "$2,150.00")
 
     # This bill was declared a moment ago, so the matcher knows it only by the
@@ -69,20 +56,9 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
       find("button").click
     end
 
-    # Linking lands back on the worklist, and the row must say the bill is
-    # partly paid rather than settled: $537.50 against $2,150 is not rent.
-    within(find("[class~='@container'] a[data-turbo-frame=drawer]", text: I18n.t("bills.attention.partial"))) do
-      assert_text "Watson Property"
-      assert_text "$1,612.50"
-      assert_text I18n.t("bills.remaining_label")
-    end
-
-    # Journey C picks up exactly where that leaves off. The bill is still ten
-    # days out, so its row stays quiet; the drawer's verb has become Add
-    # payment, and the rest is settled from there.
-    find("a[data-turbo-frame='drawer']", text: "Watson Property", match: :first).click
-    within("dialog[open]") { click_on I18n.t("bills.add_payment") }
-    within("dialog[open]") { assert_link I18n.t("recurring_occurrences.show.mark_paid") }
+    # $537.50 against $2,150 leaves the bill partly paid rather than settled.
+    assert_text I18n.t("recurring_allocations.create.success")
+    visit recurring_occurrence_url(occurrence)
     assert_text I18n.t("recurring_occurrences.show.remaining", amount: "$1,612.50")
 
     click_on I18n.t("recurring_occurrences.show.mark_paid")
@@ -91,9 +67,7 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
     # remaining-amount line vanishing proves the settle round-tripped.
     assert_no_text I18n.t("recurring_occurrences.show.remaining", amount: "$1,612.50")
 
-    bill = @family.recurring_transactions.find_by!(name: "Watson Property")
-    occurrence = bill.recurring_occurrences.find_by!(due_on: due)
-    assert occurrence.paid?
+    assert occurrence.reload.paid?
     assert_equal 2, occurrence.allocations.count
     assert_equal 2150, occurrence.allocations.sum(:allocated_amount)
   end
@@ -104,8 +78,8 @@ class DeclareAndPayBillTest < ApplicationSystemTestCase
       entryable: Transaction.new
     )
 
-    visit bills_url
-    click_on I18n.t("bills.index.add_bill"), match: :first
+    visit recurring_transactions_url
+    click_on I18n.t("recurring_transactions.new.title")
 
     # A dead-end search first: nothing matches, and the way back works.
     click_on I18n.t("recurring_transactions.new.search_all_cta")

@@ -170,8 +170,13 @@ class Balance::SyncCache
       end
     end
 
+    # An amortized charge counts whole on its own date, not through its monthly
+    # parts, because that is when the money left the account.
     def entries_scope
-      scope = account.entries.excluding_pending.excluding_split_parents.where(date: ..Date.current).includes(:entryable).order(:date)
+      scope = account.entries.excluding_pending
+        .merge(Entry.excluding_split_parents.or(Entry.amortized))
+        .where("entries.parent_entry_id IS NULL OR entries.parent_entry_id NOT IN (?)", account.entries.amortized.select(:id))
+        .where(date: ..Date.current).includes(:entryable).order(:date)
       @start_date ? scope.where(date: @start_date..) : scope
     end
 

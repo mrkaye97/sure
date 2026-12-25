@@ -26,24 +26,14 @@ class UsersController < ApplicationController
         redirect_to settings_profile_path, alert: error_message
       end
     else
-      was_ai_enabled = @user.ai_enabled
       # Lives in the preferences JSON, written under a row lock so concurrent
       # preference writes aren't lost, rather than through update below.
       @user.update_show_balance_updates(user_params[:show_balance_updates]) if user_params.key?(:show_balance_updates)
       if @user.update(user_params.except(:redirect_to, :delete_profile_image, :show_balance_updates))
         @user.profile_image.purge if should_purge_profile_image?
 
-        # Add a special notice if AI was just enabled or disabled
-        notice = if !was_ai_enabled && @user.ai_enabled
-          "AI Assistant has been enabled successfully."
-        elsif was_ai_enabled && !@user.ai_enabled
-          "AI Assistant has been disabled."
-        else
-          t(".success")
-        end
-
         respond_to do |format|
-          format.html { handle_redirect(notice) }
+          format.html { handle_redirect(t(".success")) }
           format.json { head :ok }
         end
       else
@@ -94,10 +84,6 @@ class UsersController < ApplicationController
         redirect_to trial_onboarding_path
       when "appearance"
         redirect_to settings_appearance_path, notice: notice
-      when "ai_prompts"
-        redirect_to settings_ai_prompts_path, notice: notice
-      when "chats"
-        redirect_to chats_path, notice: notice
       when "back"
         redirect_back_or_to settings_profile_path, notice: notice
       else
@@ -119,7 +105,7 @@ class UsersController < ApplicationController
     end
 
     def user_params
-      family_attrs = [ :name, :currency, :country, :date_format, :timezone, :locale, :month_start_day, :id ]
+      family_attrs = [ :name, :currency, :country, :date_format, :timezone, :month_start_day, :id ]
       if Current.user.admin?
         family_attrs.push(:personal_budgets, :household_budget_enabled, :investment_contributions_as_spending, :manual_reconciliation) # Needed for updating existing family
         family_attrs.push(:moniker, :default_account_sharing)
@@ -128,7 +114,7 @@ class UsersController < ApplicationController
 
       params.require(:user).permit(
         :first_name, :last_name, :email, :profile_image, :redirect_to, :delete_profile_image, :onboarded_at,
-        :show_sidebar, :default_period, :default_account_order, :show_ai_sidebar, :ai_enabled, :theme, :set_onboarding_preferences_at, :set_onboarding_goals_at, :locale,
+        :show_sidebar, :default_period, :default_account_order, :theme, :set_onboarding_preferences_at, :set_onboarding_goals_at,
         :rule_prompts_disabled, :show_balance_updates,
         family_attributes: family_attrs,
         goals: []

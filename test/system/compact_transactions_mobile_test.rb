@@ -481,7 +481,7 @@ class CompactTransactionsMobileTest < ApplicationSystemTestCase
   end
 
   test "narrow desktop tables use mobile rows and retain selection and category information" do
-    page.current_window.resize_to(1400, 900)
+    page.current_window.resize_to(1040, 900)
     @user.update!(preferences: @user.preferences.merge("transactions_group_by_date" => false, "transactions_show_notes" => true))
     @entry.update!(notes: "Desktop notes")
     @entry.entryable.update!(category: categories(:food_and_drink), tags: [ tags(:one) ])

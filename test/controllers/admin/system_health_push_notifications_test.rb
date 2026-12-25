@@ -12,7 +12,7 @@ class Admin::SystemHealthPushNotificationsTest < ActionDispatch::IntegrationTest
   test "button is disabled until this super admin registers a device" do
     get admin_system_health_url(tab: "background_jobs")
     assert_response :success
-    assert_select "button[role='tab']", count: 3
+    assert_select "button[role='tab']", count: 2
     assert_select "button[disabled][aria-describedby='push-notification-help']", text: "Send test push notification"
     assert_match "Enable push notifications in the Sure iOS app", response.body
 
@@ -95,14 +95,6 @@ class Admin::SystemHealthPushNotificationsTest < ActionDispatch::IntegrationTest
       post send_test_push_admin_system_health_url
     end
     assert_redirected_to new_session_path
-  end
-
-  test "all system health locales include the notification labels and outcomes" do
-    %i[en de fr pt-PT].each do |locale|
-      %w[title requested_at results_label send_test messages.no_devices messages.queued statuses.accepted statuses.failed].each do |key|
-        assert_kind_of String, I18n.t("admin.system_health.push_notifications.#{key}", locale: locale, time: "2026-09-12", fallback: false, raise: true)
-      end
-    end
   end
 
   private

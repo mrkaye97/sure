@@ -141,7 +141,7 @@ class FamilyMerchantConcurrencyTest < ActiveSupport::TestCase
     end
 
     @family = Family.create!(
-      name: "Race Family", currency: "USD", locale: "en", country: "US",
+      name: "Race Family", currency: "USD", country: "US",
       date_format: "%m/%d/%Y", timezone: "UTC"
     )
   end

@@ -148,7 +148,7 @@ module TransactionsHelper
   #   its other leg, whose kind and category an inflow row depends on, the
   #   security a brokerage activity shows a logo for)
   # - the displayed attributes of the accounts and categories it shows, and
-  #   whether an account supports trades (a crypto account's subtype); their
+  #   whether an account supports trades; their
   #   record versions would change on every balance sync or category pick
   # - per-user or per-request state (locale, user and their show-notes
   #   setting, family display settings, whether the user may annotate the
@@ -177,12 +177,10 @@ module TransactionsHelper
       "transaction_row",
       TRANSACTION_ROW_SOURCES_DIGEST,
       ENV["BUILD_COMMIT_SHA"].presence || (@app_version ||= Sure.version.to_s),
-      I18n.locale,
       Current.user&.id,
       Current.user&.transactions_show_notes?,
       transfer_note_visible?(transaction),
       Current.family&.currency,
-      Current.family&.locale,
       view_ctx,
       is_filtered,
       in_split_group,
@@ -278,8 +276,7 @@ module TransactionsHelper
   # Input can be a Transaction or an Entry (responds_to :transaction).
   # Structure:
   #   {
-  #     kind: :simplefin | :plaid | :raw,
-  #     simplefin: { payee:, description:, memo: },
+  #     kind: :plaid | :raw,
   #     plaid: { original_description:, payment_channel:, transaction_code: },
   #     provider_extras: [ { key:, value:, multiline: } ],
   #       multiline marks values the view should render in a <pre> block
@@ -293,34 +290,7 @@ module TransactionsHelper
 
     extra = tx.extra
 
-    if extra.is_a?(Hash) && extra["simplefin"].present?
-      sf = extra["simplefin"]
-      simple = {
-        payee: sf.is_a?(Hash) ? sf["payee"].presence : nil,
-        description: sf.is_a?(Hash) ? sf["description"].presence : nil,
-        memo: sf.is_a?(Hash) ? sf["memo"].presence : nil
-      }.compact
-
-      extras = []
-      if sf.is_a?(Hash) && sf["extra"].is_a?(Hash) && sf["extra"].present?
-        sf["extra"].each do |k, v|
-          extras.concat(provider_extra_rows(provider_extra_field_label(k), v))
-        end
-      end
-
-      # Same rule as the Plaid branch below. SimpleFIN always writes a pending
-      # flag, so a transaction carrying nothing else would otherwise open an
-      # Additional details section with no details in it.
-      return nil if simple.blank? && extras.blank?
-
-      {
-        kind: :simplefin,
-        simplefin: simple,
-        plaid: {},
-        provider_extras: extras,
-        raw: nil
-      }
-    elsif extra.is_a?(Hash) && extra["plaid"].present?
+    if extra.is_a?(Hash) && extra["plaid"].present?
       plaid = extra["plaid"]
       simple = {
         original_description: plaid.is_a?(Hash) ? plaid["original_description"].presence : nil,
@@ -348,7 +318,6 @@ module TransactionsHelper
 
       {
         kind: :plaid,
-        simplefin: {},
         plaid: simple,
         provider_extras: extras,
         # No raw dump: the structured rows above already cover the payload, and
@@ -359,7 +328,6 @@ module TransactionsHelper
     else
       {
         kind: :raw,
-        simplefin: {},
         plaid: {},
         provider_extras: [],
         raw: pretty_json(extra)

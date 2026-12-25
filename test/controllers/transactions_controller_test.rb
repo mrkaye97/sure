@@ -142,44 +142,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Part 1", "Part 2" ], names
   end
 
-  test "a German transaction shows the bill it paid with localized copy" do
-    @user.update!(locale: "de")
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-    series = @user.family.recurring_transactions.create!(
-      account: accounts(:depository), name: "Watson Property", amount: 2000,
-      currency: "USD", expected_day_of_month: 9, status: "active", manual: true,
-      bill_type: "bill", last_occurrence_date: Date.current,
-      next_expected_date: Date.current
-    )
-    series.recurring_occurrences.destroy_all
-    due = Date.current.beginning_of_month + 8
-    occurrence = series.recurring_occurrences.create!(
-      family: @user.family, original_due_on: due, due_on: due,
-      currency: "USD", expected_amount: 2000, status: "scheduled"
-    )
-    RecurringTransaction::Allocator.new(occurrence).allocate!(entry: @entry)
-
-    get transaction_url(@entry), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_match "Watson Property", response.body
-    assert_match bill_path(series), response.body, "the bill must be reachable from the transaction"
-
-    translations = {
-      "transactions.show.create_bill" => "Rechnung hinzufügen",
-      "transactions.show.applied_to_title" => "Damit bezahlte Rechnungen",
-      "transactions.show.applied_to_detail" => "%{amount} für die am %{date} fällige Rechnung",
-      "transactions.show.applied_to_unreviewed" => "Prüfung erforderlich"
-    }
-    translations.each do |key, text|
-      assert_equal text, I18n.t(key, locale: :de, fallback: false)
-    end
-
-    assert_match translations.fetch("transactions.show.create_bill"), response.body
-    assert_match translations.fetch("transactions.show.applied_to_title"), response.body
-    assert_match(/für die am .* fällige Rechnung/, response.body)
-  end
-
   test "the drawer lists only the active bill a payment paid, not an ended twin's allocation" do
     @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
     due = Date.current.beginning_of_month + 8
@@ -226,28 +188,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-frame#modal"
-  end
-
-  test "the bill link-back stays hidden without preview access" do
-    series = @user.family.recurring_transactions.create!(
-      account: accounts(:depository), name: "Watson Property", amount: 2000,
-      currency: "USD", expected_day_of_month: 9, status: "active", manual: true,
-      bill_type: "bill", last_occurrence_date: Date.current,
-      next_expected_date: Date.current
-    )
-    series.recurring_occurrences.destroy_all
-    due = Date.current.beginning_of_month + 8
-    occurrence = series.recurring_occurrences.create!(
-      family: @user.family, original_due_on: due, due_on: due,
-      currency: "USD", expected_amount: 2000, status: "scheduled"
-    )
-    RecurringTransaction::Allocator.new(occurrence).allocate!(entry: @entry)
-
-    get transaction_url(@entry), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_no_match bill_path(series), response.body,
-      "the preview-gated bill link must not render for a user without the flag"
   end
 
   test "create rule link is prefilled with the merchant name and merchant id when a merchant is set" do
@@ -324,19 +264,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href=?]", new_rule_path(resource_type: "transaction", name: "Payee String")
-  end
-
-  test "create rule section is localized in German" do
-    entry = create_transaction(account: accounts(:depository), name: "Payee String")
-
-    get transaction_url(entry, locale: "de"), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_select "##{dom_id(entry, :create_rule)}" do
-      assert_select "h4", text: "Regel erstellen"
-      assert_select "p", text: "Künftige Transaktionen wie diese automatisch bearbeiten."
-      assert_select "a", text: /Regel erstellen/
-    end
   end
 
   test "create rule link is hidden for split child transactions" do
@@ -455,22 +382,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href='#{merchant_path(merchant)}'][data-turbo-frame=_top][title=?]", I18n.t("transactions.transaction.view_merchant")
-  end
-
-  test "the investment activity badge shows translated labels" do
-    @user.update!(locale: "ru")
-    accounts(:investment).entries.create!(
-      name: "Broker cash move", date: Date.current, amount: 100, currency: "USD",
-      entryable: Transaction.new(investment_activity_label: "Transfer")
-    )
-
-    get transactions_url
-
-    assert_response :success
-    assert_select "[data-activity-label-quick-edit-target=badge]", text: /Перевод/
-    assert_select "[data-activity-label-quick-edit-target=badge]", text: /Transfer/, count: 0
-    # The picker shows translated names but still submits the stored label.
-    assert_select "button[data-label='Sweep In']", text: "Автоперевод (зачисление)"
   end
 
   # The form passes its own change action on the currency select; the money
@@ -745,18 +656,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Private Merchant XYZ", response.body
   end
 
-  test "recent name suggestions exclude the unknown-name fallback in every supported locale, not just the current one" do
-    @entry.account.family.update!(auto_generate_transaction_names: true)
-
-    create_transaction(account: @entry.account, name: I18n.t("transactions.unknown_name", locale: :en))
-    create_transaction(account: @entry.account, name: I18n.t("transactions.unknown_name", locale: :de))
-
-    get name_suggestions_transactions_url, as: :turbo_stream
-
-    assert_response :success
-    assert_no_match I18n.t("transactions.unknown_name", locale: :de), response.body
-  end
-
   # Regression: the sync window must start at the old date, or the incremental
   # balance calculation counts the moved transaction twice.
   test "moving a transaction later syncs from its original date" do
@@ -955,24 +854,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "turbo-stream[target='#{dom_id(entry, :mark_recurring)}'] button[disabled]", text: /Mark as Recurring/
-  end
-
-  test "turbo_stream update replaces the provenance frame after a category change" do
-    transaction = @entry.entryable
-    transaction.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-
-    patch transaction_url(@entry), params: {
-      entry: {
-        entryable_type: @entry.entryable_type,
-        entryable_attributes: {
-          id: @entry.entryable_id,
-          category_id: categories(:subcategory).id
-        }
-      }
-    }, as: :turbo_stream
-
-    assert_response :success
-    assert_select "turbo-stream[target='#{dom_id(@entry, :category_provenance)}'] [data-testid='category-provenance']"
   end
 
 
@@ -2060,24 +1941,6 @@ end
     assert_not entry.protected_from_sync?
   end
 
-  test "new renders category and merchant selectors in German" do
-    get new_transaction_url(locale: "de")
-
-    assert_response :success
-
-    assert_select "[data-controller='category-select']" do
-      assert_select "input[type='search'][placeholder=?]", "Kategorien suchen"
-      assert_select "[data-category-select-create-label-value=?]", "„__CATEGORY_NAME__“ erstellen"
-      assert_select "[data-category-select-create-error-message-value=?]", "Kategorie konnte nicht erstellt werden"
-    end
-
-    assert_select "[data-controller='merchant-select']" do
-      assert_select "input[type='search'][placeholder=?]", "Händler suchen oder erstellen"
-      assert_select "[data-merchant-select-error-message-value=?]", "Händler konnte nicht erstellt werden"
-      assert_select "[data-merchant-select-target='createForm']", text: /Erstellen/
-    end
-  end
-
   test "new groups subcategories immediately after their parent in the category select" do
     get new_transaction_url
     assert_response :success
@@ -2733,30 +2596,6 @@ end
     Rails.cache = original_cache
   end
 
-  test "index projected_recurring cache reflects a provider merchant update immediately" do
-    original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-
-    # Recurring detection copies transaction.merchant_id, which can point at a
-    # shared ProviderMerchant (not just a family-owned FamilyMerchant) -- e.g.
-    # ProviderMerchant::Enhancer updates these after the recurring row exists.
-    provider_merchant = ProviderMerchant.create!(name: "Provider Merchant Original", source: "enable_banking")
-    recurring = recurring_transactions(:netflix_subscription)
-    recurring.update!(merchant: provider_merchant, name: nil)
-
-    get transactions_url
-    assert_match(/Provider Merchant Original/, response.body,
-      "the recurring transaction should render with the provider merchant's original name")
-
-    provider_merchant.update!(name: "Provider Merchant Renamed")
-
-    get transactions_url
-    assert_match(/Provider Merchant Renamed/, response.body,
-      "updating the provider merchant must not leave a stale cached projected-recurring list")
-  ensure
-    Rails.cache = original_cache
-  end
-
   test "index uncategorized_count cache reflects deleting an uncategorized transaction immediately" do
     original_cache = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
@@ -3295,38 +3134,6 @@ end
     assert_equal "50", Rack::Utils.parse_query(URI.parse(response.location).query)["per_page"]
   end
 
-  test "index with ai_status=current renders the AI filter badge" do
-    @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-
-    get transactions_url(q: { ai_status: [ "current" ] })
-
-    assert_response :success
-    assert_select "#transaction-search-filters li p", text: "AI", count: 1
-    assert_select "#entry_#{@entry.id}", count: 1
-  end
-
-  test "index with ai_status=history renders the AI history filter badge" do
-    @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    @entry.entryable.update!(category: categories(:subcategory))
-
-    get transactions_url(q: { ai_status: [ "history" ] })
-
-    assert_response :success
-    assert_select "#transaction-search-filters li p", text: "AI history", count: 1
-    assert_select "#entry_#{@entry.id}", count: 1
-  end
-
-  test "index with ai_status=current excludes history-only transactions" do
-    @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    @entry.entryable.update!(category: categories(:subcategory))
-
-    get transactions_url(q: { ai_status: [ "current" ] })
-
-    assert_response :success
-    assert_select "#transaction-search-filters li p", text: "AI", count: 1
-    assert_select "#entry_#{@entry.id}", count: 0
-  end
-
   test "index ignores unsupported ai_status values without rendering a badge" do
     get transactions_url(q: { ai_status: [ "bogus" ] })
 
@@ -3622,16 +3429,6 @@ end
     assert_not_includes response.body, "action_type=set_transaction_category"
   end
 
-  test "transaction drawer shows auto-categorization provenance" do
-    @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-
-    get transaction_url(@entry), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_select "[data-testid='category-provenance']"
-    assert_match(/Assigned &quot;Income&quot; by AI .* ago\./, response.body)
-  end
-
   test "transaction drawer labels bayes provenance as Bayes" do
     @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "bayes")
 
@@ -3640,18 +3437,6 @@ end
     assert_response :success
     assert_select "[data-testid='category-provenance'] span[title=?]", "Bayes"
     assert_match(/Assigned &quot;Income&quot; by the local Bayes classifier .* ago\./, response.body)
-  end
-
-  test "transaction drawer shows history for a category returned to a superseded claim" do
-    @entry.entryable.enrich_attribute(:category_id, categories(:income).id, source: "ai")
-    @entry.entryable.update!(category: categories(:subcategory))
-    @entry.entryable.update!(category: categories(:income))
-
-    get transaction_url(@entry), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_select "[data-testid='category-provenance'] span[title=?]", "AI history"
-    assert_includes response.body, "The category was changed afterwards."
   end
 
   private

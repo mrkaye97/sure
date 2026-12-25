@@ -3,7 +3,7 @@ require "application_system_test_case"
 class HoldingCostBasisTest < ApplicationSystemTestCase
   setup do
     sign_in @user = users(:family_admin)
-    @user.update!(show_sidebar: false, show_ai_sidebar: false)
+    @user.update!(show_sidebar: false)
 
     @holding = holdings(:one)
     @holding.update!(qty: 10_000, cost_basis: nil, cost_basis_source: nil, cost_basis_locked: false)

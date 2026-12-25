@@ -61,7 +61,7 @@ class UI::AccountPage < ApplicationComponent
 
   def tabs
     base_tabs = case account.accountable_type
-    when "Investment", "Crypto"
+    when "Investment"
       [ :activity, :holdings ]
     when "Loan"
       account.loan.amortizable? ? [ :activity, :overview, :schedule, :extra_repayments ] : [ :activity, :overview ]

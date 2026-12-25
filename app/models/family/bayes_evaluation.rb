@@ -1,8 +1,8 @@
 # Monthly time-split evaluation of Family::BayesCategorizer on the family's
 # own history, for Settings → Classifier. For each month it trains on what
 # came before (as of the day before the month starts) and classifies that
-# month's categorized transactions whose category isn't an automatic (Bayes
-# or AI) guess, comparing with what they're categorized as. It only reads:
+# month's categorized transactions whose category isn't an automatic (Bayes)
+# guess, comparing with what they're categorized as. It only reads:
 # classify never writes. The page scores the newest HOLDOUT_MONTHS of the
 # last MONTHS; "Find best settings" searches the months before them, so the
 # best found is scored on months it never saw (see search). The latest
@@ -474,7 +474,7 @@ class Family::BayesEvaluation
 
     # Categorized transactions whose category isn't an automatic guess.
     def tested_scope
-      family.transactions.where.not(category_id: nil).where.not(Transaction.category_from_sql("ai", "bayes")).joins(:entry)
+      family.transactions.where.not(category_id: nil).where.not(Transaction.category_from_sql("bayes")).joins(:entry)
     end
 
     def category_names

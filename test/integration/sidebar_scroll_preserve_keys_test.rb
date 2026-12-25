@@ -41,14 +41,14 @@ class SidebarScrollPreserveKeysTest < ActionDispatch::IntegrationTest
       "GROUP_KEYS must equal Accountable::TYPES.map(&:underscore)"
   end
 
-  test "the three previously-omitted group keys are accepted" do
+  test "the previously-omitted group keys are accepted" do
     get root_path
     assert_response :ok
 
     rendered = group_keys_from(response.body)
 
     # The exact keys the old 6-key GROUP_RE dropped.
-    [ "crypto", "other_asset", "other_liability" ].each do |key|
+    [ "other_asset", "other_liability" ].each do |key|
       assert_includes rendered, key,
         "GROUP_KEYS must include #{key.inspect} (dropped by the old 6-key regex)"
     end

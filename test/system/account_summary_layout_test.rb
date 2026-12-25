@@ -9,7 +9,6 @@ class AccountSummaryLayoutTest < ApplicationSystemTestCase
   setup do
     user = users(:family_admin)
     user.family.update!(currency: "AUD")
-    user.update!(show_ai_sidebar: false)
     travel_to([ Date.current, AS_OF ].max) { sign_in user }
   end
 

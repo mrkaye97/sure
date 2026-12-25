@@ -301,21 +301,6 @@ class SyncTest < ActiveSupport::TestCase
     assert_equal "completed", parent.reload.status
   end
 
-  test "a late provider complete! cannot resurrect a cancelled sync" do
-    item = SimplefinItem.create!(family: families(:dylan_family), name: "SF Conn", access_url: "https://example.com/access")
-    sync = Sync.create!(syncable: item, status: :syncing)
-
-    # Simulates the Sidekiq job's in-memory copy, loaded before cancellation
-    in_job_copy = Sync.find(sync.id)
-
-    assert sync.request_cancel!
-    assert_equal "stale", sync.reload.status
-
-    SimplefinItem::Syncer.new(item).send(:mark_completed, in_job_copy)
-
-    assert_equal "stale", sync.reload.status
-  end
-
   test "request_cancel! returns false for terminal syncs" do
     sync = Sync.create!(syncable: accounts(:depository), status: :completed)
 
@@ -432,20 +417,6 @@ class SyncTest < ActiveSupport::TestCase
 
     assert syncs.any?, "Expected syncable provider item fixtures for this family"
     assert_equal syncs.map(&:id).sort, Sync.for_family(family).where(id: syncs.map(&:id)).pluck(:id).sort
-  end
-
-  test "any_incomplete_for? fires on a Sync against any Syncable provider item association" do
-    family = families(:dylan_family)
-    Sync.for_family(family).incomplete.find_each(&:destroy)
-    assert_not Sync.any_incomplete_for?(family)
-
-    mercury_item = mercury_items(:one)
-    incomplete = Sync.create!(syncable: mercury_item, status: :pending)
-    assert Sync.any_incomplete_for?(family),
-           "any_incomplete_for? should report true for an in-flight Mercury sync"
-
-    incomplete.update!(status: :completed)
-    assert_not Sync.any_incomplete_for?(family)
   end
 
   test "any_incomplete_for? fires on a Sync against the family itself" do

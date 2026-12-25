@@ -9,7 +9,6 @@ class Api::V1::FamilySettingsControllerTest < ActionDispatch::IntegrationTest
     @family.update!(
       currency: "SGD",
       enabled_currencies: [ "USD" ],
-      locale: "en",
       date_format: "%Y-%m-%d",
       country: "SG",
       timezone: "Asia/Singapore",
@@ -38,7 +37,6 @@ class Api::V1::FamilySettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @family.id, response_body["id"]
     assert_equal @family.name, response_body["name"]
     assert_equal "SGD", response_body["currency"]
-    assert_equal "en", response_body["locale"]
     assert_equal "%Y-%m-%d", response_body["date_format"]
     assert_equal "SG", response_body["country"]
     assert_equal "Asia/Singapore", response_body["timezone"]

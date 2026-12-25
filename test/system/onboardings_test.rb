@@ -148,13 +148,11 @@ class OnboardingsTest < ApplicationSystemTestCase
     visit preferences_onboarding_path
 
     # Fill out form with specific values
-    select "Spanish (es)", from: "user_family_attributes_locale"
     select "Euro (EUR)", from: "user_family_attributes_currency"
     select "DD/MM/YYYY", from: "user_family_attributes_date_format"
     select_theme("dark")
 
-    # Button text is in Spanish due to locale preview
-    click_button I18n.t("onboardings.preferences.submit", locale: :es)
+    click_button I18n.t("onboardings.preferences.submit")
 
     # Wait for redirect to the tools step to ensure form was submitted
     assert_current_path tools_onboarding_path
@@ -163,51 +161,26 @@ class OnboardingsTest < ApplicationSystemTestCase
     @family.reload
     @user.reload
 
-    assert_equal "es", @family.locale
     assert_equal "EUR", @family.currency
     assert_equal "%d/%m/%Y", @family.date_format
     assert_equal "dark", @user.theme
     assert_not_nil @user.set_onboarding_preferences_at
   end
 
-  test "tools step saves the starting point and AI preference" do
-    @user.update!(set_onboarding_preferences_at: Time.current, ai_enabled: false)
+  test "tools step saves the starting point" do
+    @user.update!(set_onboarding_preferences_at: Time.current)
 
     visit tools_onboarding_path
     assert_text I18n.t("onboardings.tools.title")
-    assert_text I18n.t("onboardings.tools.ai.panels.none.title")
 
     find("summary", text: I18n.t("onboardings.tools.starting_point.select")).click
     check I18n.t("onboardings.tools.starting_point.tools.ynab")
-    choose I18n.t("onboardings.tools.ai.modes.builtin.title")
-    assert_text I18n.t("onboardings.tools.ai.panels.builtin.title")
-    assert_no_text I18n.t("onboardings.tools.ai.panels.none.title")
 
     click_button I18n.t("onboardings.tools.submit")
     assert_current_path trial_onboarding_path
 
     @user.reload
     assert_equal [ "ynab" ], @user.onboarding_tools
-    assert @user.ai_enabled
-  end
-
-  test "external AI keeps the assistant enabled and remains selected on revisit" do
-    @user.update!(set_onboarding_preferences_at: Time.current, ai_enabled: false)
-    visit tools_onboarding_path
-
-    choose I18n.t("onboardings.tools.ai.modes.external.title")
-    assert_text I18n.t("onboardings.tools.ai.panels.external.title")
-    assert_no_text I18n.t("onboardings.tools.ai.panels.none.title")
-    click_button I18n.t("onboardings.tools.submit")
-    assert_current_path trial_onboarding_path
-    assert @user.reload.ai_enabled
-
-    visit tools_onboarding_path
-    assert_checked_field I18n.t("onboardings.tools.ai.modes.external.title")
-    click_button I18n.t("onboardings.tools.submit")
-    assert_current_path trial_onboarding_path
-    assert @user.reload.ai_enabled
-    assert_equal "external", @user.onboarding_ai_mode
   end
 
   test "trial page renders correctly" do

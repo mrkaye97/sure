@@ -1,15 +1,9 @@
-# Turns a raw bank statement label into the merchant a human would name, with no
-# LLM involved.
+# Turns a raw bank statement label into the merchant a human would name.
 #
-# Why this is deterministic and not a prompt: merchant detection today runs only
-# through Family::AutoMerchantDetector, which needs an LLM provider AND an
-# active Rule to fire (Rule::ActionExecutor::AutoDetectMerchants), and
-# `rules.active` defaults to false. On an install where neither is set up, every
-# transaction keeps its raw label forever. Worse, RecurringTransaction::Identifier
-# groups patterns by `entry.name` whenever merchant_id is nil, so
-# "CB 02/09 CARREFOUR" and "CB 04/10 CARREFOUR" look like two different payees
-# and no recurring series is ever detected. Cleaning the label therefore fixes
-# grouping and categorization at once, before any model is asked anything.
+# RecurringTransaction::Identifier groups patterns by `entry.name` whenever
+# merchant_id is nil, so "CB 02/09 CARREFOUR" and "CB 04/10 CARREFOUR" would
+# look like two different payees and no recurring series would be detected.
+# Cleaning the label fixes grouping and categorization at once.
 #
 # The markers it strips live in Dictionary, one pack per region, and every pack
 # is always active. This class holds only the rules that are true of a bank

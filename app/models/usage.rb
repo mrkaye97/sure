@@ -1,6 +1,6 @@
 # Best-effort daily activity sent to the shared feedback project.
 class Usage
-  EVENTS = %w[web_ui_served_daily ai_assistant_served_daily job_served_daily mcp_call_served_daily api_served_daily].freeze
+  EVENTS = %w[web_ui_served_daily job_served_daily api_served_daily].freeze
 
   API_CLIENTS = %w[sure_cli flutter_android flutter_ios swift_mobile other unknown].freeze
 

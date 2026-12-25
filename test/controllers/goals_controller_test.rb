@@ -93,7 +93,7 @@ class GoalsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "create rejects foreign accounts" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
     foreign = Account.create!(family: other_family, accountable: Depository.new, name: "Foreign", currency: "USD", balance: 100)
 
     assert_no_difference "Goal.count" do
@@ -1133,10 +1133,8 @@ class GoalsControllerTest < ActionDispatch::IntegrationTest
   # One vocabulary, not three. "level" and "floor" said the same thing as
   # "target balance" in different words, on the same page.
   test "the goals copy settles on one word for a reserve's balance" do
-    %i[en fr].each do |locale|
-      copy = YAML.load_file(Rails.root.join("config/locales/views/goals/#{locale}.yml")).to_s
-      assert_no_match(/\bfloor\b|\bniveau\b/i, copy, "#{locale} still mixes vocabularies")
-    end
+    copy = YAML.load_file(Rails.root.join("config/locales/views/goals/en.yml")).to_s
+    assert_no_match(/\bfloor\b/i, copy)
   end
 
   # The gap this closes: at the moment the user has reached the target and
@@ -1459,7 +1457,7 @@ class GoalsControllerTest < ActionDispatch::IntegrationTest
 
   test "create ignores forbidden params (family_id, state)" do
     family = users(:family_admin).family
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
 
     assert_difference -> { family.goals.count }, 1 do
       post goals_url, params: {
@@ -1483,7 +1481,7 @@ class GoalsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "another family's goal returns 404" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
     other_account = Account.create!(family: other_family, accountable: Depository.new, name: "Foreign", currency: "USD", balance: 100)
     other_goal = other_family.goals.new(name: "Foreign goal", target_amount: 100, currency: "USD")
     other_goal.goal_accounts.build(account: other_account)

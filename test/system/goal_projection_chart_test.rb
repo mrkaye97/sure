@@ -15,8 +15,7 @@ class GoalProjectionChartTest < ApplicationSystemTestCase
     @user = users(:family_admin)
     # Goals sit behind the preview gate.
     @user.update!(
-      preferences: (@user.preferences || {}).merge("preview_features_enabled" => true),
-      show_ai_sidebar: false
+      preferences: (@user.preferences || {}).merge("preview_features_enabled" => true)
     )
     # Sign in on the real clock. A session dated TODAY is idle past
     # Session::INACTIVITY_TIMEOUT by the real clock, so any request the browser
@@ -159,20 +158,6 @@ class GoalProjectionChartTest < ApplicationSystemTestCase
       assert_selector "html[data-theme='dark']"
 
       assert_backdrop_paint
-    end
-  end
-
-  # $3,000 saved at $200 a month falls short, so both the target and the
-  # shortfall label are drawn.
-  test "the target and shortfall labels are translated" do
-    @user.update!(locale: "de")
-    travel_to TODAY do
-      visit_goal(target: 10_000, saved: 3_000, pace: 200)
-
-      texts = chart_texts.map { |t| t["text"] }
-      assert texts.any? { |t| t.start_with?("Ziel · ") }, "no German target label: #{texts.inspect}"
-      assert texts.any? { |t| t.end_with?(" fehlen") }, "no German shortfall label: #{texts.inspect}"
-      assert_not texts.any? { |t| t.start_with?("Target") || t.end_with?(" short") }, "English label left: #{texts.inspect}"
     end
   end
 

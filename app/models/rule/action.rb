@@ -10,14 +10,6 @@ class Rule::Action < ApplicationRecord
 
   scope :email_notifications, -> { where(action_type: EMAIL_NOTIFICATION) }
 
-  # The Ai features the AI actions of these rules need, in one query. Action types no executor
-  # knows are skipped: running them is the runner's failure to handle.
-  def self.ai_features_in(rule_ids)
-    feature_by_type = Rule::Registry::TransactionResource.ai_features_by_action_type
-    types = where(rule_id: rule_ids, action_type: feature_by_type.keys).distinct.pluck(:action_type)
-    feature_by_type.values_at(*types).uniq
-  end
-
   # Virtual attribute for the split_transaction form: `value` is a single string column, so the
   # split builder UI posts real, individually-named fields here instead of driving a JSON blob
   # through custom JS. build_split_value assembles them into `value` before validation runs.
@@ -68,7 +60,7 @@ class Rule::Action < ApplicationRecord
   # naming the same method would leave only the last one registered.
   after_commit :seed_notification_baseline, on: %i[create update], if: :saved_change_to_action_type?
 
-  # Set by the importers and the assistant's update_rule on an email action that
+  # Set by the importers on an email action that
   # replaces one the rule already had. The rule's baseline is still recorded
   # under its id, so taking it again would mark a match still waiting for the
   # next run as delivered.

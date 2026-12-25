@@ -85,7 +85,6 @@ class CashFlowTest < ApplicationSystemTestCase
   test "bars labels Enter and Space share zoom and transaction actions" do
     # With the assistant panel open the chart is ~500px wide, and Sankey
     # Shopping's label would cover Cash Flow's, so it yields; give it room.
-    @user.update!(show_ai_sidebar: false)
     sign_in @user
     [ :bar, :label, :enter, :space ].each do |activation|
       visit root_path(start_date: @month.iso8601, end_date: Date.current.iso8601)
@@ -241,21 +240,6 @@ class CashFlowTest < ApplicationSystemTestCase
       [ "cash_flow_node", "expense_#{category.id}", 160 ],
       [ "deficit_node", "cash_flow_node", 160 ]
     ].sort, links.sort
-  end
-
-  test "preview structural labels and tooltips use the user locale" do
-    @user.update!(locale: "es")
-    sign_in @user
-    chart = find("#cashflow-preview [data-preview-sankey-chart-target='chart']", match: :first)
-    assert_selector "#cashflow-preview svg text", text: "Flujo de caja"
-    assert_selector "#cashflow-preview svg text", text: "Déficit"
-    chart.find("svg text", text: "Déficit", match: :first).hover
-    assert_selector ".chart-tooltip.ph-no-capture", text: "Déficit"
-    assert_selector "#cashflow-preview svg text", text: "Sankey Groceries"
-    account = @user.family.accounts.find_by!(name: "Sankey checking")
-    create_transaction(account: account, amount: -1000, date: @month)
-    visit root_path(start_date: @month.iso8601, end_date: Date.current.iso8601)
-    assert_selector "#cashflow-preview svg text", text: "Superávit"
   end
 
   test "failed load can retry and an empty range clears old chart data" do

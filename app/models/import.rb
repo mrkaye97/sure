@@ -46,13 +46,11 @@ class Import < ApplicationRecord
 
   # Shared CSV upload/content limit for web and API imports, including preflight.
   MAX_CSV_SIZE = 10.megabytes
-  MAX_PDF_SIZE = 25.megabytes
   ALLOWED_CSV_MIME_TYPES = %w[text/csv text/plain application/vnd.ms-excel application/csv].freeze
-  ALLOWED_PDF_MIME_TYPES = %w[application/pdf].freeze
 
   DOCUMENT_TYPES = %w[bank_statement credit_card_statement investment_statement financial_document contract other].freeze
 
-  TYPES = %w[TransactionImport TradeImport AccountImport MintImport ActualImport YnabImport MonarchImport CategoryImport RuleImport MerchantImport PdfImport QifImport SureImport].freeze
+  TYPES = %w[TransactionImport TradeImport AccountImport MintImport ActualImport YnabImport MonarchImport CategoryImport RuleImport MerchantImport QifImport SureImport].freeze
   # Imports that write family-wide configuration (categories, tags, rules,
   # merchants), which guests may view but not change.
   FAMILY_CONFIG_TYPES = %w[CategoryImport MerchantImport RuleImport SureImport MonarchImport].freeze
@@ -165,13 +163,10 @@ class Import < ApplicationRecord
     # the commit and the status write, so the truthful terminal state is
     # complete (re-enabling retry there would double-import types without row
     # dedup, e.g. TradeImport). Reverts that died the same way go to
-    # revert_failed so the revert can be retried. PdfImports are excluded
-    # (their statuses double as processing claims, see PdfImport.clean), and
-    # so are session-owned chunks — ImportSession.clean reconciles those
-    # within the session flow.
+    # revert_failed so the revert can be retried. Session-owned chunks are
+    # excluded — ImportSession.clean reconciles those within the session flow.
     def clean
       where(status: [ :importing, :reverting ])
-        .where.not(type: "PdfImport")
         .where(import_session_id: nil)
         .where("updated_at < ?", STUCK_AFTER.ago)
         .includes(:family)
@@ -289,9 +284,8 @@ class Import < ApplicationRecord
     end
   end
 
-  # Claimed under the row lock, as a PDF import's reread is, so the two can't both start.
-  # The claim token is also stored in reread_token: a delayed reread job must not match it, and a
-  # failing enqueue must not release a newer attempt's claim.
+  # Claimed under the row lock, so two publishes can't both start. The claim token is stored in
+  # reread_token, so a failing enqueue can't release a newer attempt's claim.
   def publish_later
     raise MaxRowCountExceededError if row_count_exceeded?
 
@@ -360,8 +354,7 @@ class Import < ApplicationRecord
     end
 
     # Consume the claim under the row lock before doing any work. A duplicate
-    # delivery can then no longer pass the check while another one is importing,
-    # and a reread that took over in the meantime keeps its own claim untouched.
+    # delivery can then no longer pass the check while another one is importing.
     claimed = false
     if publish_token.present?
       with_lock do
@@ -400,7 +393,7 @@ class Import < ApplicationRecord
 
     if publish_token.present? && claimed
       with_lock { update!(status: :failed, error: error.message, reread_token: nil) if importing? }
-    elsif publish_token.blank? && !complete?   # a PdfImport completes with its ledger transaction
+    elsif publish_token.blank? && !complete?
       update!(status: :failed, error: error.message, reread_token: nil)
     end
   end
@@ -448,7 +441,7 @@ class Import < ApplicationRecord
 
     family.sync_later
 
-    update! status: status_after_revert
+    update! status: :pending
   rescue => error
     update! status: :revert_failed, error: error.message
   end
@@ -483,14 +476,14 @@ class Import < ApplicationRecord
     []
   end
 
-  # Returns false for import types that don't need CSV column mapping (e.g., PdfImport).
+  # Returns false for import types that don't need CSV column mapping (e.g., SureImport).
   # Override in subclasses that handle data extraction differently.
   def requires_csv_workflow?
     true
   end
 
   # Subclasses that require CSV workflow must override this.
-  # Non-CSV imports (e.g., PdfImport) can return [].
+  # Non-CSV imports (e.g., SureImport) can return [].
   def column_keys
     raise NotImplementedError, "Subclass must implement column_keys"
   end
@@ -724,19 +717,6 @@ class Import < ApplicationRecord
       with_lock do
         update!(status: previous_status, reread_token: nil) if importing? && reread_token == token
       end
-    end
-
-    # Hook for import types that also maintain state outside their own rows and
-    # entries -- PdfImport records statement reconciliation on entries it did
-    # not create, and destroying its own entries does not unwind that. Runs
-    # inside revert's transaction, so a failure here rolls the whole revert back.
-    def revert_derived_state!
-    end
-
-    # Where the record lands once its data is gone. Most imports return to
-    # pending with their rows intact, ready to be published again.
-    def status_after_revert
-      :pending
     end
 
     # Commit signal for import types whose records hang off the family rather
@@ -1036,5 +1016,11 @@ class Import < ApplicationRecord
       if rows_to_skip.to_i >= line_count
         errors.add(:rows_to_skip, "must be less than the number of lines in the file (#{line_count})")
       end
+    end
+
+    # Hook for import types that also maintain state outside their own rows and
+    # entries, which destroying the import's own entries does not unwind. Runs
+    # inside revert's transaction, so a failure here rolls the whole revert back.
+    def revert_derived_state!
     end
 end

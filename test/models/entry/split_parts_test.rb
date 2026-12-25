@@ -32,33 +32,6 @@ class Entry::SplitPartsTest < ActiveSupport::TestCase
     assert_equal categories(:food_and_drink).id, parts.first[:category_id]
   end
 
-  test "gives magnitudes the parent's direction" do
-    income = create_transaction(account: accounts(:depository), amount: -100, name: "Pay")
-
-    parts = Entry::SplitParts.parse(
-      [ { amount: "60" }, { amount: "40" } ], entry: income, references: @references, magnitudes: true
-    )
-
-    assert_equal [ BigDecimal("-60"), BigDecimal("-40") ], parts.map { |p| p[:amount] }
-  end
-
-  test "rejects negative magnitudes" do
-    invalid = assert_raises(Entry::SplitParts::Invalid) do
-      Entry::SplitParts.parse([ { amount: "-60" } ], entry: @entry, references: @references, magnitudes: true)
-    end
-
-    assert_equal :invalid_amount, invalid.code
-    assert_equal 1, invalid.position
-  end
-
-  test "rejects extra decimals when exact" do
-    invalid = assert_raises(Entry::SplitParts::Invalid) do
-      Entry::SplitParts.parse([ { amount: "60.00001" } ], entry: @entry, references: @references, exact: true)
-    end
-
-    assert_equal :invalid_amount, invalid.code
-  end
-
   test "rejects amounts at the column limit after rounding" do
     invalid = assert_raises(Entry::SplitParts::Invalid) { parse([ { amount: "999999999999999.99995" } ]) }
 
@@ -92,25 +65,6 @@ class Entry::SplitPartsTest < ActiveSupport::TestCase
 
       assert_equal :invalid_reference, invalid.code, ids.inspect
     end
-  end
-
-  test "only accepts JSON booleans for excluded when strict" do
-    parts = Entry::SplitParts.parse(
-      [ { amount: "60", excluded: true }, { amount: "40" } ], entry: @entry, references: @references, strict_booleans: true
-    )
-    assert_equal [ true, false ], parts.map { |p| p[:excluded] }
-
-    invalid = assert_raises(Entry::SplitParts::Invalid) do
-      Entry::SplitParts.parse([ { amount: "100", excluded: "true" } ], entry: @entry, references: @references, strict_booleans: true)
-    end
-    assert_equal :invalid_excluded, invalid.code
-  end
-
-  test "rejects an explicit null excluded when strict" do
-    invalid = assert_raises(Entry::SplitParts::Invalid) do
-      Entry::SplitParts.parse([ { "amount" => "100", "excluded" => nil } ], entry: @entry, references: @references, strict_booleans: true)
-    end
-    assert_equal :invalid_excluded, invalid.code
   end
 
   test "leaves excluded to the model's cast when not strict" do

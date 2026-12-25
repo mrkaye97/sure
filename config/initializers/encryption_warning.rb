@@ -68,7 +68,7 @@ Rails.application.config.after_initialize do
         default or placeholder from this project's example files or hosting
         guides. Anyone who knows that value can forge or decrypt
         Rails session cookies, and can decrypt any value stored via Setting
-        (AI/market-data provider API keys, etc.), which derives its own
+        (market-data provider API keys, etc.), which derives its own
         encryption key directly from SECRET_KEY_BASE - independently of
         ActiveRecord Encryption. Your ActiveRecord Encryption keys are
         explicitly configured and are NOT derived from SECRET_KEY_BASE, so
@@ -87,7 +87,7 @@ Rails.application.config.after_initialize do
         knows that value can compute the same encryption keys, so this
         installation's "encrypted" data is not actually protected. The same
         value also signs/encrypts Rails session cookies and Setting's own
-        encrypted values (AI/market-data provider API keys, etc.), which
+        encrypted values (market-data provider API keys, etc.), which
         are compromised regardless of ActiveRecord Encryption.
         Do NOT simply set a new SECRET_KEY_BASE and run
         security:backfill_encryption: if any data was already encrypted under

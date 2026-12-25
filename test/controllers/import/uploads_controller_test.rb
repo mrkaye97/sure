@@ -18,7 +18,7 @@ class Import::UploadsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "text/csv", response.media_type
   end
 
-  [ PdfImport, QifImport, MonarchImport, SureImport ].each do |import_type|
+  [ QifImport, MonarchImport, SureImport ].each do |import_type|
     test "sample_csv redirects for #{import_type} without a CSV template" do
       import = import_type.create!(family: @user.family)
 

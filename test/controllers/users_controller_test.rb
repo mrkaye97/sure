@@ -22,14 +22,13 @@ class UsersControllerTest < ActionDispatch::IntegrationTest
           country: "US",
           date_format: "%m/%d/%Y",
           currency: "USD"
-        },
-        locale: "es"
+        }
       }
     }
 
     assert_redirected_to settings_profile_url
     assert_equal "Your profile has been updated.", flash[:notice]
-    assert_equal "es", @user.reload.locale
+    assert_equal "John", @user.reload.first_name
   end
 
   test "admin can update enabled family currencies" do

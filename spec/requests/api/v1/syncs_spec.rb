@@ -7,7 +7,6 @@ RSpec.describe "Api::V1::Syncs", type: :request do
     Family.create!(
       name: "API Family",
       currency: "USD",
-      locale: "en",
       date_format: "%m-%d-%Y"
     )
   end

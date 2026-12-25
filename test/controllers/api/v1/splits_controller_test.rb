@@ -277,7 +277,7 @@ class Api::V1::SplitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects a category belonging to another family" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", date_format: "%m-%d-%Y")
+    other_family = Family.create!(name: "Other", currency: "USD", date_format: "%m-%d-%Y")
     foreign = other_family.categories.create!(name: "Foreign", color: "#000000", lucide_icon: "circle")
     params = { split: { splits: [
       { name: "A", amount: (@entry.amount / 2).to_s, category_id: foreign.id },
@@ -479,7 +479,7 @@ class Api::V1::SplitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects a merchant from another family" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", date_format: "%m-%d-%Y")
+    other_family = Family.create!(name: "Other", currency: "USD", date_format: "%m-%d-%Y")
     foreign = FamilyMerchant.create!(family: other_family, name: "Foreign shop", color: "#000000")
     params = { split: { splits: [
       { name: "A", amount: (@entry.amount / 2).to_s, merchant_id: foreign.id },
@@ -492,7 +492,7 @@ class Api::V1::SplitsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects a tag belonging to another family" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", date_format: "%m-%d-%Y")
+    other_family = Family.create!(name: "Other", currency: "USD", date_format: "%m-%d-%Y")
     foreign = other_family.tags.create!(name: "Foreign")
     params = { split: { splits: [
       { name: "A", amount: (@entry.amount / 2).to_s, tag_ids: [ tags(:one).id, foreign.id ] },
@@ -508,7 +508,7 @@ class Api::V1::SplitsControllerTest < ActionDispatch::IntegrationTest
     post api_v1_transaction_split_url(@transaction), params: halves, headers: api_headers(@api_key), as: :json
     before = @entry.reload.child_entries.order(:id).pluck(:id)
 
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", date_format: "%m-%d-%Y")
+    other_family = Family.create!(name: "Other", currency: "USD", date_format: "%m-%d-%Y")
     foreign = FamilyMerchant.create!(family: other_family, name: "Foreign shop", color: "#000000")
     params = halves
     params[:split][:splits][0][:merchant_id] = foreign.id

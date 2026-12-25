@@ -21,8 +21,7 @@ class RuleJob < ApplicationJob
 
     # The RuleRun records the failure; re-raise so the job is marked failed.
     # Only the applied rule's own error does: a failing rule above is only
-    # recorded, because a retry would re-run all rules above as well, and an AI
-    # job that failed the run has already recorded its error there.
+    # recorded, because a retry would re-run all rules above as well.
     error = runner.error_for(rule)
     raise error if error
   end

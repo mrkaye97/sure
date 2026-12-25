@@ -10,48 +10,28 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 
-  <%# Applies the sidebar widths the user dragged to before the first paint;
+  <%# Applies the sidebar width the user dragged to before the first paint;
       sidebar_resize_controller only runs once the page's JavaScript has
-      loaded, so the sidebars drew at their default width and then jumped.
-      It computes what the controller settles on when it connects: the bounds
-      of utils/sidebar_resize.js, each sidebar clamped against the other one's
-      width when that one is open (the left first, then the right, repeated
-      until neither moves). It sits after the viewport tag, so innerWidth is
-      the device's, not a default layout width. Without storage (blocked,
-      private mode) each side takes its default, as the controller does.
-      A Turbo visit that leaves this script unchanged doesn't run it again,
-      while the window may have been resized on a page without the sidebars
-      (settings), so it also runs before each Turbo render. %>
+      loaded, so the sidebar drew at its default width and then jumped. It
+      repeats the bounds of utils/sidebar_resize.js. It sits after the viewport
+      tag, so innerWidth is the device's, not a default layout width. Without
+      storage (blocked, private mode) it takes the default, as the controller
+      does. A Turbo visit that leaves this script unchanged doesn't run it
+      again, while the window may have been resized on a page without the
+      sidebar (settings), so it also runs before each Turbo render. %>
   <script nonce="<%= content_security_policy_nonce %>">
     (function () {
       var apply = function () {
-        <%# The layout renders the right sidebar only while the assistant is enabled. %>
-        var open = { left: <%= Current.user&.show_sidebar? ? "true" : "false" %>, right: <%= Current.user&.show_ai_sidebar? && Current.family&.assistant_enabled? ? "true" : "false" %> };
-        var defaults = { left: 320, right: 400 }, absMax = { left: 480, right: 560 };
-        var room = window.innerWidth - 84 - 400;
-        var requested = {};
-        ["left", "right"].forEach(function (side) {
-          var stored = NaN;
-          try {
-            stored = parseInt(localStorage.getItem("sure.sidebarWidth." + side), 10);
-          } catch (e) {}
-          requested[side] = isFinite(stored) ? stored : defaults[side];
-        });
-        var clamp = function (side, otherWidth) {
-          var max = Math.max(240, Math.min(absMax[side], room - otherWidth));
-          return Math.round(Math.min(Math.max(requested[side], 240), max));
-        };
-        var width = { left: clamp("left", 0), right: clamp("right", 0) };
-        for (var i = 0; i < 3; i++) {
-          width.left = clamp("left", open.right ? width.right : 0);
-          width.right = clamp("right", open.left ? width.left : 0);
-        }
-        ["left", "right"].forEach(function (side) {
-          document.documentElement.style.setProperty("--" + side + "-sidebar-width", width[side] + "px");
-        });
+        var stored = NaN;
+        try {
+          stored = parseInt(localStorage.getItem("sure.sidebarWidth.left"), 10);
+        } catch (e) {}
+        var max = Math.max(240, Math.min(480, window.innerWidth - 84 - 400));
+        var width = Math.round(Math.min(Math.max(isFinite(stored) ? stored : 320, 240), max));
+        document.documentElement.style.setProperty("--left-sidebar-width", width + "px");
       };
       apply();
-      <%# One listener at a time: a changed script (new preferences) replaces it. %>
+      <%# One listener at a time: a changed script replaces it. %>
       if (document.addEventListener) {
         document.removeEventListener("turbo:before-render", window.sureSidebarWidthsBeforeRender);
         window.sureSidebarWidthsBeforeRender = apply;

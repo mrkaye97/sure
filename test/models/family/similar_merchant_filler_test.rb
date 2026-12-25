@@ -50,20 +50,6 @@ class Family::SimilarMerchantFillerTest < ActiveSupport::TestCase
     assert_nil locked.reload.merchant_id
   end
 
-  test "an AI merchant is copied, but not its own unconfirmed copy" do
-    2.times { transaction("NETFLIX.COM 8812").tap { |t| t.enrich_attribute(:merchant_id, @netflix.id, source: "ai") } }
-    missing = transaction("Netflix com 1203")
-
-    assert_equal 1, fill(missing)
-
-    copies = Array.new(2) { transaction("HULU LLC 77").tap { |t| t.enrich_attribute(:merchant_id, @hulu.id, source: "similar") } }
-    hulu = transaction("Hulu LLC 12")
-    assert_equal 0, fill(hulu)
-
-    copies.each { |copy| copy.lock_attr!(:merchant_id) }
-    assert_equal 1, fill(hulu)
-  end
-
   test "with lock_similar_merchants it locks what it fills, without that counting as confirmed" do
     2.times { transaction("NETFLIX.COM 8812", merchant: @netflix) }
     missing = transaction("Netflix com 1203")

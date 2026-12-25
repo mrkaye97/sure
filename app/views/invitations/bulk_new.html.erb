@@ -11,7 +11,7 @@
 
       <%= form.select :role,
         options_for_select([
-          (FeatureFlags.intro_ui? ? [t(".role_guest"), "guest"] : nil),
+          [t(".role_guest"), "guest"],
           [t(".role_member"), "member"]
         ].compact),
         {},

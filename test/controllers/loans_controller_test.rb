@@ -12,7 +12,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     @account.loan.update!(rate_type: "variable", start_date: Date.new(2024, 1, 1),
                           variable_rate_schedule: { "2026-01-01" => "6" })
     @account.loan.enrich_attributes(
-      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "redbark"
+      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "plaid"
     )
     original_name = @account.name
     original_balance = @account.balance
@@ -53,7 +53,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     snapshot = css_select("input[name='account[accountable_attributes][rate_schedule_snapshot]']").first["value"]
 
     @account.loan.enrich_attributes(
-      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "redbark"
+      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "plaid"
     )
     patch loan_path(@account), params: { account: { accountable_attributes: {
       rate_schedule_snapshot: snapshot,
@@ -75,7 +75,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
       assert_response :success
       snapshot = css_select("input[name='account[accountable_attributes][rate_schedule_snapshot]']").first["value"]
 
-      @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+      @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
       patch loan_path(@account), params: { account: { accountable_attributes: {
         rate_schedule_snapshot: snapshot, rate_changes: rate_changes
       } } }
@@ -127,7 +127,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
     @account.loan.update!(rate_type: "variable", start_date: Date.new(2024, 1, 1),
                           variable_rate_schedule: { "2026-01-01" => "0.6e1" })
     snapshot = @account.loan.rate_schedule_snapshot
-    @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     patch loan_path(@account), params: { account: { name: "Reviewed", accountable_attributes: {
       rate_schedule_snapshot: snapshot, rate_changes: [ { effective_date: "2026-01-01", rate: "6.0" } ]
@@ -140,7 +140,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
   test "rows shown after a validation error can be removed on resubmission" do
     @account.loan.update!(rate_type: "variable", start_date: Date.new(2024, 1, 1), variable_rate_schedule: {})
     snapshot = @account.loan.rate_schedule_snapshot
-    @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    @account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     patch loan_path(@account), params: { account: { accountable_attributes: {
       rate_schedule_snapshot: snapshot, rate_changes: [ { effective_date: "", rate: "8" } ]
@@ -161,7 +161,7 @@ class LoansControllerTest < ActionDispatch::IntegrationTest
                           variable_rate_schedule: { "2026-01-01" => "6" })
     snapshot = @account.loan.rate_schedule_snapshot
     @account.loan.enrich_attributes(
-      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "redbark"
+      { variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "plaid"
     )
     failure = Account::CurrentBalanceManager::Result.new(success?: false, changes_made?: false, error: "Balance update failed")
     Account.any_instance.stubs(:set_current_balance).returns(failure)

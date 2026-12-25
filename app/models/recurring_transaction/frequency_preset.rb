@@ -6,8 +6,8 @@ class RecurringTransaction
   class FrequencyPreset
     # "once" is one occurrence on a date. It is stored as a yearly rule capped
     # at a single payment, so the schedule engine can place it without a new
-    # frequency value. Listed with the named presets so the picker and the
-    # assistant offer the same set.
+    # frequency value. Listed with the named presets so the picker
+    # offers it.
     ONCE = "once"
     PRESETS = %w[once monthly weekly biweekly semimonthly quarterly semiannual annual].freeze
     CUSTOM = "custom"

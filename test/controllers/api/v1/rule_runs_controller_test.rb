@@ -35,7 +35,6 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
       transactions_queued: 10,
       transactions_processed: 10,
       transactions_modified: 4,
-      pending_jobs_count: 0,
       executed_at: Time.zone.parse("2024-01-15 12:00:00")
     )
     @failed_rule_run = @rule.rule_runs.create!(
@@ -45,7 +44,6 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
       transactions_queued: 5,
       transactions_processed: 2,
       transactions_modified: 0,
-      pending_jobs_count: 0,
       executed_at: Time.zone.parse("2024-01-16 12:00:00"),
       error_message: "Rule failed"
     )
@@ -119,8 +117,7 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
   test "filters immediate rule runs" do
     immediate_run = @rule.rule_runs.create!(
       rule_name: @rule.name, execution_type: "immediate", status: "success",
-      transactions_queued: 1, transactions_processed: 1, transactions_modified: 1,
-      pending_jobs_count: 0, executed_at: Time.zone.parse("2024-01-17 12:00:00")
+      transactions_queued: 1, transactions_processed: 1, transactions_modified: 1, executed_at: Time.zone.parse("2024-01-17 12:00:00")
     )
 
     get api_v1_rule_runs_url, params: { execution_type: "immediate" }, headers: api_headers(@api_key)
@@ -225,7 +222,7 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
     end
 
     def create_other_family_rule_run
-      other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+      other_family = Family.create!(name: "Other Family", currency: "USD")
       other_rule = other_family.rules.build(name: "Other", resource_type: "transaction", active: true)
       other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other")
       other_rule.actions.build(action_type: "set_transaction_name", value: "Other")
@@ -237,7 +234,6 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
         transactions_queued: 1,
         transactions_processed: 1,
         transactions_modified: 1,
-        pending_jobs_count: 0,
         executed_at: Time.current
       )
     end

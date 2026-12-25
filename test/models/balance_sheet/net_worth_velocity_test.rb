@@ -170,7 +170,7 @@ class BalanceSheet::NetWorthVelocityTest < ActiveSupport::TestCase
     track(history_from: @period.start_date + 3) { |date| level(date, prior_gain: 0, current_gain: 3_000) }
     @account.entries.create!(
       name: "Pending", date: @prior.start_date - 5, amount: 10, currency: "USD",
-      entryable: Transaction.new(extra: { "simplefin" => { "pending" => true } })
+      entryable: Transaction.new(extra: { "plaid" => { "pending" => true } })
     )
 
     assert_nil velocity.velocity

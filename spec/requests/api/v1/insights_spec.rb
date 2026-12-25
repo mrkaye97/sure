@@ -8,7 +8,6 @@ RSpec.describe "API V1 Insights", type: :request do
     family.users.create!(
       email: "insights-api@example.com",
       password: "Password123!",
-      ai_enabled: true,
       preferences: { "preview_features_enabled" => true }
     )
   end
@@ -36,7 +35,6 @@ RSpec.describe "API V1 Insights", type: :request do
           family.users.create!(
             email: "insights-disabled-api@example.com",
             password: "Password123!",
-            ai_enabled: true,
             preferences: { "preview_features_enabled" => false }
           )
         end

@@ -23,6 +23,7 @@ en:
       original_amount: "Amount"
       split_number: "Split #%{number}"
     create:
+      amortized: "Amortized over %{year}"
       success: Transaction split successfully
       not_splittable: This transaction cannot be split.
     destroy:

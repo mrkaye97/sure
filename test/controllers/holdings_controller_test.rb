@@ -65,28 +65,6 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_includes price, "(#{Money.new(200, "EUR").format})"
   end
 
-  test "shows the exact stored quantity for a small crypto holding in the holdings list" do
-    account = accounts(:crypto)
-    security = Security.create!(
-      ticker: "CRYPTO:BTC",
-      name: "Bitcoin",
-      exchange_operating_mic: "XCBS",
-      offline: true
-    )
-    holding = account.holdings.create!(
-      security: security,
-      date: Date.current,
-      qty: BigDecimal("0.000000000000000148"),
-      price: 100_000,
-      amount: 14.884,
-      currency: "USD"
-    )
-
-    get holdings_url(account_id: account.id)
-
-    assert_select "##{dom_id(holding)} p", text: "0.000000000000000148 shares"
-  end
-
   test "destroys holding and associated entries" do
     assert_difference -> { Holding.count } => -1,
                       -> { Entry.count } => -1 do
@@ -202,18 +180,6 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[data-controller=cost-basis-form][data-turbo=false]", count: 0
   end
 
-  test "cost basis overwrite confirmation labels its button in the user's language" do
-    users(:family_admin).update!(locale: "de")
-    @holding.update!(qty: 10, cost_basis: 12.5, cost_basis_locked: true)
-
-    get holding_path(@holding)
-
-    form = css_select("form[data-controller=cost-basis-form]").first
-    confirmation = JSON.parse(form["data-turbo-confirm"])
-    assert_equal I18n.t("holdings.cost_basis_cell.overwrite_confirm_title", locale: :de), confirmation["title"]
-    assert_equal I18n.t("shared.custom_confirm.default_btn_text", locale: :de), confirmation["confirmText"]
-  end
-
   test "cost basis editor shows a stored zero basis instead of placeholders" do
     @holding.update!(qty: 10, cost_basis: 0, cost_basis_locked: true)
 
@@ -276,15 +242,11 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
   test "unlock confirmation says earlier locks on the position are released too" do
     @holding.update!(cost_basis: 50.0, cost_basis_source: "manual", cost_basis_locked: true)
 
-    { en: /earlier date/, nl: /eerdere datum/ }.each do |locale, earlier_locks|
-      users(:family_admin).update!(locale: locale.to_s)
+    get holding_path(@holding)
 
-      get holding_path(@holding)
-
-      button = css_select("form[action='#{unlock_cost_basis_holding_path(@holding)}'] [data-turbo-confirm]").first
-      assert button, "the unlock button carries a confirmation"
-      assert_match earlier_locks, JSON.parse(button["data-turbo-confirm"])["body"]
-    end
+    button = css_select("form[action='#{unlock_cost_basis_holding_path(@holding)}'] [data-turbo-confirm]").first
+    assert button, "the unlock button carries a confirmation"
+    assert_match(/earlier date/, JSON.parse(button["data-turbo-confirm"])["body"])
   end
 
   test "reset_security restores the provider security and confirms it" do
@@ -296,36 +258,6 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(@holding.account, tab: "holdings")
     assert_equal I18n.t("holdings.reset_security.success"), flash[:notice]
     assert_equal securities(:aapl), @holding.reload.security
-  end
-
-  # A remap onto a position with its own opening lot merges the two. The
-  # reset restates both securities, as a remap restates its target, so the
-  # lots match the holdings straight away rather than at the next sync.
-  test "reset_security restates both securities' lots" do
-    account = users(:family_admin).family.accounts.create!(name: "Reset lots", balance: 1000, cash_balance: 1000, currency: "USD", accountable: Investment.new)
-    item = users(:family_admin).family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-    provider = AccountProvider.create!(account: account, provider: item.coinstats_accounts.create!(name: "Provider", currency: "USD"))
-    original = Security.create!(ticker: "RSTA", name: "RSTA")
-    replacement = Security.create!(ticker: "RSTB", name: "RSTB")
-    [ original, replacement ].each do |security|
-      Security::Price.insert_all((5.days.ago.to_date..Date.current).map { |date| { security_id: security.id, date: date, price: 30, currency: "USD" } })
-    end
-    create_trade(original, account: account, qty: 10, price: 40, date: 3.days.ago.to_date)
-    provider_row = account.holdings.create!(security: original, date: Date.current, qty: 15, price: 30, amount: 450, currency: "USD", account_provider: provider)
-    account.holdings.create!(security: replacement, date: Date.current, qty: 6, price: 30, amount: 180, currency: "USD", account_provider: provider)
-    Holding::Materializer.new(account, strategy: :reverse).materialize_holdings
-    assert_equal [ 5, 6 ], [ original, replacement ].map { |security| HoldingLot.opening.find_by!(security: security).qty }
-
-    provider_row.remap_security!(replacement)
-    Holding::Materializer.new(account.reload, strategy: :reverse).materialize_holdings
-    merged = account.holdings.find_by!(security: replacement, date: Date.current)
-
-    post reset_security_holding_path(merged)
-
-    assert_redirected_to account_path(account, tab: "holdings")
-    assert_not HoldingLot.exists?(security: replacement), "the replacement holds nothing once its row is reset"
-    assert_equal [ [ account.id, original.id ] ].to_set, HoldingLot.in_partition([ account.id ], [ original.id ]),
-      "the original's lots add up to its position again"
   end
 
   # The reset and its restatement are one change: a restatement that fails
@@ -539,37 +471,6 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_nil flash[:notice]
     assert_equal remapped.id, @holding.reload.security_id
     assert_equal trades_on_remapped, @account.trades.where(security: remapped).count
-  end
-
-  # The holding's account is linked but its provider sends no holdings, so its
-  # positions come from trades (#4302). Refreshing one security's prices must
-  # keep them.
-  test "sync_prices keeps trade-derived positions on a linked account without a provider snapshot" do
-    account, security = linked_account_with_trade(users(:family_admin).family)
-    Balance::Materializer.new(account, strategy: :reverse).materialize_balances
-    holding = account.current_holdings.find_by!(security: security)
-    Security.any_instance.stubs(:import_provider_prices).returns([ 1, nil ])
-    Security.any_instance.stubs(:import_provider_details)
-
-    post sync_prices_holding_path(holding)
-
-    assert_redirected_to account_path(account, tab: "holdings")
-    assert_equal 2, account.reload.current_holdings.find_by!(security: security).qty
-    assert_equal 10_000 - 2 * 200, account.cash_balance
-  end
-
-  test "remap_security keeps trade-derived positions on a linked account without a provider snapshot" do
-    account, security = linked_account_with_trade(users(:family_admin).family)
-    Balance::Materializer.new(account, strategy: :reverse).materialize_balances
-    holding = account.current_holdings.find_by!(security: security)
-    remapped = Security.create!(ticker: "RMPX", name: "Remapped", exchange_operating_mic: "XNAS")
-    (5.days.ago.to_date..Date.current).each { |date| Security::Price.create!(security: remapped, date: date, price: 200) }
-
-    patch remap_security_holding_path(holding), params: { security_id: "RMPX|XNAS" }
-
-    assert_redirected_to account_path(account, tab: "holdings")
-    assert_equal 2, account.reload.current_holdings.find_by!(security: remapped).qty
-    assert_equal 10_000 - 2 * 200, account.cash_balance
   end
 
   private

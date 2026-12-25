@@ -3,7 +3,7 @@ require "test_helper"
 class Holding::SearchTest < ActiveSupport::TestCase
   setup do
     @account = accounts(:investment)
-    @other_account = accounts(:crypto)
+    @other_account = families(:dylan_family).accounts.create!(name: "Other brokerage", balance: 0, currency: "USD", accountable: Investment.new)
     @scope = Holding.where(account_id: [ @account.id, @other_account.id ])
 
     @old = @account.holdings.create!(security: securities(:msft), date: Date.new(2024, 1, 10), qty: 1, price: 10, amount: 10, currency: "USD")

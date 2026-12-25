@@ -477,66 +477,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/\$0\.21/, response.body, "a rate must not be formatted as currency")
   end
 
-  # The money-weighted return is solved per unit of the PERIOD'S SPAN, not as a
-  # holding-period figure. Capital that arrives part-way through is therefore
-  # expressed over the whole period: money invested for half of a ten-day
-  # period and gaining 10% reports about 21% (1.1 ** (10/5) - 1), where TWR
-  # reports 10%.
-  #
-  # The UI must not label that a holding-period return. This
-  # is the card copy most likely to produce a "my broker says something
-  # different" report, so the wording is pinned rather than left to drift, in
-  # both locales -- a German reader gets the same warning or none at all.
-  test "the money-weighted card says it is a period figure, in every locale" do
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return).returns(BigDecimal("0.21"))
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([])
-
-    get portfolio_path
-
-    assert_response :success
-    # A fragment, not the whole hint: it carries an apostrophe and an em dash,
-    # which render HTML-escaped and would never match the raw string.
-    assert_match(/Money-weighted, over the period/, response.body)
-
-    %i[en de].each do |locale|
-      label = I18n.t("portfolios.performance.mwr", locale: locale)
-      hint = I18n.t("portfolios.performance.mwr_hint", locale: locale)
-
-      assert_match(/period|Zeitraum/i, label,
-                   "#{locale} label must say the figure is over the period, not a holding-period return")
-      assert_match(/when money was invested|wann Geld angelegt wurde/i, hint,
-                   "#{locale} hint must say the figure reflects when money was invested")
-    end
-  end
-
-  # Flows that change sign more than once can fit more than one rate, and the
-  # figure is one of them. Both money-weighted cards say so when the solve
-  # flags it, and neither does otherwise.
-  test "both money-weighted cards say when the rate may be one of several" do
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return).returns(BigDecimal("0.21"))
-    Portfolio::Performance.any_instance.stubs(:annualized_money_weighted_return).returns(BigDecimal("0.4"))
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([])
-    note = I18n.t("portfolios.performance.mwr_ambiguous_hint")
-    mwr_labels = [ I18n.t("portfolios.performance.mwr"), I18n.t("portfolios.performance.annualized_mwr") ]
-    noted_cards = lambda do
-      css_select("#portfolio-performance .grid > div").select { |card| card.text.include?(note) }.map { |card| card.at_css("span").text.strip }
-    end
-
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return_ambiguous?).returns(false)
-    get portfolio_path
-    assert_empty noted_cards.call, "an unambiguous rate carries no note"
-
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return_ambiguous?).returns(true)
-    get portfolio_path
-    assert_equal mwr_labels, noted_cards.call
-
-    %i[en de].each do |locale|
-      assert_match(/more than one|mehrere/i, I18n.t("portfolios.performance.mwr_ambiguous_hint", locale: locale), locale)
-    end
-  end
-
   # Under a year the annualised figure is withheld and the card reads "no
   # data". The note qualifies a figure, so that card carries none; the period
   # card, which still shows its rate, keeps it.
@@ -556,33 +496,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_includes annualized, I18n.t("portfolios.performance.annualized_hint")
     assert_not_includes annualized, note
     assert_includes cards.fetch(I18n.t("portfolios.performance.mwr")), note
-  end
-
-  # "Left out" is true of the chained TWR and of nothing else on this section. A
-  # suppressed day keeps its place in the series: volatility counts it as an
-  # observation of zero, and its flows stay in the money-weighted series. Three
-  # of the six figures on the card are computed from a day the banner told the
-  # reader was omitted, so the wording is pinned in both locales rather than left
-  # to drift back.
-  test "the suppressed-days banner says a day was counted as zero, in every locale" do
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([ Date.current ])
-
-    get portfolio_path
-    assert_response :success
-
-    assert_match(/counted as a zero return/, response.body)
-
-    %i[en de].each do |locale|
-      %i[one other].each do |count|
-        line = I18n.t("portfolios.performance.suppressed_days.#{count}", locale: locale)
-
-        assert_match(/zero return|Nullrendite/i, line,
-                     "#{locale}.#{count} must say the day was counted as zero")
-        assert_no_match(/left out|ausgelassen/i, line,
-                        "#{locale}.#{count} must not say the day was omitted: it is still in the series")
-      end
-    end
   end
 
   # Every figure may be withheld: a missing rate, too short a history, or a
@@ -660,22 +573,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "#portfolio-index-chart p", text: I18n.t("portfolios.index_chart.explainer_value_return")
     assert_no_match removed, response.body, "nothing on the page may say deposits were removed"
     assert_match(/not removed/, response.body)
-  end
-
-  # The same claim, in both locales: the value-return copy says the flows are
-  # NOT removed, and never that they were.
-  test "the value-return copy says deposits are not removed, in every locale" do
-    %i[en de].each do |locale|
-      [
-        I18n.t("portfolios.performance.value_return_hint", locale: locale),
-        I18n.t("portfolios.index_chart.explainer_value_return", locale: locale)
-      ].each do |copy|
-        assert_match(/not removed|nicht herausgerechnet/i, copy, "#{locale}: #{copy}")
-        assert_no_match(/time-weighted|zeitgewichtet/i, copy, "#{locale}: #{copy}")
-      end
-      assert_no_match(/time-weighted|zeitgewichtet/i, I18n.t("portfolios.performance.value_return", locale: locale))
-      assert_no_match(/time-weighted|zeitgewichtet/i, I18n.t("portfolios.performance.annualized_value_return", locale: locale))
-    end
   end
 
   # The index chart is mounted with the levels the registry built, and only
@@ -865,21 +762,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", portfolio_path, count: 0
   end
 
-  # Portfolio is the only desktop-only entry, so every other item still
-  # reaches both bars: the mobile bar is the desktop rail without Portfolio,
-  # plus the mobile-only Assistant.
-  test "every other nav item still renders in both bars" do
-    get root_path
-    assert_response :success
-
-    desktop = css_select("ul li a").map { |link| link["href"] }
-    mobile = css_select("nav[data-viewport-target=bottomNav] a").map { |link| link["href"] }
-
-    assert_includes desktop, portfolio_path
-    assert_equal desktop - [ portfolio_path ], mobile - [ chats_path ]
-    assert_includes mobile, chats_path if @family.assistant_enabled?
-  end
-
   test "accounts grid links every countable investment account to its holdings tab and skips excluded shares" do
     other = users(:family_member)
     shared = @family.accounts.create!(name: "Shared brokerage", balance: 500, currency: "USD", accountable: Investment.new, owner: other)
@@ -893,22 +775,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_equal InvestmentStatement.new(@family, user: @user).investment_accounts.count, css_select("#portfolio-accounts a").size
     # The cards sit in a narrow grid cell, so they truncate and show focus.
     assert_select "#portfolio-accounts a.focus-ring p.truncate", minimum: 2
-  end
-
-  # Each card's logo falls back to its provider's, read through
-  # AccountProvider#provider, so the provider records are loaded with the
-  # accounts rather than once per card.
-  test "the accounts grid loads provider-linked accounts without a query per card" do
-    link_investment_account(0)
-    one = provider_queries { get portfolio_path }
-
-    link_investment_account(1)
-    link_investment_account(2)
-    three = provider_queries { get portfolio_path }
-
-    assert_response :success
-    assert_select "#portfolio-accounts a", minimum: 3
-    assert_equal one, three, "loading the linked accounts' providers grew with the number of cards"
   end
 
   # Two account lists, each read once: the current scope (the cards, the
@@ -1082,13 +948,13 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-portfolio-positions='AAPL'] td", text: ApplicationController.helpers.format_money(aapl_cost)
   end
 
-  test "holdings table renders its figures with design-system parts in the page's locale" do
+  test "holdings table renders its figures with design-system parts" do
     second = create_second_aapl_account(qty: 20, price: 215)
     statement = InvestmentStatement.new(@family, user: @user)
     row = statement.holdings_table_rows.find { |r| r.ticker == "AAPL" }
     assert row.unrealized, "precondition: AAPL has a return to show"
 
-    get portfolio_path(locale: "de")
+    get portfolio_path
     assert_response :success
 
     aapl = "#portfolio-holdings tr[data-portfolio-holding='AAPL']"
@@ -1096,11 +962,10 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     # the legacy partial's hard-coded gray track.
     assert_select "#{aapl} svg[aria-hidden='true'] circle", minimum: 2
     assert_select "#{aapl} circle.text-gray-300", count: 0
-    expected = I18n.with_locale(:de) { ApplicationController.helpers.number_to_percentage(row.unrealized.percent, precision: 1) }
+    expected = ApplicationController.helpers.number_to_percentage(row.unrealized.percent, precision: 1)
     assert_select "#{aapl} [data-trend-percent]", text: "(#{expected})"
-    assert_match ",", expected, "precondition: German writes a decimal comma"
     assert_select "#{aapl} p.wrap-anywhere", text: row.name
-    assert_select "[data-portfolio-positions='AAPL'] th", text: I18n.t("portfolios.holdings.columns.cost_basis_per_share", locale: :de)
+    assert_select "[data-portfolio-positions='AAPL'] th", text: I18n.t("portfolios.holdings.columns.cost_basis_per_share")
     assert second
   end
 
@@ -1171,56 +1036,17 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
   PORTFOLIO_QUERY_CEILING = 78
 
-  test "the account filter narrows the page to one account and keeps it in the period and sort links" do
-    investment = accounts(:investment)
-
-    get portfolio_path(account_id: investment.id)
-
-    assert_response :success
-    assert_select "#portfolio-accounts a[href=?]", account_path(investment, tab: "holdings")
-    assert_select "#portfolio-accounts a[href=?]", account_path(accounts(:crypto), tab: "holdings"), count: 0
-
-    period_hrefs = css_select("a[role=menuitemradio][href*='period=']").map { |a| a["href"] }
-    assert period_hrefs.any?, "the period picker links are missing"
-    period_hrefs.each { |href| assert_equal investment.id, Rack::Utils.parse_query(URI(href).query)["account_id"] }
-
-    value_href = css_select("a[href*='sort=value']").first&.[]("href")
-    assert value_href, "the Value header link is missing"
-    assert_equal investment.id, Rack::Utils.parse_query(URI(value_href).query)["account_id"]
-  end
-
-  test "the account filter lists every account and links back to all of them" do
-    get portfolio_path(account_id: accounts(:investment).id)
-
-    assert_select "a[role=menuitemradio][href=?]", portfolio_path(account_id: accounts(:crypto).id)
-    assert_select "a[role=menuitemradio][href=?]", portfolio_path
-  end
-
   # A picked account still narrows the page once it is the only one left, so
   # the picker stays to undo it.
   test "the account filter stays while an account is picked, even when it is the only one left" do
     kept = accounts(:investment)
-    @family.accounts.visible.where(accountable_type: %w[Investment Crypto]).where.not(id: kept.id).find_each(&:disable!)
+    @family.accounts.visible.where(accountable_type: "Investment").where.not(id: kept.id).find_each(&:disable!)
 
     get portfolio_path
     assert_select "a[role=menuitemradio][href=?]", portfolio_path, count: 0
 
     get portfolio_path(account_id: kept.id)
     assert_select "a[role=menuitemradio][href=?]", portfolio_path
-  end
-
-  # The filter picks among the accounts the unfiltered page shows, so an id
-  # outside them is ignored rather than looked up.
-  test "the account filter ignores an account the page does not show" do
-    other_family_account = families(:empty).accounts.create!(name: "Elsewhere", balance: 100, currency: "USD", accountable: Investment.new)
-
-    [ accounts(:depository).id, other_family_account.id, "not-an-id" ].each do |account_id|
-      get portfolio_path(account_id: account_id)
-
-      assert_response :success
-      assert_select "#portfolio-accounts a[href=?]", account_path(accounts(:crypto), tab: "holdings")
-      assert_select "#portfolio-accounts", text: /Elsewhere/, count: 0
-    end
   end
 
   private
@@ -1230,14 +1056,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
     def disable_preview(user)
       user.update!(preferences: (user.preferences || {}).merge("preview_features_enabled" => false))
-    end
-
-    def link_investment_account(index)
-      account = @family.accounts.create!(name: "Linked brokerage #{index}", balance: 1_000, currency: "USD",
-                                         accountable: Investment.new, owner: @user)
-      provider = LunchflowAccount.create!(lunchflow_item: lunchflow_items(:one), account_id: "lf_portfolio_#{index}",
-                                          name: account.name, currency: "USD")
-      AccountProvider.create!(account: account, provider: provider)
     end
 
     # The KPI card labelled with portfolios.kpi_row.<label_key>: its first
@@ -1255,10 +1073,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
     def kpi_card_hint(label_key)
       kpi_card(label_key).css("p")[1]&.text&.squish
-    end
-
-    def provider_queries(&block)
-      capture_sql_queries(&block).count { |sql| sql.include?(%(FROM "lunchflow_accounts")) }
     end
 
     def statement_avg_cost(ticker)

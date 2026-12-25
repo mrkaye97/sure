@@ -1204,7 +1204,7 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     lay_balance account: @account, date: @day_two, opening: 10_000, closing: 10_000
     @account.entries.create!(
       name: "Pending", date: @day_two, amount: 40, currency: "EUR",
-      entryable: Transaction.new(kind: "standard", extra: { "simplefin" => { "pending" => true } })
+      entryable: Transaction.new(kind: "standard", extra: { "plaid" => { "pending" => true } })
     )
 
     buy_trade account: @account, date: @day_one, qty: 10, price: 50
@@ -1654,14 +1654,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     error = assert_raises(ArgumentError) { daily_returns(account_ids: [ @account.id, loan.id ]).income_by_security }
     assert_match(/liabilit/, error.message)
     assert_equal({}, daily_returns.income_by_security, "an asset-only series still answers")
-  end
-
-  test "investment and crypto accounts are accepted" do
-    crypto = @family.accounts.create!(name: "Wallet", balance: 500, currency: "USD", accountable: Crypto.new)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: crypto, date: @day_one, opening: 500, closing: 500
-
-    assert_equal 1, daily_returns(account_ids: [ @account.id, crypto.id ], end_date: @day_one).rows.size
   end
 
   # A bound value is quoted text. Spelling a fragment marker in one must not

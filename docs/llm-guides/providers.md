@@ -91,15 +91,6 @@ Pending inclusion is provider- and layer-specific:
   that configuration as `include_pending:`. A direct [provider call](../../app/models/provider/lunchflow.rb)
   defaults the argument to false and adds `include_pending=true` only when enabled;
   it does not consult the shared SimpleFIN/Plaid setting.
-- **Monobank:** the [initializer](../../config/initializers/monobank.rb) defaults
-  `config.x.monobank.include_pending` to true; `MONOBANK_INCLUDE_PENDING=0` imports
-  only settled transactions. The same initializer bounds a sync against Monobank's
-  one-request-per-minute limit and 31-day statement window
-  (`max_statement_requests_per_sync`, `pending_lookback_days`,
-  `initial_history_days`); read [the provider guide](../providers/monobank.md) before
-  changing the [importer](../../app/models/monobank_item/importer.rb)'s request
-  budgeting, and keep the pending lookback wide enough that live holds stay in the
-  payload instead of being pruned as stale.
 
 ## Exchange rate providers
 

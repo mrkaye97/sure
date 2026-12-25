@@ -142,7 +142,7 @@ class RuleTest < ActiveSupport::TestCase
 
   test "accepts every action executor as an action type" do
     keys = Dir[Rails.root.join("app/models/rule/action_executor/*.rb")].map { |path| File.basename(path, ".rb") }
-    assert_includes keys, "auto_categorize"
+    assert_includes keys, "bayes_categorize"
 
     keys.each do |key|
       rule = @family.rules.build(resource_type: "transaction")
@@ -207,27 +207,6 @@ class RuleTest < ActiveSupport::TestCase
     transaction_entry.reload
 
     assert_equal @groceries_category, transaction_entry.transaction.category
-  end
-
-  test "apply with an AI action counts only the other actions' changes as modified" do
-    use_ai_routes
-    Family.any_instance.stubs(:auto_categorize_transactions_later).returns(true)
-    tag = @family.tags.create!(name: "Groceries tag")
-    create_transaction(date: Date.current, account: @account, name: "Whole Foods 1").transaction.tags << tag
-    create_transaction(date: Date.current, account: @account, name: "Whole Foods 2")
-    rule = Rule.create!(
-      family: @family,
-      resource_type: "transaction",
-      conditions: [ Rule::Condition.new(condition_type: "transaction_name", operator: "like", value: "Whole Foods") ],
-      actions: [
-        Rule::Action.new(action_type: "set_transaction_tags", value: [ tag.id ]),
-        Rule::Action.new(action_type: "auto_categorize")
-      ]
-    )
-
-    result = rule.apply
-
-    assert_equal({ modified_count: 1, async: true }, result)
   end
 
   test "split_transaction rule end to end" do

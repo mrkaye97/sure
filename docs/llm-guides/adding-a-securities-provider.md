@@ -319,7 +319,7 @@ def available_providers
   when :exchange_rates
     %i[twelve_data yahoo_finance moex_public frankfurter]
   when :securities
-    %i[twelve_data yahoo_finance tiingo eodhd alpha_vantage mfapi binance_public moex_public tinkoff_invest mansa your_provider]
+    %i[twelve_data yahoo_finance tiingo eodhd alpha_vantage mfapi moex_public tinkoff_invest mansa your_provider]
   # ...
   end
 end

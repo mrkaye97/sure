@@ -7,7 +7,6 @@ RSpec.describe 'API V1 Family Settings', type: :request do
     Family.create!(
       name: 'API Family',
       currency: 'USD',
-      locale: 'en',
       date_format: '%m-%d-%Y',
       country: 'US',
       timezone: 'America/New_York',

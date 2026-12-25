@@ -647,36 +647,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a report warmed in the background is in the member's own language" do
-    @user.update!(locale: "de")
-
-    with_memory_cache do
-      ReportsController.warm_body_cache(user: @user, query: { period_type: :ytd })
-
-      ReportsController.any_instance.expects(:render_report_body).never
-      get reports_path(period_type: :ytd)
-      assert_response :ok
-    end
-  end
-
-  test "a stale build in the language the page asked for is rebuilt in that language" do
-    with_memory_cache do
-      get reports_path(period_type: :ytd, locale: "de")
-
-      travel Setting.page_cache_cooldown + 1.minute do
-        @family.entries.first.touch
-        assert_enqueued_with(job: RebuildReportJob, args: [ @user, { period_type: "ytd" }, "de" ]) do
-          get reports_path(period_type: :ytd, locale: "de")
-        end
-        perform_enqueued_jobs(only: RebuildReportJob)
-
-        ReportsController.any_instance.expects(:render_report_body).never
-        get reports_path(period_type: :ytd, locale: "de")
-        assert_select "[data-testid=report-built-at]", text: /#{I18n.t("reports.index.updating", locale: :de)}/, count: 0
-      end
-    end
-  end
-
   test "the plain Reports page is served from the build warmed for this month" do
     with_memory_cache do
       ReportsController.warm_body_cache(user: @user, query: { period_type: :monthly })
@@ -1385,20 +1355,17 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-category='category-#{expense_category.id}'] td:nth-child(3) a[href=?]", expense_href
   end
 
-  test "index uncategorized category link stays on the stable filter value while the displayed text is localized" do
+  test "index uncategorized category link uses the stable filter value" do
     start_date = Date.current.beginning_of_month
     end_date = Date.current.end_of_month
     account = @family.accounts.first
     create_transaction(account: account, name: "Uncategorized cash", amount: 25, date: Date.current)
 
-    @user.update!(locale: "zh-CN")
-    localized_name = I18n.with_locale(:"zh-CN") { Category.uncategorized.name }
-
     get reports_path(period_type: :monthly, start_date: start_date, end_date: end_date)
     assert_response :ok
 
     href = transactions_path(q: { categories: [ Category::UNCATEGORIZED_FILTER_VALUE ], start_date: start_date, end_date: end_date })
-    assert_select "tr[data-category='category-uncategorized'] a[href=?]", href, text: /#{Regexp.escape(localized_name)}/
+    assert_select "tr[data-category='category-uncategorized'] a[href=?]", href, text: /#{Regexp.escape(Category.uncategorized.name)}/
   end
 
   test "index excludes tax-advantaged account transactions from activity breakdown" do
@@ -2561,9 +2528,9 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "biggest expenses leaves out a pending transaction" do
     settled = seed_five_settled_expenses
     create_transaction(name: "Card hold", amount: 500, date: BIGGEST_MONTH + 3)
-      .entryable.update!(extra: { "simplefin" => { "pending" => true } })
+      .entryable.update!(extra: { "plaid" => { "pending" => true } })
     create_transaction(name: "Settled card charge", amount: 450, date: BIGGEST_MONTH + 3)
-      .entryable.update!(extra: { "simplefin" => { "pending" => false } })
+      .entryable.update!(extra: { "plaid" => { "pending" => false } })
 
     get biggest_expenses_reports_path
 
@@ -2587,7 +2554,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: BIGGEST_MONTH + 2, rate: 2)
     settled = seed_five_settled_expenses
     create_transaction(account: eur, name: "Paris hotel hold", amount: 400, currency: "EUR", date: BIGGEST_MONTH + 2)
-      .entryable.update!(extra: { "simplefin" => { "pending" => true } })
+      .entryable.update!(extra: { "plaid" => { "pending" => true } })
 
     get biggest_expenses_reports_path
 

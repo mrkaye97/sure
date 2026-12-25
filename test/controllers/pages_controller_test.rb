@@ -63,20 +63,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_select "#netWorthChart[data-time-series-chart-selectable-value='true'][draggable='false']"
   end
 
-  test "dashboard has no chat sidebar or toggle when the assistant type is mcp_only" do
-    get root_path
-    assert_select "#chat-container", count: 1
-    assert_select "[data-action='app-layout#toggleRightSidebar']", count: 1
-
-    @family.update!(assistant_type: "mcp_only")
-    get root_path
-
-    assert_response :ok
-    assert_select "#chat-container", count: 0
-    assert_select "[data-action='app-layout#toggleRightSidebar']", count: 0
-    assert_select "a[href='#{chats_path}']", count: 0
-  end
-
   test "inactive user's existing session is revoked" do
     session_record = @user.sessions.order(:created_at).last
     @user.update_column(:active, false)
@@ -390,21 +376,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
-  test "intro page requires guest role" do
-    get intro_path
-
-    assert_redirected_to root_path
-    assert_equal "Intro is only available to guest users.", flash[:alert]
-  end
-
-  test "intro page is accessible for guest users" do
-    sign_in @intro_user
-
-    get intro_path
-
-    assert_response :ok
-  end
-
   test "dashboard renders sankey chart with subcategories" do
     # Create parent category with subcategory
     parent_category = @family.categories.create!(name: "Shopping", color: "#FF5733")
@@ -417,19 +388,6 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_response :ok
     assert_select "[data-controller='sankey-chart']"
-  end
-
-  test "dashboard names the sankey cash flow and surplus nodes in the user's language" do
-    @user.update!(locale: "it")
-    create_transaction(account: @family.accounts.first, name: "Salary", amount: -100_000, category: categories(:income))
-
-    get root_path
-    assert_response :ok
-
-    chart = css_select("[data-controller='sankey-chart']").first
-    names = JSON.parse(chart["data-sankey-chart-data-value"])["nodes"].to_h { |node| [ node["id"], node["name"] ] }
-    assert_equal "Flusso di cassa", names["cash_flow_node"]
-    assert_equal "Avanzo", names["surplus_node"]
   end
 
   test "dashboard renders the cash flow rings with unspent income as a muted track on the outflows ring" do

@@ -50,6 +50,8 @@ class PlaidAccount::Investments::TransactionsProcessor
   end
 
   def process
+    update_ids_of_reissued_transactions
+
     transactions.each do |transaction|
       if cash_transaction?(transaction)
         find_or_create_cash_entry(transaction)
@@ -70,6 +72,29 @@ class PlaidAccount::Investments::TransactionsProcessor
       plaid_account.current_account
     end
 
+    # Plaid sometimes replaces a transaction's id and stops sending the old one.
+    # A saved entry Plaid no longer sends takes the new id when its date, name
+    # and amount match, so the transaction isn't imported twice.
+    def update_ids_of_reissued_transactions
+      # Loading the account here would leave the balance step a stale copy.
+      return if transactions.empty?
+
+      sent_ids = transactions.map { |transaction| transaction["investment_transaction_id"] }
+      saved_entries = account.entries.where(source: "plaid")
+      saved_ids = saved_entries.where(external_id: sent_ids).pluck(:external_id).to_set
+      entries_no_longer_sent = saved_entries.where.not(external_id: sent_ids)
+        .group_by { |entry| [ entry.entryable_type, entry.date, entry.name, entry.amount.abs.round(2) ] }
+
+      transactions.each do |transaction|
+        id = transaction["investment_transaction_id"]
+        next if id.blank? || saved_ids.include?(id)
+
+        type = cash_transaction?(transaction) ? "Transaction" : "Trade"
+        key = [ type, transaction["date"].to_date, transaction["name"], transaction["amount"].to_d.abs.round(2) ]
+        entries_no_longer_sent[key]&.shift&.update!(external_id: id)
+      end
+    end
+
     def cash_transaction?(transaction)
       %w[cash fee transfer contribution withdrawal].include?(transaction["type"])
     end
@@ -88,12 +113,15 @@ class PlaidAccount::Investments::TransactionsProcessor
       external_id = transaction["investment_transaction_id"]
       return if external_id.blank?
 
+      quantity = derived_qty(transaction)
+      price = trade_price(transaction)
+
       import_adapter.import_trade(
         external_id: external_id,
         security: resolved_security_result.security,
-        quantity: derived_qty(transaction),
-        price: transaction["price"],
-        amount: derived_qty(transaction) * transaction["price"],
+        quantity: quantity,
+        price: price,
+        amount: quantity * price,
         currency: transaction["iso_currency_code"],
         date: transaction["date"],
         name: transaction["name"],
@@ -117,7 +145,15 @@ class PlaidAccount::Investments::TransactionsProcessor
       )
     end
 
+    # A CD's principal coming back at maturity arrives as a plain cash deposit,
+    # which would count as income.
+    def cd_principal_payout?(transaction)
+      transaction["type"] == "cash" && transaction["name"].to_s.include?("REDEMPTION PAYOUT")
+    end
+
     def label_from_plaid_type(transaction)
+      return "Exchange" if cd_principal_payout?(transaction)
+
       plaid_type = transaction["type"]&.downcase
       subtype_label = PLAID_SUBTYPE_TO_LABEL.dig(plaid_type, transaction["subtype"]&.downcase)
       return subtype_label if subtype_label
@@ -136,6 +172,15 @@ class PlaidAccount::Investments::TransactionsProcessor
 
     def transactions
       plaid_account.raw_holdings_payload&.dig("transactions") || []
+    end
+
+    # Derived from the amount because some bond and CD prices are quoted as a
+    # percent of par, which makes quantity * price 100x too large.
+    def trade_price(transaction)
+      amount, quantity, price = transaction.values_at("amount", "quantity", "price").map(&:to_d)
+      return transaction["price"] if transaction["amount"].nil? || quantity.zero? || price.zero?
+
+      amount.abs / quantity.abs
     end
 
     # Plaid unfortunately returns incorrect signage on some `quantity` values. They claim all "sell" transactions

@@ -1127,102 +1127,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     assert_equal Money.new(900, @family.currency), totals.expense_money
   end
 
-  test "includes transactions from default taxable crypto accounts" do
-    # Create a crypto account (default taxable)
-    crypto_account = @family.accounts.create!(
-      name: "Coinbase",
-      currency: @family.currency,
-      balance: 5000,
-      accountable: Crypto.new
-    )
-
-    # Create a transaction in the crypto account
-    create_transaction(account: crypto_account, amount: 100, category: @groceries_category)
-
-    income_statement = IncomeStatement.new(@family)
-    totals = income_statement.totals(date_range: Period.last_30_days.date_range)
-
-    # Crypto transaction SHOULD be included (default is taxable)
-    assert_equal 5, totals.transactions_count
-    assert_equal Money.new(1000, @family.currency), totals.expense_money # 900 + 100
-  end
-
-  test "excludes transactions from tax-deferred crypto accounts" do
-    # Create a crypto account in a tax-deferred retirement account
-    crypto_in_ira = @family.accounts.create!(
-      name: "Crypto IRA",
-      currency: @family.currency,
-      balance: 10000,
-      accountable: Crypto.new(tax_treatment: "tax_deferred")
-    )
-
-    # Create a transaction in the tax-deferred crypto account
-    create_transaction(account: crypto_in_ira, amount: 250, category: @groceries_category)
-
-    income_statement = IncomeStatement.new(@family)
-    totals = income_statement.totals(date_range: Period.last_30_days.date_range)
-
-    # The tax-deferred crypto transaction should be excluded
-    assert_equal 4, totals.transactions_count
-    assert_equal Money.new(900, @family.currency), totals.expense_money
-  end
-
-  test "family.tax_advantaged_account_ids returns correct accounts" do
-    # Create various accounts
-    roth_ira = @family.accounts.create!(
-      name: "Roth IRA",
-      currency: @family.currency,
-      balance: 50000,
-      accountable: Investment.new(subtype: "roth_ira")
-    )
-
-    traditional_ira = @family.accounts.create!(
-      name: "Traditional IRA",
-      currency: @family.currency,
-      balance: 30000,
-      accountable: Investment.new(subtype: "ira")
-    )
-
-    brokerage = @family.accounts.create!(
-      name: "Brokerage",
-      currency: @family.currency,
-      balance: 25000,
-      accountable: Investment.new(subtype: "brokerage")
-    )
-
-    crypto_taxable = @family.accounts.create!(
-      name: "Crypto Taxable",
-      currency: @family.currency,
-      balance: 5000,
-      accountable: Crypto.new
-    )
-
-    crypto_deferred = @family.accounts.create!(
-      name: "Crypto IRA",
-      currency: @family.currency,
-      balance: 10000,
-      accountable: Crypto.new(tax_treatment: "tax_deferred")
-    )
-
-    # Clear the memoized value
-    @family.instance_variable_set(:@tax_advantaged_account_ids, nil)
-
-    tax_advantaged_ids = @family.tax_advantaged_account_ids
-
-    # Should include Roth IRA, Traditional IRA, and tax-deferred Crypto
-    assert_includes tax_advantaged_ids, roth_ira.id
-    assert_includes tax_advantaged_ids, traditional_ira.id
-    assert_includes tax_advantaged_ids, crypto_deferred.id
-
-    # Should NOT include taxable accounts
-    refute_includes tax_advantaged_ids, brokerage.id
-    refute_includes tax_advantaged_ids, crypto_taxable.id
-
-    # Should NOT include non-investment accounts
-    refute_includes tax_advantaged_ids, @checking_account.id
-    refute_includes tax_advantaged_ids, @credit_card_account.id
-  end
-
   test "family.tax_advantaged_account_ids includes HSA depository accounts and excludes non-HSA depositories" do
     # Plaid routes `depository.hsa` to `Depository` (not Investment), so HSA
     # cash accounts created from a Plaid sync end up as Depository(subtype:
@@ -1348,7 +1252,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     family_only_retirement = Family.create!(
       name: "Retirement Only Family",
       currency: "USD",
-      locale: "en",
       date_format: "%Y-%m-%d"
     )
 

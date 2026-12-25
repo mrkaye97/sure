@@ -1198,7 +1198,7 @@ class PropertiesControllerTest < ActionDispatch::IntegrationTest
     # Pending at the bank, so not counted yet.
     accounts(:depository).entries.create!(
       date: 1.year.ago.to_date, name: "Pending deposit", amount: 1_000, currency: "USD",
-      entryable: Transaction.new(tags: [ tag ], extra: { "simplefin" => { "pending" => true } })
+      entryable: Transaction.new(tags: [ tag ], extra: { "plaid" => { "pending" => true } })
     )
     # Not shared with the member.
     create_cost(accounts(:investment), 3_000, tag)

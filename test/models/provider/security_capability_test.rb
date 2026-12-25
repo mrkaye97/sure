@@ -22,34 +22,6 @@ class Provider::SecurityCapabilityTest < ActiveSupport::TestCase
                  "add a stubbed fetch_security_info answer for each new security provider"
   end
 
-  # Either field is a classification: a provider that returns only an industry
-  # still has to be asked. Checked both ways, so declaring everything true
-  # cannot satisfy it.
-  test "a provider declares a classification exactly when its answer carries one" do
-    mismatched = ANSWERS.filter_map do |name, answer|
-      provider, infos = instance_exec(&answer)
-      classifies = infos.any? { |info| info.sector.present? || info.industry.present? }
-      classifies = false if CLASSIFY_ONLY_WITH_METADATA.include?(name)
-
-      "#{name} (answer #{classifies}, declares #{provider.supplies_classification?})" if classifies != provider.supplies_classification?
-    end
-
-    assert_empty mismatched, "supplies_classification? disagrees with the answer: #{mismatched.join(", ")}"
-  end
-
-  # A provider claiming holdings without building them would be asked once per
-  # security and stamp an empty table.
-  test "a provider declares constituents exactly when its answer carries them" do
-    mismatched = ANSWERS.filter_map do |name, answer|
-      provider, infos = instance_exec(&answer)
-      holds = infos.any? { |info| info.constituents.present? }
-
-      "#{name} (answer #{holds}, declares #{provider.supplies_constituents?})" if holds != provider.supplies_constituents?
-    end
-
-    assert_empty mismatched, "supplies_constituents? disagrees with the answer: #{mismatched.join(", ")}"
-  end
-
   test "a provider whose classification costs a premium request is not asked for one" do
     CLASSIFY_ONLY_WITH_METADATA.each do |name|
       provider, infos = instance_exec(&ANSWERS.fetch(name))
@@ -67,10 +39,6 @@ class Provider::SecurityCapabilityTest < ActiveSupport::TestCase
       client_returning(provider, "Symbol" => "AAPL", "Name" => "Apple Inc", "AssetType" => "Common Stock",
                                  "Sector" => "TECHNOLOGY", "Industry" => "ELECTRONIC COMPUTERS")
       [ provider, [ answer(provider) ] ]
-    },
-    "Provider::BinancePublic" => -> {
-      provider = Provider::BinancePublic.new
-      [ provider, [ answer(provider, symbol: "BTCUSD", mic: "BNCX") ] ]
     },
     "Provider::Eodhd" => -> {
       provider = Provider::Eodhd.new("test_api_key")

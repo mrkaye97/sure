@@ -63,79 +63,6 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
-  test "exports attachment manifest metadata without binary payloads" do
-    entry = @account.entries.create!(
-      name: "Receipt Transaction",
-      amount: 12.34,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-    transaction = entry.transaction
-    transaction.attachments.attach(
-      io: StringIO.new("receipt bytes"),
-      filename: "receipt.pdf",
-      content_type: "application/pdf"
-    )
-
-    family_document = @family.family_documents.create!(
-      filename: "statement.pdf",
-      status: "ready"
-    )
-    family_document.file.attach(
-      io: StringIO.new("statement bytes"),
-      filename: "statement.pdf",
-      content_type: "application/pdf"
-    )
-
-    other_account = @other_family.accounts.create!(
-      name: "Other Attachment Account",
-      accountable: Depository.new,
-      balance: 0,
-      currency: "USD"
-    )
-    other_entry = other_account.entries.create!(
-      name: "Other Receipt",
-      amount: 1,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-    other_entry.transaction.attachments.attach(
-      io: StringIO.new("other bytes"),
-      filename: "other-receipt.pdf",
-      content_type: "application/pdf"
-    )
-
-    zip_data = @exporter.generate_export
-
-    Zip::File.open_buffer(zip_data) do |zip|
-      manifest = JSON.parse(zip.read("attachments.json"))
-      attachments = manifest["attachments"]
-      filenames = attachments.map { |attachment| attachment["filename"] }
-
-      assert_equal 1, manifest["version"]
-      assert_equal false, manifest["binary_included"]
-      assert_includes filenames, "receipt.pdf"
-      assert_includes filenames, "statement.pdf"
-      refute_includes filenames, "other-receipt.pdf"
-
-      transaction_item = attachments.find { |attachment| attachment["record_type"] == "Transaction" }
-      assert_equal transaction.id, transaction_item["record_id"]
-      assert_equal entry.id, transaction_item["entry_id"]
-      assert_equal @account.id, transaction_item["account_id"]
-      assert_equal "attachments", transaction_item["name"]
-      assert_equal "application/pdf", transaction_item["content_type"]
-      assert_equal false, transaction_item["binary_included"]
-
-      document_item = attachments.find { |attachment| attachment["record_type"] == "FamilyDocument" }
-      assert_equal family_document.id, document_item["record_id"]
-      assert_equal "ready", document_item["status"]
-      assert_equal "file", document_item["name"]
-      assert_equal false, document_item["binary_included"]
-    end
-  end
-
   test "exports split parent receipts in attachment manifest" do
     split_parent = create_transaction_entry(
       @account,
@@ -594,34 +521,6 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
-  test "exports rule condition value refs for mapped operands" do
-    category_rule = @family.rules.build(
-      name: "Category Condition Rule",
-      resource_type: "transaction",
-      active: true
-    )
-    category_rule.conditions.build(
-      condition_type: "transaction_category",
-      operator: "=",
-      value: @category.id
-    )
-    category_rule.actions.build(action_type: "auto_categorize")
-    category_rule.save!
-
-    zip_data = @exporter.generate_export
-
-    Zip::File.open_buffer(zip_data) do |zip|
-      rule_data = zip.read("all.ndjson").split("\n").filter_map do |line|
-        parsed = JSON.parse(line)
-        parsed if parsed["type"] == "Rule" && parsed["data"]["name"] == "Category Condition Rule"
-      end.first
-
-      condition = rule_data["data"]["conditions"].first
-      assert_equal "Test Category", condition["value"]
-      assert_equal({ "type" => "Category", "id" => @category.id, "name" => "Test Category" }, condition["value_ref"])
-    end
-  end
-
   test "exports provider merchant rule operands by name" do
     provider_merchant = ProviderMerchant.create!(name: "Synced Grocer", source: "plaid")
     @account.entries.create!(
@@ -867,57 +766,6 @@ class Family::DataExporterTest < ActiveSupport::TestCase
     end
   end
 
-  test "exports compound conditions with sub-conditions" do
-    # Create a rule with compound conditions
-    compound_rule = @family.rules.build(
-      name: "Compound Rule",
-      resource_type: "transaction",
-      active: true
-    )
-    parent_condition = compound_rule.conditions.build(
-      condition_type: "compound",
-      operator: "or"
-    )
-    parent_condition.sub_conditions.build(
-      condition_type: "transaction_name",
-      operator: "like",
-      value: "walmart"
-    )
-    parent_condition.sub_conditions.build(
-      condition_type: "transaction_name",
-      operator: "like",
-      value: "target"
-    )
-    compound_rule.actions.build(
-      action_type: "auto_categorize"
-    )
-    compound_rule.save!
-
-    zip_data = @exporter.generate_export
-
-    Zip::File.open_buffer(zip_data) do |zip|
-      ndjson_content = zip.read("all.ndjson")
-      lines = ndjson_content.split("\n")
-
-      rule_lines = lines.select do |line|
-        parsed = JSON.parse(line)
-        parsed["type"] == "Rule" && parsed["data"]["name"] == "Compound Rule"
-      end
-
-      assert rule_lines.any?
-
-      rule_data = JSON.parse(rule_lines.first)
-      conditions = rule_data["data"]["conditions"]
-
-      assert_equal 1, conditions.length
-      assert_equal "compound", conditions[0]["condition_type"]
-      assert_equal "or", conditions[0]["operator"]
-      assert_equal 2, conditions[0]["sub_conditions"].length
-      assert_equal "walmart", conditions[0]["sub_conditions"][0]["value"]
-      assert_equal "target", conditions[0]["sub_conditions"][1]["value"]
-    end
-  end
-
   test "exports valuation kind in NDJSON" do
     valuation_entry = @account.entries.create!(
       date: Date.parse("2020-04-01"),
@@ -1023,26 +871,6 @@ class Family::DataExporterTest < ActiveSupport::TestCase
         .find { |record| record["type"] == "ProviderMerchant" && record.dig("data", "id") == provider_merchant.id }["data"]
 
       assert_not data.key?("color")
-    end
-  end
-
-  test "exports provider merchants referenced by recurring transactions in NDJSON" do
-    provider_merchant = ProviderMerchant.create!(name: "Recurring Provider Merchant", source: "ai")
-    @family.recurring_transactions.create!(
-      account: @account,
-      merchant: provider_merchant,
-      amount: -12.99,
-      currency: "USD",
-      expected_day_of_month: 5,
-      last_occurrence_date: Date.parse("2024-01-05"),
-      next_expected_date: Date.parse("2024-02-05")
-    )
-
-    zip_data = @exporter.generate_export
-
-    Zip::File.open_buffer(zip_data) do |zip|
-      ndjson_records = zip.read("all.ndjson").split("\n").map { |line| JSON.parse(line) }
-      assert ndjson_records.any? { |record| record["type"] == "ProviderMerchant" && record.dig("data", "id") == provider_merchant.id }
     end
   end
 
@@ -1272,38 +1100,6 @@ class Family::DataExporterTest < ActiveSupport::TestCase
       assert_equal true, holding_data["data"]["cost_basis_locked"]
       assert_not holding_data["data"].key?("created_at")
       assert_not holding_data["data"].key?("updated_at")
-    end
-  end
-
-  test "only exports rules from the specified family" do
-    # Create a rule for another family that should NOT be exported
-    other_rule = @other_family.rules.build(
-      name: "Other Family Rule",
-      resource_type: "transaction",
-      active: true
-    )
-    other_rule.conditions.build(
-      condition_type: "transaction_name",
-      operator: "like",
-      value: "other"
-    )
-    other_rule.actions.build(
-      action_type: "auto_categorize"
-    )
-    other_rule.save!
-
-    zip_data = @exporter.generate_export
-
-    Zip::File.open_buffer(zip_data) do |zip|
-      # Check rules.csv doesn't contain other family's data
-      rules_csv = zip.read("rules.csv")
-      assert rules_csv.include?(@rule.name)
-      refute rules_csv.include?(other_rule.name)
-
-      # Check NDJSON doesn't contain other family's rules
-      ndjson_content = zip.read("all.ndjson")
-      assert ndjson_content.include?(@rule.name)
-      refute ndjson_content.include?(other_rule.name)
     end
   end
 

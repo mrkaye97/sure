@@ -82,7 +82,7 @@ class RecurringOccurrencesController < ApplicationController
 
     def redirect_after_action(message, alert: false)
       flash[alert ? :alert : :notice] = message
-      target = bills_path
+      target = recurring_transactions_path
 
       respond_to do |format|
         format.html { redirect_to target }

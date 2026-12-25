@@ -51,7 +51,7 @@ class Settings::ProvidersController < ApplicationController
         # Use method_defined? to check if the setter actually exists on the singleton class,
         # not just respond_to? which returns true for dynamic fields due to respond_to_missing?
         if Setting.singleton_class.method_defined?("#{key_str}=")
-          # If it's a declared field (e.g., openai_model), set it directly.
+          # If it's a declared field (e.g., twelve_data_api_key), set it directly.
           # This is safe and uses the proper setter.
           Setting.public_send("#{key_str}=", value)
         else
@@ -244,15 +244,6 @@ class Settings::ProvidersController < ApplicationController
 
       PANEL_CONNECTIONS.each { |connection| load_items(connection, :settings_page) }
 
-      # Wallet uploads are managed on iOS. Only expose linked accounts the
-      # current admin can access, including connections that need repair.
-      accessible_account_ids = Current.family.accounts.accessible_by(Current.user).pluck(:id).to_set
-      @financekit_connections = Current.family.financekit_items.where(status: %w[active repair_required])
-        .ordered.includes(:accounts).filter_map do |item|
-          accounts = item.accounts.select { |account| accessible_account_ids.include?(account.id) && !account.pending_deletion? }
-          { item: item, accounts: accounts } if accounts.any?
-        end
-
       @provider_sync_health = compute_provider_sync_health(family_panel_items)
 
       entries = build_provider_entries
@@ -330,17 +321,6 @@ class Settings::ProvidersController < ApplicationController
         }
       end
 
-      wallet_entry = {
-        provider_key: "financekit", title: Provider::Metadata.for(:financekit)[:name],
-        turbo_id: "financekit", partial: "financekit_panel", maturity: :beta,
-        external_link: {
-          text: t("settings.providers.financekit.app_store"), href: nil,
-          tooltip: t("settings.providers.financekit.coming_soon")
-        },
-        sync_supported: false,
-        summary: view_context.financekit_provider_summary(@financekit_connections)
-      }
-
-      (configuration_entries + family_entries + [ wallet_entry ]).sort_by { |entry| entry[:title].downcase }
+      (configuration_entries + family_entries).sort_by { |entry| entry[:title].downcase }
     end
 end

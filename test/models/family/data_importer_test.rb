@@ -34,7 +34,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "round trips loan terms through full export" do
-    source_family = Family.create!(name: "Source Loan Family", currency: "EUR", locale: "en", date_format: "%Y-%m-%d")
+    source_family = Family.create!(name: "Source Loan Family", currency: "EUR", date_format: "%Y-%m-%d")
     source_family.accounts.create!(
       name: "Round Trip Land Loan",
       balance: 18_000,
@@ -218,7 +218,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "round trips credit card details through full export" do
-    source_family = Family.create!(name: "Source Card Family", currency: "EUR", locale: "en", date_format: "%Y-%m-%d")
+    source_family = Family.create!(name: "Source Card Family", currency: "EUR", date_format: "%Y-%m-%d")
     source_family.accounts.create!(
       name: "Round Trip Card",
       balance: 350,
@@ -262,7 +262,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "round trips vehicle details through full export" do
-    source_family = Family.create!(name: "Source Vehicle Family", currency: "EUR", locale: "en", date_format: "%Y-%m-%d")
+    source_family = Family.create!(name: "Source Vehicle Family", currency: "EUR", date_format: "%Y-%m-%d")
     source_family.accounts.create!(
       name: "Round Trip Car",
       balance: 18_500,
@@ -1124,7 +1124,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "round trips a property's cost tag through full export" do
-    source_family = Family.create!(name: "Source Cost Tag Family", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    source_family = Family.create!(name: "Source Cost Tag Family", currency: "USD", date_format: "%Y-%m-%d")
     tag = source_family.tags.create!(name: "Round Trip Land Costs")
     source_family.accounts.create!(name: "Round Trip Plot", balance: 30_000, currency: "USD", accountable: Property.new(cost_tag: tag))
 
@@ -2066,7 +2066,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     source_family = Family.create!(
       name: "Source Family",
       currency: "USD",
-      locale: "en",
       date_format: "%Y-%m-%d"
     )
     source_account = source_family.accounts.create!(
@@ -2186,7 +2185,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
 
     { "lot listed first" => lines, "sale listed first" => lines.map { |line| { lot_line => sale_line, sale_line => lot_line }.fetch(line, line) } }
       .each do |label, ordered|
-        family = Family.create!(name: "Target #{label}", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+        family = Family.create!(name: "Target #{label}", currency: "USD", date_format: "%Y-%m-%d")
         result = Family::DataImporter.new(family, ordered.join("\n")).import!
         sale = lot_trades(family.accounts.find_by!(name: "Lot Round Trip")).fetch(-10).trade
 
@@ -2215,7 +2214,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     }
 
     cases.each do |label, (edit, check)|
-      family = Family.create!(name: "Target #{label}", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+      family = Family.create!(name: "Target #{label}", currency: "USD", date_format: "%Y-%m-%d")
 
       result = Family::DataImporter.new(family, edit_trades(lot_export) { |data| edit.call(data) }).import!
 
@@ -2279,7 +2278,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "round trips property details and address through full export" do
-    source_family = Family.create!(name: "Source Property Family", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    source_family = Family.create!(name: "Source Property Family", currency: "USD", date_format: "%Y-%m-%d")
     source_family.accounts.create!(
       name: "Round Trip Land",
       balance: 150_000_000,
@@ -2365,7 +2364,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     source_family = Family.create!(
       name: "Source Balance Family",
       currency: "USD",
-      locale: "en",
       date_format: "%Y-%m-%d"
     )
     source_account = source_family.accounts.create!(
@@ -3586,61 +3584,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal [ tag.id ], second_rule.actions.first.value.split(",")
   end
 
-  test "session rule reimport only replaces current family conditions and actions" do
-    rule = @family.rules.build(name: "Original Rule", resource_type: "transaction", active: true)
-    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "old")
-    rule.actions.build(action_type: "auto_categorize")
-    rule.save!
-
-    other_family = Family.create!(name: "Other Rules Family", currency: "USD")
-    other_rule = other_family.rules.build(name: "Other Rule", resource_type: "transaction", active: true)
-    other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other-old")
-    other_rule.actions.build(action_type: "auto_categorize")
-    other_rule.save!
-
-    other_session = other_family.import_sessions.create!(expected_chunks: 1)
-    other_session.source_mappings.create!(
-      family: other_family,
-      source_type: "Rule",
-      source_id: "rule-1",
-      target: other_rule
-    )
-
-    session = @family.import_sessions.create!(expected_chunks: 1)
-    session.source_mappings.create!(
-      family: @family,
-      source_type: "Rule",
-      source_id: "rule-1",
-      target: rule
-    )
-
-    ndjson = build_ndjson([
-      {
-        type: "Rule",
-        version: 1,
-        data: {
-          id: "rule-1",
-          name: "Updated Rule",
-          resource_type: "transaction",
-          active: true,
-          conditions: [
-            { condition_type: "transaction_name", operator: "like", value: "new" }
-          ],
-          actions: [
-            { action_type: "set_transaction_name", value: "Renamed" }
-          ]
-        }
-      }
-    ])
-
-    Family::DataImporter.new(@family, ndjson, import_session: session).import!
-
-    assert_equal [ "new" ], rule.reload.conditions.map(&:value)
-    assert_equal [ "set_transaction_name" ], rule.actions.map(&:action_type)
-    assert_equal [ "other-old" ], other_rule.reload.conditions.map(&:value)
-    assert_equal [ "auto_categorize" ], other_rule.actions.map(&:action_type)
-  end
-
   test "session rule reimport keeps apply immediately when the export predates it" do
     rule = @family.rules.create!(name: "Immediate Rule", resource_type: "transaction", active: true, apply_immediately: true,
       actions: [ Rule::Action.new(action_type: "exclude_transaction") ])
@@ -4001,54 +3944,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     )
 
     assert_equal false, value
-  end
-
-  test "imports rules with compound conditions" do
-    ndjson = build_ndjson([
-      {
-        type: "Rule",
-        version: 1,
-        data: {
-          name: "Compound Rule",
-          resource_type: "transaction",
-          active: true,
-          conditions: [
-            {
-              condition_type: "compound",
-              operator: "or",
-              sub_conditions: [
-                {
-                  condition_type: "transaction_name",
-                  operator: "like",
-                  value: "walmart"
-                },
-                {
-                  condition_type: "transaction_name",
-                  operator: "like",
-                  value: "target"
-                }
-              ]
-            }
-          ],
-          actions: [
-            {
-              action_type: "auto_categorize"
-            }
-          ]
-        }
-      }
-    ])
-
-    importer = Family::DataImporter.new(@family, ndjson)
-    importer.import!
-
-    rule = @family.rules.find_by(name: "Compound Rule")
-    assert_not_nil rule
-
-    parent_condition = rule.conditions.first
-    assert_equal "compound", parent_condition.condition_type
-    assert_equal "or", parent_condition.operator
-    assert_equal 2, parent_condition.sub_conditions.count
   end
 
   test "skips invalid records gracefully" do
@@ -4433,14 +4328,14 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "a round trip keeps each trade's and transaction's activity label" do
-    source = Family.create!(name: "Label Source", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    source = Family.create!(name: "Label Source", currency: "USD", date_format: "%Y-%m-%d")
     account = source.accounts.create!(name: "Label Round Trip", accountable: Investment.new, balance: 0, cash_balance: 0, currency: "USD")
     security = Security.create!(ticker: "LRT#{SecureRandom.hex(3).upcase}", name: "Label Round Trip")
     create_trade(security, account: account, qty: 2, price: 50, date: 3.days.ago.to_date).trade.update!(investment_activity_label: "Reinvestment")
     account.entries.create!(date: 2.days.ago.to_date, amount: -100, currency: "USD", name: "Deposit",
                             entryable: Transaction.new(investment_activity_label: "Contribution"))
 
-    target = Family.create!(name: "Label Target", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    target = Family.create!(name: "Label Target", currency: "USD", date_format: "%Y-%m-%d")
     Family::DataImporter.new(target, full_export_ndjson(source)).import!
 
     imported = target.accounts.find_by!(name: "Label Round Trip")
@@ -4699,7 +4594,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   end
 
   test "a round trip keeps a trade's fee and the exchange rates on trades, transactions and split lines" do
-    source = Family.create!(name: "Rate Source", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    source = Family.create!(name: "Rate Source", currency: "USD", date_format: "%Y-%m-%d")
     account = source.accounts.create!(name: "Rate Round Trip", accountable: Investment.new, balance: 0, cash_balance: 0, currency: "USD")
     security = Security.create!(ticker: "FEE#{SecureRandom.hex(3).upcase}", name: "Fee Round Trip")
     day = 3.days.ago.to_date
@@ -4715,7 +4610,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     split.split!([ { name: "A", amount: -60 }, { name: "B", amount: -40 } ])
     split.child_entries.each { |child| child.transaction.update!(exchange_rate: 1.3) }
 
-    target = Family.create!(name: "Rate Target", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    target = Family.create!(name: "Rate Target", currency: "USD", date_format: "%Y-%m-%d")
     Family::DataImporter.new(target, full_export_ndjson(source)).import!
 
     imported = target.accounts.find_by!(name: "Rate Round Trip")
@@ -4845,7 +4740,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
   # A trade's cost basis converts from the trade's currency, its cash from the
   # entry's, which can differ; each keeps its own on a round trip.
   test "a round trip keeps a trade's cash in its own currency, apart from the trade's" do
-    source = Family.create!(name: "Cash Source", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    source = Family.create!(name: "Cash Source", currency: "USD", date_format: "%Y-%m-%d")
     account = source.accounts.create!(name: "Cash Round Trip", accountable: Investment.new, balance: 0, cash_balance: 0, currency: "USD")
     security = Security.create!(ticker: "CSH#{SecureRandom.hex(3).upcase}", name: "Cash Round Trip")
     day = 3.days.ago.to_date
@@ -4859,7 +4754,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
                             entryable: Trade.new(security: security, qty: 0, price: 0, currency: "USD", investment_activity_label: "Dividend",
                                                  extra: { "exchange_rate" => 1.2 }))
 
-    target = Family.create!(name: "Cash Target", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+    target = Family.create!(name: "Cash Target", currency: "USD", date_format: "%Y-%m-%d")
     Family::DataImporter.new(target, full_export_ndjson(source)).import!
 
     imported = target.accounts.find_by!(name: "Cash Round Trip")
@@ -4913,7 +4808,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     }
 
     cases.each do |label, (type, fields)|
-      family = Family.create!(name: "Target #{label}", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+      family = Family.create!(name: "Target #{label}", currency: "USD", date_format: "%Y-%m-%d")
       record = case type
       when "Trade"
         { type: "Trade", data: { id: "trade", account_id: "brokerage", date: "2024-01-15", amount: "100.00", currency: "EUR",
@@ -4968,7 +4863,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     # A FIFO account's export: 60 bought at $12 with the user's cost of $600,
     # 40 at $20, and a sale of 10 that names the $20 lot.
     def lot_export(switch_to: nil)
-      source = Family.create!(name: "Lot Source", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+      source = Family.create!(name: "Lot Source", currency: "USD", date_format: "%Y-%m-%d")
       account = source.accounts.create!(name: "Lot Round Trip", accountable: Investment.new, balance: 0, cash_balance: 0, currency: "USD")
       account.update!(cost_basis_method: "fifo")
       security = Security.create!(ticker: "LRT#{SecureRandom.hex(3).upcase}", name: "Lot Round Trip")
@@ -4995,7 +4890,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     # Exports a one-day run of trades entered in the given order, imports it
     # into a fresh family, and returns the imported position's cost basis.
     def round_trip_cost_basis(method, trades)
-      source = Family.create!(name: "Order Source", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+      source = Family.create!(name: "Order Source", currency: "USD", date_format: "%Y-%m-%d")
       account = source.accounts.create!(name: "Order Round Trip", accountable: Investment.new, balance: 0, cash_balance: 0, currency: "USD")
       account.update!(cost_basis_method: method)
       security = Security.create!(ticker: "ORT#{SecureRandom.hex(3).upcase}", name: "Order Round Trip")
@@ -5008,7 +4903,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
 
       ndjson = nil
       Zip::File.open_buffer(Family::DataExporter.new(source).generate_export) { |zip| ndjson = zip.read("all.ndjson") }
-      target = Family.create!(name: "Order Target", currency: "USD", locale: "en", date_format: "%Y-%m-%d")
+      target = Family.create!(name: "Order Target", currency: "USD", date_format: "%Y-%m-%d")
       Family::DataImporter.new(target, ndjson).import!
 
       imported = target.accounts.find_by!(name: "Order Round Trip")

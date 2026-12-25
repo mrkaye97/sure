@@ -34,7 +34,7 @@ en:
       delete_title: Remove transfer?
       details: Details
       investment_contribution_subtitle: Count this transfer as spending in budgets and
-        reports. Turn it off when the brokerage or crypto account only converts the
+        reports. Turn it off when the brokerage account only converts the
         money into another currency.
       investment_contribution_title: Investment contribution
       mark_recurring: Mark as recurring

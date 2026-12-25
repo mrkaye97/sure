@@ -75,13 +75,6 @@ class PortfoliosHelperTest < ActionView::TestCase
       assert_equal "#{label} · excludes 1 account with no exchange rate · excludes 2 accounts with an unpriced transfer out",
                    kpi_hint(label, 1, 2)
     end
-
-    test "the unpriced transfer out reason reads in German" do
-      I18n.with_locale(:de) do
-        assert_equal "Zeitraum · 1 Konto mit unbewertetem ausgehendem Depotübertrag ausgeschlossen", kpi_hint("Zeitraum", 0, 1)
-        assert_equal "Zeitraum · 3 Konten mit unbewertetem ausgehendem Depotübertrag ausgeschlossen", kpi_hint("Zeitraum", 0, 3)
-      end
-    end
   end
 
   class KpiPartialHintsTest < ActionView::TestCase

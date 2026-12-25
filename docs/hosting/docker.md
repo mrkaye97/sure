@@ -123,10 +123,7 @@ Setting `ALLOWED_HOSTS` turns on DNS-rebinding protection: any request whose
 `Host` header is neither in `ALLOWED_HOSTS` nor `APP_DOMAIN` is refused with a
 403. List every name you reach the app by, such as a LAN address, a Tailscale
 name or `localhost`, or those requests stop working. The `/up` health endpoint
-is always exempt, so container probes keep passing. With
-`compose.example.ai.yml`, Pipelock forwards MCP requests to the app with the
-`Host` header `web:3000`, so add `web` to `ALLOWED_HOSTS` or every MCP call
-through it is refused.
+is always exempt, so container probes keep passing.
 
 Without `ALLOWED_HOSTS`, the app answers to any `Host`, whether or not
 `APP_DOMAIN` is set, and logs a `[SECURITY]` warning when the web server
@@ -193,7 +190,7 @@ A few things to watch:
 
 Docker Compose uses `.env` to fill in the `${...}` values in `compose.yml`. It does not pass `.env` to the containers as a whole. A variable set only in `.env` does not reach the app unless `compose.yml` lists it.
 
-Both `web` and `worker` merge the shared `x-rails-env` anchor, so add the keys there once and both services get them. If you run the AI setup from `compose.ai.yml` (see [Using the AI compose file](#using-the-ai-compose-file) below), that file has its own `x-rails-env` anchor with no SMTP keys, so add the same keys there instead:
+Both `web` and `worker` merge the shared `x-rails-env` anchor, so add the keys there once and both services get them:
 
 ```yaml
 x-rails-env: &rails_env
@@ -382,72 +379,6 @@ Your app is now set up. You can visit it at `http://localhost:3000` in your brow
 
 If you find bugs or have a feature request, be sure to read through our [contributing guide here](https://github.com/we-promise/sure/wiki/How-to-Contribute-Effectively-to-Sure).
 
-## AI features, external assistant, and Pipelock
-
-Sure ships with a separate compose file for AI-related features: `compose.example.ai.yml`. It adds:
-
-- **Pipelock** (always on): AI agent security proxy for outbound tunnel controls and inbound MCP scanning
-- **Ollama + Open WebUI** (optional `--profile local-ai`): local LLM inference
-
-### Using the AI compose file
-
-```bash
-# Download both compose files
-curl --fail --location --silent --show-error --output compose.yml https://github.com/we-promise/sure/releases/latest/download/compose.example.yml
-curl --fail --location --silent --show-error --output compose.ai.yml https://github.com/we-promise/sure/releases/latest/download/compose.example.ai.yml
-curl --fail --location --silent --show-error --output pipelock.example.yaml https://github.com/we-promise/sure/releases/latest/download/pipelock.example.yaml
-
-# Set SECRET_KEY_BASE in .env first, as in Step 3 above. Existing install: keep the key
-# it runs with (see "Upgrading an install that is already running" below)
-
-# Run with Pipelock (no local LLM)
-docker compose -f compose.ai.yml up -d
-
-# Run with Pipelock + Ollama
-docker compose -f compose.ai.yml --profile local-ai up -d
-```
-
-### Setting up the external AI assistant
-
-The external assistant delegates chat to a remote AI agent instead of calling LLMs directly. The agent calls back to Sure's `/mcp` endpoint for financial data (accounts, transactions, balance sheet).
-
-1. Set the MCP endpoint credentials in your `.env`:
-   ```bash
-   MCP_API_TOKEN=generate-a-random-token-here
-   MCP_USER_EMAIL=your@email.com   # must match an existing Sure user
-   ```
-
-2. Set the external assistant connection:
-   ```bash
-   EXTERNAL_ASSISTANT_URL=https://your-agent/v1/chat/completions
-   EXTERNAL_ASSISTANT_TOKEN=your-agent-api-token
-   ```
-
-3. Choose how to activate:
-   - **Per-family (UI):** Go to Settings > Self-Hosting > AI Assistant, select "External"
-   - **Global (env):** Set `ASSISTANT_TYPE=external` to force all families to use external
-
-To use the bundled OpenClaw service instead of a separately hosted agent, start the `external-assistant` profile. This profile starts OpenClaw without the local Ollama or Open WebUI services:
-
-```bash
-docker compose -f compose.ai.yml --profile external-assistant up -d
-```
-
-See [docs/hosting/ai.md](ai.md) for full configuration details including agent ID, session keys, and email allowlisting.
-
-### Pipelock security proxy
-
-Pipelock sits between Sure and external services. The default Compose file provides:
-
-- MCP request and response scanning for DLP, prompt injection, and tool poisoning
-- HTTPS tunnel controls for destination, SSRF, rate, budget, CONNECT headers, and optional signed receipts
-
-The example doesn't enable TLS interception, so Pipelock can't read encrypted HTTPS request or response bodies. Docker Compose also doesn't prevent a client from bypassing the proxy.
-
-When using `compose.example.ai.yml`, Pipelock is always running. External AI agents should connect to port 8889 (MCP reverse proxy) instead of directly to Sure's `/mcp` on port 3000.
-
-For full Pipelock configuration, see [docs/hosting/pipelock.md](pipelock.md).
-
 ## Running Sure on small (512 MB) hosts
 
 Sure runs comfortably on hosts or containers limited to 512 MB of RAM, which makes it a good fit for the smallest tiers on platforms like Render, Fly.io, or a cheap VPS. This section summarizes what fits, what does not, and how to handle the jobs that do not.
@@ -466,7 +397,6 @@ Steady-state memory sits around **352 MB**, leaving comfortable headroom under a
 
 - **The demo-data generator** ("Load sample/demo data"): this is the one operation that deterministically exceeds 512 MB. On a 512 MB container it climbs to the limit and gets OOM-killed mid-generation (observed flat at ~680 MB on a 2 GB container, ~5 minutes). Because the generation runs in the worker, the symptom is a sample-data load that never completes, sometimes with all rows silently rolled back.
 - **Very large first-time imports or historical syncs** (tens of thousands of rows) can also exceed the limit. Import your history in smaller batches, or temporarily raise the memory limit for the initial import and lower it afterwards.
-- **AI features**: the assistant flavors need extra headroom. If you enable AI, run at least 1 GB.
 
 ### Tuning already in the image
 
@@ -477,8 +407,6 @@ The official image ships with the memory tuning that makes 512 MB viable, so no 
 - **Puma constrained to 1 worker x 3 threads** (`WEB_CONCURRENCY=1`, `RAILS_MAX_THREADS=3`)
 
 If you run your own process supervisor instead of the official image, set those same values.
-
-The worker splits `RAILS_MAX_THREADS` between its default and AI lanes (`RAILS_AI_MAX_THREADS`, default `1`), so keep the worker's value at `2` or more; see [Where AI jobs run](ai.md#where-ai-jobs-run-sidekiq-lanes).
 
 ### Operational note for the sample-data button
 
@@ -512,7 +440,7 @@ SIDEKIQ_CRON_GRACE_PERIOD_SECONDS=86400   # default 600 (10 minutes)
 
 When the worker wakes, each job then runs once for its most recent missed time, but only if that time is within the grace period; otherwise it waits for its next scheduled time (older missed runs are not replayed). For example, a Friday 22:00 import missed until Monday morning needs `259200` (3 days) to catch up; with `86400` it waits until Monday 22:00.
 
-The value only reaches the worker if your compose file passes it: the current `compose.example.yml` and `compose.example.ai.yml` forward it in the `x-rails-env` block. If your `compose.yml` was copied from an older example, add `SIDEKIQ_CRON_GRACE_PERIOD_SECONDS: ${SIDEKIQ_CRON_GRACE_PERIOD_SECONDS:-}` under `x-rails-env`. After changing it, run `docker compose up -d worker` (`docker compose -f compose.ai.yml up -d worker` for the AI compose file) to recreate the worker; `docker compose restart` keeps the old value.
+The value only reaches the worker if your compose file passes it: the current `compose.example.yml` forwards it in the `x-rails-env` block. If your `compose.yml` was copied from an older example, add `SIDEKIQ_CRON_GRACE_PERIOD_SECONDS: ${SIDEKIQ_CRON_GRACE_PERIOD_SECONDS:-}` under `x-rails-env`. After changing it, run `docker compose up -d worker` to recreate the worker; `docker compose restart` keeps the old value.
 
 ## How to update your app
 
@@ -595,7 +523,7 @@ Pass the variable only to these commands, never put it into `.env` or `compose.y
 
 If you already changed `SECRET_KEY_BASE` and logins or syncs broke, run step 2 with the old value in `ACTIVE_RECORD_ENCRYPTION_PREVIOUS_SECRET_KEY_BASE`, then re-encrypt the settings as described next.
 
-Changing `SECRET_KEY_BASE` also affects settings. API keys and tokens saved on the self-hosting settings page (OpenAI and Anthropic tokens, market data and property valuation keys, and similar) are encrypted with a key derived from `SECRET_KEY_BASE` itself, not with the Active Record keys above, so the `previous` scheme does not cover them. Right after the change those settings no longer decrypt: the app does not show an error, it sends the stored ciphertext as the key and the provider rejects it. Re-encrypt them once, with the old value in `OLD_SECRET_KEY_BASE`:
+Changing `SECRET_KEY_BASE` also affects settings. API keys and tokens saved on the self-hosting settings page (market data and property valuation keys, and similar) are encrypted with a key derived from `SECRET_KEY_BASE` itself, not with the Active Record keys above, so the `previous` scheme does not cover them. Right after the change those settings no longer decrypt: the app does not show an error, it sends the stored ciphertext as the key and the provider rejects it. Re-encrypt them once, with the old value in `OLD_SECRET_KEY_BASE`:
 
 ```bash
 read -rs OLD_SECRET_KEY_BASE && export OLD_SECRET_KEY_BASE   # paste the previous value; keeps it out of your shell history
@@ -614,7 +542,7 @@ If a release note mentions a fix to Active Record encryption configuration, data
 
 ### Upgrade note: instance-wide settings need a super admin
 
-Provider credentials (such as Plaid), the shared AI connection settings (LLM provider, endpoints, API keys and models), sync settings, and the external assistant connection are stored once for the whole instance and apply to every family. On an instance with more than one family, only a `super_admin` can change them. When there is a single family, its admins keep access. Family-scoped choices, such as which assistant a family uses, stay with that family's admins.
+Provider credentials (such as Plaid) and sync settings are stored once for the whole instance and apply to every family. On an instance with more than one family, only a `super_admin` can change them. When there is a single family, its admins keep access.
 
 Installs created before the first user was automatically made `super_admin` may have no super admin at all. If your instance has more than one family (for example, because someone else signed up), these instance-wide settings are hidden after the update and saving them returns "not authorized". Promote your own user once:
 

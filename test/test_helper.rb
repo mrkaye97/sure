@@ -30,10 +30,6 @@ require Rails.root.join("test/support/sql_query_capture").to_s
 require Rails.root.join("test/support/rake_task_test_helper").to_s
 require Rails.root.join("test/support/family_lock_test_helper").to_s
 require Rails.root.join("test/support/secret_key_base_rotation_helper").to_s
-require Rails.root.join("test/support/ai_test_helper").to_s
-require Rails.root.join("test/support/ai_legacy_setups").to_s
-require Rails.root.join("test/support/ai_test_generation").to_s
-require Rails.root.join("test/support/ai_e2e_helper").to_s
 
 VCR.configure do |config|
   config.cassette_library_dir = "test/vcr_cassettes"
@@ -55,8 +51,6 @@ VCR.configure do |config|
   end
   # A missing cassette fails the test instead of recording live requests.
   config.default_cassette_options = { erb: true, record: :none }
-  config.filter_sensitive_data("<OPENAI_ACCESS_TOKEN>") { ENV["OPENAI_ACCESS_TOKEN"] }
-  config.filter_sensitive_data("<OPENAI_ORGANIZATION_ID>") { ENV["OPENAI_ORGANIZATION_ID"] }
   config.filter_sensitive_data("<STRIPE_SECRET_KEY>") { ENV["STRIPE_SECRET_KEY"] }
   config.filter_sensitive_data("<STRIPE_WEBHOOK_SECRET>") { ENV["STRIPE_WEBHOOK_SECRET"] }
   config.filter_sensitive_data("<PLAID_CLIENT_ID>") { ENV["PLAID_CLIENT_ID"] }
@@ -94,13 +88,7 @@ module ActiveSupport
     # test so each starts from the rolled-back DB state.
     setup { Setting.clear_cache }
 
-    # Local model hosts' gates are per process: each test sizes its own, without asking the host
-    # (test/architecture/ai_gate_test.rb asks a stubbed one).
-    Ai::Sequencer.ask_servers = false
-    setup { Ai::Sequencer.forget_gates }
-
     include SqlQueryCapture
-    include AiTestHelper
 
     # Add more helper methods to be used by all tests here...
     def sign_in(user)
@@ -174,20 +162,16 @@ module ActiveSupport
         email: "readonly-guest@example.com",
         password: user_password_test,
         role: "guest",
-        onboarded_at: Time.current,
-        ui_layout: "dashboard"
+        onboarded_at: Time.current
       )
     end
 
     # Ensures the Investment Contributions category exists for a family
     # Used in transfer tests where this bootstrapped category is required
-    # Uses family locale to ensure consistent naming
     def ensure_investment_contributions_category(family)
-      I18n.with_locale(family.locale) do
-        family.categories.find_or_create_by!(name: Category.investment_contributions_name) do |c|
-          c.color = "#0d9488"
-          c.lucide_icon = "trending-up"
-        end
+      family.categories.find_or_create_by!(name: Category.investment_contributions_name) do |c|
+        c.color = "#0d9488"
+        c.lucide_icon = "trending-up"
       end
     end
   end

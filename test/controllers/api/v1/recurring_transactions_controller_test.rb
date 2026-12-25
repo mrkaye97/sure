@@ -586,7 +586,7 @@ class Api::V1::RecurringTransactionsControllerTest < ActionDispatch::Integration
   end
 
   test "should not create recurring transaction for another family account" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_account = Account.create!(
       family: other_family,
       name: "Other Checking",

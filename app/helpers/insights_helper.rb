@@ -139,29 +139,6 @@ module InsightsHelper
     end
   end
 
-  # "Dig in with AI" opens a chat about the insight (#4031). Gated per family,
-  # not per user, because cards are also rendered in broadcasts without a
-  # Current.user; chats#new asks a user without AI consent to opt in.
-  def insight_dig_in_available?(insight)
-    family = insight.family
-    return false unless family.assistant_enabled?
-
-    family.effective_assistant_type == "external" ? Assistant::External.configured? : Assistant.builtin_provider.present?
-  end
-
-  # Fills only these placeholders, so a mistyped one in an override stays as typed.
-  def insight_dig_in_prompt(insight)
-    values = {
-      "title" => insight.title,
-      "body" => insight.body,
-      "period" => insight.period_start && insight.period_end ? "#{l(insight.period_start)} – #{l(insight.period_end)}" : "–",
-      "facts" => (insight.facts || {}).map { |key, value| "- #{key.to_s.humanize}: #{value}" }.join("\n")
-    }
-    template = insight.family.ai_prompt(:insight_dig_in) || t("insights.dig_in.prompt")
-
-    template.gsub(/%\{(#{values.keys.join("|")})\}/) { values[$1] }
-  end
-
   # Sentiment picks the color; priority only orders the feed. The two are
   # orthogonal — a big savings-rate improvement is high priority AND good news,
   # and must not render red. Red is reserved for a projected-negative balance,

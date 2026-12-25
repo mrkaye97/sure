@@ -1,16 +1,6 @@
 require "test_helper"
 
 class Provider::MetadataTest < ActiveSupport::TestCase
-  test "provider metadata can define multiple kinds" do
-    assert_equal %w[Bank Investment], Provider::Metadata.for(:akahu)[:kinds]
-  end
-
-  test "akahu supports multiple kinds" do
-    providers_with_multiple_kinds = Provider::Metadata::REGISTRY.select { |_provider_key, metadata| metadata[:kinds].size > 1 }
-
-    assert_includes providers_with_multiple_kinds.keys, :akahu
-  end
-
   test "registered provider metadata only uses kinds" do
     Provider::Metadata::REGISTRY.each_value do |metadata|
       assert metadata.key?(:kinds)
@@ -29,7 +19,6 @@ class Provider::MetadataTest < ActiveSupport::TestCase
     Settings::ProvidersController::FAMILY_PANELS.each do |panel|
       assert_equal panel[:title], Provider::Metadata.for(panel[:key])[:name], "#{panel[:key]} names itself twice"
     end
-    assert_equal "Apple Wallet", Provider::Metadata.for(:financekit)[:name]
     assert_equal "Plaid", Provider::Metadata.for(:plaid)[:name]
   end
 
@@ -54,14 +43,14 @@ class Provider::MetadataTest < ActiveSupport::TestCase
     Setting.stubs(:brand_fetch_client_id).returns("test-client-id")
     Setting.stubs(:brand_fetch_logo_size).returns(40)
 
-    assert_equal "https://cdn.brandfetch.io/wise.com/icon/fallback/404/w/40/h/40?c=test-client-id",
-                 Provider::Metadata.logo_url(:wise)
+    assert_equal "https://cdn.brandfetch.io/plaid.com/icon/fallback/404/w/40/h/40?c=test-client-id",
+                 Provider::Metadata.logo_url(:plaid)
   end
 
   test "logo_url is nil when Brandfetch is not configured" do
     Setting.stubs(:brand_fetch_client_id).returns(nil)
 
-    assert_nil Provider::Metadata.logo_url(:wise)
+    assert_nil Provider::Metadata.logo_url(:plaid)
   end
 
   test "logo_url is nil for providers without a domain" do

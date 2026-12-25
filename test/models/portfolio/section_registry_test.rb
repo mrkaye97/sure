@@ -223,32 +223,6 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
       "the cards must be exactly the statement's investment accounts"
   end
 
-  # The associations the card logos read are preloaded with the cards, not
-  # left to load once per card.
-  test "the account cards come with everything their logos read preloaded" do
-    logoed = accounts(:investment)
-    logoed.logo.attach(io: StringIO.new("logo"), filename: "logo.png", content_type: "image/png")
-    provider = LunchflowAccount.create!(lunchflow_item: lunchflow_items(:one), account_id: "lf_registry_logo",
-                                        name: logoed.name, currency: "USD")
-    AccountProvider.create!(account: logoed, provider: provider)
-    @statement = InvestmentStatement.new(@family, user: @user)
-
-    cards = registry.sections.find { |s| s[:key] == "accounts" }[:locals][:accounts]
-
-    assert_not_empty cards
-    cards.each do |account|
-      %i[logo_attachment accountable plaid_account simplefin_account account_providers].each do |name|
-        assert account.association(name).loaded?, "#{name} is not preloaded on #{account.name}"
-      end
-    end
-    card = cards.find { |account| account.id == logoed.id }
-    assert card.logo_attachment.association(:blob).loaded?, "the logo's blob is not preloaded"
-    assert_not_empty card.account_providers
-    card.account_providers.each do |link|
-      assert link.association(:provider).loaded?, "the provider link's provider is not preloaded"
-    end
-  end
-
   test "the account cards ignore case when ordering by name" do
     lower = @family.accounts.create!(name: "alpha brokerage", balance: 100, currency: "USD", accountable: Investment.new, owner: @user)
     upper = @family.accounts.create!(name: "Beta brokerage", balance: 100, currency: "USD", accountable: Investment.new, owner: @user)
@@ -315,25 +289,6 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
 
       assert_equal expected, cards.select { |card| balances.key?(card.name) }.map(&:name), order
     end
-  end
-
-  # Manual positions count within an account group, and the cards hold two
-  # (Investment and Crypto), so they run group by group as the sidebar lists
-  # them, each group's saved positions first, rather than interleaving.
-  test "manual card order keeps each account group together" do
-    names = [ "Zed brokerage", "Yak brokerage", "Bee coin", "Ant coin" ]
-    created = names.to_h do |name|
-      accountable = name.end_with?("coin") ? Crypto.new : Investment.new
-      [ name, @family.accounts.create!(name: name, balance: 100, currency: "USD", accountable: accountable, owner: @user) ]
-    end
-    @user.update_manual_account_order("investment", [ created["Zed brokerage"].id, created["Yak brokerage"].id ])
-    @user.update_manual_account_order("crypto", [ created["Bee coin"].id, created["Ant coin"].id ])
-    @user.update!(default_account_order: "manual")
-    @statement = InvestmentStatement.new(@family, user: @user)
-
-    cards = registry.sections.find { |s| s[:key] == "accounts" }[:locals][:accounts]
-
-    assert_equal names, cards.select { |card| names.include?(card.name) }.map(&:name)
   end
 
   # A balance the database holds as NULL (validations keep it out of forms,

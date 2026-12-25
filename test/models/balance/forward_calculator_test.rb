@@ -76,7 +76,7 @@ class Balance::ForwardCalculatorTest < ActiveSupport::TestCase
       ]
     )
     account.entries.find_by!(date: 1.day.ago.to_date).entryable.update!(
-      extra: { "simplefin" => { "pending" => true } }
+      extra: { "plaid" => { "pending" => true } }
     )
 
     calculated = Balance::ForwardCalculator.new(account).calculate

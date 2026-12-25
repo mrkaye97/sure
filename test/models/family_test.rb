@@ -94,70 +94,6 @@ class FamilyTest < ActiveSupport::TestCase
     end
   end
 
-  test "investment_contributions_category uses family locale consistently" do
-    family = families(:dylan_family)
-    family.update!(locale: "fr")
-    family.categories.where(name: [ "Investment Contributions", "Contributions aux investissements" ]).destroy_all
-
-    # Simulate different request locales (e.g., from Accept-Language header)
-    # The category should always be created with the family's locale (French)
-    category_from_english_request = I18n.with_locale(:en) do
-      family.investment_contributions_category
-    end
-
-    assert_equal "Contributions aux investissements", category_from_english_request.name
-
-    # Second request with different locale should find the same category
-    assert_no_difference "Category.count" do
-      category_from_dutch_request = I18n.with_locale(:nl) do
-        family.investment_contributions_category
-      end
-
-      assert_equal category_from_english_request.id, category_from_dutch_request.id
-      assert_equal "Contributions aux investissements", category_from_dutch_request.name
-    end
-  end
-
-  test "investment_contributions_category prevents duplicate categories across locales" do
-    family = families(:dylan_family)
-    family.update!(locale: "en")
-    family.categories.where(name: [ "Investment Contributions", "Contributions aux investissements" ]).destroy_all
-
-    # Create category under English family locale
-    english_category = family.investment_contributions_category
-    assert_equal "Investment Contributions", english_category.name
-
-    # Simulate a request with French locale (e.g., from browser Accept-Language)
-    # Should still return the English category, not create a French one
-    assert_no_difference "Category.count" do
-      I18n.with_locale(:fr) do
-        french_request_category = family.investment_contributions_category
-        assert_equal english_category.id, french_request_category.id
-        assert_equal "Investment Contributions", french_request_category.name
-      end
-    end
-  end
-
-  test "investment_contributions_category reuses legacy category with wrong locale" do
-    family = families(:dylan_family)
-    family.update!(locale: "fr")
-    family.categories.where(name: [ "Investment Contributions", "Contributions aux investissements" ]).destroy_all
-
-    # Simulate legacy: category was created with English name (old bug behavior)
-    legacy_category = family.categories.create!(
-      name: "Investment Contributions",
-      color: "#0d9488",
-      lucide_icon: "trending-up"
-    )
-
-    # Should find and reuse the legacy category, updating its name to French
-    assert_no_difference "Category.count" do
-      result = family.investment_contributions_category
-      assert_equal legacy_category.id, result.id
-      assert_equal "Contributions aux investissements", result.name
-    end
-  end
-
   test "investment_contributions_category merges multiple locale variants" do
     family = families(:dylan_family)
     family.update!(locale: "en")
@@ -385,36 +321,6 @@ class FamilyTest < ActiveSupport::TestCase
     assert_includes family.available_merchants, new_merchant
   end
 
-  test "known_merchant_names includes assigned and family-owned merchant names, deduplicates matching names, and excludes recently-unlinked merchants" do
-    family = families(:dylan_family)
-
-    provider_merchant = ProviderMerchant.create!(name: "Known Provider Merchant", source: "enable_banking")
-    transactions(:one).update!(merchant: provider_merchant)
-
-    # Same name as the assigned provider merchant, but a distinct record -- proves
-    # the result is deduplicated by name value, not just by record identity.
-    family.merchants.create!(name: "Known Provider Merchant")
-
-    unassigned_family_merchant = family.merchants.create!(name: "Unassigned Family Merchant")
-
-    # Assign then unlink a merchant -- available_merchants deliberately keeps
-    # recently-unlinked merchants around (so the UI can offer a quick undo);
-    # known_merchant_names must NOT, since it's used to auto-match/auto-assign new
-    # transactions and re-surfacing a deliberately-removed association would undo
-    # the user's action silently.
-    unlinked_merchant = ProviderMerchant.create!(name: "Recently Unlinked Merchant", source: "enable_banking")
-    transactions(:one).update!(merchant: unlinked_merchant)
-    unlinked_merchant.unlink_from_family(family)
-    transactions(:one).update!(merchant: provider_merchant)
-
-    names = family.known_merchant_names
-
-    assert_equal 1, names.count("Known Provider Merchant")
-    assert_includes names, unassigned_family_merchant.name
-    assert_not_includes names, "Recently Unlinked Merchant"
-    assert_includes family.available_merchants.map(&:name), "Recently Unlinked Merchant"
-  end
-
   test "enabled currencies always include the base currency" do
     family = families(:dylan_family)
     family.update!(currency: "SGD", enabled_currencies: [ "USD" ])
@@ -479,37 +385,6 @@ class FamilyTest < ActiveSupport::TestCase
 
     assert_nil family.reload.enabled_currencies
     assert_equal Money::Currency.as_options.map(&:iso_code), family.reload.enabled_currency_codes
-  end
-
-  test "upload_document stores provided metadata on family document" do
-    family = families(:dylan_family)
-    family.update!(vector_store_id: nil)
-
-    adapter = mock("vector_store_adapter")
-    adapter.expects(:create_store).with(name: "Family #{family.id} Documents").returns(
-      VectorStore::Response.new(success?: true, data: { id: "vs_test123" }, error: nil)
-    )
-    adapter.expects(:upload_file).with(
-      store_id: "vs_test123",
-      file_content: "hello",
-      filename: "notes.txt",
-      family:
-    ).returns(
-      VectorStore::Response.new(success?: true, data: { file_id: "file-xyz" }, error: nil)
-    )
-
-    VectorStore::Registry.stubs(:adapter).returns(adapter)
-
-    document = family.upload_document(
-      file_content: "hello",
-      filename: "notes.txt",
-      metadata: { "type" => "financial_document" }
-    )
-
-    assert_not_nil document
-    assert_equal "financial_document", document.metadata["type"]
-    assert document.metadata.key?("vector_store"), "the store that accepted it, for its index poll"
-    assert_equal "vs_test123", family.reload.vector_store_id
   end
 
   # auto_share_existing_accounts_with -----------------------------------------
@@ -799,48 +674,6 @@ class FamilyTest < ActiveSupport::TestCase
     "JEV_ENDPOINT" => "https://internal-gateway.example.com/v1/jev",
     "CATEGORIZATION_PROVIDER" => "jev"
   }.freeze
-
-  test "the categorize plan names the Jev model when Jev will categorize" do
-    family = families(:dylan_family)
-
-    with_ai_env("JEV_API_KEY" => "test_api_key", "JEV_MODEL" => "jev-1.13", "OPENAI_ACCESS_TOKEN" => "sk-test",
-                       "CATEGORIZATION_PROVIDER" => "jev") do
-      assert_equal "jev-1.13", Ai.plan(:categorize, family:).model.name
-    end
-  end
-
-  test "the categorize plan names the Anthropic model when Anthropic will categorize" do
-    family = families(:dylan_family)
-
-    with_ai_env("ANTHROPIC_API_KEY" => "test-key", "ANTHROPIC_MODEL" => "claude-sonnet-test", "LLM_PROVIDER" => "anthropic") do
-      assert_equal "claude-sonnet-test", Ai.plan(:categorize, family:).model.name
-    end
-  end
-
-  test "the categorize plan falls back to the LLM when the Jev endpoint is unsupported" do
-    family = families(:dylan_family)
-
-    with_ai_env(UNSUPPORTED_JEV_ENV.merge("OPENAI_ACCESS_TOKEN" => "sk-test")) do
-      assert_equal "openai", Ai.plan(:categorize, family:).route.endpoint.name
-    end
-  end
-
-  test "the categorize plan leaves out an unsupported Jev endpoint and logs it once" do
-    family = families(:dylan_family)
-    Ai::LegacyEnvConfig.unreachably_warned = nil
-
-    assert_difference -> { DebugLogEntry.where(category: "ai_configuration").count }, 1 do
-      with_ai_env(UNSUPPORTED_JEV_ENV) do
-        assert_nil Ai.plan(:categorize, family:)
-      end
-    end
-
-    entry = DebugLogEntry.order(:created_at).last
-    assert_equal "ai_configuration", entry.category
-    assert_equal "error", entry.level
-    assert_equal "jev", entry.provider_key
-    assert_equal "path", entry.metadata["reason"]
-  end
 
   # The currencies whose amounts every converted total leaves out (#3640).
   test "currencies_without_exchange_rate names used currencies with no rate on any date" do

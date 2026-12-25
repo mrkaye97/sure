@@ -1,7 +1,6 @@
 # Runs Settings → Classifier's "Test my settings", "Find best settings"
 # (which shows each change it tries) or the test after "Reset to defaults":
-# action is one of Family::BayesEvaluation::ACTIONS. Not on an ai_* queue:
-# it needs no provider, so the chat reservation shouldn't hold it back.
+# action is one of Family::BayesEvaluation::ACTIONS.
 class BayesEvaluationJob < ApplicationJob
   queue_as :low_priority
 

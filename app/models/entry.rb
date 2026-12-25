@@ -21,7 +21,7 @@ class Entry < ApplicationRecord
   # to be unlinked first.
   class SplitPartTransferredError < StandardError; end
 
-  attr_accessor :unsplitting
+  attr_accessor :unsplitting, :amortized_part
 
   monetize :amount
 
@@ -170,6 +170,9 @@ class Entry < ApplicationRecord
 
   scope :excluding_split_parents, -> { where("NOT #{SPLIT_PARENT_SQL}") }
 
+  # Split parents whose parts are spread over other dates.
+  scope :amortized, -> { where("EXISTS (SELECT 1 FROM entries ce WHERE ce.parent_entry_id = entries.id AND ce.date <> entries.date)") }
+
   # Non-excluded entries plus split parents. split! excludes the parent so its
   # children are not counted twice, but the parent is still the charge the bank
   # made, so anything matching real payments (bills) keeps it. Every other
@@ -215,11 +218,6 @@ class Entry < ApplicationRecord
     return Set.new if entry_ids.blank?
 
     where(parent_entry_id: entry_ids).distinct.pluck(:parent_entry_id).to_set
-  end
-
-  # Family-scoped query for Enrichable#clear_ai_cache
-  def self.family_scope(family)
-    joins(:account).where(accounts: { family_id: family.id })
   end
 
   # Uncategorized transaction entries on draft or active accounts.
@@ -570,14 +568,11 @@ class Entry < ApplicationRecord
     return false if name.blank?
 
     normalized = name.strip
-    # Checked across every supported locale, not just the current one -- a
-    # name generated (or saved by a background job) under one locale must
-    # still read as generic when this is later checked under another.
-    return true if LanguagesHelper::SUPPORTED_LOCALES.any? { |locale| normalized.casecmp?(I18n.t("transactions.unknown_name", locale: locale)) }
+    return true if normalized.casecmp?(I18n.t("transactions.unknown_name"))
     return false unless entryable_type == "Transaction"
 
     category = entryable&.category
-    category.present? && category.any_locale_display_name_matches?(normalized)
+    category.present? && normalized.casecmp?(category.name)
   end
 
   def balance_trend(entries, balances)
@@ -794,10 +789,27 @@ class Entry < ApplicationRecord
     self.class.where(id: parent_entry_id).or(self.class.where(parent_entry_id: id))
   end
 
+  # Input for split! that puts a twelfth on the 1st of each month of the year.
+  def parts_amortized_over_year
+    monthly_amount = (amount / 12).round(2)
+
+    (1..12).map do |month|
+      {
+        name: "#{name} (#{month} of 12)",
+        amount: month == 12 ? amount - monthly_amount * 11 : monthly_amount,
+        date: Date.new(date.year, month),
+        category_id: entryable.category_id,
+        merchant_id: entryable.merchant_id,
+        tag_ids: entryable.tag_ids
+      }
+    end
+  end
+
   # Splits this entry into child entries. Marks parent as excluded.
   #
   # @param splits [Array<Hash>] array of { name:, amount:, notes:, category_id:, merchant_id:, tag_ids:, excluded: } hashes.
   #   merchant_id and tag_ids are optional per split and fall back to the parent's merchant / no tags.
+  #   An optional date: overrides the parent's date.
   # @param lock_attributes [Boolean] locks the category and merchant each split sets on its child, so
   #   rules further down (or a later run) don't overwrite them. Tags are only ever added by rules.
   # @return [Array<Entry>] the created child entries
@@ -823,7 +835,8 @@ class Entry < ApplicationRecord
 
         child_entries.create!(
           account: account,
-          date: date,
+          date: split_attrs[:date] || date,
+          amortized_part: split_attrs[:date].present?,
           name: split_attrs[:name],
           amount: split_attrs[:amount],
           currency: currency,
@@ -1188,7 +1201,7 @@ class Entry < ApplicationRecord
     end
 
     def split_child_date_matches_parent
-      return unless split_child? && date_changed?
+      return unless split_child? && date_changed? && !amortized_part
       return unless parent_entry.present?
       return if date == parent_entry.date
 

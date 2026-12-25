@@ -590,21 +590,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
-  # Issue #2925: Akahu (and sometimes Plaid) supply a website but no logo.
-  test "creates a website-only merchant with a Brandfetch logo" do
-    Setting.stubs(:brand_fetch_client_id).returns("test_client_id")
-    Setting.stubs(:brand_fetch_logo_size).returns(40)
-
-    merchant = @adapter.find_or_create_merchant(
-      provider_merchant_id: "akahu_merchant_123",
-      name: "Countdown",
-      source: "akahu",
-      website_url: "https://www.countdown.co.nz"
-    )
-
-    assert_equal "https://cdn.brandfetch.io/countdown.co.nz/icon/fallback/lettermark/w/40/h/40?c=test_client_id", merchant.logo_url
-  end
-
   test "returns nil when merchant data is insufficient" do
     merchant = @adapter.find_or_create_merchant(
       provider_merchant_id: "",
@@ -696,35 +681,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
 
     assert_equal "security is required", exception.message
-  end
-
-  test "an imported coin transfer into a goal-linked crypto account resolves its transfer pledge" do
-    crypto = accounts(:crypto)
-    goal = goals(:vacation_italy)
-    goal.goal_accounts.find_or_create_by!(account: crypto)
-    pledge = GoalPledge.create!(goal: goal, account: crypto, amount: 200, currency: "USD", kind: "transfer",
-                                status: "open", expires_at: 7.days.from_now)
-    btc = Security.find_or_create_by!(ticker: "CRYPTO:BTC") { |s| s.name = "Bitcoin" }
-
-    entry = Account::ProviderImportAdapter.new(crypto).import_trade(
-      security: btc, quantity: BigDecimal("0.004"), price: 50_000, amount: 0, currency: "USD",
-      date: Date.current, external_id: "onchain-in-1", source: "onchain_wallet", activity_label: Trade::TRANSFER_LABEL
-    )
-
-    assert_equal "matched", pledge.reload.status
-    assert_equal pledge.id, entry.trade.reload.extra.dig("goal", "pledge_id")
-  end
-
-  test "an imported coin transfer on a crypto account linked to no goal runs no reconcile" do
-    crypto = accounts(:crypto)
-    GoalAccount.where(account: crypto).delete_all
-    btc = Security.find_or_create_by!(ticker: "CRYPTO:BTC") { |s| s.name = "Bitcoin" }
-    GoalPledge::Reconciler.any_instance.expects(:run).never
-
-    Account::ProviderImportAdapter.new(crypto).import_trade(
-      security: btc, quantity: BigDecimal("0.004"), price: 50_000, amount: 0, currency: "USD",
-      date: Date.current, external_id: "onchain-in-2", source: "onchain_wallet", activity_label: Trade::TRANSFER_LABEL
-    )
   end
 
   test "imports trade with all parameters" do
@@ -1084,22 +1040,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       account.holdings.where(date: Date.current, provider_security: [ bare, paris ]).pluck(:provider_security_id, :qty, :external_id).map { |id, qty, ext| [ id, qty.to_i, ext ] }.sort
   end
 
-  test "a holding another provider already has today leaves the account saveable" do
-    account, adapter, account_provider = provider_holding_setup
-    other_provider = AccountProvider.create!(account: account, provider: snaptrade_accounts(:vanguard_ira))
-    security = Security.create!(ticker: "XPRV", name: "Cross Provider Fund")
-
-    [ [ account_provider, "lot_a" ], [ other_provider, "lot_b" ] ].each do |provider, external_id|
-      adapter.import_holding(
-        security: security, quantity: 10, amount: 1000, currency: "USD", date: Date.current, price: 100,
-        external_id: external_id, source: "plaid", account_provider_id: provider.id
-      )
-    end
-
-    assert_nothing_raised { account.update!(cash_balance: 0) }
-    assert_equal 1, account.holdings.where(security: security, date: Date.current).count
-  end
-
   test "a provider row that collides with a calculated row leaves the account saveable" do
     account, adapter, account_provider = provider_holding_setup
     security = Security.create!(ticker: "CLSH", name: "Collision Fund")
@@ -1266,26 +1206,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_equal last.id, today.security_id
     assert_equal middle.id, today.provider_security_id
     assert_equal 22, today.cost_basis
-  end
-
-  test "another provider's same-day row with that provider security is not claimed" do
-    account, adapter, account_provider = provider_holding_setup
-    other_provider = AccountProvider.create!(account: account, provider: snaptrade_accounts(:vanguard_ira))
-    original = Security.create!(ticker: "MINE", name: "Provider Row")
-    chosen = Security.create!(ticker: "MINE", name: "Chosen Row", exchange_operating_mic: "XNYS")
-    others = account.holdings.create!(
-      security: chosen, provider_security: original, security_locked: true, account_provider: other_provider,
-      date: Date.current, currency: "USD", qty: 5, price: 100, amount: 500
-    )
-
-    ours = import_holding_without_external_id(adapter, account_provider, original, Date.current)
-
-    assert_not_equal others.id, ours.id
-    assert_equal original.id, ours.security_id
-    assert_equal account_provider.id, ours.account_provider_id
-    others.reload
-    assert_equal 5, others.qty
-    assert_equal other_provider.id, others.account_provider_id
   end
 
   test "an unlocked earlier row on the chosen security is not treated as a correction" do
@@ -1591,38 +1511,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_match(/Entry with external_id.*already exists with different entryable type/i, exception.message)
   end
 
-  test "claims manual transaction when provider syncs matching transaction" do
-    # Create a manual transaction (no external_id or source)
-    manual_entry = @account.entries.create!(
-      date: Date.today,
-      amount: 42.50,
-      currency: "USD",
-      name: "Coffee Shop",
-      entryable: Transaction.new
-    )
-
-    assert_nil manual_entry.external_id
-    assert_nil manual_entry.source
-
-    # Provider syncs a matching transaction - should claim the manual entry, not create new
-    assert_no_difference "@account.entries.count" do
-      entry = @adapter.import_transaction(
-        external_id: "lunchflow_12345",
-        amount: 42.50,
-        currency: "USD",
-        date: Date.today,
-        name: "Coffee Shop - Lunchflow",
-        source: "lunchflow"
-      )
-
-      # Should be the same entry, now claimed by the provider
-      assert_equal manual_entry.id, entry.id
-      assert_equal "lunchflow_12345", entry.external_id
-      assert_equal "lunchflow", entry.source
-      assert_equal "Coffee Shop - Lunchflow", entry.name
-    end
-  end
-
   test "never claims a part of a split entry for a matching provider transaction" do
     parent = @account.entries.create!(date: Date.today, amount: 37.50, currency: "USD", name: "Market", entryable: Transaction.new)
     parent.split!([ { name: "Groceries", amount: 25, category_id: nil }, { name: "Household", amount: 12.50, category_id: nil } ])
@@ -1785,46 +1673,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
-  test "claims oldest matching manual transaction when multiple exist" do
-    # Create multiple manual transactions with same date, amount, currency
-    older_entry = @account.entries.create!(
-      date: Date.today,
-      amount: 20.00,
-      currency: "USD",
-      name: "Parking - Old",
-      entryable: Transaction.new,
-      created_at: 2.hours.ago
-    )
-
-    newer_entry = @account.entries.create!(
-      date: Date.today,
-      amount: 20.00,
-      currency: "USD",
-      name: "Parking - New",
-      entryable: Transaction.new,
-      created_at: 1.hour.ago
-    )
-
-    # Provider syncs matching transaction - should claim the oldest one
-    assert_no_difference "@account.entries.count" do
-      entry = @adapter.import_transaction(
-        external_id: "lunchflow_parking",
-        amount: 20.00,
-        currency: "USD",
-        date: Date.today,
-        name: "Parking - Provider",
-        source: "lunchflow"
-      )
-
-      # Should claim the older entry
-      assert_equal older_entry.id, entry.id
-      assert_equal "lunchflow_parking", entry.external_id
-
-      # Newer entry should remain unclaimed
-      assert_nil newer_entry.reload.external_id
-    end
-  end
-
   test "claims a transaction entered ahead of time when the provider books it a few days off" do
     expected_date = 2.days.ago.to_date
     scheduled_entry = travel_to(10.days.ago) { create_user_entered_transaction(date: expected_date, amount: 200, name: "Gas bill") }
@@ -1857,7 +1705,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.current,
         name: "PRLV GAZ",
-        source: "enable_banking"
+        source: "plaid"
       )
 
       assert_not_equal scheduled_entry.id, entry.id
@@ -1874,8 +1722,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: expected_date - 1.day,
       name: "PRLV GAZ",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     assert_equal scheduled_entry.id, pending_entry.id
@@ -1888,8 +1736,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: expected_date,
         name: "PRLV GAZ",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       assert_equal scheduled_entry.id, posted_entry.id
@@ -1910,8 +1758,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 2.days,
       name: "Coffee Shop",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     assert pending_entry.transaction.pending?, "Entry should be marked pending"
@@ -1926,8 +1774,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Coffee Shop - Posted",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       # Should be the same entry, now with updated external_id
@@ -1947,8 +1795,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: pending_date,
       name: "Supermarket",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     assert pending_entry.transaction.pending?, "should be pending before claim"
@@ -1960,7 +1808,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,   # booked date is later than pending date
         name: "Supermarket Posted",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil  # typical for simple Enable Banking booked transactions
       )
 
@@ -1996,8 +1844,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: pending_date,
       name: "Coffee Shop",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # First sync: claim the pending entry
@@ -2007,7 +1855,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: booked_date,
       name: "Coffee Shop Posted",
-      source: "enable_banking",
+      source: "plaid",
       extra: nil
     )
 
@@ -2019,42 +1867,13 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: booked_date,
         name: "Coffee Shop Posted",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil
       )
 
       re_synced.reload
       assert_equal pending_date, re_synced.date,
         "pending date must be preserved on subsequent syncs, not overwritten with booked date"
-    end
-  end
-
-  test "does not reconcile when posted transaction has same external_id as pending" do
-    # When external_id matches, normal dedup should handle it
-    pending_entry = @adapter.import_transaction(
-      external_id: "simplefin_same_id",
-      amount: 50.00,
-      currency: "USD",
-      date: Date.today - 1.day,
-      name: "Gas Station",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
-    )
-
-    # Import posted version with SAME external_id
-    assert_no_difference "@account.entries.count" do
-      posted_entry = @adapter.import_transaction(
-        external_id: "simplefin_same_id",
-        amount: 50.00,
-        currency: "USD",
-        date: Date.today,
-        name: "Gas Station - Posted",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
-      )
-
-      assert_equal pending_entry.id, posted_entry.id
-      assert_not posted_entry.transaction.pending?
     end
   end
 
@@ -2066,8 +1885,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Restaurant",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Import posted with tip added - should NOT auto-claim, but should store suggestion
@@ -2079,8 +1898,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Restaurant",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       # Should be a NEW entry (not claimed)
@@ -2102,8 +1921,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Store",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Import posted with amount >25% different - should NOT match
@@ -2115,8 +1934,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Store",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       assert_not_equal pending_entry.id, posted_entry.id
@@ -2131,8 +1950,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 15.days, # 15 days ago
       name: "Subscription",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Import posted with date outside 7-day window - should NOT match
@@ -2143,8 +1962,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Subscription",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       assert_not_equal pending_entry.id, posted_entry.id
@@ -2159,8 +1978,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 5.days,
       name: "Online Order",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Import posted within 7-day window - should match
@@ -2171,39 +1990,11 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Online Order - Posted",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
-      )
-
-      assert_equal pending_entry.id, posted_entry.id
-    end
-  end
-
-  test "does not reconcile pending from different source" do
-    # Import pending from SimpleFIN
-    pending_entry = @adapter.import_transaction(
-      external_id: "simplefin_pending_source_test",
-      amount: 30.00,
-      currency: "USD",
-      date: Date.today - 1.day,
-      name: "Pharmacy",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
-    )
-
-    # Import from different source (plaid) - should NOT match SimpleFIN pending
-    assert_difference "@account.entries.count", 1 do
-      plaid_entry = @adapter.import_transaction(
-        external_id: "plaid_posted_source_test",
-        amount: 30.00,
-        currency: "USD",
-        date: Date.today,
-        name: "Pharmacy",
         source: "plaid",
         extra: { "plaid" => { "pending" => false } }
       )
 
-      assert_not_equal pending_entry.id, plaid_entry.id
+      assert_equal pending_entry.id, posted_entry.id
     end
   end
 
@@ -2215,8 +2006,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Store",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Import another pending transaction with different ID - should NOT match
@@ -2227,8 +2018,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Store",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => true } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => true } }
       )
 
       assert_not_equal pending_entry1.id, pending_entry2.id
@@ -2244,8 +2035,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 5.days,
       name: "Recurring Payment - Old",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     newer_pending = @adapter.import_transaction(
@@ -2254,8 +2045,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Recurring Payment - New",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     assert_difference "@account.entries.count", 1 do
@@ -2265,8 +2056,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today,
         name: "Recurring Payment - Posted",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => false } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => false } }
       )
 
       assert_not_includes [ older_pending.id, newer_pending.id ], posted_entry.id
@@ -2286,8 +2077,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 2.days,
       name: "ATM Withdrawal",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
     second = @adapter.import_transaction(
       external_id: "enable_banking_atm_2",
@@ -2295,8 +2086,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "ATM Withdrawal",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     posted_entry = @adapter.import_transaction(
@@ -2305,8 +2096,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today,
       name: "ATM Withdrawal",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => false } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => false } }
     )
 
     assert posted_entry.transaction.extra["auto_claimed_pending_ids"].blank?
@@ -2321,8 +2112,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 3.days,
       name: "Old Hold",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
     excluded_pending.update!(excluded: true)
 
@@ -2332,8 +2123,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Live Hold",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     posted_entry = @adapter.import_transaction(
@@ -2342,8 +2133,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today,
       name: "Hold Posted",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => false } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => false } }
     )
 
     assert_equal live_pending.id, posted_entry.id
@@ -2384,114 +2175,18 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 1.day,
       name: "Regular Transaction",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => false } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => false } }
     )
 
     result = @adapter.find_pending_transaction(
       date: Date.today,
       amount: 40.00,
       currency: "USD",
-      source: "simplefin"
+      source: "plaid"
     )
 
     assert_nil result
-  end
-
-  test "all pending reconciliation finders use transaction semantics for malformed flags" do
-    exact = @adapter.import_transaction(
-      external_id: "simplefin_unparseable_exact",
-      amount: 49_231.17,
-      currency: "USD",
-      date: Date.today - 1.day,
-      name: "Exact Pending",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => "maybe" } }
-    )
-    fuzzy = @adapter.import_transaction(
-      external_id: "simplefin_unparseable_fuzzy",
-      amount: 77.00,
-      currency: "USD",
-      date: Date.today - 2.days,
-      name: "Fuzzy Pending",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => "maybe" } }
-    )
-    merchant = ProviderMerchant.create!(
-      provider_merchant_id: "pending-low-confidence",
-      name: "Low Confidence Merchant",
-      source: "simplefin"
-    )
-    low_confidence = @adapter.import_transaction(
-      external_id: "simplefin_unparseable_low_confidence",
-      amount: 50.00,
-      currency: "USD",
-      date: Date.today - 3.days,
-      name: "Low Confidence Pending",
-      source: "simplefin",
-      merchant: merchant,
-      extra: { "simplefin" => { "pending" => "maybe" } }
-    )
-
-    [ exact, fuzzy, low_confidence ].each { |entry| assert entry.transaction.pending? }
-    assert_equal exact.id, @adapter.find_pending_transaction(
-      date: Date.today, amount: 49_231.17, currency: "USD", source: "simplefin"
-    ).id
-    assert_equal fuzzy.id, @adapter.find_pending_transaction_fuzzy(
-      date: Date.today, amount: 100, currency: "USD", source: "simplefin", name: "Fuzzy Pending"
-    ).id
-    assert_equal low_confidence.id, @adapter.find_pending_transaction_low_confidence(
-      date: Date.today, amount: 100, currency: "USD", source: "simplefin",
-      merchant_id: merchant.id, name: "Low Confidence Pending"
-    ).id
-  end
-
-  test "all pending reconciliation finders exclude explicit false flags" do
-    exact = @adapter.import_transaction(
-      external_id: "simplefin_false_exact",
-      amount: 49_232.17,
-      currency: "USD",
-      date: Date.today - 1.day,
-      name: "Exact Posted",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => "false" } }
-    )
-    fuzzy = @adapter.import_transaction(
-      external_id: "simplefin_false_fuzzy",
-      amount: 77.00,
-      currency: "USD",
-      date: Date.today - 2.days,
-      name: "Fuzzy Posted",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => "false" } }
-    )
-    merchant = ProviderMerchant.create!(
-      provider_merchant_id: "pending-false-low-confidence",
-      name: "False Low Confidence Merchant",
-      source: "simplefin"
-    )
-    low_confidence = @adapter.import_transaction(
-      external_id: "simplefin_false_low_confidence",
-      amount: 50.00,
-      currency: "USD",
-      date: Date.today - 3.days,
-      name: "Low Confidence Posted",
-      source: "simplefin",
-      merchant: merchant,
-      extra: { "simplefin" => { "pending" => "false" } }
-    )
-
-    [ exact, fuzzy, low_confidence ].each { |entry| assert_not entry.transaction.pending? }
-    assert_nil @adapter.find_pending_transaction(
-      date: Date.today, amount: 49_232.17, currency: "USD", source: "simplefin"
-    )
-    assert_nil @adapter.find_pending_transaction_fuzzy(
-      date: Date.today, amount: 100, currency: "USD", source: "simplefin", name: "Fuzzy Posted"
-    )
-    assert_nil @adapter.find_pending_transaction_low_confidence(
-      date: Date.today, amount: 100, currency: "USD", source: "simplefin",
-      merchant_id: merchant.id, name: "Low Confidence Posted"
-    )
   end
 
   # ============================================================================
@@ -2511,8 +2206,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today - 8.days, # Dec 31 (earlier)
       name: "CITGO Gas Station",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => false } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => false } }
     )
 
     # Now import a PENDING transaction on a LATER date
@@ -2524,8 +2219,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "USD",
         date: Date.today, # Jan 8 (later)
         name: "CITGO Gas Station",
-        source: "simplefin",
-        extra: { "simplefin" => { "pending" => true } }
+        source: "plaid",
+        extra: { "plaid" => { "pending" => true } }
       )
 
       # Should be a DIFFERENT entry - not matched to the earlier posted one
@@ -2543,8 +2238,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "USD",
       date: Date.today + 3.days, # Future date
       name: "Future Transaction",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Search from today - should NOT find the future pending
@@ -2552,34 +2247,10 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       date: Date.today,
       amount: 50.00,
       currency: "USD",
-      source: "simplefin"
+      source: "plaid"
     )
 
     assert_nil result, "Should not find pending transactions that are in the future relative to the posted date"
-  end
-
-  test "find_pending_transaction finds pending transaction that is before posted date" do
-    # Create a pending transaction in the PAST (before the posted date)
-    # This SHOULD be found
-    past_pending = @adapter.import_transaction(
-      external_id: "simplefin_past_pending",
-      amount: 75.00,
-      currency: "USD",
-      date: Date.today - 3.days, # 3 days ago
-      name: "Past Transaction",
-      source: "simplefin",
-      extra: { "simplefin" => { "pending" => true } }
-    )
-
-    # Search from today - should find the past pending
-    result = @adapter.find_pending_transaction(
-      date: Date.today,
-      amount: 75.00,
-      currency: "USD",
-      source: "simplefin"
-    )
-
-    assert_equal past_pending.id, result.id
   end
 
   # ============================================================================
@@ -2711,8 +2382,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today - 2.days,
       name: "Piero Fiorista",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
     assert pending_entry.transaction.pending?, "entry should start as pending"
 
@@ -2725,7 +2396,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,
         name: "Piero Fiorista",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil
       )
 
@@ -2742,8 +2413,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today - 3.days,
       name: "Clean Center",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
     assert pending_entry.transaction.pending?, "entry should start as pending"
 
@@ -2760,7 +2431,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,
         name: "Clean Center",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil
       )
 
@@ -2891,8 +2562,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,
         name: "Scalar Provider",
-        source: "enable_banking",
-        extra: { "simplefin" => "oops", "akahu" => { "pending" => true } }
+        source: "plaid",
+        extra: { "simplefin" => "oops", "plaid" => { "pending" => true } }
       )
     end
 
@@ -2907,10 +2578,10 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today - 2.days,
       name: "Scalar Stored",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
-    pending_entry.transaction.update!(extra: { "simplefin" => "oops", "enable_banking" => { "pending" => true } })
+    pending_entry.transaction.update!(extra: { "simplefin" => "oops", "plaid" => { "pending" => true } })
     assert pending_entry.transaction.reload.pending?, "entry should start as pending"
 
     assert_no_difference "@account.entries.count" do
@@ -2920,7 +2591,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,
         name: "Scalar Stored",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil
       )
 
@@ -2936,10 +2607,10 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today - 3.days,
       name: "Scalar User Modified",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
-    pending_entry.transaction.update!(extra: { "simplefin" => "oops", "enable_banking" => { "pending" => true } })
+    pending_entry.transaction.update!(extra: { "simplefin" => "oops", "plaid" => { "pending" => true } })
     pending_entry.mark_user_modified!
 
     assert_no_difference "@account.entries.count" do
@@ -2949,7 +2620,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         currency: "EUR",
         date: Date.today,
         name: "Scalar User Modified",
-        source: "enable_banking",
+        source: "plaid",
         extra: nil
       )
 
@@ -2968,10 +2639,10 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today - 1.day,
       name: "False Flag",
-      source: "enable_banking",
-      extra: { "enable_banking" => { "pending" => true } }
+      source: "plaid",
+      extra: { "plaid" => { "pending" => true } }
     )
-    pending_entry.transaction.update!(extra: { "enable_banking" => { "pending" => "false" } })
+    pending_entry.transaction.update!(extra: { "plaid" => { "pending" => "false" } })
     assert_not pending_entry.transaction.reload.pending?, "\"false\" does not mark a transaction pending"
 
     @adapter.import_transaction(
@@ -2980,11 +2651,11 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       currency: "EUR",
       date: Date.today,
       name: "False Flag",
-      source: "enable_banking",
+      source: "plaid",
       extra: nil
     )
 
-    assert_equal "false", pending_entry.transaction.reload.extra.dig("enable_banking", "pending"),
+    assert_equal "false", pending_entry.transaction.reload.extra.dig("plaid", "pending"),
       "a flag that does not mark the transaction pending is not cleared"
   end
 

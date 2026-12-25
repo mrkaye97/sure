@@ -41,13 +41,8 @@ class PagesController < ApplicationController
   DEFAULT_HEIGHT_PRESET = "auto"
 
   skip_authentication only: %i[redis_configuration_error privacy terms]
-  before_action :ensure_intro_guest!, only: :intro
 
   def dashboard
-    if Current.user&.ui_layout_intro?
-      redirect_to chats_path and return
-    end
-
     @balance_sheet = Current.family.balance_sheet
     @investment_statement = Current.family.investment_statement
     @accounts = Current.user.accessible_accounts.visible.with_attached_logo
@@ -59,10 +54,6 @@ class PagesController < ApplicationController
     @just_shown_section = params[:shown_section]
 
     @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.dashboard"), nil ] ]
-  end
-
-  def intro
-    @breadcrumbs = [ [ t("breadcrumbs.home"), chats_path ], [ t("breadcrumbs.intro"), nil ] ]
   end
 
   def update_preferences
@@ -942,11 +933,5 @@ class PagesController < ApplicationController
         balance: selected_totals.income_money - selected_totals.expense_money,
         account_ids: account_ids
       }
-    end
-
-    def ensure_intro_guest!
-      return if Current.user&.guest?
-
-      redirect_to root_path, alert: t("pages.intro.not_authorized", default: "Intro is only available to guest users.")
     end
 end

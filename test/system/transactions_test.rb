@@ -245,7 +245,6 @@ class TransactionsTest < ApplicationSystemTestCase
   end
 
   test "keeps pending status beside the amount without crowding the name" do
-    @user.update!(show_ai_sidebar: false)
     entry = create_transaction("Streaming subscription with a long merchant name", Date.current, 12.99)
     entry.entryable.update!(extra: { "plaid" => { "pending" => true } })
     pending = "[title='#{I18n.t("transactions.transaction.pending_tooltip")}']"
@@ -282,29 +281,7 @@ class TransactionsTest < ApplicationSystemTestCase
     assert_no_selector "##{dom_id(entry)} #{pending}"
   end
 
-  test "keeps pending amounts contained with both sidebars open" do
-    @user.update!(show_ai_sidebar: true)
-    entry = create_transaction("Pending payment", Date.current, 4321.09)
-    entry.entryable.update!(extra: { "plaid" => { "pending" => true } })
-
-    [ 1100, 1280, 1440 ].each do |width|
-      page.current_window.resize_to(width, 900)
-      visit transactions_url(per_page: @page_size)
-      assert_selector "[data-app-layout-target='rightSidebar']", visible: true
-      row = find("##{dom_id(entry)} [data-controller='clickable-row']")
-      column = row.find("[data-tag-fit-bounds='1']").find(:xpath, "..").evaluate_script("this.getBoundingClientRect().toJSON()")
-      amount = row.find("p.privacy-sensitive").evaluate_script("this.getBoundingClientRect().toJSON()")
-      pill = row.find("[title='#{I18n.t("transactions.transaction.pending_tooltip")}']").evaluate_script("this.getBoundingClientRect().toJSON()")
-      [ pill, amount ].each do |bounds|
-        assert_operator bounds["left"], :>=, column["left"] - 1
-        assert_operator bounds["right"], :<=, column["right"] + 1
-      end
-      assert_operator amount["height"], :<=, 24
-    end
-  end
-
   test "the Match? pill opens the suggested transfer with both transactions' names and amounts" do
-    @user.update!(show_ai_sidebar: false)
     page.current_window.resize_to(1440, 900)
     outflow = create_transaction("Card bill sent from checking", Date.current, 100)
     inflow = create_transaction("Payment received, thank you", Date.current, -100, account: accounts(:credit_card))
@@ -323,7 +300,6 @@ class TransactionsTest < ApplicationSystemTestCase
   end
 
   test "a long transaction name wraps inside the transfer drawer instead of being cut off" do
-    @user.update!(show_ai_sidebar: false)
     page.current_window.resize_to(390, 900)
     long_reference = "SUNDAY*QUALITYWINESLONDONGBR-REF-0001234567890ABCDEF0123456789GHIJKLMNOPQRSTUVWXYZ-TXN-9876543210"
     outflow = create_transaction(long_reference, Date.current, 100)
@@ -348,7 +324,6 @@ class TransactionsTest < ApplicationSystemTestCase
   end
 
   test "confirms an auto-matched transfer from beside the amount" do
-    @user.update!(show_ai_sidebar: false)
     page.current_window.resize_to(1440, 900)
     outflow = create_transaction("Payment to credit card", Date.current, 100)
     inflow = create_transaction("Payment received", Date.current, -100, account: accounts(:credit_card))
@@ -398,7 +373,6 @@ class TransactionsTest < ApplicationSystemTestCase
   end
 
   test "keeps long auto-matched tablet and desktop rows contained" do
-    @user.update!(show_ai_sidebar: false)
     outflow = create_transaction("Bank of America online payment with a long bank descriptor", Date.current, 4321.09, tags: [ tags(:one), tags(:two) ])
     inflow = create_transaction("Payment received", Date.current, -4321.09, account: accounts(:credit_card))
     Transfer.create!(outflow_transaction: outflow.entryable, inflow_transaction: inflow.entryable)

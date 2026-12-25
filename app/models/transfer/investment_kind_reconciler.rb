@@ -1,4 +1,4 @@
-# Brings the stored kinds of transfers into investment/crypto accounts in line
+# Brings the stored kinds of transfers into investment accounts in line
 # with Transfer#kind_for_leg. Older syncs and match paths left some of these
 # legs on a kind the current rules no longer give them, e.g. an
 # investment-to-investment outflow still marked investment_contribution
@@ -8,7 +8,7 @@
 # the old kinds until this runs.
 #
 # Bounded and idempotent:
-# - only transfers whose destination is an investment or crypto account;
+# - only transfers whose destination is an investment account;
 # - only legs whose current kind is one of Transaction::TRANSFER_KINDS, so a
 #   kind the user chose (standard, one_time) is never overwritten;
 # - excluded entries and transactions with a locked kind are left alone;
@@ -25,7 +25,7 @@
 # are user_modified by design, so that flag does not mark a user's choice of
 # kind here and is not a reason to skip a leg.
 class Transfer::InvestmentKindReconciler
-  INVESTMENT_TYPES = %w[Investment Crypto].freeze
+  INVESTMENT_TYPES = %w[Investment].freeze
 
   Result = Data.define(:checked, :changed)
 
