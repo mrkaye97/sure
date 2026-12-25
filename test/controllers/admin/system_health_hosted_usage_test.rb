@@ -6,7 +6,6 @@ class Admin::SystemHealthHostedUsageControllerTest < ActionDispatch::Integration
   setup do
     host! "app.sure.am"
     @user = users(:sure_support_staff)
-    @user.update!(locale: "en")
     sign_in @user
     stub_healthy_sidekiq
   end

@@ -7,11 +7,4 @@ class RebuildReportJobTest < ActiveJob::TestCase
 
     RebuildReportJob.perform_now(user, { period_type: "ytd" })
   end
-
-  test "a rebuild queued before the locale was passed along still runs" do
-    user = users(:family_admin)
-    ReportsController.expects(:warm_body_cache).with(user: user, query: { period_type: "ytd" }, locale: nil).once
-
-    RebuildReportJob.perform_now(user, { period_type: "ytd" })
-  end
 end

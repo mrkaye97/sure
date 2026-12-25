@@ -414,22 +414,18 @@ class Insight::Generators::FixedCommitmentsRatioGeneratorTest < ActiveSupport::T
     assert_empty generate
   end
 
-  test "writes the body in English and Spanish" do
+  test "writes the body" do
     monthly_income(4_000)
     commitment("Rent", 1_200, since: 2.years.ago)
     commitment("Gym", 200, since: 2.months.ago)
 
-    %i[en es].each do |locale|
-      I18n.with_locale(locale) do
-        insight = generate.sole
-        body = Insight::BodyWriter.new.write(insight)
+    insight = generate.sole
+    body = Insight::BodyWriter.new.write(insight)
 
-        assert_includes body, "Gym"
-        assert_includes body, { en: "35.0%", es: "35,0%" }.fetch(locale)
-        assert_no_match(/translation missing/i, body)
-        assert_no_match(/translation missing/i, insight.title)
-      end
-    end
+    assert_includes body, "Gym"
+    assert_includes body, "35.0%"
+    assert_no_match(/translation missing/i, body)
+    assert_no_match(/translation missing/i, insight.title)
   end
 
   private

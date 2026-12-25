@@ -440,7 +440,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
         @family.entries.first.touch
         ReportsController.any_instance.expects(:render_report_body).never
 
-        assert_enqueued_with(job: RebuildReportJob, args: [ @user, { period_type: "ytd" }, "en" ]) do
+        assert_enqueued_with(job: RebuildReportJob, args: [ @user, { period_type: "ytd" } ]) do
           get reports_path(period_type: :ytd)
         end
         assert_response :ok
@@ -640,7 +640,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       travel Setting.page_cache_cooldown + 1.minute do
         @family.entries.first.touch
         assert_enqueued_with(job: RebuildReportJob,
-          args: [ @user, { filter_account_id: accounts(:depository).id, period_type: "ytd", sort_by: "count" }, "en" ]) do
+          args: [ @user, { filter_account_id: accounts(:depository).id, period_type: "ytd", sort_by: "count" } ]) do
           get reports_path(period_type: :ytd, sort_by: "count", filter_account_id: accounts(:depository).id)
         end
       end

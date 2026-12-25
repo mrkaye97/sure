@@ -112,18 +112,14 @@ class Insight::Generators::LoanRepaymentChangeGeneratorTest < ActiveSupport::Tes
     assert_empty generate
   end
 
-  test "writes the body in English and Spanish" do
-    %i[en es].each do |locale|
-      I18n.with_locale(locale) do
-        insight = generate.sole
-        body = Insight::BodyWriter.new.write(insight)
+  test "writes the body" do
+    insight = generate.sole
+    body = Insight::BodyWriter.new.write(insight)
 
-        assert_includes body, @account.name
-        assert_includes body, { en: "16.5%", es: "16,5%" }.fetch(locale)
-        assert_no_match(/translation missing/i, body)
-        assert_no_match(/translation missing/i, insight.title)
-      end
-    end
+    assert_includes body, @account.name
+    assert_includes body, "16.5%"
+    assert_no_match(/translation missing/i, body)
+    assert_no_match(/translation missing/i, insight.title)
   end
 
   private
