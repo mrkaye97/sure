@@ -966,7 +966,8 @@ class TransactionsController < ApplicationController
     end
 
     def should_restore_params?
-      request.query_parameters.blank? && (stored_params["q"].present? || stored_params["page"].present? || stored_params["per_page"].present?)
+      # A flash message means the user was sent back here after an edit.
+      flash.any? && request.query_parameters.blank? && (stored_params["q"].present? || stored_params["page"].present? || stored_params["per_page"].present?)
     end
 
     def stored_params
