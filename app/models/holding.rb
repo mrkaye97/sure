@@ -6,8 +6,8 @@ class Holding < ApplicationRecord
   # Cost basis source priority (higher = takes precedence)
   COST_BASIS_SOURCE_PRIORITY = {
     nil => 0,
-    "provider" => 1,
-    "calculated" => 2,
+    "calculated" => 1,
+    "provider" => 2,
     "manual" => 3
   }.freeze
 

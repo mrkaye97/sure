@@ -4,7 +4,7 @@
 # ProviderImportAdapter (for provider-supplied values) to ensure consistent
 # reconciliation logic across all data sources.
 #
-# Priority hierarchy: manual > calculated > provider > unknown
+# Priority hierarchy: manual > provider > calculated > unknown
 #
 class Holding::CostBasisReconciler
   # Determines the appropriate cost_basis value and source for a holding update
