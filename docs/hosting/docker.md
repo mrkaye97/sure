@@ -67,7 +67,7 @@ To do this, you should get our .env.example as a starting point:
 
 The command does nothing if `.env` already exists, and creates it readable only by you. An existing `.env` keeps its permissions; run `chmod 600 .env` to restrict it. Upgrading an install that is already running? Don't download `.env.example`; see [Upgrading an install that is already running](#upgrading-an-install-that-is-already-running-keep-your-secret_key_base).
 
-Optional linked-account balance anchoring is documented separately; see [Linked-account balance anchoring](balance-anchors.md) before enabling `BALANCE_REUSE_EXPLAINED_ANCHOR`.
+Optional linked-account balance anchoring is documented separately; see [Linked-account balance anchoring](https://github.com/we-promise/sure/blob/main/docs/hosting/balance-anchors.md) before enabling `BALANCE_REUSE_EXPLAINED_ANCHOR`.
 
 #### Generate the app secret key
 
@@ -152,7 +152,7 @@ RAILS_ASSUME_SSL: "true"
 
 Links in emails then use `https://` too. A setup that keeps `RAILS_ASSUME_SSL` off sets `APP_PROTOCOL` for that instead; see [Sending email (SMTP)](#sending-email-smtp).
 
-If you only need HTTPS inside your own [Tailscale](https://tailscale.com) network, see [Reaching Sure over HTTPS with Tailscale](tailscale.md) instead; that setup keeps `RAILS_ASSUME_SSL` at `"false"`.
+If you only need HTTPS inside your own [Tailscale](https://tailscale.com) network, see [Reaching Sure over HTTPS with Tailscale](https://github.com/we-promise/sure/blob/main/docs/hosting/tailscale.md) instead; that setup keeps `RAILS_ASSUME_SSL` at `"false"`.
 
 #### Sending email (SMTP)
 
@@ -179,7 +179,7 @@ Invitations are emailed only when SMTP is fully set up: `SMTP_ADDRESS` and `APP_
 | `SSL_CA_FILE` | Path inside the container to a CA certificate (PEM) for verifying a server with a self-signed or internal certificate. The file must be mounted into the containers; see **Using a custom CA certificate** below. | None |
 | `EMAIL_SENDER` | Address that emails are sent from, for example `sure@example.com`. | `sender@sure.local` |
 | `APP_DOMAIN` | Host name your instance is reached at, for example `sure.example.com`. Used to build links in emails. It does not restrict which `Host` the app answers to unless `ALLOWED_HOSTS` is also set; see [Restricting who can reach your instance](#restricting-who-can-reach-your-instance). | None |
-| `APP_PROTOCOL` | `https` or `http`: the scheme of links in emails. Emails are built outside any web request, so links can't take the scheme from it. Set `https` when a proxy serves your instance over HTTPS while `RAILS_FORCE_SSL` and `RAILS_ASSUME_SSL` are both `"false"`, as with [Tailscale](tailscale.md). | `https` when `RAILS_FORCE_SSL` or `RAILS_ASSUME_SSL` is on, otherwise `http` |
+| `APP_PROTOCOL` | `https` or `http`: the scheme of links in emails. Emails are built outside any web request, so links can't take the scheme from it. Set `https` when a proxy serves your instance over HTTPS while `RAILS_FORCE_SSL` and `RAILS_ASSUME_SSL` are both `"false"`, as with [Tailscale](https://github.com/we-promise/sure/blob/main/docs/hosting/tailscale.md). | `https` when `RAILS_FORCE_SSL` or `RAILS_ASSUME_SSL` is on, otherwise `http` |
 
 A few things to watch:
 
@@ -245,7 +245,7 @@ services:
       - ./my-ca.crt:/certs/my-ca.crt:ro
 ```
 
-The worker is the service that sends email, so it is the one that must have the file. The same setting is also used for other outbound HTTPS connections; see [Self-signed certificate support](oidc.md#self-signed-certificate-support) for the certificate format and troubleshooting.
+The worker is the service that sends email, so it is the one that must have the file. The same setting is also used for other outbound HTTPS connections; see [Self-signed certificate support](https://github.com/we-promise/sure/blob/main/docs/hosting/oidc.md#self-signed-certificate-support) for the certificate format and troubleshooting.
 
 Pull request [#2811](https://github.com/we-promise/sure/pull/2811), which is still open, would pass `.env` to both services directly. If it is merged, listing the keys in the anchor is no longer needed.
 
@@ -269,7 +269,7 @@ WEBAUTHN_RP_ID="example.com"
 WEBAUTHN_ALLOWED_ORIGINS="https://sure.example.com"
 ```
 
-`WEBAUTHN_RP_ID` should usually be your registrable domain, not a full URL. See [WebAuthn MFA Configuration](webauthn.md) before changing hostnames or reverse proxy settings for an instance with registered passkeys.
+`WEBAUTHN_RP_ID` should usually be your registrable domain, not a full URL. See [WebAuthn MFA Configuration](https://github.com/we-promise/sure/blob/main/docs/hosting/webauthn.md) before changing hostnames or reverse proxy settings for an instance with registered passkeys.
 
 #### Privacy policy and terms links (optional)
 
@@ -482,7 +482,7 @@ These values are public, so treat an install that runs on one of them as comprom
   ```
 
 - `secret-value`, set by earlier copies of `.env.example`
-- the literal text `$(openssl rand -hex 64)`, if you pasted that line from an earlier version of the [Hetzner guide](hetzner.md) into `.env` (Compose does not run it)
+- the literal text `$(openssl rand -hex 64)`, if you pasted that line from an earlier version of the [Hetzner guide](https://github.com/we-promise/sure/blob/main/docs/hosting/hetzner.md) into `.env` (Compose does not run it)
 - a placeholder left unchanged from a hosting guide, such as `replacemewiththegeneratedstringfromthepriorstep`
 
 If yours is one of them, still put exactly that value into `.env` for now, because your data may be encrypted with keys derived from it. Then move off it as described below. The compose files accept any non-empty value, so a successful start does not mean your key is private.
@@ -550,7 +550,7 @@ Installs created before the first user was automatically made `super_admin` may 
 docker compose exec web bin/rails runner 'User.find_by!(email: "you@example.com").update!(role: :super_admin)'
 ```
 
-After that, you can promote other users at `/admin/users`. See section 3.5 of the [OIDC guide](oidc.md) for the console variant.
+After that, you can promote other users at `/admin/users`. See section 3.5 of the [OIDC guide](https://github.com/we-promise/sure/blob/main/docs/hosting/oidc.md) for the console variant.
 
 ## How to change which updates your app receives
 

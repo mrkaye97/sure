@@ -66,8 +66,6 @@ gcp-storage-keyfile.json
 
 coverage
 .cursorrules
-.cursor/rules/structure.mdc
-.cursor/rules/agent.mdc
 
 # Ignore Redis dump file
 dump.rdb
@@ -115,8 +113,6 @@ scripts/
 .cursor/mcp.json
 .taskmasterconfig
 .windsurfrules
-.cursor/rules/dev_workflow.mdc
-.cursor/rules/taskmaster.mdc
 
 # Auto Claude data directory
 .auto-claude/

@@ -1,5 +1,4 @@
 class Import::QifCategorySelectionsController < ApplicationController
-  include ViewableImports
   include ImportGuestGuardable
 
   layout "imports"
@@ -83,7 +82,7 @@ class Import::QifCategorySelectionsController < ApplicationController
   private
 
     def set_import
-      @import = viewable_imports.find(params[:import_id])
+      @import = Current.family.imports.find(params[:import_id])
 
       unless @import.is_a?(QifImport)
         redirect_to imports_path and return

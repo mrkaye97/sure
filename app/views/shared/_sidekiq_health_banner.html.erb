@@ -2,8 +2,8 @@
 <%#
   Rendered only to super admins from the global layout (`_htmldoc.html.erb`).
   Regular family members can't act on a Sidekiq outage and would just see a
-  vague warning, so we don't show them anything — the system-health page is
-  the one place this nudge points to and it's super-admin gated.
+  vague warning, so we don't show them anything — the background jobs page
+  this links to is super-admin gated too.
 %>
 
 <% return if health.healthy? %>
@@ -26,7 +26,7 @@
       <%= render DS::Link.new(
         text: t("shared.sidekiq_health_banner.cta"),
         variant: "ghost",
-        href: admin_system_health_path,
+        href: settings_background_jobs_path,
         icon: "arrow-right"
       ) %>
     </div>

@@ -29,7 +29,7 @@ class Invitation < ApplicationRecord
   # Self-hosted installs email invitations only when SMTP is fully configured;
   # otherwise the admin shares the invitation link by hand.
   def self.emailable?(self_hosted:)
-    !self_hosted || ConfigurationHealth.new.smtp.status == :configured
+    !self_hosted || ApplicationMailer.smtp_configured?
   end
 
   def pending?

@@ -3,10 +3,8 @@ class Account < ApplicationRecord
 
   before_validation :assign_default_owner, if: -> { owner_id.blank? }
 
-  before_destroy :capture_account_statement_ids_to_move
   before_destroy :cleanup_transfers
 
-  after_destroy_commit :move_account_statements_to_inbox
 
   # Property checks its cost tag once it belongs to a saved account; a new
   # one cannot reach the family yet, so the new account checks it.
@@ -193,7 +191,6 @@ class Account < ApplicationRecord
   # but the Brandfetch logo URL needs the bare host ("tbank.ru").
   normalizes :institution_domain, with: ->(value) { normalize_institution_domain(value) }
   # No dependent: option; before_destroy captures IDs, after_destroy_commit moves statements back to inbox.
-  has_many :account_statements
 
   delegated_type :accountable, types: Accountable::TYPES, dependent: :destroy
   delegate :subtype, to: :accountable, allow_nil: true
@@ -783,23 +780,6 @@ class Account < ApplicationRecord
 
     def keep_original_disabled_at
       self.disabled_at = disabled_at_in_database if disabled_at_in_database.present?
-    end
-
-    def capture_account_statement_ids_to_move
-      @statement_ids_to_move = account_statements.ids
-    end
-
-    def move_account_statements_to_inbox
-      statement_ids = Array(@statement_ids_to_move).compact
-      return if statement_ids.empty?
-
-      # Bypass callbacks deliberately: the account was destroyed, so linked statements need a direct inbox move.
-      AccountStatement.where(id: statement_ids).update_all(
-        account_id: nil,
-        review_status: "unmatched",
-        match_confidence: nil,
-        updated_at: Time.current
-      )
     end
 
     def cleanup_transfers

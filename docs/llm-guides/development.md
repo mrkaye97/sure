@@ -4,7 +4,6 @@
 
 Use the Ruby version in [`.ruby-version`](../../.ruby-version) and dependencies in
 [`Gemfile`](../../Gemfile) / [`package.json`](../../package.json).
-[CONTRIBUTING.md](../../CONTRIBUTING.md) describes local and devcontainer setup.
 Start environment configuration from [`.env.local.example`](../../.env.local.example)
 and [`.env.test.example`](../../.env.test.example); never commit secrets or local credentials.
 
@@ -35,36 +34,17 @@ Lookbook is mounted at `/design-system` outside production; see
 [`config/routes.rb`](../../config/routes.rb). Letter Opener supports development
 email previews. Use Docker/devcontainers where useful for consistent environments.
 
-## Before opening a pull request
+## Checks before pushing
 
-Run these checks locally before **every** PR. All required checks must pass before
-PR creation; the full suite is also required to be green before pushing.
+1. `bin/rails test`
+2. `DISABLE_PARALLELIZATION=true bin/rails test:system` when the change affects the UI
+3. `bin/rubocop -f github -a`
+4. `bundle exec erb_lint ./app/**/*.erb -a`
+5. `npm run lint`
+6. `bin/brakeman --no-pager`
 
-1. `bin/rails test` — the full Minitest suite is always required.
-2. `DISABLE_PARALLELIZATION=true bin/rails test:system` — required when system tests
-   are applicable to the change; keep system-test additions focused on critical flows.
-3. `bin/rubocop -f github -a` — Ruby lint with safe autocorrection.
-4. `bundle exec erb_lint ./app/**/*.erb -a` — ERB lint with autocorrection.
-5. `npm run lint` — keep Biome clean. Use `npm run format:check` for formatting
-   changes and `npm run format` when corrections are needed.
-6. `bin/brakeman --no-pager` — security analysis for every PR.
-
-Inspect autocorrections before committing; keep the diff focused. Record checks
-and any failures accurately. Focused tests help during development but do not
-replace the required full pre-PR suite.
-
-The Ruby CI security job also runs `bundle exec bundler-audit check --update`.
-Unlike Brakeman (application-code analysis), this checks locked gem versions
-against ruby-advisory-db, refreshing the database on each run. Advisory matches
-and database-update failures fail the job. Fix affected dependencies rather than
-adding blanket ignores; a version match still needs application-specific triage.
-
-CI has its own executable definition in [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
-and callers. Its unit and system jobs are separate; CI runs system tests even though
-the local checklist makes them conditional on applicability. Local ERB lint is an
-existing additional requirement. Passing local checks does not replace the
-[contributor requirement](../../CONTRIBUTING.md#making-a-pull-request) for green
-GitHub checks and an up-to-date branch before requesting review.
+CI also runs `bundle exec bundler-audit check --update`, which checks the locked gem
+versions against known security advisories. Fix the affected gem rather than ignoring it.
 
 ## System tests in a devcontainer
 

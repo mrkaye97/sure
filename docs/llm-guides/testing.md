@@ -2,7 +2,7 @@
 
 Use Rails Minitest and fixtures for behavioral tests; do not introduce RSpec
 behavioral tests or factories. RSpec/rswag is the explicit exception for
-[OpenAPI documentation only](api-endpoint-consistency.md).
+OpenAPI documentation only.
 
 - Mirror `app/` under `test/` and name files `*_test.rb`.
 - Keep fixtures small: normally two or three per model representing base cases.
@@ -35,5 +35,4 @@ end
 This illustrates a test boundary; it does not prescribe new classes. Follow existing
 model/controller tests for real fixtures and API setup.
 
-Use the commands and full [pre-PR checklist](development.md#before-opening-a-pull-request).
-API changes also require the [post-commit consistency checklist](api-endpoint-consistency.md).
+Run the [checks](development.md#checks-before-pushing) before pushing.

@@ -98,11 +98,9 @@ module ActiveRecordEncryptionConfig
   # whenever this changes. Session is deliberately excluded: its backfill
   # (lib/tasks/security_backfill.rake#backfill_sessions) also hashes
   # ip_address into ip_address_digest, which isn't a 1:1 encrypted copy of an
-  # existing field the way every entry below is. otp_backup_codes is not
-  # listed: it is a PostgreSQL array column, which Active Record encryption
-  # does not support.
+  # existing field the way every entry below is.
   BACKFILL_MANIFEST = {
-    users: [ "User", %i[otp_secret email unconfirmed_email first_name last_name] ],
+    users: [ "User", %i[email unconfirmed_email first_name last_name] ],
     invitations: [ "Invitation", %i[token email] ],
     invite_codes: [ "InviteCode", %i[token] ],
     mobile_devices: [ "MobileDevice", %i[device_id] ],
@@ -110,8 +108,6 @@ module ActiveRecordEncryptionConfig
     web_push_subscriptions: [ "WebPushSubscription", %i[endpoint p256dh auth] ],
     plaid_accounts: [ "PlaidAccount", %i[raw_payload raw_transactions_payload raw_holdings_payload raw_liabilities_payload] ],
     api_keys: [ "ApiKey", %i[display_key] ],
-    sso_providers: [ "SsoProvider", %i[client_secret] ],
-    sso_identity_blocks: [ "SsoIdentityBlock", %i[identity_label uid legacy_digest_key] ],
     security_audit_logs: [ "SecurityAuditLog", %i[user_email ip_address user_agent] ]
   }.freeze
 

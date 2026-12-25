@@ -4,7 +4,6 @@ class Family::FinancialDataReset
   CONFIRMATION_PHRASE = "RESET FINANCIAL DATA"
 
   COUNT_KEYS = %i[
-    account_statements
     family_exports
     imports
     import_sessions
@@ -120,9 +119,7 @@ class Family::FinancialDataReset
       scope(:taggings).destroy_all
       scope(:family_merchant_associations).delete_all
       scope(:family_exports).destroy_all
-      # Imports first: a statement cannot be destroyed while an import carries it.
       scope(:imports).destroy_all
-      scope(:account_statements).destroy_all
       scope(:import_sessions).destroy_all
       scope(:entries).destroy_all
       scope(:holdings).destroy_all
@@ -237,7 +234,6 @@ class Family::FinancialDataReset
         tag_scope = Tag.where(family_id: family.id)
 
         {
-          account_statements: AccountStatement.where(family_id: family.id),
           family_exports: FamilyExport.where(family_id: family.id),
           imports: import_scope,
           import_sessions: import_session_scope,
@@ -286,7 +282,6 @@ class Family::FinancialDataReset
     def active_storage_attachment_scopes
       scopes = [
         attachment_scope(Account, account_ids),
-        attachment_scope(AccountStatement, scope(:account_statements).select(:id)),
         attachment_scope(FamilyExport, scope(:family_exports).select(:id)),
         attachment_scope(Import, scope(:imports).select(:id)),
         attachment_scope(Transaction, scope(:transactions).select(:id))

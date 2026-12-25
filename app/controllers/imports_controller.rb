@@ -1,9 +1,7 @@
 class ImportsController < ApplicationController
-  include ViewableImports
   include SettingsHelper
 
   before_action :set_import, only: %i[show update publish destroy revert apply_template cancel]
-  before_action :require_statement_import_permission!, only: %i[update publish destroy revert apply_template cancel]
   before_action :require_writable_import_accounts!, only: %i[publish revert destroy]
   before_action :reject_guest_family_config_import!, except: %i[index new show]
   before_action :require_guest_writable_created_accounts!, only: %i[revert destroy]
@@ -19,7 +17,6 @@ class ImportsController < ApplicationController
         redirect_back_or_to import_path(@import), alert: t("imports.update.invalid_account", default: "Account not found.")
         return
       end
-      return if @import.account_statement.present? && !require_account_permission!(account)
 
       @import.update!(account: account)
     end
@@ -57,7 +54,7 @@ class ImportsController < ApplicationController
   end
 
   def index
-    @pagy, @imports = pagy(viewable_imports.where(type: Import::TYPES).ordered, limit: safe_per_page)
+    @pagy, @imports = pagy(Current.family.imports.where(type: Import::TYPES).ordered, limit: safe_per_page)
     @breadcrumbs = [
       [ t("breadcrumbs.home"), root_path ],
       [ t("breadcrumbs.imports"), imports_path ]
@@ -68,7 +65,7 @@ class ImportsController < ApplicationController
   end
 
   def new
-    @pending_import = viewable_imports.ordered.pending.first
+    @pending_import = Current.family.imports.ordered.pending.first
   end
 
   def create
@@ -162,7 +159,7 @@ class ImportsController < ApplicationController
 
   private
     def set_import
-      @import = viewable_imports.includes(:account, :account_statement).find(params[:id])
+      @import = Current.family.imports.includes(:account).find(params[:id])
     end
 
     def import_params
@@ -202,13 +199,6 @@ class ImportsController < ApplicationController
         format.json { head :forbidden }
         format.any { head :forbidden }
       end
-    end
-
-    def require_statement_import_permission!
-      return if @import.account_statement.blank? || @import.account_statement.manageable_by?(Current.user)
-
-      redirect_target = @import.account || @import.account_statement
-      redirect_back_or_to redirect_target, alert: t("accounts.not_authorized")
     end
 
     # Imports are family-scoped, so a member can reach an import configured by

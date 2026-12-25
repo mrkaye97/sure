@@ -232,7 +232,7 @@ class Api::V1::ImportsController < Api::V1::BaseController
     end
 
     def import_scope
-      current_resource_owner.family.imports.viewable_by(current_resource_owner)
+      current_resource_owner.family.imports
     end
 
     def render_import_not_found

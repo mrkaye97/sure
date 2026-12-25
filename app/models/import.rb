@@ -91,7 +91,6 @@ class Import < ApplicationRecord
 
   belongs_to :family
   belongs_to :account, optional: true
-  belongs_to :account_statement, optional: true
   belongs_to :import_session, optional: true
   # A tool's derived import keeps its source so a retry returns the same draft.
   belongs_to :source_import, class_name: "Import", optional: true
@@ -106,14 +105,6 @@ class Import < ApplicationRecord
 
   scope :ordered, -> { order(created_at: :desc) }
   scope :ordered_by_sequence, -> { order(:sequence, :created_at) }
-  # The imports +user+ may view. A statement-backed import is as private as its
-  # statement; any other import is visible to the whole family.
-  scope :viewable_by, ->(user) {
-    family_imports = where(family_id: user.family_id)
-    family_imports.where(account_statement_id: nil)
-      .or(family_imports.where(account_statement_id: AccountStatement.viewable_by(user).select(:id)))
-  }
-
   enum :status, {
     pending: "pending",
     complete: "complete",
@@ -589,11 +580,6 @@ class Import < ApplicationRecord
 
   def family_config?
     FAMILY_CONFIG_TYPES.include?(type)
-  end
-
-  # The viewable_by scope's rule for a single import.
-  def viewable_by?(user)
-    user.present? && self.class.viewable_by(user).exists?(id)
   end
 
   # Guests may view family configuration but not change it, so they may only

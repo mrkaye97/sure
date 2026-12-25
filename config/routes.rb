@@ -9,15 +9,6 @@ Rails.application.routes.draw do
   use_doorkeeper do |mapping|
     mapping.controllers tokens: "oauth/tokens"
   end
-  # MFA routes
-  resource :mfa, controller: "mfa", only: [ :new, :create ] do
-    get :verify
-    post :verify, to: "mfa#verify_code"
-    post :webauthn_options
-    post :verify_webauthn
-    delete :disable
-  end
-
   mount Lookbook::Engine, at: "/design-system" unless Rails.env.production?
 
   if Rails.env.development?
@@ -56,10 +47,6 @@ Rails.application.routes.draw do
 
   get "exports/archive/:token", to: "archived_exports#show", as: :archived_export
 
-  get "changelog", to: "pages#changelog"
-  get "release_highlight", to: "release_highlights#show"
-  patch "release_highlight/dismiss", to: "release_highlights#dismiss"
-  get "feedback", to: "pages#feedback"
   get "dashboard/cash_flow", to: "cash_flows#show", as: :dashboard_cash_flow
   patch "dashboard/preferences", to: "pages#update_preferences"
   patch "dashboard/sections/:section_key/hidden", to: "pages#update_section_hidden", as: :dashboard_section_hidden
@@ -68,25 +55,6 @@ Rails.application.routes.draw do
 
   resource :registration, only: %i[new create]
   resources :sessions, only: %i[index new create destroy]
-  # Passwordless sign-in with a discoverable passkey. Unauthenticated by design;
-  # rate limited alongside the MFA WebAuthn endpoints in Rack::Attack.
-  post "/sessions/passkey_options", to: "passkey_sessions#options", as: :passkey_session_options
-  post "/sessions/passkey", to: "passkey_sessions#create", as: :passkey_session
-  # Desktop app SSO: opens the flow in the system browser (so passkeys/WebAuthn
-  # work), then hands a single-use, PKCE-bound code back via the sure:// scheme
-  # which the desktop webview exchanges for a normal web session.
-  post "/sessions/desktop_exchange", to: "sessions#desktop_exchange", as: :desktop_sso_exchange
-  get "/auth/desktop/:provider", to: "sessions#desktop_sso_start"
-  get "/auth/mobile/:provider", to: "sessions#mobile_sso_start"
-  match "/auth/:provider/callback", to: "sessions#openid_connect", via: %i[get post]
-  match "/auth/failure", to: "sessions#failure", via: %i[get post]
-  get "/auth/logout/callback", to: "sessions#post_logout"
-  resource :oidc_account, only: [] do
-    get :link, on: :collection
-    post :create_link, on: :collection
-    get :new_user, on: :collection
-    post :create_user, on: :collection
-  end
   resource :password_reset, only: %i[new create edit update]
   resource :password, only: %i[edit update]
   resource :email_confirmation, only: :new
@@ -113,7 +81,6 @@ Rails.application.routes.draw do
     resource :preferences, only: %i[show update]
     resource :budget_shares, only: :update
     resource :appearance, only: %i[show update]
-    resource :debug, only: :show
     resource :background_jobs, controller: "background_jobs", only: :show do
       post :cancel
     end
@@ -123,11 +90,6 @@ Rails.application.routes.draw do
       post :generate_web_push_keys, on: :collection
     end
     resource :payment, only: :show
-    resource :security, only: :show
-    resources :webauthn_credentials, only: %i[create destroy] do
-      post :options, on: :collection
-    end
-    resources :sso_identities, only: :destroy
     resources :api_keys, only: [ :index, :show, :new, :create, :destroy ]
     resource :classifier, only: %i[show update] do
       patch :rule
@@ -139,7 +101,6 @@ Rails.application.routes.draw do
       post :remember_weight
       patch :apply_best
     end
-    resource :guides, only: :show
     get "bank_sync", to: redirect("/settings/providers", status: 301)
     resource :providers, only: %i[show update] do
       collection do
@@ -441,14 +402,6 @@ Rails.application.routes.draw do
     resource :sharing, only: [ :show, :update ], controller: "account_sharings"
   end
 
-  resources :account_statements, only: %i[index show create update destroy] do
-    member do
-      patch :link
-      patch :unlink
-      patch :reject
-    end
-  end
-
   # Convenience routes for polymorphic paths
   # Example: account_path(Account.new(accountable: Depository.new)) => /depositories/123
   direct :edit_account do |model, options|
@@ -495,14 +448,9 @@ Rails.application.routes.draw do
       post "auth/signup", to: "auth#signup"
       post "auth/login", to: "auth#login"
       post "auth/refresh", to: "auth#refresh"
-      get "auth/sso_providers", to: "auth#sso_providers"
-      post "auth/sso_exchange", to: "auth#sso_exchange"
-      post "auth/sso_link", to: "auth#sso_link"
-      post "auth/sso_create_account", to: "auth#sso_create_account"
 
       # Production API endpoints
       resources :accounts, only: [ :index, :show, :update ]
-      resources :account_statements, only: [ :index, :show, :create ]
       resources :balances, only: [ :index, :show ]
       resources :budgets, only: [ :index, :show ]
       resources :budget_categories, only: [ :index, :show ]
@@ -619,30 +567,14 @@ Rails.application.routes.draw do
 
   # Admin namespace for super admin functionality
   namespace :admin do
-    resources :sso_providers do
-      member do
-        patch :toggle
-        post :test_connection
-      end
-    end
     resources :users, only: [ :index, :update, :destroy ] do
       get :deletion, on: :member
     end
-    resources :sso_identity_blocks, only: [ :destroy ]
     resources :invitations, only: [ :destroy ]
     resources :families, only: [ :destroy ] do
       member do
         delete :invitations, to: "invitations#destroy_all"
       end
-    end
-    # Singular `resource :system_health` would otherwise route to
-    # `Admin::SystemHealthsController` (Rails pluralizes the controller
-    # name even for singular resources, unlike its plural siblings above
-    # that happen to round-trip cleanly). The controller file is singular,
-    # so name it explicitly.
-    resource :system_health, only: :show, controller: "system_health" do
-      get :hosted_usage
-      post :send_test_push
     end
   end
 

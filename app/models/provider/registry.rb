@@ -58,10 +58,6 @@ class Provider::Registry
         Provider::Plaid.new(config, region: :eu)
       end
 
-      def github
-        Provider::Github.new
-      end
-
       def yahoo_finance
         Provider::YahooFinance.new
       end

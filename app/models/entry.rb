@@ -32,12 +32,6 @@ class Entry < ApplicationRecord
   belongs_to :transfer, optional: true
   belongs_to :import, optional: true
   belongs_to :parent_entry, class_name: "Entry", optional: true
-  belongs_to :reconciled_by_statement, class_name: "AccountStatement", optional: true
-
-  # Mirrors chk_entries_reconciled_at_present_when_statement_set so a direct
-  # assignment surfaces a validation error rather than a StatementInvalid.
-  validates :reconciled_at, presence: true, if: -> { reconciled_by_statement_id.present? }
-
   has_many :child_entries, class_name: "Entry", foreign_key: :parent_entry_id, dependent: :destroy
   # Read side only, so a transaction can say which bills it paid. The foreign key
   # already nullifies on delete, so this adds no lifecycle behaviour.
@@ -55,8 +49,7 @@ class Entry < ApplicationRecord
   # paper/PDF statement — line-by-line, the way a checkbook register works. The
   # column exists on every entry, but the UI only surfaces it for manual
   # (unsynced) accounts, i.e. `account.manual?` — synced accounts already have
-  # duplicate-matching (Account::ProviderImportAdapter) and statement-level
-  # reconciliation (AccountStatement, Account::ReconciliationManager).
+  # duplicate-matching (Account::ProviderImportAdapter).
   # Declare the type explicitly so the enum remains bootable while a long-lived
   # web process refreshes its schema metadata after the column migration.
   attribute :reconciled_status, :string, default: "unreconciled"
@@ -85,14 +78,14 @@ class Entry < ApplicationRecord
   # decided blank-name handling) and any unrelated re-validation of an
   # already-persisted entry (background jobs, resaves) that happens to see
   # a blank name for some other reason. external_id/source are also excluded
-  # (via !statement_cleared?) because Account::ProviderImportAdapter sets both at
+  # because Account::ProviderImportAdapter sets both at
   # find_or_initialize_by time, before this callback runs -- without that
   # guard, a first-time sync of a provider transaction with no name (e.g.
   # Plaid omitting both merchant_name and original_description) would get a
   # synthetic "Category - Merchant" name instead of surfacing the blank-name
   # presence error the same way a manual blank submission would.
   before_validation :set_default_name, if: -> {
-    new_record? && import_id.blank? && name.blank? && !statement_cleared? &&
+    new_record? && import_id.blank? && name.blank? && external_id.blank? && source.blank? &&
       entryable_type == "Transaction" && account&.family&.auto_generate_transaction_names?
   }
 
@@ -135,15 +128,6 @@ class Entry < ApplicationRecord
   # Manual reconciliation scopes (see reconciled_status enum above)
   scope :needs_reconciliation, -> { where(reconciled_status: [ :unreconciled, :cleared ]) }
   scope :cleared_or_reconciled, -> { where(reconciled_status: [ :cleared, :reconciled ]) }
-
-  # Statement-import reconciliation scopes - see AddReconciliationToEntries.
-  # Named distinctly from the reconciled_status enum's auto-generated
-  # `reconciled` / `unreconciled` scopes above (different concept: this is
-  # import-time dedup against AccountStatement, not the manual clear/reconcile
-  # toggle on manual accounts).
-  scope :statement_reconciled, -> { where.not(reconciled_at: nil) }
-  scope :statement_unreconciled, -> { where(reconciled_at: nil) }
-  scope :reconciled_by_statement, ->(statement) { where(reconciled_by_statement_id: statement) }
 
   # Pending transaction scopes - check Transaction.extra for provider pending flags
   # Works with any provider that stores pending status in extra["provider_name"]["pending"]
@@ -493,11 +477,11 @@ class Entry < ApplicationRecord
   end
 
   # Columns no rule condition or action reads: how an entry was edited, and
-  # import and reconciliation bookkeeping. Any other column counts, so a
+  # import bookkeeping. Any other column counts, so a
   # column rules start reading later can't be missed.
   RULE_INPUT_IGNORED_COLUMNS = %w[
     updated_at locked_attributes user_modified
-    import_locked reconciled_at reconciled_by_statement_id
+    import_locked
   ].freeze
 
   # What rules can read from this transaction. Taken before an edit and passed
@@ -589,48 +573,6 @@ class Entry < ApplicationRecord
   # Balance::ForwardCalculator#calc_end_date.
   def scheduled?
     date > Date.current
-  end
-
-  # Reconciliation state, following the Quicken uncleared / cleared / reconciled
-  # model. Only the last state is stored -- see AddReconciliationToEntries.
-  #
-  # @return [Symbol] :uncleared, :cleared or :reconciled
-  def reconciliation_state
-    return :reconciled if statement_reconciled?
-    return :cleared if statement_cleared?
-
-    :uncleared
-  end
-
-  # The institution has acknowledged this transaction: it either arrived from a
-  # provider, or was entered by hand and later claimed by one (which stamps
-  # external_id and source -- see Account::ProviderImportAdapter). Derived rather
-  # than stored so it cannot drift, and deliberately not user-settable: this is a
-  # fact about where the entry came from, not an opinion about it.
-  #
-  # Named distinctly from the reconciled_status enum's auto-generated `cleared?`
-  # (manual clear/reconcile toggle on manual accounts -- a different concept).
-  def statement_cleared?
-    external_id.present? || source.present?
-  end
-
-  # A statement has been matched against this transaction. Unlike
-  # statement_cleared?, this is a judgement -- made by a statement import, or by
-  # the user directly -- so it is stored and can be undone.
-  #
-  # Named distinctly from the reconciled_status enum's auto-generated
-  # `reconciled?` (manual clear/reconcile toggle on manual accounts).
-  def statement_reconciled?
-    reconciled_at.present?
-  end
-
-  # @param statement [AccountStatement, nil] the statement providing the evidence
-  def mark_reconciled!(statement: nil, at: Time.current)
-    update!(reconciled_at: at, reconciled_by_statement: statement)
-  end
-
-  def unmark_reconciled!
-    update!(reconciled_at: nil, reconciled_by_statement: nil)
   end
 
   # Checks if entry should be protected from provider sync overwrites.
@@ -1042,7 +984,7 @@ class Entry < ApplicationRecord
             attrs.delete(:date) if entry.split_child?
             attrs.delete(:entryable_attributes) unless entry.transaction?
             # reconciled_status is a manual-accounts-only concept — synced accounts
-            # already have duplicate-matching + statement-level reconciliation.
+            # already have duplicate-matching.
             # It is also a transaction concept: valuations and trades have no
             # badge and the reconciliation indicator never counts them.
             attrs.delete(:reconciled_status) unless entry.transaction? && entry.account.manual?

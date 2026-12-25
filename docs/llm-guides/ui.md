@@ -1,8 +1,6 @@
 # Views, components and interaction
 
-Design tokens, `DS::*` reuse and reviewer severity live in the
-[design system guide](design-system.md), which is also the always-on Cursor
-design adapter. This guide covers templates, Hotwire, Stimulus and localization.
+Design tokens and `DS::*` reuse are in the [design system guide](design-system.md). This guide covers templates, Hotwire, Stimulus and localization.
 
 ## Hotwire and templates
 

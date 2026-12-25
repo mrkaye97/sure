@@ -506,8 +506,7 @@ class TransactionsController < ApplicationController
 
   # Advances the manual reconciled_status through unreconciled -> cleared ->
   # reconciled -> unreconciled. Scoped to manual (unsynced) accounts — synced
-  # accounts already get duplicate-matching (Account::ProviderImportAdapter)
-  # and statement-level reconciliation (AccountStatement).
+  # accounts already get duplicate-matching (Account::ProviderImportAdapter).
   def reconcile
     return head :not_found unless Current.family.manual_reconciliation?
 

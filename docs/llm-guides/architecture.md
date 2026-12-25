@@ -135,14 +135,10 @@ concerns rather than calling the registry throughout business logic.
 Concept providers inherit from [Provider](../../app/models/provider.rb) and use
 `with_provider_response` to return `Provider::Response` (`success?`, `data`,
 `error`). Raise when valid data cannot be produced inside that wrapper; it
-converts failures into the response contract. See [provider guidance](providers.md)
-and [adding a securities provider](adding-a-securities-provider.md) for details.
+converts failures into the response contract.
 
 Web interaction uses Turbo/Stimulus with server-rendered views. External
 `/api/v1` endpoints support separate Doorkeeper OAuth and `X-Api-Key`
 authentication; API keys are opaque keys, not JWTs. The [API base controller](../../app/controllers/api/v1/base_controller.rb)
 sets current context, skips session CSRF checks and applies API-key rate limits.
-Preserve the existing authentication, scope and strong-parameter behavior. Follow
-the [API consistency guide](api-endpoint-consistency.md) for behavioral tests and
-documentation-only rswag specs; its API-key convention does not remove runtime
-OAuth support.
+Preserve the existing authentication, scope and strong-parameter behavior.

@@ -66,7 +66,6 @@ class DemoFamilyRefreshJob < ApplicationJob
     # monitoring key to the replacement before this runs.
     def retire_old_family!(family)
       family.users.find_each do |user|
-        SsoIdentityBlock.block_all!(user.oidc_identities, identity_label: user.email)
         user.sessions.delete_all
         user.api_keys.active.visible.update_all(revoked_at: Time.current)
         user.revoke_oauth_tokens!

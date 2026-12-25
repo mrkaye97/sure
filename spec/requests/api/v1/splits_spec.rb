@@ -3,8 +3,7 @@
 require 'swagger_helper'
 
 # Documentation only. Behavioral coverage lives in
-# test/controllers/api/v1/splits_controller_test.rb, per
-# docs/llm-guides/api-endpoint-consistency.md.
+# test/controllers/api/v1/splits_controller_test.rb.
 RSpec.describe 'API V1 Transaction Split', type: :request do
   let(:family) do
     Family.create!(

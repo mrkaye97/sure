@@ -10,29 +10,6 @@ class Rack::Attack
     request.ip if request.path == "/oauth/token"
   end
 
-  # Throttle unauthenticated WebAuthn ceremonies similarly to sign-in
-  # endpoints; registration remains behind normal application authentication.
-  # Covers both the MFA step-up and passwordless passkey sign-in.
-  throttle("mfa/webauthn", limit: 10, period: 1.minute) do |request|
-    if request.post? && request.path.in?(%w[
-         /mfa/webauthn_options
-         /mfa/verify_webauthn
-         /sessions/passkey
-       ])
-      request.ip
-    end
-  end
-
-  # The passwordless challenge endpoint gets its own, looser budget: browsers
-  # that support conditional mediation call it automatically on every login
-  # page load, so sharing the limit above would let ordinary page views lock a
-  # shared NAT out of MFA. Minting a challenge touches no credential and
-  # reveals nothing, and the assertion it produces is still verified under the
-  # stricter limit.
-  throttle("passkey/options", limit: 30, period: 1.minute) do |request|
-    request.ip if request.post? && request.path == "/sessions/passkey_options"
-  end
-
   # Throttle admin endpoints to prevent brute-force attacks
   # More restrictive than general API limits since admin access is sensitive
   throttle("admin/ip", limit: 10, period: 1.minute) do |request|
@@ -95,18 +72,6 @@ class Rack::Attack
     credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/sessions")
   end
 
-  # MFA step-up has no email param — the pending user is looked up from
-  # session[:mfa_user_id], so that's the discriminator instead.
-  throttle("mfa/verify/ip", limit: 10, period: 1.minute) do |request|
-    request.ip if request.post? && credential_guess_path.call(request, "/mfa/verify")
-  end
-
-  throttle("mfa/verify/user", limit: 10, period: 1.minute) do |request|
-    if request.post? && credential_guess_path.call(request, "/mfa/verify")
-      request.session[:mfa_user_id]
-    end
-  end
-
   throttle("password_resets/ip", limit: 10, period: 1.minute) do |request|
     request.ip if request.post? && credential_guess_path.call(request, "/password_reset")
   end
@@ -115,28 +80,12 @@ class Rack::Attack
     credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/password_reset")
   end
 
-  throttle("oidc_account_link/ip", limit: 10, period: 1.minute) do |request|
-    request.ip if request.post? && credential_guess_path.call(request, "/oidc_account/create_link")
-  end
-
-  throttle("oidc_account_link/email", limit: 10, period: 1.minute) do |request|
-    credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/oidc_account/create_link")
-  end
-
   throttle("api_login/ip", limit: 10, period: 1.minute) do |request|
     request.ip if request.post? && credential_guess_path.call(request, "/api/v1/auth/login")
   end
 
   throttle("api_login/email", limit: 10, period: 1.minute) do |request|
     credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/api/v1/auth/login")
-  end
-
-  throttle("api_sso_link/ip", limit: 10, period: 1.minute) do |request|
-    request.ip if request.post? && credential_guess_path.call(request, "/api/v1/auth/sso_link")
-  end
-
-  throttle("api_sso_link/email", limit: 10, period: 1.minute) do |request|
-    credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/api/v1/auth/sso_link")
   end
 
   # Self-service password change checks the current password

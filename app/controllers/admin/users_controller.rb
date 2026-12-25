@@ -8,7 +8,7 @@ module Admin
       authorize User
       scope = policy_scope(User)
         .left_joins(family: :subscription)
-        .includes(:oidc_identities, family: :subscription)
+        .includes(family: :subscription)
         .with_attached_profile_image
 
       scope = scope.where(role: params[:role]) if params[:role].present?
@@ -43,8 +43,6 @@ module Admin
       @families = Family.order(:name, :created_at)
       @unused_families = Family.left_joins(:users).where(users: { id: nil }).order(:name, :created_at)
 
-      @sso_identity_blocks = SsoIdentityBlock.order(created_at: :desc)
-
       # Used by the view to hide the "remove" action for the sole remaining
       # active super admin, computed once here instead of per-row.
       @active_super_admin_count = User.where(role: :super_admin, active: true).count
@@ -60,11 +58,6 @@ module Admin
 
       if membership_change_requested? && password_change_requested?
         redirect_to admin_users_path, alert: t(".password_and_family_conflict")
-        return
-      end
-
-      if password_change_requested? && !password_change_allowed_for?(@user)
-        redirect_to admin_users_path, alert: t(".password_disabled")
         return
       end
 
@@ -165,14 +158,7 @@ module Admin
         return
       end
 
-      removed = @user.transaction do
-        next false unless @user.permanently_remove!
-
-        SsoAuditLog.log_user_removed!(user: @user, actor: Current.user, request: request)
-        true
-      end
-
-      if removed
+      if @user.permanently_remove!
         redirect_to admin_users_path, notice: t(".success")
       else
         redirect_to admin_users_path, alert: @user.errors.full_messages.to_sentence.presence || t(".failure")
@@ -181,7 +167,7 @@ module Admin
 
     private
 
-      helper_method :family_label_for, :password_change_allowed_for?
+      helper_method :family_label_for
 
       def set_user
         @user = User.find(params[:id])
@@ -221,12 +207,6 @@ module Admin
 
       def password_change_requested?
         user_params[:password].present? && @user.has_local_password?
-      end
-
-      # Same policy as PasswordsController and local sign-in: a password that
-      # could not be used to sign in must not be set by an admin either.
-      def password_change_allowed_for?(user)
-        user.has_local_password? && AuthConfig.local_login_allowed_for?(user)
       end
 
       def membership_change_requested?

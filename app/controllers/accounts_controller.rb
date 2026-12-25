@@ -83,16 +83,12 @@ class AccountsController < ApplicationController
     entries = @account.entries.excluding_split_parents.search(@q.except(:balance_updates), family).reverse_chronological
       .includes(:entryable, account: [ :account_providers, :plaid_account ])
     entries = entries.excluding_balance_updates unless show_balance_updates?
-    if statement_tab_active?
-      build_statement_tab_data
-      return render_statement_tab_frame if statement_tab_frame_request?
-    end
 
     # Only for a response that will actually show the chart card. The payload
     # runs the schedule and the projection; a Turbo frame request for the
     # activity feed's `entries` frame (its pagination) renders the whole page
     # and keeps one frame, so building it there was a full simulation per page
-    # turn for nothing. Same reasoning as the statements-frame return above.
+    # turn for nothing.
     #
     # The chart and the Schedule tab's forecast card read the same projection,
     # so it is built once here and handed to both. The Extra repayments tab's
@@ -564,39 +560,6 @@ class AccountsController < ApplicationController
       Current.latest_sync_by_syncable = Sync.latest_by_syncable(syncables)
       Current.latest_completed_sync_by_syncable = Sync.latest_completed_by_syncable(syncables)
       Current.syncing_by_syncable = Sync.syncing_by_syncable(syncables)
-    end
-
-    def build_statement_tab_data
-      return unless statement_tab_active?
-
-      @statement_coverage = AccountStatement::Coverage.for_year(@account, params[:statement_year])
-      @account_statements = @account.account_statements.with_attached_original_file.by_period.to_a
-      @statement_reconciliation_statuses = AccountStatement.reconciliation_statuses_for(@account_statements, account: @account)
-      permission = @account.permission_for(Current.user)
-      @can_manage_statements = AccountStatement.statement_manager?(Current.user) &&
-        permission.in?([ :owner, :full_control ])
-    end
-
-    def statement_tab_frame_request?
-      turbo_frame_request? && request.headers["Turbo-Frame"] == helpers.dom_id(@account, :statements_tab)
-    end
-
-    def render_statement_tab_frame
-      render partial: "accounts/show/statements_frame", locals: statement_tab_locals, layout: false
-    end
-
-    def statement_tab_locals
-      {
-        account: @account,
-        coverage: @statement_coverage,
-        statements: @account_statements,
-        reconciliation_statuses: @statement_reconciliation_statuses,
-        can_manage_statements: @can_manage_statements
-      }
-    end
-
-    def statement_tab_active?
-      @tab == "statements"
     end
 
     def build_sync_stats_maps

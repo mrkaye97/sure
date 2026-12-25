@@ -1,21 +1,8 @@
 # frozen_string_literal: true
 
-# Audit trail for security-sensitive account operations. Separate from
-# SsoAuditLog (app/models/sso_audit_log.rb), which is specifically about SSO
-# login/link/unlink events and has a `provider` column these events have no
-# use for.
-#
-# Scope: API key create/revoke, MFA enable/disable, password changes and
-# WebAuthn credential add/remove. Deliberately not (yet) covering email
-# change, session revocation, backup-code consumption/regeneration or role
-# elevation (the latter is Rails.logger-only in Admin::UsersController) —
-# left out to keep this PR reviewable, not because they're lower value.
-#
-# Currently console-only: nothing in app/views or the API reads this table
-# (same as SsoAuditLog). There's no retention/pruning job — rows are kept
-# indefinitely, including after the user they're about is deleted, which is
-# deliberate (see the FK comment in the migration) but still an open
-# decision for a future PR rather than a default to leave unexamined.
+# Audit trail for security-sensitive account operations: API key create/revoke
+# and password changes. Nothing in app/views or the API reads this table. Rows
+# are kept indefinitely, including after the user they're about is deleted.
 class SecurityAuditLog < ApplicationRecord
   include Encryptable
 
@@ -43,11 +30,7 @@ class SecurityAuditLog < ApplicationRecord
   EVENT_TYPES = %w[
     api_key_created
     api_key_revoked
-    mfa_enabled
-    mfa_disabled
     password_changed
-    webauthn_credential_added
-    webauthn_credential_removed
   ].freeze
 
   validates :event_type, presence: true, inclusion: { in: EVENT_TYPES }
@@ -84,50 +67,6 @@ class SecurityAuditLog < ApplicationRecord
         ip_address: request.remote_ip,
         user_agent: request.user_agent&.truncate(500),
         metadata: actor_metadata(actor, user, api_key_id: api_key.id, name: api_key.name)
-      )
-    end
-
-    def log_mfa_enabled!(user:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "mfa_enabled",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user)
-      )
-    end
-
-    def log_mfa_disabled!(user:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "mfa_disabled",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user)
-      )
-    end
-
-    def log_webauthn_credential_added!(user:, credential:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "webauthn_credential_added",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user, credential_id: credential.id, nickname: credential.nickname)
-      )
-    end
-
-    def log_webauthn_credential_removed!(user:, credential:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "webauthn_credential_removed",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user, credential_id: credential.id, nickname: credential.nickname)
       )
     end
 

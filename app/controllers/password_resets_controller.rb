@@ -3,7 +3,6 @@ class PasswordResetsController < ApplicationController
 
   layout "auth"
 
-  before_action :ensure_password_resets_enabled
   before_action :set_user_by_token, only: %i[edit update]
 
   def new
@@ -11,14 +10,10 @@ class PasswordResetsController < ApplicationController
 
   def create
     if (user = User.find_by_email_with_legacy_fallback(params[:email]))
-      # Security: Block password reset for SSO-only users.
-      # These users have no local password and must authenticate via SSO.
-      unless user.sso_only?
-        PasswordMailer.with(
-          user: user,
-          token: user.generate_token_for(:password_reset)
-        ).password_reset.deliver_later
-      end
+      PasswordMailer.with(
+        user: user,
+        token: user.generate_token_for(:password_reset)
+      ).password_reset.deliver_later
     end
 
     # Always redirect to pending step to prevent email enumeration
@@ -30,13 +25,6 @@ class PasswordResetsController < ApplicationController
   end
 
   def update
-    # Security: Block password setting for SSO-only users.
-    # Defense-in-depth: even if they somehow get a reset token, block the update.
-    if @user.sso_only?
-      redirect_to new_session_path, alert: t("password_resets.sso_only_user")
-      return
-    end
-
     if update_password_and_log_change
       redirect_to new_session_path, notice: t(".success")
     else
@@ -66,12 +54,6 @@ class PasswordResetsController < ApplicationController
 
         true
       end
-    end
-
-    def ensure_password_resets_enabled
-      return if AuthConfig.password_features_enabled?
-
-      redirect_to new_session_path, alert: t("password_resets.disabled")
     end
 
     def set_user_by_token
