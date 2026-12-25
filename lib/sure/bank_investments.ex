@@ -307,9 +307,9 @@ defmodule Sure.BankInvestments do
     end
   end
 
+  # The name can differ because a rule changed it.
   defp same_entry?(existing, transaction) do
-    existing.date == transaction.date and existing.name == transaction.name and
-      Decimal.equal?(existing.amount, transaction.amount)
+    existing.date == transaction.date and Decimal.equal?(existing.amount, transaction.amount)
   end
 
   defp set_external_id(entry_id, external_id) do
