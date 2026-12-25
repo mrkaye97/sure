@@ -17,13 +17,10 @@ class TradesController < ApplicationController
   def create
     @account = accessible_accounts.find(params[:account_id])
 
-    return unless require_account_permission!(@account)
-
     # A deposit or withdrawal also books an entry on the other account, so that
     # account needs the same write permission, as in TransfersController#create.
     if create_params[:transfer_account_id].present?
       transfer_account = accessible_accounts.find(create_params[:transfer_account_id])
-      return unless require_account_permission!(transfer_account)
     end
 
     @model = Trade::CreateForm.new(create_params.merge(account: @account)).create
@@ -47,8 +44,6 @@ class TradesController < ApplicationController
   end
 
   def update
-    return unless require_account_permission!(@entry.account)
-
     if @entry.update(update_entry_params)
       @entry.lock_saved_attributes!
       @entry.mark_user_modified!
@@ -102,8 +97,6 @@ class TradesController < ApplicationController
   end
 
   def unlock
-    return unless require_account_permission!(@entry.account)
-
     @entry.unlock_for_sync!
     flash[:notice] = t("entries.unlock.success")
 

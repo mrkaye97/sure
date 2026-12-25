@@ -178,7 +178,7 @@ class ImportsController < ApplicationController
       return unless Current.user.guest?
 
       created_ids = @import.accounts.pluck(:id)
-      writable_ids = Current.family.accounts.writable_by(Current.user).where(id: created_ids).pluck(:id)
+      writable_ids = Current.family.accounts.where(id: created_ids).pluck(:id)
       return if (created_ids - writable_ids).empty?
 
       deny_import_change(t("accounts.not_authorized"), fallback: imports_path)

@@ -37,7 +37,7 @@ class InvestmentFlowStatement
       .or(matched_investment_flows(base))
 
     if user
-      account_ids = family.accounts.included_in_finances_for(user).included_in_reports.select(:id)
+      account_ids = family.accounts.included_in_reports.select(:id)
       scope = scope.where(entries: { account_id: account_ids })
     end
 

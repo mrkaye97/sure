@@ -41,8 +41,6 @@ module EntryableResource
   end
 
   def destroy
-    return unless require_account_permission!(@entry.account)
-
     @entry.destroy_unless_split_part_transferred!
     @entry.sync_account_later
 

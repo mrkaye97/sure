@@ -25,6 +25,6 @@ class Transactions::BulkDeletionsController < ApplicationController
     end
 
     def writable_accounts
-      Current.family.accounts.writable_by(Current.user)
+      Current.family.accounts
     end
 end

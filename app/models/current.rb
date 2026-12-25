@@ -25,7 +25,7 @@ class Current < ActiveSupport::CurrentAttributes
   end
 
   def finance_accounts
-    @finance_accounts ||= (user ? user.finance_accounts : family&.accounts)&.load
+    @finance_accounts ||= (user ? user.accessible_accounts : family&.accounts)&.load
   end
 
   def accessible_entries
@@ -37,7 +37,7 @@ class Current < ActiveSupport::CurrentAttributes
   # accounts and shares with full_control or read_write, not read_only.
   def annotatable_entries
     return family&.entries unless user
-    family.entries.joins(:account).merge(Account.annotatable_by(user))
+    family.entries.joins(:account).merge(Account.accessible_by(user))
   end
 
   # Used for invalidating caches whose results depend on the current user's

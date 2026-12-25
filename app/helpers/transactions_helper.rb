@@ -222,7 +222,7 @@ module TransactionsHelper
   def can_annotate_account?(account)
     return false unless Current.user
 
-    @annotatable_account_ids ||= Account.annotatable_by(Current.user).pluck(:id).to_set
+    @annotatable_account_ids ||= Account.accessible_by(Current.user).pluck(:id).to_set
     @annotatable_account_ids.include?(account.id)
   end
 
@@ -236,7 +236,7 @@ module TransactionsHelper
   def can_reconcile_account?(account)
     return false unless Current.user
 
-    @reconcilable_account_ids ||= Account.writable_by(Current.user).pluck(:id).to_set
+    @reconcilable_account_ids ||= Account.accessible_by(Current.user).pluck(:id).to_set
     @reconcilable_account_ids.include?(account.id)
   end
 

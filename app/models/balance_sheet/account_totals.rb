@@ -44,7 +44,7 @@ class BalanceSheet::AccountTotals
 
     def finance_account_ids
       @finance_account_ids ||= if user
-        family.accounts.included_in_finances_for(user).pluck(:id).to_set
+        family.accounts.pluck(:id).to_set
       else
         nil
       end

@@ -17,7 +17,7 @@ class AutoMatchesController < ApplicationController
     # read-only sharer -- accessible but not writable -- would see dead CTAs
     # that just bounce with a flash. Precompute which accounts they can
     # actually write to, mirroring TransfersController#show's writable check.
-    @writable_account_ids = Account.writable_by(Current.user).where(family: @family).ids.to_set
+    @writable_account_ids = Account.accessible_by(Current.user).where(family: @family).ids.to_set
   end
 
   def update_settings
@@ -53,7 +53,7 @@ class AutoMatchesController < ApplicationController
       return
     end
 
-    writable_account_ids = Account.writable_by(Current.user).where(family: Current.family).ids.to_set
+    writable_account_ids = Account.accessible_by(Current.user).where(family: Current.family).ids.to_set
 
     transfers = Transfer.pending
       .where(id: transfer_ids)

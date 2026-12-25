@@ -21,7 +21,6 @@ class PropertiesController < ApplicationController
       )
     )
     @account.accountable.lock_saved_attributes!
-    @account.auto_share_with_family! if Current.family.share_all_by_default?
 
     redirect_to balances_property_path(@account)
   end

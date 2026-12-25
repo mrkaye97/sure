@@ -58,7 +58,7 @@ class BudgetCategoriesController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream
-      format.html { redirect_to budget_budget_categories_path(@budget, **budget_owner_query) }
+      format.html { redirect_to budget_budget_categories_path(@budget) }
     end
   rescue ActiveRecord::RecordInvalid
     render :index, status: :unprocessable_entity
@@ -81,7 +81,7 @@ class BudgetCategoriesController < ApplicationController
     flash.now[:notice] = t(".success")
     respond_to do |format|
       format.turbo_stream
-      format.html { redirect_to budget_budget_categories_path(@budget, **budget_owner_query), notice: t(".success") }
+      format.html { redirect_to budget_budget_categories_path(@budget), notice: t(".success") }
     end
   rescue BudgetCategory::InvalidMove => e
     flash.now[:alert] = e.message

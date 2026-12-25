@@ -424,7 +424,7 @@ class Transaction::Search
       query
         .excluding_pending
         .merge(Account.included_in_reports)
-        .where(entries: { date: ..Date.current, excluded: false, account_id: Current.user.finance_accounts.pluck(:id) })
+        .where(entries: { date: ..Date.current, excluded: false, account_id: Current.user.accessible_accounts.pluck(:id) })
         .where.not(entries: { amount: 0 })
         .where.not(kind: family.analytics_excluded_kinds)
         .where.not(entries: { account_id: family.tax_advantaged_account_ids })
@@ -433,7 +433,7 @@ class Transaction::Search
     def reported_cache_key
       return unless reported
 
-      [ Current.user.id, family.investment_contributions_as_spending, Current.user.finance_accounts.pluck(:id).sort.join(",") ].join(":")
+      [ Current.user.id, family.investment_contributions_as_spending, Current.user.accessible_accounts.pluck(:id).sort.join(",") ].join(":")
     end
 
     def look_ahead?

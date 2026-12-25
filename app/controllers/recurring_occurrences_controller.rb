@@ -71,7 +71,7 @@ class RecurringOccurrencesController < ApplicationController
     def ensure_series_writable
       series = @occurrence.recurring_transaction
       return if series.account_id.nil?
-      return if Account.writable_by(Current.user).where(id: series.account_id).exists?
+      return if Account.accessible_by(Current.user).where(id: series.account_id).exists?
 
       raise ActiveRecord::RecordNotFound
     end

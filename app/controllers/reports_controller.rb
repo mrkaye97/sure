@@ -274,7 +274,7 @@ class ReportsController < ApplicationController
     def report_access_digest
       Digest::SHA256.hexdigest([
         accessible_accounts.map(&:id).sort.join(","),
-        Current.user.finance_accounts.pluck(:id).sort.join(",")
+        Current.user.accessible_accounts.pluck(:id).sort.join(",")
       ].join("|"))
     end
 
@@ -458,7 +458,7 @@ class ReportsController < ApplicationController
     # An older entry in an account they can't see must not start All time: its
     # date would show in the label and the URLs built from it.
     def earliest_report_activity_date
-      Entry.where(account_id: Current.user.finance_accounts.select(:id), entryable_type: %w[Transaction Trade])
+      Entry.where(account_id: Current.user.accessible_accounts.select(:id), entryable_type: %w[Transaction Trade])
         .excluding_scheduled
         .minimum(:date)
     end
@@ -992,7 +992,7 @@ class ReportsController < ApplicationController
         # An excluded trade is left out of reports, as InvestmentStatement::Totals
         # leaves it out of the same card's contributions and withdrawals.
         .where(entries: { date: @period.date_range, excluded: false })
-        .where(entries: { account_id: Current.user.finance_accounts.select(:id) })
+        .where(entries: { account_id: Current.user.accessible_accounts.select(:id) })
         .merge(Account.included_in_reports)
         .where("trades.qty < 0")
         # A transfer out has the same negative quantity as a sale and would be

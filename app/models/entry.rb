@@ -886,7 +886,7 @@ class Entry < ApplicationRecord
     # Bulk update entries with the given parameters.
     #
     # No authorization happens here: callers must scope the relation to entries
-    # the user may change (e.g. Current.annotatable_entries, Account.writable_by)
+    # the user may change (e.g. Current.accessible_entries, Account.writable_by)
     # and pass only the fields that permission allows
     # (AccountShare::ANNOTATE_* for annotate-only shares), and must resolve
     # category, merchant and tag IDs through the family.

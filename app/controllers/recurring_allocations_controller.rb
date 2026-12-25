@@ -72,7 +72,7 @@ class RecurringAllocationsController < ApplicationController
     def ensure_series_writable(occurrence)
       series = occurrence.recurring_transaction
       return if series.account_id.nil?
-      return if Account.writable_by(Current.user).where(id: series.account_id).exists?
+      return if Account.accessible_by(Current.user).where(id: series.account_id).exists?
 
       raise ActiveRecord::RecordNotFound
     end
@@ -80,7 +80,7 @@ class RecurringAllocationsController < ApplicationController
     # Linking only needs read access to the transaction; setting its category
     # needs the right to annotate it.
     def annotatable?(entry)
-      entry.nil? || Current.annotatable_entries.exists?(id: entry.id)
+      entry.nil? || Current.accessible_entries.exists?(id: entry.id)
     end
 
     def find_allocation

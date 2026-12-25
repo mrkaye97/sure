@@ -5,7 +5,7 @@ class ProviderConnectionStatus
 
   class << self
     def for_family(family, user: nil)
-      accessible_account_ids = user ? family.accounts.accessible_by(user).pluck(:id).to_set : Set.new
+      accessible_account_ids = user ? family.accounts.pluck(:id).to_set : Set.new
 
       PROVIDERS.flat_map do |provider|
         relation = family.public_send(provider[:association])

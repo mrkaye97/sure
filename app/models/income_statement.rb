@@ -11,7 +11,7 @@ class IncomeStatement
 
   # `accounts:` overrides the account scope entirely (e.g. a personal
   # budget's "owned accounts only" view) instead of inferring it from
-  # `user.finance_accounts`. `user` is still kept for cache-key/estimate
+  # `user.accessible_accounts`. `user` is still kept for cache-key/estimate
   # purposes when both are given.
   def initialize(family, user: nil, accounts: nil)
     @family = family
@@ -239,7 +239,7 @@ class IncomeStatement
       scope = family.accounts.visible.included_in_reports
       tax_advantaged_ids = family.tax_advantaged_account_ids
       scope = scope.where.not(id: tax_advantaged_ids) if tax_advantaged_ids.present?
-      scope = scope.merge(Account.included_in_finances_for(user)) if user
+      scope = scope.merge(Account.accessible_by(user)) if user
       scope
     end
   end
@@ -292,7 +292,7 @@ class IncomeStatement
     @included_account_ids ||= if @accounts
       @accounts.pluck(:id)
     elsif user
-      user.finance_accounts.pluck(:id)
+      user.accessible_accounts.pluck(:id)
     end
   end
 

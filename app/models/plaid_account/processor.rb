@@ -106,7 +106,6 @@ class PlaidAccount::Processor
         end
         account.save!
 
-        account.auto_share_with_family! if new_account && account.family.share_all_by_default?
 
         # Create account provider link if it doesn't exist
         unless account_provider

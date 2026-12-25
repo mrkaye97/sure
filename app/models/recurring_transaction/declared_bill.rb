@@ -15,7 +15,7 @@ class RecurringTransaction
     end
 
     def build
-      account = Account.writable_by(user).find_by(id: attrs[:account_id])
+      account = Account.accessible_by(user).find_by(id: attrs[:account_id])
       due = begin
         Date.parse(attrs[:first_due_on].to_s)
       rescue Date::Error

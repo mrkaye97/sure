@@ -289,7 +289,7 @@ class Family < ApplicationRecord
 
   def assigned_merchants_for(user)
     merchant_ids = Transaction.joins(:entry)
-      .where(entries: { account_id: accounts.accessible_by(user).select(:id) })
+      .where(entries: { account_id: accounts.select(:id) })
       .where.not(merchant_id: nil)
       .distinct
       .pluck(:merchant_id)
@@ -302,14 +302,14 @@ class Family < ApplicationRecord
   # rule that set one again would undo the unlink.
   def assignable_merchants_for(user)
     assigned_ids = Transaction.joins(:entry)
-      .where(entries: { account_id: accounts.accessible_by(user).select(:id) })
+      .where(entries: { account_id: accounts.select(:id) })
       .select(:merchant_id)
     Merchant.where(id: merchants.select(:id)).or(Merchant.where(type: "ProviderMerchant", id: assigned_ids))
   end
 
   def available_merchants_for(user)
     assigned_ids = Transaction.joins(:entry)
-      .where(entries: { account_id: accounts.accessible_by(user).select(:id) })
+      .where(entries: { account_id: accounts.select(:id) })
       .where.not(merchant_id: nil)
       .distinct
       .pluck(:merchant_id)

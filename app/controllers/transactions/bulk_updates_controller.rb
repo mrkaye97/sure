@@ -30,7 +30,7 @@ class Transactions::BulkUpdatesController < ApplicationController
 
     # Skip split parents from bulk update - update children instead
     scoped_params = family_scoped_bulk_update_params
-    selected = Current.annotatable_entries
+    selected = Current.accessible_entries
                       .excluding_split_parents
                       .where(id: bulk_update_params[:entry_ids])
 

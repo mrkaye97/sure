@@ -30,7 +30,7 @@ class TransfersController < ApplicationController
     # The drawer opens with access to the inflow side only; each side's own
     # transaction name is shown only to a user who can see that side's account.
     @readable_account_ids = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.pluck(:id)
-    writable_endpoint_count = Account.writable_by(Current.user).where(id: endpoint_ids).distinct.count
+    writable_endpoint_count = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.count
     both_endpoints_writable = endpoint_ids.size == 2 && writable_endpoint_count == 2
     @can_mark_as_recurring_transfer = !Current.family.recurring_transactions_disabled? && both_endpoints_writable
     @can_switch_investment_contribution = both_endpoints_writable && @transfer.investment_contribution_switchable?
@@ -40,9 +40,6 @@ class TransfersController < ApplicationController
     # Validate user has write access to both accounts
     source_account = accessible_accounts.find(transfer_params[:from_account_id])
     destination_account = accessible_accounts.find(transfer_params[:to_account_id])
-
-    return unless require_account_permission!(source_account, redirect_path: transactions_path)
-    return unless require_account_permission!(destination_account, redirect_path: transactions_path)
 
     @transfer = Transfer::Creator.new(
       family: Current.family,
@@ -99,10 +96,7 @@ class TransfersController < ApplicationController
 
     outflow_account = @transfer.outflow_transaction.entry.account
     inflow_account = @transfer.inflow_transaction.entry.account
-    return unless require_account_permission!(outflow_account, redirect_path: transactions_url)
     # Confirming or rejecting rewrites the kind of both legs
-    return unless require_account_permission!(inflow_account, redirect_path: transactions_url)
-
     begin
       # The transfer row before any leg, the order unlinking, confirm! and
       # Entry#unsplit! take them in, so an edit racing an unlink cannot deadlock.
@@ -154,9 +148,6 @@ class TransfersController < ApplicationController
     outflow_account = @transfer.outflow_transaction.entry.account
     inflow_account = @transfer.inflow_transaction.entry.account
 
-    return unless require_account_permission!(outflow_account, :annotate, redirect_path: transactions_url)
-    return unless require_account_permission!(inflow_account, :annotate, redirect_path: transactions_url)
-
     resolved_ids = Current.family.tags.where(id: Array(params[:tag_ids]).reject(&:blank?)).pluck(:id)
 
     Transfer.transaction do
@@ -170,8 +161,6 @@ class TransfersController < ApplicationController
   end
 
   def destroy
-    return unless require_account_permission!(unlink_permission_account, redirect_path: transactions_url)
-
     # Records a rejection, so neither the next sync's auto-match nor a
     # provider's linker pairs the same two transactions again. Locked first, in
     # Reject's order, so the two cannot deadlock on the row and the rejection.
@@ -194,9 +183,6 @@ class TransfersController < ApplicationController
       redirect_back_or_to transactions_path
       return
     end
-
-    return unless require_account_permission!(source_account)
-    return unless require_account_permission!(destination_account)
 
     if RecurringTransaction.transfer_series_for(@transfer)
       flash[:alert] = t("recurring_transactions.transfer_already_exists")
@@ -272,8 +258,6 @@ class TransfersController < ApplicationController
     end
 
     def reject_transfer
-      return unless require_account_permission!(unlink_permission_account, redirect_path: transactions_url)
-
       @view_ctx = view_ctx_from_referer
       # Locked, so a confirmation landing meanwhile cannot change what the
       # rejection undoes after the response was chosen.
@@ -366,7 +350,7 @@ class TransfersController < ApplicationController
     def unlink_permission_account
       endpoints = [ @transfer.from_account, @transfer.to_account ].compact
       fee_accounts = Account.where(id: @transfer.fee_transactions.joins(:entry).select("entries.account_id")).to_a
-      writable_ids = Current.family.accounts.writable_by(Current.user)
+      writable_ids = Current.family.accounts
                        .where(id: (endpoints + fee_accounts).map(&:id))
                        .pluck(:id).to_set
 

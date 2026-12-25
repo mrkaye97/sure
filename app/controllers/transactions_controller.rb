@@ -97,7 +97,7 @@ class TransactionsController < ApplicationController
     # Counts what the categorize wizard can act on, so read-only shares don't
     # keep the "Categorize" menu item visible.
     @uncategorized_count = Rails.cache.fetch(uncategorized_count_cache_key) do
-      Current.annotatable_entries.uncategorized_transactions.count
+      Current.accessible_entries.uncategorized_transactions.count
     end
 
     # Load projected recurring transactions for next 10 days. Only the IDs are
@@ -148,8 +148,6 @@ class TransactionsController < ApplicationController
       render :new, status: :unprocessable_entity
       return
     end
-
-    return unless require_account_permission!(account)
 
     idempotency_key = submitted_idempotency_key
 
@@ -299,8 +297,6 @@ class TransactionsController < ApplicationController
   end
 
   def update_tags
-    return unless require_account_permission!(@entry.account, :annotate, redirect_path: transaction_path(@entry))
-
     rule_input = @entry.rule_input_snapshot
 
     # The transaction-row tag picker toggles one tag at a time; the drawer's
@@ -352,8 +348,6 @@ class TransactionsController < ApplicationController
   def merge_duplicate
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
 
-    return unless require_account_permission!(transaction.entry.account)
-
     if transaction.merge_with_duplicate!
       flash[:notice] = t("transactions.merge_duplicate.success")
     else
@@ -371,8 +365,6 @@ class TransactionsController < ApplicationController
 
   def dismiss_duplicate
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
-
-    return unless require_account_permission!(transaction.entry.account)
 
     if transaction.dismiss_duplicate_suggestion!
       flash[:notice] = t("transactions.dismiss_duplicate.success")
@@ -392,8 +384,6 @@ class TransactionsController < ApplicationController
     @transaction = accessible_transactions.includes(entry: :account).find(params[:id])
     @entry = @transaction.entry
 
-    return unless require_account_permission!(@entry.account)
-
     unless @entry.account.supports_trades?
       flash[:alert] = t("transactions.convert_to_trade.errors.not_investment_account")
       redirect_back_or_to transactions_path
@@ -407,8 +397,6 @@ class TransactionsController < ApplicationController
   def create_trade_from_transaction
     @transaction = accessible_transactions.includes(entry: :account).find(params[:id])
     @entry = @transaction.entry
-
-    return unless require_account_permission!(@entry.account)
 
     # Pre-transaction validations
     unless @entry.account.supports_trades?
@@ -496,8 +484,6 @@ class TransactionsController < ApplicationController
   end
 
   def unlock
-    return unless require_account_permission!(@entry.account)
-
     @entry.unlock_for_sync!
     flash[:notice] = t("entries.unlock.success")
 
@@ -512,8 +498,6 @@ class TransactionsController < ApplicationController
 
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
     entry = transaction.entry
-
-    return unless require_account_permission!(entry.account)
 
     unless entry.account.manual?
       flash[:alert] = t("transactions.reconcile.not_manual_account")
@@ -547,8 +531,6 @@ class TransactionsController < ApplicationController
 
   def mark_as_recurring
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
-
-    return unless require_account_permission!(transaction.entry.account)
 
     begin
       # Check if a recurring transaction already exists for this pattern.

@@ -210,7 +210,7 @@ class User < ApplicationRecord
   end
 
   def finance_accounts
-    family.accounts.included_in_finances_for(self)
+    family.accounts.accessible_by(self)
   end
 
   # Other family members who have granted this user access to their personal

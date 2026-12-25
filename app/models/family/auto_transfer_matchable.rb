@@ -312,7 +312,7 @@ module Family::AutoTransferMatchable
       leg_ids = candidates.flat_map { |candidate| [ candidate.inflow_transaction_id, candidate.outflow_transaction_id ] }
       account_ids = Entry.where(entryable_type: "Transaction", entryable_id: leg_ids).pluck(:entryable_id, :account_id).to_h
       category_ids = Transaction.where(id: leg_ids).pluck(:id, :category_id).to_h
-      writable_account_ids = accounts.writable_by(user).pluck(:id).to_set
+      writable_account_ids = accounts.pluck(:id).to_set
 
       candidates.select do |candidate|
         inflow_id = candidate.inflow_transaction_id

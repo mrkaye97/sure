@@ -86,7 +86,7 @@ class RetirementPlan::Stream < ApplicationRecord
     # funding types: a seeded repayment points at its loan.
     def account_is_in_the_users_finances
       return if account.nil? || retirement_plan.nil?
-      return if retirement_plan.user.family.accounts.included_in_finances_for(retirement_plan.user).exists?(id: account.id)
+      return if retirement_plan.user.family.accounts.accessible_by(retirement_plan.user).exists?(id: account.id)
 
       errors.add(:account, :invalid)
     end

@@ -598,7 +598,7 @@ class Import < ApplicationRecord
     return true if ids.empty?
     return false if user.nil?
 
-    (ids - family.accounts.writable_by(user).where(id: ids).pluck(:id)).empty?
+    (ids - family.accounts.where(id: ids).pluck(:id)).empty?
   end
 
   # Existing family accounts the import resolves on its own at publish time

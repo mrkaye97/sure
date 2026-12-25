@@ -3,8 +3,6 @@ class ValuationsController < ApplicationController
 
   def confirm_create
     @account = accessible_accounts.find(params.dig(:entry, :account_id))
-    return unless require_account_permission!(@account)
-
     @entry = @account.entries.build(entry_params.merge(currency: @account.currency))
 
     if entry_params[:amount].blank?
@@ -24,8 +22,6 @@ class ValuationsController < ApplicationController
 
   def confirm_update
     @entry = Current.accessible_entries.find(params[:id])
-    return unless require_account_permission!(@entry.account)
-
     @account = @entry.account
 
     if entry_params[:amount].blank?
@@ -48,8 +44,6 @@ class ValuationsController < ApplicationController
 
   def create
     account = accessible_accounts.find(params.dig(:entry, :account_id))
-    return unless require_account_permission!(account)
-
     result = account.create_reconciliation(
       balance: entry_params[:amount],
       date: entry_params[:date],
@@ -67,8 +61,6 @@ class ValuationsController < ApplicationController
   end
 
   def update
-    return unless require_account_permission!(@entry.account)
-
     # Notes updating is independent of reconciliation, just a simple CRUD operation.
     # Saved whenever the form submits the field, so a cleared note stays cleared,
     # stored as nil like an entry that never had one; the balance confirmation

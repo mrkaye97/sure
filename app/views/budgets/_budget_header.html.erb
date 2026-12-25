@@ -6,7 +6,7 @@
       <%= render DS::Link.new(
         variant: "icon",
         icon: "chevron-left",
-        href: budget_path(budget.previous_budget_param, **budget_owner_query),
+        href: budget_path(budget.previous_budget_param),
       ) %>
     <% else %>
       <span class="text-subdued">
@@ -18,7 +18,7 @@
       <%= render DS::Link.new(
         variant: "icon",
         icon: "chevron-right",
-        href: budget_path(budget.next_budget_param, **budget_owner_query),
+        href: budget_path(budget.next_budget_param),
       ) %>
     <% else %>
       <span class="text-subdued">
@@ -44,7 +44,7 @@
     <%= render DS::Link.new(
         text: t(".today"),
         variant: "outline",
-        href: budget_path(Budget.date_to_param(Date.current), **budget_owner_query),
+        href: budget_path(Budget.date_to_param(Date.current)),
     ) %>
   </div>
 </div>

@@ -3,17 +3,13 @@ class TransferMatchesController < ApplicationController
 
   def new
     # Preloaded for the logo selects, which call Account#logo_url per option.
-    @accounts = Current.family.accounts.writable_by(Current.user).visible.alphabetically.where.not(id: @entry.account_id)
+    @accounts = Current.family.accounts.visible.alphabetically.where.not(id: @entry.account_id)
       .includes(:account_providers, logo_attachment: :blob)
     @candidate_entries = writable_candidate_entries
   end
 
   def create
-    return unless require_account_permission!(@entry.account, redirect_path: transactions_path)
-
     target_account = resolve_target_account
-    return unless require_account_permission!(target_account, redirect_path: transactions_path)
-
     @transfer = build_transfer
     Transfer.transaction do
       @transfer.save!
@@ -27,8 +23,6 @@ class TransferMatchesController < ApplicationController
 
   # "Not a transfer" on the list's transfer hint.
   def destroy
-    return unless require_account_permission!(@entry.account, redirect_path: transactions_path)
-
     Current.family.dismiss_transfer_hint!(@entry.transaction, user: Current.user)
 
     respond_to do |format|

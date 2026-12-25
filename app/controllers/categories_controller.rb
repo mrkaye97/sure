@@ -182,7 +182,7 @@ class CategoriesController < ApplicationController
         # one this member may annotate, not merely one in the same family.
         @transaction = Current.family.transactions
           .joins(entry: :account)
-          .merge(Account.annotatable_by(Current.user))
+          .merge(Account.accessible_by(Current.user))
           .find(params[:transaction_id])
       end
     end

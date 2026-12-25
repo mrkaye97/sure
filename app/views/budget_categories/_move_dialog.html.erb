@@ -22,7 +22,7 @@
     <%# `turbo:submit-end` rather than a blind close on submit: a rejected move
         (amount above the source's own allocation, say) re-renders the form with
         its error, and closing the dialog would hide the reason. %>
-    <%= form_with url: move_budget_budget_categories_path(budget, **budget_owner_query),
+    <%= form_with url: move_budget_budget_categories_path(budget),
                   method: :post,
                   class: "space-y-4",
                   data: { action: "turbo:submit-end->budget-move#submitEnd" } do |f| %>

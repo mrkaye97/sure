@@ -19,7 +19,7 @@ class HoldingsController < ApplicationController
     # nothing, and under a provider's cost a lot's manual cost can only be
     # cleared.
     @lots_provider_cost = @lots.any? && @holding.provider_cost_position?
-    @can_write_lots = Account.writable_by(Current.user).exists?(id: @holding.account_id)
+    @can_write_lots = Account.accessible_by(Current.user).exists?(id: @holding.account_id)
   end
 
   def update

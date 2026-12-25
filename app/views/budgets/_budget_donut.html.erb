@@ -21,7 +21,7 @@
             icon: "pencil",
             icon_position: "right",
             size: "sm",
-            href: edit_budget_path(budget, **budget_owner_query)
+            href: edit_budget_path(budget)
           ) %>
         <% else %>
           <p class="text-secondary text-sm"><%= t(".of_budget", amount: budget.budgeted_spending_money.format) %></p>
@@ -36,7 +36,7 @@
             text: t(".new_budget"),
             size: "sm",
             icon: "plus",
-            href: edit_budget_path(budget, **budget_owner_query)
+            href: edit_budget_path(budget)
           ) %>
         <% end %>
       <% end %>
@@ -61,7 +61,7 @@
               icon: "pencil",
               icon_position: "right",
               size: "sm",
-              href: budget_budget_categories_path(budget, **budget_owner_query)
+              href: budget_budget_categories_path(budget)
             ) %>
           <% else %>
             <p class="text-secondary text-sm"><%= t(".of_budget", amount: bc.budgeted_spending_money.format(precision: 0)) %></p>

@@ -371,7 +371,7 @@ class RecurringTransactionsController < ApplicationController
     end
 
     def series_writable?(series)
-      series.account_id.nil? || Account.writable_by(Current.user).where(id: series.account_id).exists?
+      series.account_id.nil? || Account.accessible_by(Current.user).where(id: series.account_id).exists?
     end
 
     # name, amount and account are handled by apply_editable_identity rather
@@ -465,7 +465,7 @@ class RecurringTransactionsController < ApplicationController
         # account's owners see, so a read-only share cannot be a destination.
         if attrs[:account_id].blank?
           @recurring_transaction.account = nil
-        elsif (account = Account.writable_by(Current.user).find_by(id: attrs[:account_id]))
+        elsif (account = Account.accessible_by(Current.user).find_by(id: attrs[:account_id]))
           @recurring_transaction.account = account
         else
           @recurring_transaction.errors.add(:account, :invalid)
@@ -522,7 +522,7 @@ class RecurringTransactionsController < ApplicationController
     def sibling_scope
       scope = Current.family.recurring_transactions
                      .accessible_by(Current.user)
-                     .where(account_id: Account.writable_by(Current.user).pluck(:id) + [ nil ])
+                     .where(account_id: Account.accessible_by(Current.user).pluck(:id) + [ nil ])
                      .where.not(id: @recurring_transaction.id)
 
       if @recurring_transaction.merchant_id.present?
