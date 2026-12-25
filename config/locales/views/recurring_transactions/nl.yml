@@ -61,8 +61,6 @@ nl:
       search_all_prompt: "Ziet u niet wat u zoekt?"
       search_all_cta: "Al uw transacties doorzoeken"
       pick_different: "Begin met een andere transactie"
-      smart_fill: "Slim invullen met AI"
-      smart_fill_applied: "AI heeft deze waarden voorgesteld op basis van de afschrijvingsgeschiedenis. Controleer ze voordat u opslaat."
       covered_title: "Deze transactie hoort al bij een vaste last"
       covered_body: "%{name} houdt deze betaling al bij, dus een nieuwe vaste last zou hem dubbel tellen."
       covered_open: "Vaste last openen"
@@ -77,9 +75,6 @@ nl:
       covered_income_suggested_body: "%{name} staat klaar in uw suggesties. Voeg deze toe om hem bij te houden, zodat deze bijschrijving niet dubbel wordt geteld. Overeenkomende bijschrijvingen worden automatisch gekoppeld en u kunt deze bijschrijving vanuit de inkomsten koppelen."
       covered_income_confirm: "Inkomsten toevoegen"
       covered_income_create_anyway: "Toch aparte inkomsten toevoegen"
-    smart_fills:
-      create:
-        failed: "De afschrijvingsgeschiedenis kan nu niet worden geanalyseerd. Het formulier heeft de eigen waarden van de transactie behouden."
     pick_entry:
       title: "Zoek een transactie om mee te beginnen"
       income_title: "Zoek een bijschrijving om mee te beginnen"
@@ -158,10 +153,6 @@ nl:
       success_with_siblings:
         one: "Vaste last bijgewerkt en de betaallink is gekopieerd naar 1 andere vaste last"
         other: "Vaste last bijgewerkt en de betaallink is gekopieerd naar %{count} andere vaste lasten"
-    manage:
-      title: "Uw vaste lasten staan op de pagina Vaste lasten"
-      description: "Daar kunt u alles vastleggen, bewerken, pauzeren en betalen. Deze pagina regelt de detectie."
-      cta: "Alle vaste lasten openen"
     settings:
       enable_label: "Terugkerende transacties inschakelen"
       enable_description: "Automatisch terugkerende transactiepatronen detecteren en aankomende geprojecteerde transacties tonen."

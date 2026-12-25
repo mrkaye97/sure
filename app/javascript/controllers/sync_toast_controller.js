@@ -39,8 +39,7 @@ export default class extends Controller {
 
   // Turbo 8 morph refresh (the app sets `turbo_refreshes_with method: :morph,
   // scroll: :preserve`) instead of window.location.reload(): no white flash,
-  // scroll position and `data-turbo-permanent` elements (the AI chat panel)
-  // are preserved.
+  // scroll position and `data-turbo-permanent` elements are preserved.
   refresh() {
     clearTimeout(this._timer);
     Turbo.visit(window.location.href, { action: "replace" });

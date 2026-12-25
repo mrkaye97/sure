@@ -27,11 +27,6 @@ nl:
       provider_title: "Providerhandelaren"
       provider_empty: "Nog geen providerhandelaren gekoppeld aan uw %{moniker}"
       provider_read_only: "Providerhandelaren worden gesynchroniseerd vanuit uw gekoppelde instellingen. Ze kunnen hier niet worden bewerkt."
-      provider_info: "Deze handelaren zijn automatisch gedetecteerd door uw bankkoppelingen of AI. U kunt ze bewerken om uw eigen kopie aan te maken, of verwijderen om ze los te koppelen van uw transacties."
-      enhance_info:
-        one: "Bij %{count} providerhandelaar ontbreekt website-informatie. Verbeter met AI om websites te detecteren, logo's te tonen en dubbele handelaren samen te voegen."
-        other: "Bij %{count} providerhandelaren ontbreekt website-informatie. Verbeter met AI om websites te detecteren, logo's te tonen en dubbele handelaren samen te voegen."
-      enhance_button: "Verbeteren met AI"
       search_family_merchants: "Handelaren van huishouden zoeken..."
       search_provider_merchants: "Providerhandelaren zoeken..."
       no_family_merchants_found: "Geen overeenkomende handelaren van huishouden gevonden"
@@ -76,9 +71,6 @@ nl:
       remove: "Verwijderen"
       remove_confirm_title: "Handelaar verwijderen?"
       remove_confirm_body: "Weet u zeker dat u %{name} wilt verwijderen? Dit zal alle bijbehorende transacties loskoppelen van deze handelaar maar zal de handelaar zelf niet verwijderen."
-    enhance:
-      success: "Verbetering van providerhandelaren gestart. Handelaren worden binnenkort verbeterd en duplicaten samengevoegd."
-      already_running: "Verbetering is al bezig. Wacht tot deze is voltooid."
     update:
       success: "Handelaar succesvol bijgewerkt"
       converted_success: "Handelaar succesvol geconverteerd en bijgewerkt"

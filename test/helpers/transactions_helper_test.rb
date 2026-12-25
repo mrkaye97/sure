@@ -174,27 +174,6 @@ class TransactionsHelperTest < ActionView::TestCase
     end
   end
 
-  # An empty value used to become a row with nothing opposite its label, and made
-  # the extras non-blank, which opened an Additional details section with no details.
-  test "skips provider values that are empty" do
-    details = build_transaction_extra_details(transaction_with({
-      "simplefin" => { "extra" => { "note" => "", "tags" => [], "blanks" => [ "", nil ], "meta" => {} } }
-    }))
-
-    assert_nil details, "nothing here is worth showing, so the section stays closed"
-  end
-
-  # false and 0 are values a provider meant to report, unlike an empty string.
-  test "keeps provider values that are false or zero" do
-    details = build_transaction_extra_details(transaction_with({
-      "simplefin" => { "extra" => { "recurring" => false, "retries" => 0 } }
-    }))
-
-    values = details[:provider_extras].map { |row| row[:value] }
-    assert_includes values, false
-    assert_includes values, 0
-  end
-
   # The drawer should stay closed for transactions where Plaid told us nothing
   # beyond reconciliation flags the pending badge already shows.
   test "returns nil when the Plaid extra holds only pending flags" do
@@ -203,25 +182,6 @@ class TransactionsHelperTest < ActionView::TestCase
     }))
 
     assert_nil details
-  end
-
-  # SimpleFIN writes a pending flag on every transaction, so this is the common
-  # case rather than an edge one: without the guard the section opens empty.
-  test "returns nil when the SimpleFIN extra holds only a pending flag" do
-    details = build_transaction_extra_details(transaction_with({
-      "simplefin" => { "pending" => false }
-    }))
-
-    assert_nil details
-  end
-
-  test "still returns SimpleFIN details when the provider sent something to show" do
-    details = build_transaction_extra_details(transaction_with({
-      "simplefin" => { "pending" => false, "payee" => "Whole Foods" }
-    }))
-
-    assert_equal :simplefin, details[:kind]
-    assert_equal "Whole Foods", details[:simplefin][:payee]
   end
 
   # Regression: the array branch used to hand provider_extra_row an

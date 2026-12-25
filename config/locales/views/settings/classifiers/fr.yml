@@ -26,7 +26,6 @@ fr:
       classifier:
         apply: Appliquer
         lock_results: Verrouiller les catégories définies par le classifieur
-        lock_results_hint: Empêche les règles de modifier les choix de Bayes, sauf si vous cliquez sur Appliquer dans une règle. L'IA ne modifie jamais les choix de Bayes, verrouillés ou non.
         rule: Catégoriser avec le classifieur
         rule_hint: 'Correspond à la règle Classifieur de catégories : l''activer ou la désactiver ici le fait aussi dans Règles. Elle catégorise les transactions non catégorisées dans l''ordre de vos règles, après chaque synchronisation ; ce dont elle n''est pas sûre est laissé à une règle d''auto-catégorisation.'
         threshold: Seuil
@@ -77,7 +76,6 @@ fr:
           other: "%{count} bonnes réponses"
       matcher:
         lock_similar_merchants: Verrouiller les marchands définis par le rapprochement
-        lock_similar_merchants_hint: Empêche les règles, l'IA et les synchronisations de les modifier, sauf si vous cliquez sur Appliquer dans une règle. Ses propres verrous ne comptent pas comme des confirmations (Réglage du rapprochement des marchands).
         rule: Remplir les marchands manquants à partir des quasi-doublons
         rule_hint: 'Correspond à la règle Rapprochement des marchands : l''activer ou la désactiver ici le fait aussi dans Règles. Dans l''ordre de vos règles, une transaction sans marchand reçoit celui que partagent tous ses quasi-doublons, comme « NETFLIX.COM 8812 » et « Netflix com ». Les transferts sont exclus.'
         similar_threshold: Similarité
@@ -118,10 +116,8 @@ fr:
         auto_tune: Réglage automatique
         category_training: Réglage du classifieur de catégories
         clear_locks: Supprimer les verrous de Bayes
-        clear_locks_confirm_body: Déverrouille les catégories verrouillées par Bayes et les marchands verrouillés par le rapprochement qui ont toujours la valeur qu'ils ont définie, pour que les règles et l'IA puissent de nouveau les modifier. Les catégories et les marchands restent en place.
         clear_locks_confirm_button: Supprimer les verrous
         clear_locks_confirm_title: Supprimer les verrous de Bayes ?
-        description: Le classifieur bayésien de catégories apprend de vos transactions catégorisées et catégorise les nouvelles avant tout fournisseur d'IA. Les modifications de ces réglages s'appliquent à partir de la prochaine catégorisation ; les transactions déjà catégorisées conservent leur catégorie.
         matcher: Rapprochement
         matcher_description: Remplit les marchands manquants à partir des quasi-doublons, via la règle Rapprochement des marchands (après chaque synchronisation) et avec Lancer. Les marchands enregistrés sont modifiés.
         matcher_tuning: Réglage du rapprochement des marchands

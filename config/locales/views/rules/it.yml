@@ -30,7 +30,6 @@ it:
       page_title: Regole
       delete_all_rules: Elimina tutte le regole
       new_rule: Nuova regola
-      ai_cost_warning: Le azioni delle regole con AI comporteranno dei costi. Filtra nel modo più specifico possibile per evitare costi inutili.
       rules_heading: Regole
       no_rules_title: Nessuna regola ancora
       no_rules_description: Configura regole per eseguire azioni sulle tue transazioni e altri dati ad ogni sincronizzazione del conto.
@@ -38,13 +37,6 @@ it:
       title: Conferma modifiche
       title_with_name: "Conferma modifiche a \"%{name}\""
       apply_notice_html: "Stai per applicare questa regola a <span class=\"text-primary font-medium\">%{count} %{resource}</span> che soddisfano i criteri specificati. Conferma se desideri procedere con questa modifica."
-      ai_cost_title: Stima costo AI
-      ai_cost_with_estimate_html: "Verrà usata l'AI per categorizzare %{count} transazione/i. Costo stimato: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: "Verrà usata l'AI per categorizzare %{count} transazione/i."
-      cost_unavailable_model: "Stima costo non disponibile per il modello \"%{model}\"."
-      cost_unavailable_no_provider: Stima costo non disponibile (nessun provider LLM configurato).
-      cost_warning: Potrebbero verificarsi dei costi, consulta il provider del modello per i prezzi più aggiornati.
-      view_usage_history: Vedi cronologia utilizzo
       confirm_changes: Conferma modifiche
     actions:
       value_placeholder: Inserisci un valore
@@ -60,13 +52,6 @@ it:
       confirm_message: Stai per applicare %{count} regole che influenzano %{transactions} transazioni uniche. Conferma se desideri procedere.
       confirm_button: Conferma e applica tutte
       success: Tutte le regole sono state messe in coda per l'esecuzione
-      ai_cost_title: Stima costo AI
-      ai_cost_message: Verrà usata l'AI per categorizzare fino a %{transactions} transazioni.
-      estimated_cost: "Costo stimato: ~$%{cost}"
-      cost_unavailable_model: Stima costo non disponibile per il modello "%{model}".
-      cost_unavailable_no_provider: Stima costo non disponibile (nessun provider LLM configurato).
-      cost_warning: Potrebbero verificarsi dei costi, consulta il provider del modello per i prezzi più aggiornati.
-      view_usage: Vedi cronologia utilizzo
     recent_runs:
       title: Esecuzioni recenti
       description: Visualizza la cronologia di esecuzione delle tue regole incluso lo stato di successo/errore e i conteggi delle transazioni.
@@ -88,12 +73,6 @@ it:
         pending: In attesa
         success: Successo
         failed: Fallita
-    clear_ai_cache:
-      button: Reimposta cache AI
-      confirm_title: Reimpostare la cache AI?
-      confirm_body: Sei sicuro di voler reimpostare la cache AI? Questo permetterà alle regole AI di rielaborare tutte le transazioni. Potrebbero verificarsi costi API aggiuntivi.
-      confirm_button: Reimposta cache
-      success: La cache AI è in fase di svuotamento. Potrebbe richiedere alcuni istanti.
     condition_filters:
       transaction_type:
         income: Entrata

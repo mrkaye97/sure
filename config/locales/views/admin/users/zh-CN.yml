@@ -69,9 +69,7 @@ zh-CN:
           local_and_sso: "本地 + SSO"
           sso_provider_tooltip: "SSO 提供商：%{providers}"
         role_descriptions:
-          guest: "以助手优先的体验为主，并为入门流程保留有意限制的权限。"
           member: "基本用户权限。可管理自己的账户、交易和设置。"
-          admin: "家庭管理员。可访问 API 密钥、导入和 AI 提示词等高级设置。"
           super_admin: "实例管理员。可管理 SSO 提供商、用户角色，并可代为登录用户进行支持。"
         invitations:
           pending_label: "已邀请（待处理）"

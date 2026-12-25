@@ -13,19 +13,9 @@ being changed. These guides hold the detailed conventions and procedures.
 | Add or modify an API v1 endpoint | [API endpoint consistency](api-endpoint-consistency.md) |
 | Change provider imports, pending/FX metadata or diagnostics | [Provider sync guidance](providers.md) |
 | Add a securities price provider | [Provider walkthrough](adding-a-securities-provider.md) |
-| Answer a feature with a decision model (Jev/TypeSafe) | [Adding a judgement](adding-a-judgement.md) |
-| Change AI transports, AI HTTP clients, AI usage or tracing | [AI pipeline](ai-pipeline.md) |
 | Add a preview survey or usage event | [Feedback surveys](feedback-surveys.md) |
 | Gate or release a preview feature | [Preview-feature gating](gating-a-preview-feature.md) |
 | Change goals, pledges or reconciliation | [Goals](goals.md) |
-
-## External wealth integration
-
-[Wealth history with an external agent harness](wealth-agent-harness.md) describes
-Sure's read-only tool interface and the boundary with an external wealth system.
-The [wealth blueprint](wealth-blueprint.md) is reference architecture for that
-separate system. Its working-memory files, private document vault and operating
-protocol apply to that external project, not to every change in this repository.
 
 ## Instruction maintenance
 

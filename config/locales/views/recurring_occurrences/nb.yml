@@ -1,11 +1,6 @@
 ---
 nb:
   recurring_occurrences:
-    history_status:
-      paid: Betalt
-      skipped: Hoppet over
-      missed: Ikke betalt
-      scheduled: Ubetalt
     show:
       due_on: Forfaller %{date}
       paid_of: '%{paid} av %{expected} betalt'
@@ -39,7 +34,6 @@ nb:
       skip: Hopp over
       snooze_week: Utsett en uke
       reopen: Åpne på nytt
-      view_bill: "Se regningen"
       amount_left: "%{amount} igjen"
       used_up: "Allerede brukt"
       used_up_hint: "Andre regninger bruker allerede hele beløpet i denne transaksjonen."

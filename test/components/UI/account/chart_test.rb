@@ -638,20 +638,6 @@ class UI::Account::ChartTest < ViewComponent::TestCase
     end
   end
 
-  test "net contributions are drawn only for accounts that hold trades" do
-    exchange = accounts(:crypto)
-    exchange.accountable.update!(subtype: "exchange")
-    assert UI::Account::Chart.new(account: exchange, view: "balance").show_net_contributions?
-
-    wallet = accounts(:crypto)
-    wallet.accountable.update!(subtype: "wallet")
-    refute UI::Account::Chart.new(account: wallet.reload, view: "balance").show_net_contributions?
-
-    render_inline(UI::Account::Chart.new(account: accounts(:depository), view: "balance"))
-    refute_selector "[data-time-series-chart-comparison-value]"
-    refute_selector "[data-net-contributions-legend]"
-  end
-
   # The controller draws the dashed line only when the comparison has points,
   # so the legend naming it must follow the same condition, not the value
   # line's.

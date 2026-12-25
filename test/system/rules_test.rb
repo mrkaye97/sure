@@ -25,7 +25,6 @@ class RulesTest < ApplicationSystemTestCase
       transactions_queued: 20,
       transactions_processed: 20,
       transactions_modified: 10,
-      pending_jobs_count: 0,
       executed_at: Time.current
     )
 

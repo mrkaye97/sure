@@ -1,11 +1,6 @@
 ---
 de:
   recurring_occurrences:
-    history_status:
-      paid: Bezahlt
-      skipped: Übersprungen
-      missed: Verpasst
-      scheduled: Offen
     show:
       paid_of: "%{paid} von %{expected} bezahlt"
       paid_headline: "%{amount} bezahlt"
@@ -40,7 +35,6 @@ de:
       skip: Überspringen
       snooze_week: Um eine Woche verschieben
       reopen: Wieder öffnen
-      view_bill: Rechnung anzeigen
       due_on: "Fällig am %{date}"
       settled: "Vollständig bezahlt"
     mark_paid:

@@ -175,12 +175,6 @@ de:
       feature_request: Funktion vorschlagen
       heading: Feedback geben
       title: Feedback
-    intro:
-      coming_soon: Die Einführung kommt bald
-      description: 'Wir bauen gerade einen ausführlicheren Einstieg, der deine Ziele, Meilensteine und den Alltag kennenlernt. Bis dahin: Öffne die Chat-Leiste und erzähl Sure, wo du finanziell gerade stehst.'
-      not_authorized: Die Einführung gibt es nur für Gastnutzer.
-      start_chatting: Chat starten
-      welcome: Willkommen!
     redis_configuration_error:
       heading: Redis muss eingerichtet werden
       page_title: Redis muss eingerichtet werden – Sure

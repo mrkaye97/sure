@@ -65,7 +65,7 @@ class RetirementPlan < ApplicationRecord
   # The account types whose balance is money the user could live off:
   # cash, and what is invested. A property or a vehicle is wealth, but not a
   # portfolio a withdrawal rate can be applied to.
-  LIQUID_AND_INVESTMENT_TYPES = %w[Depository Investment Crypto].freeze
+  LIQUID_AND_INVESTMENT_TYPES = %w[Depository Investment].freeze
 
   # Money moved into an investment account is spending in IncomeStatement
   # while the family counts it so (investment_contributions_as_spending, on by

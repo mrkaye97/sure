@@ -3,7 +3,6 @@ pt-BR:
   portfolios:
     empty_state:
       add_account: Adicionar uma conta de investimento
-      description: As contas de corretora, aposentadoria e cripto que você inclui nas suas finanças e relatórios aparecem aqui com o saldo.
       title: Nenhuma conta de investimento para mostrar
     holdings:
       columns:

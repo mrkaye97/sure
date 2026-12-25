@@ -50,7 +50,6 @@ vi:
         chips:
           all: Tất cả
           bank: Ngân hàng
-          crypto: Tiền mã hóa
           investment: Đầu tư
       empty_filter: Không có nhà cung cấp phù hợp với bộ lọc.
       clear_filter: Xóa bộ lọc

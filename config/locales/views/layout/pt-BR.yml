@@ -5,14 +5,11 @@ pt-BR:
       insights: Insights
       privacy_mode: Alternar modo de privacidade
       resize_left_sidebar: Redimensionar a barra lateral de contas
-      resize_right_sidebar: Redimensionar a barra lateral do assistente
       skip_to_main: Pular para o conteúdo principal
       release_highlight:
         title: Novidades
         done: Entendi
       nav:
-        assistant: Assistente
-        bills: Contas a pagar
         budgets: Orçamentos
         home: Início
         plan: Planejamento

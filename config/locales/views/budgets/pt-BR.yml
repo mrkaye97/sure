@@ -33,7 +33,6 @@ pt-BR:
       budgeted_spending: Gastos orçados
       expected_income: Receita prevista
       autosuggest_title: Sugerir automaticamente receita e orçamento de gastos
-      autosuggest_description: A sugestão será baseada no histórico de transações. A IA pode cometer erros; verifique antes de continuar.
       continue: Continuar
     name:
       custom_range: "%{start} - %{end_date}"

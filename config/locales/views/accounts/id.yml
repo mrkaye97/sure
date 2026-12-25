@@ -176,7 +176,6 @@ id:
     types:
       depository: Kas
       investment: Investasi
-      crypto: Kripto
       property: Properti
       vehicle: Kendaraan
       other_asset: Aset Lainnya
@@ -186,7 +185,6 @@ id:
     types_plural:
       depository: Kas
       investment: Investasi
-      crypto: Kripto
       property: Properti
       vehicle: Kendaraan
       other_asset: Aset Lainnya

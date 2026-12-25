@@ -552,20 +552,6 @@ class AccountTest < ActiveSupport::TestCase
     assert_equal opening_balance_date, account.valuations.opening_anchor.first.entry.date
   end
 
-  test "a provider-created loan keeps the default opening date" do
-    item = SimplefinItem.create!(family: @family, name: "SF Conn", access_url: "https://example.com/access")
-    simplefin_account = SimplefinAccount.create!(
-      simplefin_item: item, name: "My Loan", account_id: "acct_424",
-      currency: "USD", account_type: "loan", current_balance: 5_000
-    )
-
-    account = Account.create_from_simplefin_account(simplefin_account, "Loan")
-
-    assert_nil account.accountable.start_date
-    assert_equal 2.years.ago.to_date, account.valuations.opening_anchor.first.entry.date
-    assert_equal 1, account.entries.valuations.count
-  end
-
   test "create_and_sync uses provided opening balance date" do
     Account.any_instance.stubs(:sync_later)
     opening_date = Time.zone.today
@@ -692,20 +678,6 @@ class AccountTest < ActiveSupport::TestCase
 
     assert_equal :tax_deferred, account.tax_treatment
     assert_equal I18n.t("accounts.tax_treatments.tax_deferred"), account.tax_treatment_label
-  end
-
-  test "tax_treatment delegates to accountable for Crypto" do
-    crypto = Crypto.new(tax_treatment: :taxable)
-    account = @family.accounts.create!(
-      owner: @admin,
-      name: "Test Crypto",
-      balance: 500,
-      currency: "USD",
-      accountable: crypto
-    )
-
-    assert_equal :taxable, account.tax_treatment
-    assert_equal I18n.t("accounts.tax_treatments.taxable"), account.tax_treatment_label
   end
 
   test "tax_treatment returns nil for non-HSA depository accounts" do
@@ -964,77 +936,6 @@ class AccountTest < ActiveSupport::TestCase
 
     assert_equal "read_only", account.account_shares.find_by(user: guest).permission
     assert_equal "read_write", account.account_shares.find_by(user: @member).permission
-  end
-
-  test "current_holdings prefers latest provider snapshot holdings across currencies" do
-    account = @family.accounts.create!(
-      owner: @admin,
-      name: "Linked Brokerage",
-      balance: 1000,
-      currency: "USD",
-      accountable: Investment.new
-    )
-
-    coinstats_item = @family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-    coinstats_account = coinstats_item.coinstats_accounts.create!(name: "Brokerage", currency: "USD")
-    account_provider = AccountProvider.create!(account: account, provider: coinstats_account)
-
-    eur_security = Security.create!(ticker: "ASML", name: "ASML")
-    chf_security = Security.create!(ticker: "NOVN", name: "Novartis")
-
-    provider_holding = account.holdings.create!(
-      security: eur_security,
-      date: Date.current,
-      qty: 2,
-      price: 500,
-      amount: 1000,
-      currency: "EUR",
-      account_provider: account_provider,
-      cost_basis: 450
-    )
-
-    account.holdings.create!(
-      security: eur_security,
-      date: Date.current,
-      qty: 2,
-      price: 540,
-      amount: 1080,
-      currency: "USD"
-    )
-
-    second_provider_holding = account.holdings.create!(
-      security: chf_security,
-      date: Date.current,
-      qty: 3,
-      price: 90,
-      amount: 270,
-      currency: "CHF",
-      account_provider: account_provider,
-      cost_basis: 80
-    )
-
-    assert_equal [ provider_holding.id, second_provider_holding.id ].sort, account.current_holdings.pluck(:id).sort
-    assert_equal %w[CHF EUR], account.current_holdings.pluck(:currency).sort
-  end
-
-  test "a closed provider cannot hide an earlier active provider snapshot" do
-    account = accounts(:investment)
-    account.holdings.delete_all
-    item = @family.simplefin_items.create!(name: "Snapshot providers", access_url: "https://example.com/access")
-    closed = item.simplefin_accounts.create!(name: "Closed", account_id: "closed", currency: "USD", account_type: "investment", current_balance: 0, raw_holdings_payload: [])
-    active_item = @family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-    active = active_item.coinstats_accounts.create!(name: "Active", currency: "USD")
-    closed_link = account.account_providers.create!(provider: closed)
-    active_link = account.account_providers.create!(provider: active)
-    account.holdings.create!(account_provider: closed_link, security: securities(:aapl), date: Date.current,
-      qty: 0, amount: 0, price: 100, currency: "USD")
-    holding = account.holdings.create!(account_provider: active_link, security: securities(:aapl), date: Date.yesterday,
-      qty: 2, amount: 200, price: 100, currency: "USD")
-
-    assert_equal [ holding.id ], account.current_holdings.pluck(:id)
-
-    holding.update!(account_provider: nil)
-    assert_empty account.current_holdings
   end
 
   test "on account destroyed cascade transfer destroyed" do

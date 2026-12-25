@@ -35,16 +35,6 @@ When you arrive at the main dashboard, showing **No accounts yet**, you're all s
 > If you'd rather connect a data provider, Sure supports many of them, including:
 >
 > - [**Plaid**](../providers/plaid.md) (US and EU)
-> - [**SimpleFIN**](https://beta-bridge.simplefin.org/)
-> - [**Lunch Flow**](https://www.lunchflow.app/)
-> - [**Enable Banking**](https://enablebanking.com/) (beta)
-> - [**TrueLayer**](../providers/truelayer.md) (UK banks and cards, alpha)
-> - [**Monobank**](../providers/monobank.md) (Ukrainian cards and jars)
-> - [**Fio banka**](../providers/fio.md) (Czech bank)
-> - [**Redbark**](../providers/redbark.md) (Australian banks)
-> - [**Up**](https://up.com.au/) (Australian bank)
-> - [**Akahu**](https://www.akahu.nz/) (New Zealand banks)
-> - [**CoinStats**](https://coinstats.app/) (beta, crypto)
 >
 > See **Settings > Bank sync** in your instance for the full list of supported providers and their setup options. Only **admin** users can connect a provider.
 >
@@ -59,8 +49,7 @@ Sure supports several account types, which are grouped into **Assets** (things y
 | ----------- | ----------------- |
 | Cash        | Credit Card       |
 | Investment  | Loan              |
-| Crypto      | Other Liability   |
-| Property    |                   |
+| Property    | Other Liability   |
 | Vehicle     |                   |
 | Other Asset |                   |
 
@@ -288,7 +277,7 @@ You can set activity labels in two ways:
 
 **Manually for Individual Transactions:**
 
-1. Open a transaction from an investment or crypto account
+1. Open a transaction from an investment account
 2. Scroll to the **Settings** section
 3. Find "Activity type"
 4. Select a label from the dropdown

@@ -15,8 +15,7 @@ class GoalProjectionChartTest < ApplicationSystemTestCase
     @user = users(:family_admin)
     # Goals sit behind the preview gate.
     @user.update!(
-      preferences: (@user.preferences || {}).merge("preview_features_enabled" => true),
-      show_ai_sidebar: false
+      preferences: (@user.preferences || {}).merge("preview_features_enabled" => true)
     )
     # Sign in on the real clock. A session dated TODAY is idle past
     # Session::INACTIVITY_TIMEOUT by the real clock, so any request the browser

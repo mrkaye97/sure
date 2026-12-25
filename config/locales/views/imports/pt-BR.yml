@@ -351,23 +351,8 @@ pt-BR:
       category_icon: Ícone Lucide
       merchant_color: Cor
       merchant_website: URL do site
-    summary:
-      title: Resumo da importação
-      subtitle: O que aconteceu com cada transação deste extrato em %{account}.
-      subtitle_no_account: O que aconteceu com cada transação deste extrato.
-      extracted: Encontradas no extrato
-      already_recorded: Já registradas
-      already_recorded_hint: Associadas a uma transação que já existia nesta conta e marcadas como conciliadas.
-      imported: Importadas como novas
-      awaiting_review: Aguardando importação
-      fully_reconciled:
-        one: Nada precisou ser importado — a única transação do extrato já estava registrada.
-        other: Nada precisou ser importado — todas as %{count} transações já estavam registradas.
-      statement_evidence_html: Conciliado com %{statement}.
-      close: Fechar
     update:
       account_saved: Conta salva.
-      account_locked: Esta importação já foi publicada, então a conta dela não pode ser alterada. Reverta-a primeiro se precisar importá-la em outro lugar.
       invalid_account: Conta não encontrada.
     publish:
       started: Sua importação foi iniciada em segundo plano.
@@ -428,7 +413,6 @@ pt-BR:
       category_import: Importação de categorias
       rule_import: Importação de regras
       merchant_import: Importação de estabelecimentos
-      pdf_import: Importação de PDF
       document_import: Importação de documento
       sure_import: Importação do Sure
     steps:
@@ -465,7 +449,6 @@ pt-BR:
           category_import: Categoria
           rule_import: Regra
           merchant_import: Estabelecimento
-          pdf_import: PDF
           document_import: Documento
           sure_import: Sure
         status:
@@ -500,8 +483,6 @@ pt-BR:
       import_qif: Importar do Quicken (QIF)
       import_sure: Importar do Sure
       import_sure_description: Arquivo .ndjson de exportação completa
-      import_file: Importar documento
-      import_file_description: Análise de PDFs com IA e envio de arquivos pesquisáveis
       requires_account: Importe contas primeiro para liberar esta opção.
       resume: Retomar %{type}
       sources: Fontes
@@ -511,17 +492,8 @@ pt-BR:
       invalid_file_type: Tipo de arquivo inválido. Envie um arquivo CSV.
       csv_uploaded: CSV enviado com sucesso.
       ndjson_uploaded: Arquivo NDJSON enviado com sucesso.
-      pdf_too_large: O arquivo PDF é grande demais. O tamanho máximo é %{max_size} MB.
-      pdf_processing: Seu PDF está sendo processado. Você receberá um e-mail quando a análise terminar.
-      invalid_pdf: O arquivo enviado não é um PDF válido.
       missing_upload: Não recebemos seu arquivo. Tente enviá-lo novamente.
-      duplicate_pdf_unavailable: Este PDF já está armazenado como um extrato ao qual você não tem acesso.
-      document_too_large: O arquivo do documento é grande demais. O tamanho máximo é %{max_size} MB.
-      invalid_document_file_type: Tipo de arquivo de documento inválido para o vector store ativo.
-      document_uploaded: Documento enviado com sucesso.
-      document_upload_failed: Não foi possível enviar o documento para o vector store. Tente novamente.
       invalid_ndjson_file_type: Tipo ou formato de arquivo inválido. Envie um arquivo de exportação .ndjson ou .json válido.
-      document_provider_not_configured: Nenhum vector store está configurado para envio de documentos.
     show:
       finalize_upload: Conclua o envio do seu arquivo.
       finalize_mappings: Conclua seus mapeamentos antes de continuar.
@@ -580,60 +552,3 @@ pt-BR:
       custom_column_requires_inflow: Importações com coluna personalizada exigem que uma coluna de entrada seja selecionada
       interrupted: O processo em segundo plano foi interrompido antes de terminar. Os dados importados foram desfeitos — você pode tentar novamente com segurança.
       presumed_lost: Marcada como falha porque a tarefa em segundo plano foi dada como perdida. Os dados importados foram desfeitos — você pode tentar novamente com segurança.
-    document_types:
-      bank_statement: Extrato bancário
-      credit_card_statement: Fatura do cartão de crédito
-      investment_statement: Extrato de investimentos
-      financial_document: Documento financeiro
-      contract: Contrato
-      other: Outro documento
-      unknown: Documento desconhecido
-    pdf_import:
-      processing_title: Processando seu PDF
-      processing_description: Estamos analisando seu documento com IA. Isso pode levar um momento. Você receberá um e-mail quando a análise terminar.
-      check_status: Verificar status
-      back_to_dashboard: Voltar ao painel
-      failed_title: Falha no processamento
-      failed_description: Não foi possível processar seu documento PDF. Tente novamente ou entre em contato com o suporte.
-      try_again: Tentar novamente
-      delete_import: Excluir importação
-      complete_title: Documento analisado
-      complete_description: Analisamos seu PDF e veja o que encontramos.
-      document_type_label: Tipo de documento
-      source_statement: Extrato de origem
-      summary_label: Resumo
-      email_sent_notice: Enviamos um e-mail para você com os próximos passos.
-      back_to_imports: Voltar às importações
-      unknown_state_title: Status desconhecido
-      unknown_state_description: Esta importação está em um status inesperado. Volte às importações.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Falha no processamento: %{error}"
-      errors:
-        provider_no_pdf_support: O provedor de IA não oferece suporte ao processamento de PDF
-      ready_for_review_title: Pronto para revisão
-      ready_for_review_description:
-        one: "%{count} transação do seu extrato ainda não está nesta conta. Revise e publique para adicioná-la."
-        other: "%{count} transações do seu extrato ainda não estão nesta conta. Revise e publique para adicioná-las."
-      transactions_extracted: Transações extraídas
-      transactions_extracted_count:
-        one: "%{count} transação"
-        other: "%{count} transações"
-      select_account: Importar para a conta
-      select_account_placeholder: Selecione uma conta...
-      select_account_hint: Escolha em qual conta importar estas transações.
-      no_accounts: Nenhuma conta disponível. Crie uma conta primeiro.
-      create_account: Criar conta
-      save_account: Salvar
-      publish_transactions:
-        one: Publicar %{count} transação
-        other: Publicar %{count} transações
-      review_transactions: Revisar transações
-      view_summary: Ver resumo da importação
-      already_recorded_note:
-        one: "%{count} já estava nesta conta e foi associada ao extrato."
-        other: "%{count} já estavam nesta conta e foram associadas ao extrato."
-      complete_fully_reconciled:
-        one: Todas as transações deste extrato já estavam na sua conta. %{count} foi associada e marcada como conciliada — nada precisou ser importado.
-        other: Todas as transações deste extrato já estavam na sua conta. Todas as %{count} foram associadas e marcadas como conciliadas — nada precisou ser importado.
-      select_account_to_continue: Selecione uma conta acima para continuar.
-      unknown_document_type: Desconhecido

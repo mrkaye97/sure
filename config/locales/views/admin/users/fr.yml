@@ -66,10 +66,6 @@ fr:
           description: Ces identités ne peuvent ni créer ni reconnecter un compte. N'en autorisez une de nouveau que si la suppression était accidentelle.
           title: Identités SSO supprimées
         role_descriptions:
-          admin: Administrateur familial. Peut accéder aux paramètres avancés comme
-            les clés API, les importations et les prompts IA.
-          guest: Expérience axée sur l'assistant avec des permissions volontairement
-            restreintes pour les parcours d'introduction.
           member: Accès utilisateur de base. Peut gérer ses propres comptes, transactions
             et paramètres.
           super_admin: Administrateur de l'instance. Peut gérer les fournisseurs SSO,

@@ -122,21 +122,6 @@ class RetirementPlanTest < ActiveSupport::TestCase
     assert_equal before + 5_000, RetirementPlan.for(@admin).projection(as_of: AS_OF).current_assets
   end
 
-  test "cash, investments and crypto count as liquid and investment assets; cards, loans and property do not" do
-    own_account(owner: @member, amount: 1_000)
-    plan = RetirementPlan.for(@member)
-    base = plan.projection(as_of: AS_OF).current_assets
-
-    own_account(owner: @member, amount: 700, accountable: CreditCard.new)
-    own_account(owner: @member, amount: 90_000, accountable: Loan.new)
-    own_account(owner: @member, amount: 400_000, accountable: Property.new)
-    assert_equal base, RetirementPlan.for(@member).projection(as_of: AS_OF).current_assets
-
-    own_account(owner: @member, amount: 2_000, accountable: Investment.new)
-    own_account(owner: @member, amount: 300, accountable: Crypto.new)
-    assert_equal base + 2_300, RetirementPlan.for(@member).projection(as_of: AS_OF).current_assets
-  end
-
   test "each account counts at its latest balance on or before the reference date" do
     account = own_account(owner: @member, amount: 1_000, date: AS_OF - 10)
     Balance.create!(account: account, date: AS_OF - 1, balance: 1_500, currency: "USD")

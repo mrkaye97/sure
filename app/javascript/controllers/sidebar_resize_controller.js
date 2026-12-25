@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus";
 import {
   SIDEBAR_ABS_MAX,
-  SIDEBAR_DEFAULTS,
+  SIDEBAR_DEFAULT_WIDTH,
   clampSidebarWidth,
 } from "utils/sidebar_resize";
 import {
@@ -9,8 +9,7 @@ import {
   markLayoutAnimating,
 } from "utils/layout_animating";
 
-// Drives the draggable dividers on the left (accounts) and right (assistant)
-// sidebars. The chosen width is stored as a CSS variable on the root layout
+// Drives the draggable divider on the left (accounts) sidebar. The chosen width is stored as a CSS variable on the root layout
 // element and on <html> (consumed via `max-width: var(--left-sidebar-width)`) and persisted
 // per-device in localStorage. Width changes compose with the show/hide toggle
 // owned by app_layout_controller — collapsing wins via `w-0`, reopening
@@ -18,13 +17,10 @@ import {
 //
 // Connects to data-controller="sidebar-resize"
 export default class extends Controller {
-  static targets = ["leftSidebar", "rightSidebar"];
+  static targets = ["leftSidebar"];
 
-  static STORAGE_KEYS = {
-    left: "sure.sidebarWidth.left",
-    right: "sure.sidebarWidth.right",
-  };
-  // Keyboard nudge step (px) for the focusable divider handles.
+  static STORAGE_KEY = "sure.sidebarWidth.left";
+  // Keyboard nudge step (px) for the focusable divider handle.
   static KEY_STEP = 16;
 
   #drag = null;
@@ -33,8 +29,7 @@ export default class extends Controller {
   #handle = null;
 
   connect() {
-    this.#applyStoredWidth("left");
-    this.#applyStoredWidth("right");
+    this.#applyStoredWidth();
   }
 
   // Ends a drag in progress as a pointerup would: Stimulus reuses this
@@ -44,34 +39,13 @@ export default class extends Controller {
     this.#endResize();
   }
 
-  startLeft(event) {
-    this.#startResize(event, "left");
+  // Double-clicking the divider restores its default width.
+  reset() {
+    this.#commitWidth(SIDEBAR_DEFAULT_WIDTH);
   }
 
-  startRight(event) {
-    this.#startResize(event, "right");
-  }
-
-  // Arrow keys nudge the focused divider; Home resets to the default width.
-  keyLeft(event) {
-    this.#keyResize(event, "left");
-  }
-
-  keyRight(event) {
-    this.#keyResize(event, "right");
-  }
-
-  // Double-clicking a divider restores its default width.
-  resetLeft() {
-    this.#commitWidth("left", SIDEBAR_DEFAULTS.left);
-  }
-
-  resetRight() {
-    this.#commitWidth("right", SIDEBAR_DEFAULTS.right);
-  }
-
-  #startResize(event, side) {
-    const sidebar = this.#sidebar(side);
+  start(event) {
+    const sidebar = this.#sidebar();
     // One drag at a time: a second one would orphan the first's hold on
     // utils/layout_animating and leave the page marked.
     if (!sidebar || this.#drag) return;
@@ -83,7 +57,6 @@ export default class extends Controller {
     // A click on the divider (no movement) changes nothing: its position,
     // read against the sidebars' current sizes, could clamp the width.
     this.#drag = {
-      side,
       sidebar,
       pointerId: event.pointerId,
       startX: event.clientX,
@@ -132,19 +105,15 @@ export default class extends Controller {
     if (!this.#drag.moved && event.clientX === this.#drag.startX) return;
     this.#drag.moved = true;
 
-    const { side, sidebar } = this.#drag;
-    const rect = sidebar.getBoundingClientRect();
-    // Left handle sits on the sidebar's right edge; right handle on its left.
-    const raw =
-      side === "left" ? event.clientX - rect.left : rect.right - event.clientX;
-
-    this.#setWidth(side, this.#clamp(side, raw));
+    // The handle sits on the sidebar's right edge.
+    const rect = this.#drag.sidebar.getBoundingClientRect();
+    this.#setWidth(this.#clamp(event.clientX - rect.left));
   }
 
   #endResize() {
     if (!this.#drag) return;
 
-    const { side, sidebar, release } = this.#drag;
+    const { sidebar, release } = this.#drag;
     release();
     // Lay out the final width while transitions are still off, as a stored
     // width is applied: restored first, a width written by the last move but
@@ -155,86 +124,73 @@ export default class extends Controller {
     document.body.style.cursor = "";
     this.#teardownListeners();
 
-    if (this.#drag.moved) this.#persist(side, this.#currentWidth(side));
+    if (this.#drag.moved) this.#persist(this.#currentWidth());
     this.#drag = null;
   }
 
-  #keyResize(event, side) {
-    // A left sidebar grows as its right edge moves right; a right sidebar grows
-    // as its left edge moves left. Mirror the arrow direction per side so the
-    // key matches the visual edge movement.
-    const dir = side === "left" ? 1 : -1;
+  // Arrow keys nudge the focused divider; Home resets to the default width.
+  key(event) {
     const step = this.constructor.KEY_STEP;
     let next;
     if (event.key === "ArrowRight") {
-      next = this.#currentWidth(side) + dir * step;
+      next = this.#currentWidth() + step;
     } else if (event.key === "ArrowLeft") {
-      next = this.#currentWidth(side) - dir * step;
+      next = this.#currentWidth() - step;
     } else if (event.key === "Home") {
-      next = SIDEBAR_DEFAULTS[side];
+      next = SIDEBAR_DEFAULT_WIDTH;
     } else {
       return;
     }
 
     event.preventDefault();
-    this.#commitWidth(side, next);
+    this.#commitWidth(next);
   }
 
   // From the keyboard or a double-click: the sidebar animates to the new
   // width (its open/close transition), so the page is marked as for a toggle.
-  #commitWidth(side, rawWidth) {
-    const width = this.#clamp(side, rawWidth);
-    const sidebar = this.#sidebar(side);
-    if (sidebar && width !== this.#currentWidth(side))
+  #commitWidth(rawWidth) {
+    const width = this.#clamp(rawWidth);
+    const sidebar = this.#sidebar();
+    if (sidebar && width !== this.#currentWidth())
       markLayoutAnimating(sidebar);
-    this.#setWidth(side, width);
-    this.#persist(side, width);
+    this.#setWidth(width);
+    this.#persist(width);
   }
 
-  #applyStoredWidth(side) {
+  #applyStoredWidth() {
     let stored = Number.NaN;
     try {
       stored = Number.parseInt(
-        localStorage.getItem(this.constructor.STORAGE_KEYS[side]),
+        localStorage.getItem(this.constructor.STORAGE_KEY),
         10,
       );
     } catch (_e) {
       // Storage blocked (private mode / locked down) — fall back to default.
     }
-    const requested = Number.isFinite(stored) ? stored : SIDEBAR_DEFAULTS[side];
-    const width = this.#clamp(side, requested);
-    // #clamp reads the other sidebar's size, laying the page out at the
-    // width it has now, so a different stored width would animate the
+    const requested = Number.isFinite(stored) ? stored : SIDEBAR_DEFAULT_WIDTH;
+    const width = this.#clamp(requested);
+    // Once the page is laid out, a different stored width would animate the
     // sidebar (its max-width) on every page load, laying out the activity
     // rows each frame. A restored width applies at once instead.
-    const sidebar = this.#sidebar(side);
+    const sidebar = this.#sidebar();
     if (sidebar) sidebar.style.transition = "none";
-    this.#setWidth(side, width);
+    this.#setWidth(width);
     if (sidebar) {
       sidebar.getBoundingClientRect();
       sidebar.style.transition = "";
     }
   }
 
-  #clamp(side, rawWidth) {
-    const opposite = this.#sidebar(side === "left" ? "right" : "left");
-    // Use the opposite sidebar's *rendered* width, not its stored CSS variable:
-    // a collapsed sidebar renders at 0 (w-0), so its space is correctly freed
-    // for this one instead of staying reserved at the stored value.
-    const otherWidth = opposite
-      ? Math.round(opposite.getBoundingClientRect().width)
-      : 0;
-
+  #clamp(rawWidth) {
     return clampSidebarWidth(rawWidth, {
       viewportWidth: window.innerWidth || 1280,
-      otherWidth,
-      absMax: SIDEBAR_ABS_MAX[side],
+      absMax: SIDEBAR_ABS_MAX,
     });
   }
 
-  #persist(side, width) {
+  #persist(width) {
     try {
-      localStorage.setItem(this.constructor.STORAGE_KEYS[side], String(width));
+      localStorage.setItem(this.constructor.STORAGE_KEY, String(width));
     } catch (_e) {
       // Private browsing / storage disabled — width still applies for this session.
     }
@@ -245,24 +201,21 @@ export default class extends Controller {
   // inline width, so until this controller connects the sidebar takes the
   // <html> one. Kept in step, a resize since the page loaded can't make the
   // new page start at the old width and slide to this one.
-  #setWidth(side, width) {
-    this.element.style.setProperty(`--${side}-sidebar-width`, `${width}px`);
-    document.documentElement.style.setProperty(`--${side}-sidebar-width`, `${width}px`);
+  #setWidth(width) {
+    this.element.style.setProperty("--left-sidebar-width", `${width}px`);
+    document.documentElement.style.setProperty("--left-sidebar-width", `${width}px`);
   }
 
-  #currentWidth(side) {
+  #currentWidth() {
     const value = Number.parseInt(
-      this.element.style.getPropertyValue(`--${side}-sidebar-width`),
+      this.element.style.getPropertyValue("--left-sidebar-width"),
       10,
     );
-    return Number.isFinite(value) ? value : SIDEBAR_DEFAULTS[side];
+    return Number.isFinite(value) ? value : SIDEBAR_DEFAULT_WIDTH;
   }
 
-  #sidebar(side) {
-    if (side === "left") {
-      return this.hasLeftSidebarTarget ? this.leftSidebarTarget : null;
-    }
-    return this.hasRightSidebarTarget ? this.rightSidebarTarget : null;
+  #sidebar() {
+    return this.hasLeftSidebarTarget ? this.leftSidebarTarget : null;
   }
 
   #teardownListeners() {

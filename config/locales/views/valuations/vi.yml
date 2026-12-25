@@ -12,7 +12,6 @@ vi:
       loan_balance: số dư khoản vay
       property_value: giá trị bất động sản
       vehicle_value: giá trị xe
-      crypto_balance: số dư tiền mã hóa
       asset_value: giá trị tài sản
       liability_balance: số dư nợ phải trả
       balance: số dư

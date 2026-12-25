@@ -26,7 +26,6 @@ nl:
       classifier:
         apply: "Toepassen"
         lock_results: "De categorieën die de classificator instelt vergrendelen"
-        lock_results_hint: "Voorkomt dat regels de keuzes van Bayes wijzigen, tenzij u bij een regel op Toepassen klikt. AI wijzigt de keuzes van Bayes nooit, vergrendeld of niet."
         rule: "Categoriseren met de classificator"
         rule_hint: "De regel Categorieclassificator, die hiermee in Regels aan en uit gaat. Hij categoriseert transacties zonder categorie in de volgorde van uw regels, na elke synchronisatie; waarover hij twijfelt, blijft over voor een regel voor automatisch categoriseren."
         threshold: "Drempel"
@@ -77,7 +76,6 @@ nl:
           other: "%{count} goede antwoorden"
       matcher:
         lock_similar_merchants: "De handelaren die de matcher instelt vergrendelen"
-        lock_similar_merchants_hint: "Voorkomt dat regels, AI en synchronisaties ze wijzigen, tenzij u bij een regel op Toepassen klikt. Eigen vergrendelingen van de matcher tellen niet als bevestigd (Afstemming handelaar-matcher)."
         rule: "Ontbrekende handelaren invullen vanuit bijna-duplicaten"
         rule_hint: "De regel Handelaar-matcher, die hiermee in Regels aan en uit gaat. In de volgorde van uw regels krijgt een transactie zonder handelaar de handelaar die al haar bijna-duplicaten hebben, zoals \"NETFLIX.COM 8812\" en \"Netflix com\". Overboekingen worden overgeslagen."
         similar_threshold: "Overeenkomst"
@@ -118,10 +116,8 @@ nl:
         auto_tune: "Automatisch afstemmen"
         category_training: "Afstemming categorieclassificator"
         clear_locks: "Bayes-vergrendelingen opheffen"
-        clear_locks_confirm_body: "Ontgrendelt de categorieën die Bayes heeft vergrendeld en de handelaren die de matcher heeft vergrendeld en die nog steeds zijn wat ze hebben ingesteld, zodat regels en AI ze weer kunnen wijzigen. De categorieën en handelaren blijven staan."
         clear_locks_confirm_button: "Vergrendelingen opheffen"
         clear_locks_confirm_title: "Bayes-vergrendelingen opheffen?"
-        description: "De Bayes-categorieclassificator leert van uw gecategoriseerde transacties en categoriseert nieuwe vóór elke AI-provider. Wijzigingen in deze instellingen gaan in vanaf de volgende categorisatieronde; transacties die al gecategoriseerd zijn, behouden hun categorie."
         matcher: "Matcher"
         matcher_description: "Vult ontbrekende handelaren in vanuit bijna-duplicaten, als de regel Handelaar-matcher (na elke synchronisatie) en bij Uitvoeren. Het wijzigt de opgeslagen handelaren."
         matcher_tuning: "Afstemming handelaar-matcher"

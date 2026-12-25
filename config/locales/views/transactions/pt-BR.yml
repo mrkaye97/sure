@@ -191,12 +191,8 @@ pt-BR:
       changed_afterwards: A categoria foi alterada depois.
       deleted_category: uma categoria que não existe mais
       sources:
-        ai: pela IA
         bayes: pelo classificador Bayes local
       labels:
-        ai:
-          current: IA
-          history: Histórico de IA
         bayes:
           current: Bayes
           history: Histórico Bayes
@@ -326,7 +322,6 @@ pt-BR:
         category: Categoria
         tag: Tag
         merchant: Estabelecimento
-        ai: IA
         attachment: Anexo
     convert_to_trade:
       title: Converter em negociação com ativo
@@ -402,17 +397,12 @@ pt-BR:
           transfer: Transferência
           confirmed: Lançada
           pending: Pendente
-          ai_current: IA
-          ai_history: Histórico de IA
           attachment_with: Com anexo
           attachment_without: Sem anexo
         attachment_filter:
           with: Com anexo
           without: Sem anexo
         ai_filter:
-          current: IA
-          current_description: A categoria ainda é a atribuída automaticamente (IA ou Bayes).
-          history: Histórico de IA
           history_description: Foi categorizada automaticamente, mas a categoria foi alterada depois.
         type_filter:
           expense: Despesa

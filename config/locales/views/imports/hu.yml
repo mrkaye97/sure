@@ -250,7 +250,6 @@ hu:
       qif_import: "QIF importálás"
       category_import: "Kategóriaimportálás"
       rule_import: "Szabályimportálás"
-      pdf_import: "PDF importálás"
       document_import: "Dokumentumimportálás"
       sure_import: "Sure importálás"
     steps:
@@ -282,7 +281,6 @@ hu:
           qif_import: "QIF"
           category_import: "Kategória"
           rule_import: "Szabály"
-          pdf_import: "PDF"
           document_import: "Dokumentum"
           sure_import: "Sure"
         status:
@@ -312,8 +310,6 @@ hu:
       import_qif: Importálás Quickenből (QIF)
       import_sure: Importálás Sure-ból
       import_sure_description: Teljes exportból készült .ndjson fájl
-      import_file: Dokumentum importálása
-      import_file_description: Mesterséges intelligenciával segített PDF-elemzés és kereshető fájlfeltöltés
       requires_account: Először importálj számlákat a lehetőség feloldásához.
       resume: "%{type} folytatása"
       sources: Források
@@ -323,15 +319,7 @@ hu:
       invalid_file_type: Érvénytelen fájltípus. Kérjük, tölts fel CSV fájlt.
       csv_uploaded: A CSV sikeresen feltöltve.
       ndjson_uploaded: Az NDJSON fájl sikeresen feltöltve.
-      pdf_too_large: A PDF fájl túl nagy. A maximális méret %{max_size} MB.
-      pdf_processing: A PDF feldolgozás alatt áll. Az elemzés elkészültéről e-mailben értesítünk.
-      invalid_pdf: A feltöltött fájl nem érvényes PDF.
-      document_too_large: A dokumentumfájl túl nagy. A maximális méret %{max_size} MB.
-      invalid_document_file_type: Érvénytelen dokumentumfájl-típus az aktív vektortárhoz.
-      document_uploaded: A dokumentum sikeresen feltöltve.
-      document_upload_failed: Nem sikerült feltölteni a dokumentumot a vektortárba. Kérjük, próbáld újra.
       invalid_ndjson_file_type: Érvénytelen fájltípus vagy formátum. Kérjük, tölts fel érvényes .ndjson vagy .json exportfájlt.
-      document_provider_not_configured: Nincs vektortár konfigurálva dokumentumfeltöltéshez.
     show:
       finalize_upload: Kérjük, fejezd be a fájlfeltöltést.
       finalize_mappings: Kérjük, véglegesítsd a leképezéseket a továbblépés előtt.
@@ -345,48 +333,3 @@ hu:
       back_to_imports: Vissza az importálásokhoz
     errors:
       custom_column_requires_inflow: "Az egyéni oszlopos importáláshoz be kell jelölni egy beérkező összeg oszlopot"
-    document_types:
-      bank_statement: Bankszámlakivonat
-      credit_card_statement: Hitelkártyakivonat
-      investment_statement: Befektetési kimutatás
-      financial_document: Pénzügyi dokumentum
-      contract: Szerződés
-      other: Egyéb dokumentum
-      unknown: Ismeretlen dokumentum
-    pdf_import:
-      processing_title: PDF feldolgozása folyamatban
-      processing_description: Mesterséges intelligenciával elemezzük a dokumentumodat. Ez eltarthat egy ideig. Az elemzés elkészültéről e-mailben értesítünk.
-      check_status: Állapot ellenőrzése
-      back_to_dashboard: Vissza az irányítópultra
-      failed_title: Feldolgozás sikertelen
-      failed_description: Nem sikerült feldolgozni a PDF dokumentumodat. Kérjük, próbáld újra, vagy vedd fel a kapcsolatot az ügyfélszolgálattal.
-      try_again: Újrapróbálkozás
-      delete_import: Importálás törlése
-      complete_title: Dokumentum elemezve
-      complete_description: Elemeztük a PDF-edet, és íme, amit találtunk.
-      document_type_label: Dokumentum típusa
-      summary_label: Összefoglaló
-      email_sent_notice: E-mailben elküldtük a következő lépéseket.
-      back_to_imports: Vissza az importálásokhoz
-      unknown_state_title: Ismeretlen állapot
-      unknown_state_description: Ez az importálás váratlan állapotban van. Kérjük, térj vissza az importálásokhoz.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Feldolgozási hiba: %{error}"
-      ready_for_review_title: Felülvizsgálatra kész
-      ready_for_review_description: "%{count} tranzakciót vontunk ki a kimutatásodból. Ellenőrizd és tedd közzé, hogy hozzáadódjon a számládhoz."
-      transactions_extracted: Kinyert tranzakciók
-      transactions_extracted_count:
-        one: "%{count} tranzakció"
-        other: "%{count} tranzakció"
-      select_account: Importálás számlára
-      select_account_placeholder: Válassz számlát...
-      select_account_hint: Válaszd ki, melyik számlára szeretnéd importálni ezeket a tranzakciókat.
-      no_accounts: Nincs elérhető számla. Kérjük, először hozz létre egyet.
-      create_account: Számla létrehozása
-      save_account: Mentés
-      publish_transactions:
-        one: "%{count} tranzakció közzététele"
-        other: "%{count} tranzakció közzététele"
-      review_transactions: Tranzakciók áttekintése
-      select_account_to_continue: A folytatáshoz kérjük, válassz fentebb számlát.
-      unknown_document_type: Ismeretlen

@@ -43,4 +43,4 @@ ignore_unused:
   - 'errors.*'
   - 'helpers.*'
   - 'support.*'
-  - '{credit_cards,cryptos,depositories,other_assets,other_liabilities,loans,vehicles,properties,investments}.{create,update,destroy}.success'
+  - '{credit_cards,depositories,other_assets,other_liabilities,loans,vehicles,properties,investments}.{create,update,destroy}.success'

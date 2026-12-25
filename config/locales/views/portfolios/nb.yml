@@ -3,7 +3,6 @@ nb:
   portfolios:
     empty_state:
       add_account: "Legg til en investeringskonto"
-      description: "Megler-, pensjons- og kryptokontoer som du tar med i økonomien og rapportene dine, vises her med saldo."
       title: "Ingen investeringskontoer å vise"
     holdings:
       columns:

@@ -563,35 +563,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # The Wise sync links a conversion's legs again on its own, so removing
-  # that link rejects it, and the legs stay unlinked.
-  test "rejects a link the Wise sync makes, so it stays removed" do
-    wise_item, legs = wise_conversion
-    wise_item.link_jar_transfers!
-    transfer = Transfer.find_by!(inflow_transaction_id: legs["EUR"].entryable_id)
-
-    delete transfer_url(transfer)
-
-    assert RejectedTransfer.exists?(inflow_transaction_id: legs["EUR"].entryable_id, outflow_transaction_id: legs["GBP"].entryable_id)
-    assert_no_difference -> { Transfer.count } do
-      wise_item.link_jar_transfers!
-    end
-    assert_equal %w[standard standard], legs.values.map { |entry| entry.entryable.reload.kind }
-  end
-
-  test "removing a Wise link that carries notes keeps it removed" do
-    wise_item, legs = wise_conversion
-    wise_item.link_jar_transfers!
-    transfer = Transfer.find_by!(inflow_transaction_id: legs["EUR"].entryable_id)
-    transfer.update!(notes: "Moved my savings")
-
-    delete transfer_url(transfer)
-
-    assert_no_difference -> { Transfer.count } do
-      wise_item.link_jar_transfers!
-    end
-  end
-
   test "removing a confirmed transfer keeps the pair out of the next auto-match" do
     family = users(:family_admin).family
     outflow = create_transaction(date: 1.day.ago.to_date, account: accounts(:depository), amount: 432.10)
@@ -802,35 +773,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     outflow = transfer.outflow_transaction.reload
     assert_equal category, outflow.category
     assert outflow.locked?(:category_id), "a cleanup or sync would treat an unlocked choice as its own"
-  end
-
-  test "a category re-chosen in the transfer editor stays the user's where the AI had set it" do
-    transfer = transfers(:one)
-    category = families(:dylan_family).investment_contributions_category
-    outflow = transfer.outflow_transaction
-    outflow.enrich_attribute(:category_id, category.id, source: "ai")
-    outflow.lock_attr!(:category_id)
-
-    patch transfer_url(transfer), params: { transfer: { category_id: category.id } }
-
-    assert_empty Transaction.where(id: outflow.id).without_user_category_lock
-    outflow.reload.update!(kind: "funds_movement")
-    assert_equal category, outflow.reload.category
-  end
-
-  test "a different category chosen in the transfer editor keeps the AI's superseded suggestion" do
-    transfer = transfers(:one)
-    outflow = transfer.outflow_transaction
-    outflow.enrich_attribute(:category_id, categories(:food_and_drink).id, source: "ai")
-    outflow.lock_attr!(:category_id)
-    category = families(:dylan_family).investment_contributions_category
-
-    patch transfer_url(transfer), params: { transfer: { category_id: category.id } }
-
-    assert_equal category, outflow.reload.category
-    suggestion = DataEnrichment.find_by(enrichable: outflow, attribute_name: "category_id", source: "ai")
-    assert suggestion, "the AI's suggestion was deleted, so the transaction leaves the AI history filter"
-    assert_equal true, suggestion.metadata["superseded"]
   end
 
   test "confirming a transfer keeps the outflow category" do

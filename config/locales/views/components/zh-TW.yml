@@ -9,7 +9,6 @@ zh-TW:
       balance_reconciliation:
         labels:
           adjustments: 調整
-          buys: 買入
           change_in_brokerage_cash: 券商現金變動
           change_in_holdings_market: 持股變動（市價變動）
           change_in_holdings_trades: 持股變動（買入／賣出）
@@ -25,14 +24,12 @@ zh-TW:
           net_principal_change: 本金淨變動
           net_value_change: 價值淨變動
           payments: 付款
-          sells: 賣出
           start_balance: 期初餘額
           start_principal: 期初本金
           start_value: 期初價值
         tooltips:
           adjustments: 手動對帳或其他調整
           adjustments_asset: 手動調整價值或重新估價
-          buys: 當天買入的加密貨幣
           change_in_brokerage_cash: 存入、提領與交易造成的現金淨變動
           change_in_holdings_market: 市價波動造成的持股價值變動
           change_in_holdings_trades: 買賣證券對持股的影響
@@ -43,7 +40,6 @@ zh-TW:
           end_value: 計入所有變動之後算出的價值
           final_balance: 當天最後的帳戶餘額
           final_balance_credit: 當天最後的應付餘額
-          final_balance_crypto: 當天最後的加密貨幣持有價值
           final_balance_investment: 當天最後的投資組合價值
           final_principal: 當天最後的本金餘額
           final_value: 當天最後的資產價值
@@ -52,10 +48,8 @@ zh-TW:
           net_principal_change: 當天的本金償還與新增借款
           net_value_change: 所有價值變動，包含修繕改良與折舊
           payments: 當天對這張卡片的還款
-          sells: 當天賣出的加密貨幣
           start_balance: 這一天開始時的帳戶餘額
           start_balance_credit: 這一天開始時的應付餘額
-          start_balance_crypto: 這一天開始時的加密貨幣持有價值
           start_balance_investment: 這一天開始時的投資組合總值
           start_principal: 這一天開始時的本金餘額
           start_value: 這一天開始時的資產價值

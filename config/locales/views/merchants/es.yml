@@ -27,11 +27,6 @@ es:
       provider_title: Comercios del proveedor
       provider_empty: Aún no hay comercios del proveedor vinculados a %{moniker}
       provider_read_only: Los comercios del proveedor se sincronizan desde tus instituciones conectadas. No se pueden editar aquí.
-      provider_info: Estos comercios han sido detectados automáticamente por tus conexiones bancarias o por IA. Puedes editarlos para crear tu propia copia o eliminarlos para desvincularlos de tus transacciones.
-      enhance_info:
-        one: A %{count} comercio del proveedor le falta la información del sitio web. Mejora con IA para detectar sitios web, mostrar logotipos y fusionar comercios duplicados.
-        other: A %{count} comercios del proveedor les falta la información del sitio web. Mejora con IA para detectar sitios web, mostrar logotipos y fusionar comercios duplicados.
-      enhance_button: Mejorar con IA
       search_family_merchants: Buscar comercios propios...
       search_provider_merchants: Buscar comercios del proveedor...
       no_family_merchants_found: No se han encontrado comercios propios que coincidan
@@ -76,9 +71,6 @@ es:
       remove: Eliminar
       remove_confirm_title: ¿Eliminar comercio?
       remove_confirm_body: ¿Estás seguro de que quieres eliminar %{name}? Esto desvinculará todas las transacciones asociadas a este comercio, pero no eliminará el comercio en sí.
-    enhance:
-      success: Se ha iniciado la mejora de comercios del proveedor. Los comercios se mejorarán y los duplicados se fusionarán en breve.
-      already_running: Ya hay una mejora en curso. Espera a que termine.
     update:
       success: Comercio actualizado con éxito
       converted_success: Comercio convertido y actualizado con éxito

@@ -11,7 +11,6 @@ ca:
       balance_reconciliation:
         labels:
           adjustments: Ajustos
-          buys: Compres
           change_in_brokerage_cash: Variació de l'efectiu del broker
           change_in_holdings_market: Variació de les posicions (preu de mercat)
           change_in_holdings_trades: Variació de les posicions (compres/vendes)
@@ -27,14 +26,12 @@ ca:
           net_principal_change: Variació neta del capital
           net_value_change: Variació neta del valor
           payments: Pagaments
-          sells: Vendes
           start_balance: Saldo inicial
           start_principal: Capital inicial
           start_value: Valor inicial
         tooltips:
           adjustments: Conciliacions manuals o altres ajustos
           adjustments_asset: Ajustos de valor manuals o taxacions
-          buys: Compres de cripto durant el dia
           change_in_brokerage_cash: Variació neta de l'efectiu per dipòsits, retirades
             i operacions
           change_in_holdings_market: Variació del valor de les posicions per moviments
@@ -48,7 +45,6 @@ ca:
           end_value: Valor calculat després de tots els canvis
           final_balance: Saldo final del compte del dia
           final_balance_credit: Saldo deutor final del dia
-          final_balance_crypto: Valor final de les posicions cripto del dia
           final_balance_investment: Valor final de la cartera del dia
           final_principal: Capital final del préstec del dia
           final_value: Valor final de l'actiu del dia
@@ -57,10 +53,8 @@ ca:
           net_principal_change: Pagaments de capital i nous préstecs durant el dia
           net_value_change: Totes les variacions de valor incloent millores i depreciació
           payments: Pagaments fets a la targeta durant el dia
-          sells: Vendes de cripto durant el dia
           start_balance: Saldo del compte a l'inici del dia
           start_balance_credit: Saldo deutor a l'inici del dia
-          start_balance_crypto: Valor de les posicions cripto a l'inici del dia
           start_balance_investment: Valor total de la cartera a l'inici del dia
           start_principal: Saldo del capital a l'inici del dia
           start_value: Valor de l'actiu a l'inici del dia

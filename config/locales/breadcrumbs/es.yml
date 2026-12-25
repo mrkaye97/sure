@@ -4,7 +4,6 @@ es:
     account_sharings: Cuentas compartidas
     account_statements: Archivo de extractos
     accounts: Cuentas
-    ai_prompts: Prompts de IA
     api_key: Clave API
     api_keys: Claves API
     appearance: Apariencia
@@ -15,10 +14,8 @@ es:
     categories: Categorías
     categorize: Categorizar
     changelog: Novedades
-    chats: Chats
     classifier: Clasificador
     credit_cards: Tarjetas de crédito
-    cryptos: Cripto
     dashboard: Panel
     debug: Depuración
     debugs: Depuración
@@ -37,10 +34,7 @@ es:
     investments: Inversiones
     invitations: Invitaciones
     invite_codes: Códigos de invitación
-    llm_usage: Uso de LLM
-    llm_usages: Uso de LLM
     loans: Préstamos
-    mcp: Servidor MCP
     merchants: Comercios
     messages: Mensajes
     mfa: Autenticación de dos factores

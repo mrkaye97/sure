@@ -6,9 +6,9 @@ class Account::Syncer
   end
 
   def perform_sync(sync)
-    # This syncer is shared by every account type, and only investment and
-    # crypto accounts keep lot books, so only their syncs record the method.
-    if account.accountable_type.in?(%w[Investment Crypto])
+    # This syncer is shared by every account type, and only investment
+    # accounts keep lot books, so only their syncs record the method.
+    if account.accountable_type.in?(%w[Investment])
       sync.update!(data: (sync.data || {}).merge("cost_basis_method" => account.cost_basis_method))
     end
     Rails.logger.info("Processing balances (#{account.linked? ? 'reverse' : 'forward'})")

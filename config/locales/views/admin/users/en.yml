@@ -69,9 +69,9 @@ en:
           local_and_sso: "Local + SSO"
           sso_provider_tooltip: "SSO Provider: %{providers}"
         role_descriptions:
-          guest: "Assistant-first experience with intentionally restricted permissions for intro workflows."
+          guest: "Intentionally restricted permissions."
           member: "Basic user access. Can manage their own accounts, transactions, and settings."
-          admin: "Family administrator. Can access advanced settings like API keys, imports, and AI prompts."
+          admin: "Family administrator. Can access advanced settings like API keys and imports."
           super_admin: "Instance administrator. Can manage SSO providers, user roles, and impersonate users for support."
         invitations:
           pending_label: "Invited (pending)"

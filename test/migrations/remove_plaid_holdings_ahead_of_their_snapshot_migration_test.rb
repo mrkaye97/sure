@@ -55,19 +55,6 @@ class RemovePlaidHoldingsAheadOfTheirSnapshotMigrationTest < ActiveSupport::Test
     assert Holding.exists?(before.id)
   end
 
-  test "another provider's later row is kept" do
-    item = SimplefinItem.create!(family: @account.family, name: "SF", access_url: "https://example.com/access")
-    simplefin_account = SimplefinAccount.create!(simplefin_item: item, name: "Broker", account_id: "sf_1",
-                                                 currency: "USD", account_type: "investment", current_balance: 0)
-    other = AccountProvider.create!(account: @account, provider: simplefin_account)
-    later = @account.holdings.create!(security: @msft, date: Date.current, qty: 9, price: 50, amount: 450,
-                                      currency: "USD", account_provider_id: other.id)
-
-    run_migration
-
-    assert Holding.exists?(later.id)
-  end
-
   test "a row with no provider is kept" do
     calculated = @account.holdings.create!(security: @msft, date: Date.current, qty: 9, price: 50, amount: 450, currency: "USD")
 

@@ -815,14 +815,14 @@ class EntryTest < ActiveSupport::TestCase
     def import_simplefin(external_id, name:, date:, pending:)
       Account::ProviderImportAdapter.new(accounts(:depository)).import_transaction(
         external_id: external_id, amount: 25, currency: "USD", date: date, name: name,
-        source: "simplefin", extra: { "simplefin" => { "pending" => pending } }
+        source: "simplefin", extra: { "plaid" => { "pending" => pending } }
       )
     end
 
     def create_pending(account, date:, amount:)
       create_transaction(
         account: account, date: date, amount: amount,
-        entryable: Transaction.new(extra: { "simplefin" => { "pending" => true } })
+        entryable: Transaction.new(extra: { "plaid" => { "pending" => true } })
       )
     end
 end

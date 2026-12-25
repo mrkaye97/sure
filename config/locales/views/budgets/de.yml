@@ -64,7 +64,6 @@ de:
       fresh_button: Neu anfangen
       title: Budget einrichten
     edit:
-      autosuggest_description: Grundlage ist dein bisheriger Transaktionsverlauf. KI kann sich irren, prüf die Werte vor dem Fortfahren.
       autosuggest_title: Einnahmen & Ausgaben automatisch vorschlagen
       budgeted_spending: Geplante Ausgaben
       continue: Weiter

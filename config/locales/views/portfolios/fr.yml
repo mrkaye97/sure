@@ -3,7 +3,6 @@ fr:
   portfolios:
     empty_state:
       add_account: Ajouter un compte d'investissement
-      description: Les comptes de courtage, de retraite et de cryptomonnaies que vous incluez dans vos finances et vos rapports sont listés ici avec leur solde.
       title: Aucun compte d'investissement à afficher
     holdings:
       columns:

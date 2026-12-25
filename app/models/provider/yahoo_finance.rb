@@ -18,11 +18,9 @@ class Provider::YahooFinance < Provider
   # Whether Yahoo resolves this ticker to the listing on this MIC. A MIC with
   # no suffix mapping is looked up bare, which can be a different listing
   # (BHP alone is the NYSE ADR), unless the ticker already carries Yahoo's
-  # suffix. A crypto ticker (CRYPTO:BTC) is never a Yahoo listing. A security
+  # suffix. A security
   # with no MIC is looked up bare, as most of them are US shares entered by hand.
   def self.venue_supported?(exchange_operating_mic, ticker: nil)
-    return false if ticker.to_s.start_with?(Provider::BinancePublic::CRYPTO_PREFIX)
-
     exchange_operating_mic.blank? ||
       UNSUFFIXED_MICS.include?(exchange_operating_mic) ||
       EXCHANGE_CONFIG.key?(exchange_operating_mic) ||

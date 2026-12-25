@@ -78,7 +78,6 @@ de:
       balance_reconciliation:
         labels:
           adjustments: Anpassungen
-          buys: Käufe
           change_in_brokerage_cash: Veränderung der Barmittel im Depot
           change_in_holdings_market: Veränderung der Bestände (Kursbewegung)
           change_in_holdings_trades: Veränderung der Bestände (Käufe/Verkäufe)
@@ -94,14 +93,12 @@ de:
           net_principal_change: Netto-Veränderung der Restschuld
           net_value_change: Netto-Wertveränderung
           payments: Zahlungen
-          sells: Verkäufe
           start_balance: Anfangssaldo
           start_principal: Restschuld am Anfang
           start_value: Anfangswert
         tooltips:
           adjustments: Manuelle Abgleiche oder andere Anpassungen
           adjustments_asset: Manuelle Wertanpassungen oder Gutachten
-          buys: Krypto-Käufe an diesem Tag
           change_in_brokerage_cash: Netto-Veränderung der Barmittel durch Ein- und Auszahlungen sowie Trades
           change_in_holdings_market: Wertveränderung der Bestände durch Kursbewegungen
           change_in_holdings_trades: Auswirkung von Käufen und Verkäufen auf die Bestände
@@ -112,7 +109,6 @@ de:
           end_value: Der errechnete Wert nach allen Veränderungen
           final_balance: Der Kontostand am Ende des Tages
           final_balance_credit: Der Schuldenstand am Ende des Tages
-          final_balance_crypto: Der Wert der Krypto-Bestände am Ende des Tages
           final_balance_investment: Der Depotwert am Ende des Tages
           final_principal: Die Restschuld am Ende des Tages
           final_value: Der Vermögenswert am Ende des Tages
@@ -121,10 +117,8 @@ de:
           net_principal_change: Tilgungen und neue Kreditaufnahmen an diesem Tag
           net_value_change: Alle Wertveränderungen, auch durch Verbesserungen und Abnutzung
           payments: Zahlungen auf die Karte an diesem Tag
-          sells: Krypto-Verkäufe an diesem Tag
           start_balance: Der Kontostand zu Beginn dieses Tages
           start_balance_credit: Der Schuldenstand zu Beginn dieses Tages
-          start_balance_crypto: Der Wert der Krypto-Bestände zu Beginn dieses Tages
           start_balance_investment: Der gesamte Depotwert zu Beginn dieses Tages
           start_principal: Die Restschuld zu Beginn dieses Tages
           start_value: Der Vermögenswert zu Beginn dieses Tages

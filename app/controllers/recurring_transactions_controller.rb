@@ -1,6 +1,3 @@
-# Bills subsystem: this controller gained the declared-bill and declared-income
-# create paths, editable identity and frequency, suggestion confirm/dismiss, and
-# schedule pinning on a hand-set cadence.
 class RecurringTransactionsController < ApplicationController
   include RecurringFeatureGuardable
 
@@ -11,10 +8,7 @@ class RecurringTransactionsController < ApplicationController
   # targets _top and cannot live inside a turbo frame).
   PICKER_SHOWN = 20
 
-  # The declare, edit and suggestion paths shipped with Bills and sit behind
-  # its preview gate like every other Bills surface. The actions that predate
-  # Bills (index, toggle_status, destroy, update_settings, identify, cleanup)
-  # keep their historical reach.
+  # The declare, edit and suggestion paths sit behind the preview gate.
   before_action :ensure_recurring_enabled, only: %i[new create edit update confirm dismiss]
   before_action :set_recurring_transaction, only: %i[edit update toggle_status destroy confirm dismiss]
   before_action :ensure_series_writable, only: %i[update toggle_status destroy confirm dismiss]
@@ -168,8 +162,8 @@ class RecurringTransactionsController < ApplicationController
       flash[:notice] = @recurring_transaction.typed_income? ? t(".success_income") : t(".success")
 
       respond_to do |format|
-        format.html { redirect_to bills_path }
-        format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, bills_path) }
+        format.html { redirect_to recurring_transactions_path }
+        format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, recurring_transactions_path) }
       end
     else
       render :new, status: :unprocessable_entity, layout: dialog_layout
@@ -254,19 +248,12 @@ class RecurringTransactionsController < ApplicationController
     end
 
     flash[:notice] = t(income ? "recurring_transactions.deleted_income" : "recurring_transactions.deleted")
-    # Back to a visited /bills/:id would reopen, or 404 on, what was just removed.
-    if came_from?(bill_path(@recurring_transaction))
-      redirect_to bills_path
-    else
-      redirect_back_or_to bills_path
-    end
+    redirect_back_or_to recurring_transactions_path
   end
 
   protected
 
-    # Seeds the dialog's model from an existing transaction. Shared with the
-    # smart-fill path, so a failed suggestion still leaves the user exactly
-    # where the plain prefill would have.
+    # Seeds the dialog's model from an existing transaction.
     def prefill_recurring_from_entry(entry)
       @source_entry = entry
       @covering_series = covering_series_for(entry)

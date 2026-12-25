@@ -197,7 +197,6 @@ nl:
     types:
       depository: "Bankrekening"
       investment: "Belegging"
-      crypto: "Crypto"
       property: "Vastgoed"
       vehicle: "Voertuig"
       other_asset: "Overige bezittingen"
@@ -207,7 +206,6 @@ nl:
     types_plural:
       depository: "Bankrekeningen"
       investment: "Beleggingen"
-      crypto: "Crypto"
       property: "Vastgoed"
       vehicle: "Voertuigen"
       other_asset: "Overige bezittingen"

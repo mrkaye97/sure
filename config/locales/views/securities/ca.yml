@@ -6,7 +6,6 @@ ca:
       exchange_label: "%{symbol} (%{exchange})"
     providers:
       alpha_vantage: Alpha Vantage
-      binance_public: Binance
       moex_public: MOEX
       eodhd: EODHD
       mfapi: MFAPI.in

@@ -3,7 +3,6 @@ zh-CN:
   portfolios:
     empty_state:
       add_account: 添加投资账户
-      description: 您计入财务与报表中的券商、退休和加密货币账户及其余额会在此列出。
       title: 暂无可显示的投资账户
     holdings:
       columns:

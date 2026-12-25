@@ -345,7 +345,6 @@ nb:
           category_import: Kategori
           rule_import: Regel
           merchant_import: Forhandler
-          pdf_import: PDF
           document_import: Dokument
           sure_import: Sure
       empty: Ingen importer ennå.
@@ -369,8 +368,6 @@ nb:
       import_qif: Importer fra Quicken (QIF)
       import_sure: Importer fra Sure
       import_sure_description: Fullstendig eksportfil (.ndjson)
-      import_file: Importer dokument
-      import_file_description: AI-drevet analyse av PDF-er og opplasting av søkbare filer
       requires_account: Importer kontoer først for å låse opp dette valget.
       import_monarch: "Importer fra Monarch"
     ready:
@@ -464,23 +461,8 @@ nb:
       category_icon: Lucide-ikon
       merchant_color: Farge
       merchant_website: Nettadresse
-    summary:
-      title: Importoppsummering
-      subtitle: Hva som skjedde med hver transaksjon på denne kontoutskriften i %{account}.
-      subtitle_no_account: Hva som skjedde med hver transaksjon på denne kontoutskriften.
-      extracted: Funnet på kontoutskriften
-      already_recorded: Allerede registrert
-      already_recorded_hint: Koblet til en transaksjon som allerede fantes på kontoen, og merket som avstemt.
-      imported: Importert som ny
-      awaiting_review: Venter på import
-      fully_reconciled:
-        one: Ingenting måtte importeres – den eneste transaksjonen på kontoutskriften var allerede registrert.
-        other: Ingenting måtte importeres – alle %{count} transaksjonene var allerede registrert.
-      statement_evidence_html: Avstemt mot %{statement}.
-      close: Lukk
     update:
       account_saved: Kontoen er lagret.
-      account_locked: Denne importen er allerede publisert, så kontoen kan ikke endres. Tilbakefør importen først hvis du vil importere den til en annen konto.
       invalid_account: Fant ikke kontoen.
     publish:
       started: Importen har startet i bakgrunnen.
@@ -540,7 +522,6 @@ nb:
       category_import: Kategoriimport
       rule_import: Regelimport
       merchant_import: Forhandlerimport
-      pdf_import: PDF-import
       document_import: Dokumentimport
       sure_import: Sure-import
       monarch_import: "Monarch-import"
@@ -561,16 +542,7 @@ nb:
       invalid_file_type: Ugyldig filtype. Last opp en CSV-fil.
       csv_uploaded: CSV-filen er lastet opp.
       ndjson_uploaded: NDJSON-filen er lastet opp.
-      pdf_too_large: PDF-filen er for stor. Maksimal størrelse er %{max_size} MB.
-      pdf_processing: PDF-filen behandles. Du får en e-post når analysen er ferdig.
-      invalid_pdf: Den opplastede filen er ikke en gyldig PDF.
-      duplicate_pdf_unavailable: Denne PDF-filen er allerede lagret som en kontoutskrift du ikke har tilgang til.
-      document_too_large: Dokumentfilen er for stor. Maksimal størrelse er %{max_size} MB.
-      invalid_document_file_type: Ugyldig filtype for det aktive vektorlageret.
-      document_uploaded: Dokumentet er lastet opp.
-      document_upload_failed: Vi kunne ikke laste opp dokumentet til vektorlageret. Prøv igjen.
       invalid_ndjson_file_type: Ugyldig filtype eller format. Last opp en gyldig eksportfil av typen .ndjson eller .json.
-      document_provider_not_configured: Det er ikke konfigurert noe vektorlager for opplasting av dokumenter.
       missing_upload: "Vi mottok ikke filen din. Prøv å laste den opp igjen."
     show:
       finalize_upload: Fullfør opplastingen av filen.
@@ -579,61 +551,4 @@ nb:
       custom_column_requires_inflow: Import med egendefinerte kolonner krever at du velger en kolonne for inngående beløp
       interrupted: Bakgrunnsprosessen ble avbrutt før importen var ferdig. De importerte dataene ble rullet tilbake – du kan trygt prøve igjen.
       presumed_lost: Merket som mislykket fordi bakgrunnsjobben antas å ha gått tapt. De importerte dataene ble rullet tilbake – du kan trygt prøve igjen.
-    document_types:
-      bank_statement: Kontoutskrift
-      credit_card_statement: Kredittkortutskrift
-      investment_statement: Depotutskrift
-      financial_document: Økonomisk dokument
-      contract: Kontrakt
-      other: Annet dokument
-      unknown: Ukjent dokument
-    pdf_import:
-      processing_title: Behandler PDF-filen
-      processing_description: Vi analyserer dokumentet ditt med AI. Dette kan ta litt tid. Du får en e-post når analysen er ferdig.
-      check_status: Sjekk status
-      back_to_dashboard: Tilbake til oversikten
-      failed_title: Behandlingen mislyktes
-      failed_description: Vi kunne ikke behandle PDF-dokumentet ditt. Prøv igjen eller kontakt kundestøtte.
-      try_again: Prøv igjen
-      delete_import: Slett import
-      complete_title: Dokumentet er analysert
-      complete_description: Vi har analysert PDF-filen din, og dette er hva vi fant.
-      document_type_label: Dokumenttype
-      source_statement: Kildeutskrift
-      summary_label: Sammendrag
-      email_sent_notice: Vi har sendt deg en e-post med de neste stegene.
-      back_to_imports: Tilbake til importer
-      unknown_state_title: Ukjent status
-      unknown_state_description: Denne importen har en uventet status. Gå tilbake til importer.
-      processing_failed_with_message: '%{message}'
-      processing_failed_generic: 'Behandlingen mislyktes: %{error}'
-      errors:
-        provider_no_pdf_support: AI-leverandøren støtter ikke behandling av PDF-filer
-      ready_for_review_title: Klar for gjennomgang
-      ready_for_review_description:
-        one: '%{count} transaksjon fra kontoutskriften finnes ikke på denne kontoen ennå. Se gjennom og publiser den for å legge den til.'
-        other: '%{count} transaksjoner fra kontoutskriften finnes ikke på denne kontoen ennå. Se gjennom og publiser dem for å legge dem til.'
-      transactions_extracted: Transaksjoner hentet ut
-      transactions_extracted_count:
-        one: '%{count} transaksjon'
-        other: '%{count} transaksjoner'
-      select_account: Importer til konto
-      select_account_placeholder: Velg en konto …
-      select_account_hint: Velg hvilken konto transaksjonene skal importeres til.
-      no_accounts: Ingen kontoer er tilgjengelige. Opprett en konto først.
-      create_account: Opprett konto
-      save_account: Lagre
-      publish_transactions:
-        one: Publiser %{count} transaksjon
-        other: Publiser %{count} transaksjoner
-      review_transactions: Se gjennom transaksjoner
-      view_summary: Vis importoppsummering
-      already_recorded_note:
-        one: '%{count} fantes allerede på denne kontoen og ble koblet til kontoutskriften.'
-        other: '%{count} fantes allerede på denne kontoen og ble koblet til kontoutskriften.'
-      complete_fully_reconciled:
-        one: Alle transaksjonene på denne kontoutskriften fantes allerede på kontoen din. %{count} ble koblet og merket som avstemt – ingenting måtte importeres.
-        other: Alle transaksjonene på denne kontoutskriften fantes allerede på kontoen din. Alle %{count} ble koblet og merket som avstemt – ingenting måtte importeres.
-      select_account_to_continue: Velg en konto ovenfor for å fortsette.
-      unknown_document_type: Ukjent
     configuration_locked: "Dataene fra denne importen er allerede i Sure, så filene og valgene kan ikke endres. Prøv igjen for å fullføre den, eller slett den for å starte på nytt."

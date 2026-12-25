@@ -91,11 +91,11 @@ class RecurringAllocationsController < ApplicationController
         .find(params[:id])
     end
 
-    # Queue actions come from the Bills page and should land back there. The
+    # Queue actions land back where they came from. The
     # same-host referer check lives in RecurringFeatureGuardable#safe_return_path.
     def redirect_with_return(notice:)
       flash[:notice] = notice
-      target = safe_return_path(fallback: bills_path)
+      target = safe_return_path(fallback: recurring_transactions_path)
 
       respond_to do |format|
         format.html { redirect_to target }
@@ -140,7 +140,7 @@ class RecurringAllocationsController < ApplicationController
     def redirect_with(notice: nil, alert: nil)
       flash[:notice] = notice if notice
       flash[:alert] = alert if alert
-      target = bills_path
+      target = recurring_transactions_path
 
       respond_to do |format|
         format.html { redirect_to target }

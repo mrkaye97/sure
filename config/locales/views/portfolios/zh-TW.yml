@@ -6,7 +6,6 @@ zh-TW:
       aria_label: 顯示的帳戶：%{account}
     empty_state:
       add_account: 新增投資帳戶
-      description: 您納入財務與報表的證券、退休金與加密貨幣帳戶，會連同餘額一起列在這裡。
       title: 沒有可顯示的投資帳戶
     holdings:
       columns:

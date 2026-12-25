@@ -26,7 +26,6 @@ es:
       classifier:
         apply: Aplicar
         lock_results: Bloquear las categorías que asigna el clasificador
-        lock_results_hint: Impide que las reglas cambien lo que elige Bayes, salvo que pulses Aplicar en una regla. La IA nunca cambia lo que elige Bayes, esté bloqueado o no.
         rule: Categorizar con el clasificador
         rule_hint: La regla Clasificador de categorías, que se activa y desactiva con esta opción en Reglas. Categoriza las transacciones sin categoría en el orden de tus reglas, tras cada sincronización; lo que no tiene claro se deja para una regla de Categorizar automáticamente.
         threshold: Umbral
@@ -77,7 +76,6 @@ es:
           other: "%{count} aciertos"
       matcher:
         lock_similar_merchants: Bloquear los comercios que asigna el emparejador
-        lock_similar_merchants_hint: Impide que las reglas, la IA y las sincronizaciones los cambien, salvo que pulses Aplicar en una regla. Sus propios bloqueos no cuentan como confirmados (Ajuste del emparejador de comercios).
         rule: Rellenar los comercios que faltan a partir de casi duplicados
         rule_hint: La regla Emparejador de comercios, que se activa y desactiva con esta opción en Reglas. En el orden de tus reglas, una transacción sin comercio recibe el que tienen todos sus casi duplicados, como "NETFLIX.COM 8812" y "Netflix com". Las transferencias quedan fuera.
         similar_threshold: Similitud
@@ -118,10 +116,8 @@ es:
         auto_tune: Ajuste automático
         category_training: Ajuste del clasificador de categorías
         clear_locks: Quitar bloqueos de Bayes
-        clear_locks_confirm_body: Desbloquea las categorías que bloqueó Bayes y los comercios que bloqueó el emparejador y que siguen siendo los que asignaron, para que las reglas y la IA puedan volver a cambiarlos. Las categorías y los comercios se mantienen.
         clear_locks_confirm_button: Quitar bloqueos
         clear_locks_confirm_title: "¿Quitar los bloqueos de Bayes?"
-        description: El clasificador bayesiano de categorías aprende de tus transacciones categorizadas y categoriza las nuevas antes que cualquier proveedor de IA. Los cambios en estos ajustes se aplican a partir de la próxima categorización; las transacciones ya categorizadas conservan su categoría.
         matcher: Emparejador
         matcher_description: Rellena los comercios que faltan a partir de casi duplicados, como la regla Emparejador de comercios (tras cada sincronización) y al pulsar Ejecutar. Cambia los comercios guardados.
         matcher_tuning: Ajuste del emparejador de comercios

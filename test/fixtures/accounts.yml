@@ -90,12 +90,3 @@ vehicle:
   accountable: one
   status: active
 
-crypto:
-  family: dylan_family
-  owner: family_admin
-  name: Bitcoin
-  balance: 10000
-  currency: USD
-  accountable_type: Crypto
-  accountable: one
-  status: active

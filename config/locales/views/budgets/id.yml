@@ -33,7 +33,6 @@ id:
       budgeted_spending: "Pengeluaran yang dianggarkan"
       expected_income: "Pemasukan yang diharapkan"
       autosuggest_title: "Saran otomatis anggaran pemasukan & pengeluaran"
-      autosuggest_description: "Ini akan didasarkan pada riwayat transaksi. AI dapat membuat kesalahan, verifikasi sebelum melanjutkan."
       continue: "Lanjutkan"
     name:
       custom_range: "%{start} - %{end_date}"

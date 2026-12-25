@@ -71,7 +71,6 @@ pt-BR:
       stop_processing: Interrompe
       stop_processing_hint: As regras mais abaixo não alteram as transações que correspondem a esta regra.
       apply_immediately: Imediata
-      apply_immediately_hint: Também é executada logo depois que uma transação é criada ou editada manualmente, em uma edição em massa, em Categorizar, pela API ou pelo assistente, junto com as regras ativas acima dela.
     form:
       rule_name_label: Nome da regra (opcional)
       rule_name_placeholder: Insira um nome para esta regra
@@ -84,7 +83,6 @@ pt-BR:
       stop_processing_label: Parar de processar as regras seguintes
       stop_processing_description: As regras mais abaixo na lista não alteram as transações que correspondem a esta regra.
       apply_immediately_label: Aplicar imediatamente a transações novas e alteradas
-      apply_immediately_description: É executada logo depois que uma transação é criada ou editada manualmente, em uma edição em massa, em Categorizar, pela API ou pelo assistente, e continua rodando na execução noturna.
       group_label: Grupo (opcional)
       group_select_label: Grupo
       no_group: Sem grupo
@@ -95,7 +93,6 @@ pt-BR:
       page_title: Regras
       delete_all_rules: Excluir todas as regras
       new_rule: Nova regra
-      ai_cost_warning: Ações de regras com IA geram custos. Filtre da forma mais específica possível para evitar custos desnecessários.
       rules_heading: Regras
       order_hint: As regras são executadas de cima para baixo, incluindo as regras dentro de grupos. Depois que uma regra define um campo em uma transação, as regras mais abaixo não alteram esse campo. As tags são adicionadas por todas as regras correspondentes. Arraste regras e grupos para alterar a ordem.
       new_group: Novo grupo
@@ -114,13 +111,6 @@ pt-BR:
       rules_above_notice:
         one: A regra ativa acima dela é executada primeiro, então o resultado é o mesmo da execução completa.
         other: As %{count} regras ativas acima dela são executadas primeiro, então o resultado é o mesmo da execução completa.
-      ai_cost_title: Estimativa de custo de IA
-      ai_cost_with_estimate_html: "Isso usará IA para categorizar %{count} transação(ões). Custo estimado: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: Isso usará IA para categorizar %{count} transação(ões).
-      cost_unavailable_model: Estimativa de custo indisponível para o modelo “%{model}”.
-      cost_unavailable_no_provider: Estimativa de custo indisponível (nenhum provedor de LLM configurado).
-      cost_warning: Pode haver custos. Consulte o provedor do modelo para ver os preços mais atualizados.
-      view_usage_history: Ver histórico de uso
       confirm_changes: Confirmar alterações
     actions:
       to_label: para
@@ -153,13 +143,6 @@ pt-BR:
       confirm_message: Você está prestes a aplicar %{count} regras que afetam %{transactions} transações distintas. Confirme se deseja prosseguir.
       confirm_button: Confirmar e aplicar todas
       success: Todas as regras foram colocadas na fila para execução
-      ai_cost_title: Estimativa de custo de IA
-      ai_cost_message: Isso usará IA para categorizar até %{transactions} transações.
-      estimated_cost: "Custo estimado: ~$%{cost}"
-      cost_unavailable_model: Estimativa de custo indisponível para o modelo “%{model}”.
-      cost_unavailable_no_provider: Estimativa de custo indisponível (nenhum provedor de LLM configurado).
-      cost_warning: Pode haver custos. Consulte o provedor do modelo para ver os preços mais atualizados.
-      view_usage: Ver histórico de uso
     recent_runs:
       title: Execuções recentes
       description: Veja o histórico de execução das suas regras, incluindo status de sucesso/falha e contagem de transações.
@@ -182,12 +165,6 @@ pt-BR:
         pending: Pendente
         success: Sucesso
         failed: Falhou
-    clear_ai_cache:
-      button: Redefinir cache de IA
-      confirm_title: Redefinir cache de IA?
-      confirm_body: Tem certeza de que deseja redefinir o cache de IA? Isso permitirá que as regras de IA processem novamente todas as transações e pode gerar custos adicionais de API.
-      confirm_button: Redefinir cache
-      success: O cache de IA está sendo limpo. Isso pode levar alguns instantes.
     condition_filters:
       transaction_additional_detail:
         label: Detalhes adicionais (chave=valor)

@@ -4,8 +4,6 @@ fr:
     application:
       insights: Analyses
       nav:
-        assistant: Assistant
-        bills: Factures
         budgets: Budgets
         goals: Objectifs
         home: Accueil
@@ -18,7 +16,6 @@ fr:
         done: Compris
         title: Nouveautés
       resize_left_sidebar: Redimensionner la barre latérale des comptes
-      resize_right_sidebar: Redimensionner la barre latérale de l'assistant
       skip_to_main: Aller au contenu principal
     auth:
       existing_account: Déjà un compte ?

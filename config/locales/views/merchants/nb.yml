@@ -31,11 +31,6 @@ nb:
         source: Kilde
       import: Importer forhandlere
       merge: Slå sammen forhandlere
-      provider_info: Disse forhandlerne ble oppdaget automatisk via banktilkoblingene dine eller AI. Du kan redigere dem for å lage din egen kopi, eller fjerne dem for å koble dem fra transaksjonene dine.
-      enhance_info:
-        one: '%{count} leverandørforhandler mangler nettstedsinformasjon. Forbedre med AI for å finne nettsteder, vise logoer og slå sammen dupliserte forhandlere.'
-        other: '%{count} leverandørforhandlere mangler nettstedsinformasjon. Forbedre med AI for å finne nettsteder, vise logoer og slå sammen dupliserte forhandlere.'
-      enhance_button: Forbedre med AI
       search_family_merchants: Søk i husholdningens forhandlere...
       search_provider_merchants: Søk i leverandørforhandlere...
       no_family_merchants_found: Fant ingen samsvarende forhandlere i husholdningen
@@ -80,9 +75,6 @@ nb:
       remove: Fjern
       remove_confirm_title: Fjerne forhandler?
       remove_confirm_body: Er du sikker på at du vil fjerne %{name}? Alle tilknyttede transaksjoner kobles fra denne forhandleren, men selve forhandleren slettes ikke.
-    enhance:
-      success: Forbedring av leverandørforhandlere har startet. Forhandlerne forbedres og duplikater slås sammen om kort tid.
-      already_running: Forbedringen pågår allerede. Vent til den er ferdig.
   merchants:
     show:
       average_transaction: "Gjennomsnittlig transaksjon"

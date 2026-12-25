@@ -79,12 +79,12 @@ class AccountableSparkline
       ).balance_series
     end
 
-    # balance_type is derived purely from accountable_type, so only Investment/Crypto
+    # balance_type is derived purely from accountable_type, so only Investment
     # can yield :investment. Short-circuit to avoid an N+1 `account.linked?` check
     # on every account for non-investment accountable types (loan, credit_card, etc).
     # The `Account.linked` scope is the SQL-level mirror of `Account#linked?`.
     def requires_normalized_aggregation?
-      return false unless %w[Investment Crypto].include?(@accountable.name)
+      return false unless %w[Investment].include?(@accountable.name)
 
       account_identity_rows.any? do |_account_id, plaid_account_id, account_provider_id|
         plaid_account_id.present? || account_provider_id.present?

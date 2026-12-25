@@ -1,11 +1,6 @@
 ---
 nl:
   recurring_occurrences:
-    history_status:
-      paid: "Betaald"
-      skipped: "Overgeslagen"
-      missed: "Gemist"
-      scheduled: "Open"
     show:
       due_on: "Vervalt %{date}"
       paid_of: "%{paid} van %{expected} betaald"
@@ -39,7 +34,6 @@ nl:
       skip: "Overslaan"
       snooze_week: "Een week uitstellen"
       reopen: "Heropenen"
-      view_bill: "Vaste last bekijken"
     mark_paid:
       success: "Vaste last gemarkeerd als betaald"
     skip:

@@ -1,7 +1,7 @@
 class InvestmentFlowStatement
   include Monetizable
 
-  INVESTMENT_ACCOUNT_TYPES = %w[Investment Crypto].freeze
+  INVESTMENT_ACCOUNT_TYPES = %w[Investment].freeze
   private_constant :INVESTMENT_ACCOUNT_TYPES
 
   PART_KINDS = %w[standard investment_contribution funds_movement].freeze
@@ -69,12 +69,12 @@ class InvestmentFlowStatement
   PeriodTotals = Data.define(:contributions, :withdrawals, :net_flow)
 
   private
-    # Matching a provider "Contribution" or "Withdrawal" on an investment/crypto
+    # Matching a provider "Contribution" or "Withdrawal" on an investment
     # account to its cash counterpart turns that leg into funds_movement
     # (Transfer#kind_for_leg), so the kind filter above would drop it. Count it
-    # when the other leg is outside the investment/crypto accounts, the same
+    # when the other leg is outside the investment accounts, the same
     # endpoint rule Transfer.kind_for_account uses. Movements between investment
-    # or crypto accounts stay internal and are not counted.
+    # accounts stay internal and are not counted.
     def matched_investment_flows(base)
       matched_flow(base, label: "Contribution", leg: :inflow_transaction_id, counterpart: :outflow_transaction)
         .or(matched_flow(base, label: "Withdrawal", leg: :outflow_transaction_id, counterpart: :inflow_transaction))

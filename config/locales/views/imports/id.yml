@@ -340,23 +340,8 @@ id:
       category_icon: "Ikon Lucide"
       merchant_color: "Warna"
       merchant_website: "URL Situs Web"
-    summary:
-      title: "Ringkasan impor"
-      subtitle: "Hasil pemrosesan setiap transaksi pada laporan rekening ini di %{account}."
-      subtitle_no_account: "Hasil pemrosesan setiap transaksi pada laporan rekening ini."
-      extracted: "Ditemukan pada laporan"
-      already_recorded: "Sudah tercatat"
-      already_recorded_hint: "Dicocokkan dengan transaksi yang sudah ada di rekening ini, dan ditandai sudah direkonsiliasi."
-      imported: "Diimpor sebagai baru"
-      awaiting_review: "Menunggu untuk diimpor"
-      fully_reconciled:
-        one: "Tidak ada yang perlu diimpor — satu-satunya transaksi pada laporan sudah tercatat."
-        other: "Tidak ada yang perlu diimpor — semua %{count} transaksi sudah tercatat."
-      statement_evidence_html: "Direkonsiliasi terhadap %{statement}."
-      close: "Tutup"
     update:
       account_saved: "Rekening disimpan."
-      account_locked: "Impor ini sudah diterbitkan, sehingga rekeningnya tidak dapat diubah. Kembalikan terlebih dahulu jika Anda perlu mengimpornya ke tempat lain."
       invalid_account: "Rekening tidak ditemukan."
     publish:
       started: "Impor Anda telah dimulai di latar belakang."
@@ -419,7 +404,6 @@ id:
       category_import: "Impor kategori"
       rule_import: "Impor aturan"
       merchant_import: "Impor merchant"
-      pdf_import: "Impor PDF"
       document_import: "Impor dokumen"
       sure_import: "Impor Sure"
     steps:
@@ -456,7 +440,6 @@ id:
           category_import: "Kategori"
           rule_import: "Aturan"
           merchant_import: "Merchant"
-          pdf_import: "PDF"
           document_import: "Dokumen"
           sure_import: "Sure"
         status:
@@ -492,30 +475,17 @@ id:
       import_qif: Impor dari Quicken (QIF)
       import_sure: Impor dari Sure
       import_sure_description: File ekspor lengkap .ndjson
-      import_file: Impor dokumen
-      import_file_description: Analisis berbasis AI untuk PDF dan unggahan file yang dapat dicari
       requires_account: Impor rekening terlebih dahulu untuk membuka opsi ini.
       resume: Lanjutkan %{type}
       sources: Sumber
       title: Impor Baru
-      failed_documents_description: "Dokumen tersebut tidak dapat dicari. Unggah kembali untuk mencoba lagi."
-      failed_documents_title: "Beberapa dokumen tidak dapat diindeks"
     create:
       file_too_large: File terlalu besar. Ukuran maksimum adalah %{max_size}MB.
       invalid_file_type: Jenis file tidak valid. Harap unggah file CSV.
       csv_uploaded: CSV berhasil diunggah.
       ndjson_uploaded: File NDJSON berhasil diunggah.
-      pdf_too_large: File PDF terlalu besar. Ukuran maksimum adalah %{max_size}MB.
-      pdf_processing: PDF Anda sedang diproses. Anda akan menerima email setelah analisis selesai.
-      invalid_pdf: File yang diunggah bukan PDF yang valid.
       missing_upload: Kami tidak menerima file Anda. Silakan coba unggah lagi.
-      duplicate_pdf_unavailable: PDF ini sudah tersimpan sebagai laporan yang tidak dapat Anda akses.
-      document_too_large: File dokumen terlalu besar. Ukuran maksimum adalah %{max_size}MB.
-      invalid_document_file_type: Jenis file dokumen tidak valid untuk vector store yang aktif.
-      document_uploaded: Dokumen berhasil diunggah.
-      document_upload_failed: Kami tidak dapat mengunggah dokumen ke vector store. Silakan coba lagi.
       invalid_ndjson_file_type: Jenis atau format file tidak valid. Harap unggah file ekspor .ndjson atau .json yang valid.
-      document_provider_not_configured: Tidak ada vector store yang dikonfigurasi untuk unggahan dokumen.
     show:
       finalize_upload: Harap selesaikan unggahan file Anda.
       finalize_mappings: Harap selesaikan pemetaan Anda sebelum melanjutkan.
@@ -596,111 +566,3 @@ id:
       interrupted: "Pekerja latar belakang terganggu sebelum ini selesai. Data yang diimpor telah dibatalkan — Anda dapat mencoba lagi dengan aman."
       presumed_lost: "Ditandai sebagai gagal setelah pekerjaan latar belakang dianggap hilang. Data yang diimpor telah dibatalkan — Anda dapat mencoba lagi dengan aman."
       blank_dates: "Masukkan tanggal untuk setiap baris sebelum menerbitkan."
-    document_types:
-      bank_statement: Rekening Koran
-      credit_card_statement: Tagihan Kartu Kredit
-      investment_statement: Laporan Investasi
-      financial_document: Dokumen Keuangan
-      contract: Kontrak
-      other: Dokumen Lainnya
-      unknown: Dokumen Tidak Dikenal
-    pdf_import:
-      processing_title: Memproses PDF Anda
-      processing_description: Kami sedang menganalisis dokumen Anda menggunakan AI. Ini mungkin memerlukan beberapa saat. Anda akan menerima email setelah analisis selesai.
-      check_status: Periksa status
-      back_to_dashboard: Kembali ke dasbor
-      failed_title: Pemrosesan gagal
-      failed_description: Kami tidak dapat memproses dokumen PDF Anda. Silakan coba lagi atau hubungi dukungan.
-      try_again: Coba lagi
-      delete_import: Hapus impor
-      complete_title: Dokumen telah dianalisis
-      complete_description: Kami telah menganalisis PDF Anda dan berikut adalah hasilnya.
-      document_type_label: Jenis Dokumen
-      source_statement: Laporan sumber
-      summary_label: Ringkasan
-      email_sent_notice: Email telah dikirim kepada Anda berisi langkah selanjutnya.
-      back_to_imports: Kembali ke impor
-      unknown_state_title: Status tidak diketahui
-      unknown_state_description: Impor ini berada dalam status yang tidak terduga. Silakan kembali ke halaman impor.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Pemrosesan gagal: %{error}"
-      errors:
-        unavailable:
-          capability_missing: "Model AI yang dikonfigurasi di instans ini tidak dapat membaca dokumen."
-          default: "Tidak ada model yang dikonfigurasi di instans ini yang dapat membaca PDF ini."
-          invalid_output: "Model AI yang dikonfigurasi di sini merespons, tetapi bukan dalam format yang dapat dibaca Sure sebagai laporan. Coba cara lain untuk membacanya, atau gunakan model yang mengikuti instruksi JSON."
-          missing_binary: "Server ini tidak dapat mengubah halaman PDF menjadi gambar: pdftoppm (poppler-utils) belum terpasang. Minta administrator Anda untuk memasangnya."
-          needs_documents: "Model AI yang dikonfigurasi di sini tidak dapat membaca file PDF secara langsung. Baca sebagai teks atau gambar sebagai gantinya."
-          needs_ocr_route: "Tidak ada model OCR yang dikonfigurasi di instans ini."
-          needs_vision: "Model AI yang dikonfigurasi di sini tidak dapat membaca gambar halaman. Baca sebagai teks sebagai gantinya."
-          no_text_layer: "PDF ini adalah hasil pindaian tanpa teks, sehingga tidak dapat dibaca sebagai teks. Baca sebagai Otomatis, Gambar, atau OCR jika model yang dikonfigurasi di sini dapat membaca halaman pindaian."
-          not_configured: "Impor PDF memerlukan penyedia AI. Minta administrator Anda untuk mengonfigurasinya."
-          page_too_large: "Satu halaman dalam PDF ini terlalu besar untuk dibaca sebagai gambar. Simpan PDF dengan ukuran halaman lebih kecil lalu unggah kembali."
-          render_failed: "Server ini tidak dapat mengubah halaman PDF menjadi gambar. Coba lagi, atau minta administrator Anda memeriksa log."
-          too_large: "Ukuran PDF ini melebihi batas satu file yang diterima penyedia AI. Bagi menjadi beberapa file lebih kecil, atau baca sebagai teks atau gambar."
-          unreadable: "File ini tidak dapat dibuka sebagai PDF."
-      ready_for_review_title: Siap Ditinjau
-      ready_for_review_description:
-        one: "%{count} transaksi dari laporan Anda belum ada di rekening ini. Tinjau dan terbitkan untuk menambahkannya."
-        other: "%{count} transaksi dari laporan Anda belum ada di rekening ini. Tinjau dan terbitkan untuk menambahkannya."
-      transactions_extracted: Transaksi Diekstrak
-      transactions_extracted_count:
-        one: "%{count} transaksi"
-        other: "%{count} transaksi"
-      select_account: Impor ke Rekening
-      select_account_placeholder: Pilih rekening...
-      select_account_hint: Pilih rekening tujuan impor transaksi ini.
-      no_accounts: Tidak ada rekening yang tersedia. Silakan buat rekening terlebih dahulu.
-      create_account: Buat Rekening
-      save_account: Simpan
-      publish_transactions:
-        one: "Terbitkan %{count} Transaksi"
-        other: "Terbitkan %{count} Transaksi"
-      review_transactions: Tinjau Transaksi
-      view_summary: Lihat ringkasan impor
-      already_recorded_note:
-        one: "%{count} sudah ada di rekening ini dan dicocokkan dengan laporan."
-        other: "%{count} sudah ada di rekening ini dan dicocokkan dengan laporan."
-      complete_fully_reconciled:
-        one: "Setiap transaksi pada laporan ini sudah ada di rekening Anda. %{count} telah dicocokkan dan ditandai sudah direkonsiliasi — tidak ada yang perlu diimpor."
-        other: "Setiap transaksi pada laporan ini sudah ada di rekening Anda. Semua %{count} telah dicocokkan dan ditandai sudah direkonsiliasi — tidak ada yang perlu diimpor."
-      select_account_to_continue: Harap pilih rekening di atas untuk melanjutkan.
-      unknown_document_type: Tidak diketahui
-      account_errors:
-        model_missing: "Penyedia AI tidak memiliki model yang dikonfigurasi."
-        no_credit: "Akun penyedia AI tidak memiliki sisa kredit."
-        rate_limited: "Penyedia AI sedang membatasi laju permintaan untuk akunnya."
-        unauthorized: "Penyedia AI menolak kunci API-nya."
-      read_as:
-        label: "Baca PDF sebagai"
-        options:
-          auto: "Otomatis"
-          images: "Gambar"
-          ocr: "OCR"
-          pdf: "PDF"
-          text: "Teks"
-        reasons:
-          needs_documents: "memerlukan model yang dapat membaca PDF"
-          needs_ocr_route: "memerlukan model OCR"
-          needs_vision: "memerlukan model visi"
-        unavailable: "%{option} (%{reason})"
-      reread:
-        enqueue_failed: "Pembacaan ulang tidak dapat dimasukkan ke antrean, sehingga hasil pembacaan saat ini dipertahankan. Silakan coba lagi."
-        label: "Baca ulang sebagai"
-        not_allowed: "Impor ini tidak dapat dibaca ulang setelah transaksinya diterbitkan."
-        submit: "Baca ulang"
-        success: "Membaca ulang laporan."
-      review_flag:
-        checks:
-          amounts_in_source: "Beberapa jumlah tidak muncul di teks laporan."
-          balances: "Saldo awal dan saldo akhir laporan tidak ditemukan, sehingga transaksi tidak dapat diperiksa terhadapnya."
-          complete: "Beberapa halaman tidak dapat dibaca, sehingga mungkin ada transaksi yang terlewat."
-          dates_anchored: "Banyak tanggal tidak cocok dengan tanggal yang tercetak di samping jumlahnya."
-          reconciles: "Saldo awal ditambah semua transaksi tidak sama dengan saldo akhir."
-        confirm_body: "Beberapa baris mungkin salah atau hilang. Tinjau terlebih dahulu, atau baca ulang laporan dengan cara lain."
-        confirm_button: "Tetap terbitkan"
-        confirm_title: "Terbitkan transaksi yang gagal pemeriksaan?"
-        description: "Laporan dibaca sebagai %{way}, dan hasil ekstraksi gagal pada pemeriksaan ini, sehingga beberapa baris mungkin salah atau hilang."
-        title: "Periksa transaksi ini sebelum menerbitkan"
-      stop: "Hentikan"
-      stopped_title: "Pemrosesan dihentikan"

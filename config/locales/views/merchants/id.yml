@@ -27,11 +27,6 @@ id:
       provider_title: Merchant penyedia
       provider_empty: "Belum ada merchant penyedia yang ditautkan ke %{moniker} ini"
       provider_read_only: Merchant penyedia disinkronkan dari lembaga Anda yang terhubung. Merchant tersebut tidak dapat diedit di sini.
-      provider_info: Merchant ini terdeteksi secara otomatis oleh koneksi bank atau AI Anda. Anda dapat mengeditnya untuk membuat salinan sendiri, atau menghapusnya untuk memutuskan tautan dari transaksi Anda.
-      enhance_info:
-        one: "%{count} merchant penyedia tidak memiliki informasi situs web. Tingkatkan dengan AI untuk mendeteksi situs web, menampilkan logo, dan menggabungkan merchant duplikat."
-        other: "%{count} merchant penyedia tidak memiliki informasi situs web. Tingkatkan dengan AI untuk mendeteksi situs web, menampilkan logo, dan menggabungkan merchant duplikat."
-      enhance_button: Tingkatkan dengan AI
       search_family_merchants: Cari merchant keluarga...
       search_provider_merchants: Cari merchant penyedia...
       no_family_merchants_found: Tidak ada merchant keluarga yang cocok
@@ -77,10 +72,6 @@ id:
       remove: Putuskan tautan
       remove_confirm_title: Putuskan tautan merchant?
       remove_confirm_body: Apakah Anda yakin ingin memutuskan tautan %{name}? Tindakan ini akan memutuskan tautan semua transaksi terkait dari merchant ini, tetapi tidak akan menghapus merchant itu sendiri.
-    enhance:
-      success: Peningkatan merchant penyedia dimulai. Merchant akan segera ditingkatkan dan duplikat akan digabungkan.
-      already_running: Peningkatan sedang berlangsung. Harap tunggu hingga selesai.
-      enqueue_failed: "Penyempurnaan tidak dapat dimulai. Silakan coba lagi sebentar lagi."
     update:
       success: Merchant berhasil diperbarui
       converted_success: Merchant berhasil dikonversi dan diperbarui

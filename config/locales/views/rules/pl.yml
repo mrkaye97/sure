@@ -16,30 +16,12 @@ pl:
       to_label: na
       value_placeholder: Wprowadź wartość
     apply_all:
-      ai_cost_message: 'Maksymalna liczba transakcji do skategoryzowania przez AI:
-        %{transactions}.'
-      ai_cost_title: Szacowanie kosztu AI
       button: Zastosuj wszystkie
       confirm_button: Potwierdź i zastosuj wszystkie
       confirm_message: 'Liczba reguł do zastosowania: %{count}. Liczba unikalnych
         transakcji, na które wpłyną: %{transactions}. Potwierdź, jeśli chcesz kontynuować.'
       confirm_title: Zastosować wszystkie reguły
-      cost_unavailable_model: Szacowanie kosztu niedostępne dla modelu "%{model}".
-      cost_unavailable_no_provider: Szacowanie kosztu niedostępne (brak skonfigurowanego
-        dostawcy LLM).
-      cost_warning: Mogą zostać naliczone koszty, sprawdź u dostawcy modelu aktualny
-        cennik.
-      estimated_cost: 'Szacowany koszt: ~$%{cost}'
       success: Wszystkie reguły zostały dodane do kolejki wykonania
-      view_usage: Zobacz historię użycia
-    clear_ai_cache:
-      button: Zresetuj cache AI
-      confirm_body: Czy na pewno chcesz zresetować cache AI? Umożliwi to regułom AI
-        ponowne przetworzenie wszystkich transakcji. Może to wygenerować dodatkowe
-        koszty API.
-      confirm_button: Zresetuj cache
-      confirm_title: Zresetować cache AI?
-      success: Trwa czyszczenie cache AI. To może potrwać chwilę.
     condition_filters:
       operators:
         contains: Zawiera
@@ -59,21 +41,12 @@ pl:
         income: Przychód
         transfer: Przelew
     confirm:
-      ai_cost_no_estimate_html: 'Liczba transakcji do skategoryzowania przez AI: %{count}.'
-      ai_cost_title: Szacowany koszt AI
-      ai_cost_with_estimate_html: 'Liczba transakcji do skategoryzowania przez AI:
-        %{count}. Szacowany koszt: <span class="font-semibold">~$%{cost}</span>'
       apply_notice_html: Zaraz zastosujesz tę regułę do <span class="text-primary
         font-medium">%{count} %{resource}</span> spełniających podane kryteria reguły.
         Potwierdź, jeśli chcesz kontynuować tę zmianę.
       confirm_changes: Potwierdź zmiany
-      cost_unavailable_model: Szacowanie kosztu niedostępne dla modelu "%{model}".
-      cost_unavailable_no_provider: Szacowanie kosztu niedostępne (nie skonfigurowano
-        dostawcy LLM).
-      cost_warning: Mogą wystąpić koszty. Sprawdź aktualny cennik u dostawcy modelu.
       title: Potwierdź zmiany
       title_with_name: Potwierdź zmiany w "%{name}"
-      view_usage_history: Zobacz historię użycia
     destroy:
       success: Reguła usunięta
     destroy_all:
@@ -88,8 +61,6 @@ pl:
       starting_from: Od
       then: WTEDY
     index:
-      ai_cost_warning: Akcje reguł z AI generują koszty. Filtruj jak najwęziej, żeby
-        uniknąć zbędnych wydatków.
       delete_all_rules: Usuń wszystkie reguły
       new_rule: Nowa reguła
       no_rules_description: Skonfiguruj reguły, żeby automatycznie wykonywać akcje

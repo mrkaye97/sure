@@ -477,9 +477,7 @@ class Transaction::Search
     end
 
 
-    # Filter by automatic-categorization provenance. Uses EXISTS so a
-    # transaction with both an ai and a bayes enrichment row can't be
-    # duplicated in the list or double-counted in totals (see #3174).
+    # Filter by automatic-categorization provenance.
     def apply_ai_status_filter(query, statuses)
       wanted = Array(statuses) & AI_STATUSES
       return query if wanted.empty?

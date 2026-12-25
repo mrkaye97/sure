@@ -1,11 +1,6 @@
 ---
 pl:
   recurring_occurrences:
-    history_status:
-      missed: Zaległy
-      paid: Opłacony
-      scheduled: Zaplanowany
-      skipped: Pominięty
     mark_paid:
       success: Rachunek oznaczono jako opłacony
     override_amount:
@@ -49,7 +44,6 @@ pl:
       unlink: Odłącz
       used_up: Już wykorzystana
       used_up_hint: Inne rachunki wykorzystują już pełną kwotę tej transakcji.
-      view_bill: Zobacz rachunek
     skip:
       success: Rachunek pominięty
     snooze:

@@ -12,7 +12,6 @@ pt-PT:
       loan_balance: saldo do empréstimo
       property_value: valor do imóvel
       vehicle_value: valor do veículo
-      crypto_balance: saldo de cripto
       asset_value: valor do ativo
       liability_balance: saldo do passivo
       balance: saldo

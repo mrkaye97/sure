@@ -12,7 +12,6 @@ hu:
       loan_balance: hitelegyenleg
       property_value: ingatlan értéke
       vehicle_value: jármű értéke
-      crypto_balance: kriptoegyenleg
       asset_value: vagyonérték
       liability_balance: kötelezettségegyenleg
       balance: egyenleg

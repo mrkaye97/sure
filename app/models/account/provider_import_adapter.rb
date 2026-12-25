@@ -268,7 +268,7 @@ class Account::ProviderImportAdapter
       auto_category = nil
       if Transaction::INTERNAL_MOVEMENT_LABELS.include?(detected_label)
         auto_kind = "funds_movement"
-      elsif detected_label == "Contribution" && (account.investment? || account.crypto?)
+      elsif detected_label == "Contribution" && account.investment?
         # Some providers (SnapTrade for Wealthsimple cash accounts) label every
         # deposit on a bank account CONTRIBUTION. There it is salary or another
         # inflow, not money moving into an investment, so it keeps its own kind.
@@ -782,14 +782,6 @@ class Account::ProviderImportAdapter
       )
 
       entry.save!
-
-      # Coins arriving in a wallet are its deposits (GoalPledge.deposit_trade?).
-      # After commit, because a wallet writes the trade inside its own
-      # transaction. A re-imported trade is skipped by the reconciler once
-      # stamped.
-      if GoalPledge.deposit_trade?(entry) && account_linked_to_any_goal?
-        GoalPledge::Reconciler.run_after_commit(entry)
-      end
 
       entry
     end

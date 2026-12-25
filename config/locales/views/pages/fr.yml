@@ -168,12 +168,6 @@ fr:
       feature_request: Rédiger une demande de fonctionnalité
       heading: Laisser des commentaires
       title: Commentaires
-    intro:
-      coming_soon: Expérience d'introduction à venir
-      description: Nous construisons un parcours d'intégration plus riche pour en savoir plus sur vos objectifs, vos étapes et vos besoins quotidiens. Pour l’instant, rendez-vous dans la barre latérale de discussion pour démarrer une conversation avec Sure et dites-nous où vous en êtes dans votre parcours financier.
-      not_authorized: L'intro n'est disponible que pour les utilisateurs invités.
-      start_chatting: Commencez à discuter
-      welcome: Bienvenue !
     privacy:
       heading: Politique de confidentialité
       placeholder: Le contenu de la politique de confidentialité sera affiché ici.

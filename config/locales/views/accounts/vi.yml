@@ -139,7 +139,6 @@ vi:
     types:
       depository: Tiền mặt
       investment: Đầu tư
-      crypto: Tiền mã hóa
       property: Bất động sản
       vehicle: Phương tiện
       other_asset: Tài sản khác
@@ -149,7 +148,6 @@ vi:
     types_plural:
       depository: Tiền mặt
       investment: Đầu tư
-      crypto: Tiền mã hóa
       property: Bất động sản
       vehicle: Phương tiện
       other_asset: Tài sản khác

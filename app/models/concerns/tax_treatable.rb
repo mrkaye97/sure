@@ -1,7 +1,7 @@
 module TaxTreatable
   extend ActiveSupport::Concern
 
-  # Delegates tax treatment to the accountable (Investment or Crypto)
+  # Delegates tax treatment to the accountable (e.g. Investment)
   # Returns nil for account types that don't support tax treatment
   def tax_treatment
     return nil unless accountable.respond_to?(:tax_treatment)

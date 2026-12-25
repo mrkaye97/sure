@@ -17,31 +17,6 @@ class RuleImportTest < ActiveSupport::TestCase
     CSV
   end
 
-  test "imports rules from CSV" do
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: @csv, col_sep: ",")
-    import.generate_rows_from_csv
-    assert_equal 2, import.rows.count
-
-    assert_difference -> { Rule.where(family: @family).count }, 2 do
-      import.send(:import!)
-    end
-
-    grocery_rule = Rule.find_by!(family: @family, name: "Categorize groceries")
-    auto_rule = Rule.find_by!(family: @family, name: "Auto-categorize transactions")
-
-    assert_equal "transaction", grocery_rule.resource_type
-    assert grocery_rule.active
-    assert_equal Date.parse("2024-01-01"), grocery_rule.effective_date
-    assert_equal 1, grocery_rule.conditions.count
-    assert_equal 1, grocery_rule.actions.count
-
-    assert_equal "transaction", auto_rule.resource_type
-    assert_not auto_rule.active
-    assert_nil auto_rule.effective_date
-    assert_equal 1, auto_rule.conditions.count
-    assert_equal 1, auto_rule.actions.count
-  end
-
   test "reuses a provider merchant on the family's transactions instead of creating a family merchant" do
     provider_merchant = ProviderMerchant.create!(name: "Synced Coffee", source: "plaid")
     account = @family.accounts.first
@@ -60,52 +35,6 @@ class RuleImportTest < ActiveSupport::TestCase
     rule = Rule.find_by!(family: @family, name: "Coffee")
     assert_equal provider_merchant.id, rule.conditions.first.value
     assert_equal provider_merchant.id, rule.actions.first.value
-  end
-
-  test "creates a family merchant for a provider merchant name that is ambiguous or used in a split" do
-    account = @family.accounts.first
-    [ [ "Shared Name", "plaid" ], [ "Shared Name", "simplefin" ], [ "Split Shop", "plaid" ] ].each do |name, source|
-      merchant = ProviderMerchant.create!(name: name, source: source)
-      account.entries.create!(name: name, date: Date.current, amount: 4, currency: "USD", entryable: Transaction.new(merchant: merchant))
-    end
-    split = { splits: [ { type: "percentage", name: "Shop", share: "60", merchant: "Split Shop" }, { type: "percentage", name: "Rest", share: "40" } ] }.to_json
-    csv = CSV.generate do |rows|
-      rows << %w[name resource_type active effective_date conditions actions]
-      rows << [ "Ambiguous", "transaction", "true", "", '[{"condition_type":"transaction_name","operator":"like","value":"x"}]', '[{"action_type":"set_transaction_merchant","value":"Shared Name"}]' ]
-      rows << [ "Split", "transaction", "true", "", '[{"condition_type":"transaction_name","operator":"like","value":"y"}]', [ { action_type: "split_transaction", value: JSON.parse(split) } ].to_json ]
-    end
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: csv, col_sep: ",")
-    import.generate_rows_from_csv
-    import.send(:import!)
-
-    assert_equal @family.merchants.find_by!(name: "Shared Name").id, Rule.find_by!(family: @family, name: "Ambiguous").actions.sole.value
-    split_merchant_id = JSON.parse(Rule.find_by!(family: @family, name: "Split").actions.sole.value)["splits"].first["merchant_id"]
-    assert_equal @family.merchants.find_by!(name: "Split Shop").id, split_merchant_id
-  end
-
-  test "imports rule conditions correctly" do
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: @csv, col_sep: ",")
-    import.generate_rows_from_csv
-    import.send(:import!)
-
-    grocery_rule = Rule.find_by!(family: @family, name: "Categorize groceries")
-    condition = grocery_rule.conditions.first
-
-    assert_equal "transaction_name", condition.condition_type
-    assert_equal "like", condition.operator
-    assert_equal "grocery", condition.value
-  end
-
-  test "imports rule actions correctly and maps category names to IDs" do
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: @csv, col_sep: ",")
-    import.generate_rows_from_csv
-    import.send(:import!)
-
-    grocery_rule = Rule.find_by!(family: @family, name: "Categorize groceries")
-    action = grocery_rule.actions.first
-
-    assert_equal "set_transaction_category", action.action_type
-    assert_equal @category.id, action.value
   end
 
   test "imports compound conditions with sub-conditions" do
@@ -285,56 +214,6 @@ class RuleImportTest < ActiveSupport::TestCase
     assert_equal categories(:food_and_drink).id, other["category_id"]
   end
 
-  test "csv template rows import, including the split example" do
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: RuleImport.new.csv_template.to_csv, col_sep: ",")
-    import.generate_rows_from_csv
-    import.send(:import!)
-
-    splits = JSON.parse(Rule.find_by!(family: @family, name: "Split shared rent").actions.sole.value)["splits"]
-    rent = @family.categories.find_by!(name: "Rent")
-    assert_equal [ rent.id, rent.id ], splits.map { |split| split["category_id"] }
-    assert_equal [ @family.tags.find_by!(name: "Shared").id ], splits.last["tag_ids"]
-  end
-
-  test "imports transaction_tag condition and maps tag name to id" do
-    existing_tag = @family.tags.create!(name: "Existing Tag")
-
-    csv = <<~CSV
-      name,resource_type,active,effective_date,conditions,actions
-      "Tag condition rule","transaction",true,,"[{\"condition_type\":\"transaction_tag\",\"operator\":\"=\",\"value\":\"Existing Tag\"}]","[{\"action_type\":\"auto_categorize\"}]"
-    CSV
-
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: csv, col_sep: ",")
-    import.generate_rows_from_csv
-
-    assert_no_difference -> { Tag.where(family: @family).count } do
-      import.send(:import!)
-    end
-
-    rule = Rule.find_by!(family: @family, name: "Tag condition rule")
-    condition = rule.conditions.first
-    assert_equal "transaction_tag", condition.condition_type
-    assert_equal existing_tag.id, condition.value
-  end
-
-  test "creates a missing tag referenced by a transaction_tag condition" do
-    csv = <<~CSV
-      name,resource_type,active,effective_date,conditions,actions
-      "New tag condition rule","transaction",true,,"[{\"condition_type\":\"transaction_tag\",\"operator\":\"=\",\"value\":\"Brand New Tag\"}]","[{\"action_type\":\"auto_categorize\"}]"
-    CSV
-
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: csv, col_sep: ",")
-    import.generate_rows_from_csv
-
-    assert_difference -> { Tag.where(family: @family).count }, 1 do
-      import.send(:import!)
-    end
-
-    new_tag = Tag.find_by!(family: @family, name: "Brand New Tag")
-    rule = Rule.find_by!(family: @family, name: "New tag condition rule")
-    assert_equal new_tag.id, rule.conditions.first.value
-  end
-
   test "reuses a category created for an earlier row within the same import" do
     csv = <<~CSV
       name,resource_type,active,effective_date,conditions,actions
@@ -354,41 +233,6 @@ class RuleImportTest < ActiveSupport::TestCase
     second_rule = Rule.find_by!(family: @family, name: "Second coffee rule")
     assert_equal category.id, first_rule.actions.first.value
     assert_equal category.id, second_rule.actions.first.value
-  end
-
-  test "updates existing rule when re-importing with same name" do
-    # First import
-    import1 = @family.imports.create!(type: "RuleImport", raw_file_str: @csv, col_sep: ",")
-    import1.generate_rows_from_csv
-    import1.send(:import!)
-
-    original_rule = Rule.find_by!(family: @family, name: "Categorize groceries")
-    assert original_rule.active
-
-    # Second import with updated rule
-    csv2 = <<~CSV
-      name,resource_type,active,effective_date,conditions,actions
-      "Categorize groceries","transaction",false,2024-02-01,"[{\"condition_type\":\"transaction_name\",\"operator\":\"like\",\"value\":\"market\"}]","[{\"action_type\":\"auto_categorize\"}]"
-    CSV
-
-    import2 = @family.imports.create!(type: "RuleImport", raw_file_str: csv2, col_sep: ",")
-    import2.generate_rows_from_csv
-
-    assert_no_difference -> { Rule.where(family: @family).count } do
-      import2.send(:import!)
-    end
-
-    updated_rule = Rule.find_by!(family: @family, name: "Categorize groceries")
-    assert_equal original_rule.id, updated_rule.id
-    assert_not updated_rule.active
-    assert_equal Date.parse("2024-02-01"), updated_rule.effective_date
-
-    # Verify old conditions/actions are replaced
-    condition = updated_rule.conditions.first
-    assert_equal "market", condition.value
-
-    action = updated_rule.actions.first
-    assert_equal "auto_categorize", action.action_type
   end
 
   test "re-importing an email rule with wider conditions does not email existing matches" do
@@ -753,18 +597,6 @@ class RuleImportTest < ActiveSupport::TestCase
     import.send(:import!)
 
     assert_equal "Housing", @family.rules.find_by!(name: "Rent rule").rule_group&.name
-  end
-
-  test "a file without the group column keeps the group of an updated rule" do
-    group = @family.rule_groups.create!(name: "Food")
-    @family.rules.create!(name: "Categorize groceries", resource_type: "transaction", rule_group: group,
-      actions: [ Rule::Action.new(action_type: "exclude_transaction") ])
-
-    import = @family.imports.create!(type: "RuleImport", raw_file_str: @csv, col_sep: ",")
-    import.generate_rows_from_csv
-    import.send(:import!)
-
-    assert_equal group, @family.rules.find_by!(name: "Categorize groceries").rule_group
   end
 
   test "imports wrapped JSON payloads from legacy rows" do

@@ -27,11 +27,6 @@ zh-CN:
       provider_title: 提供商商户
       provider_empty: "还没有链接到此 %{moniker} 的提供商商户"
       provider_read_only: 提供商商户来自您已连接的机构同步，无法在此编辑。
-      provider_info: 这些商户是由您的银行连接或 AI 自动识别的。您可以编辑它们以创建自己的副本，或将其移除以解除与交易的关联。
-      enhance_info:
-        one: "有 %{count} 个提供商商户缺少网站信息。可使用 AI 增强以检测网站、显示徽标并合并重复商户。"
-        other: "有 %{count} 个提供商商户缺少网站信息。可使用 AI 增强以检测网站、显示徽标并合并重复商户。"
-      enhance_button: 使用 AI 增强
       search_family_merchants: 搜索家庭商户...
       search_provider_merchants: 搜索提供商商户...
       no_family_merchants_found: 未找到匹配的家庭商户
@@ -76,10 +71,6 @@ zh-CN:
       remove: 移除
       remove_confirm_title: 移除商户？
       remove_confirm_body: "确定要移除 %{name} 吗？这会解除该商户下所有相关交易的关联，但不会删除商户本身。"
-    enhance:
-      success: 已开始增强提供商商户。商户很快会得到增强并合并重复项。
-      already_running: 增强已在进行中，请等待完成。
-      enqueue_failed: 无法启动商户增强，请稍后重试。
     update:
       success: 商户更新成功
       converted_success: 商户已成功转换并更新

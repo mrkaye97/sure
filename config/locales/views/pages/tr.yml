@@ -125,15 +125,6 @@ tr:
       feature_request: Özellik isteği yaz
       heading: Geri bildirim bırakın
       title: Geri bildirim
-    intro:
-      coming_soon: Tanıtım deneyimi yakında geliyor
-      description: Hedeflerinizi, kilometre taşlarınızı ve günlük ihtiyaçlarınızı
-        öğrenmek için daha zengin bir kurulum deneyimi geliştiriyoruz. Şimdilik, Sure
-        ile bir sohbet başlatmak için sohbet kenar çubuğuna gidin ve finansal yolculuğunuzda
-        nerede olduğunuzu bize bildirin.
-      not_authorized: Tanıtım yalnızca misafir kullanıcılar için kullanılabilir.
-      start_chatting: Sohbete başla
-      welcome: Hoş geldiniz!
     privacy:
       heading: Gizlilik Politikası
       placeholder: Gizlilik politikası içeriği burada görüntülenecek.

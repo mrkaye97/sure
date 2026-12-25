@@ -145,7 +145,6 @@ it:
     types:
       depository: Liquidità
       investment: Investimento
-      crypto: Crypto
       property: Proprietà
       vehicle: Veicolo
       other_asset: Altro asset
@@ -155,7 +154,6 @@ it:
     types_plural:
       depository: Liquidità
       investment: Investimenti
-      crypto: Crypto
       property: Proprietà
       vehicle: Veicoli
       other_asset: Altri asset

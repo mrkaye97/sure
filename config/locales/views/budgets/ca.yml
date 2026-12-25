@@ -93,8 +93,6 @@ ca:
       fresh_button: Comença de zero
       title: Configura el teu pressupost
     edit:
-      autosuggest_description: Es basarà en l'historial de transaccions. La IA pot
-        equivocar-se, verifica-ho abans de continuar.
       autosuggest_title: Suggereix automàticament el pressupost d'ingressos i despeses
       budgeted_spending: Despesa pressupostada
       continue: Continua

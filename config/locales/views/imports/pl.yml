@@ -307,26 +307,11 @@ pl:
       ticker: Ticker
     create:
       csv_uploaded: Plik CSV został pomyślnie przesłany.
-      document_provider_not_configured: Nie skonfigurowano magazynu wektorowego dla
-        przesyłania dokumentów.
-      document_too_large: Plik dokumentu jest zbyt duży. Maksymalny rozmiar to %{max_size}
-        MB.
-      document_upload_failed: Nie udało się przesłać dokumentu do magazynu wektorowego.
-        Spróbuj ponownie.
-      document_uploaded: Dokument został pomyślnie przesłany.
-      duplicate_pdf_unavailable: Ten plik PDF jest już zapisany jako wyciąg, do którego
-        nie masz dostępu.
       file_too_large: Plik jest zbyt duży. Maksymalny rozmiar to %{max_size} MB.
-      invalid_document_file_type: Nieprawidłowy typ pliku dokumentu dla aktywnego
-        magazynu wektorowego.
       invalid_file_type: Nieprawidłowy typ pliku. Prześlij plik CSV.
       invalid_ndjson_file_type: Nieprawidłowy typ lub format pliku. Prześlij poprawny
         plik eksportu .ndjson lub .json.
-      invalid_pdf: Przesłany plik nie jest prawidłowym plikiem PDF.
       ndjson_uploaded: Plik NDJSON został pomyślnie przesłany.
-      pdf_processing: Twój plik PDF jest przetwarzany. Po zakończeniu analizy otrzymasz
-        wiadomość e-mail.
-      pdf_too_large: Plik PDF jest zbyt duży. Maksymalny rozmiar to %{max_size} MB.
     date_format:
       description: Format daty wykryto automatycznie na podstawie pliku. Zmień go,
         jeśli daty wyglądają nieprawidłowo.
@@ -337,14 +322,6 @@ pl:
       preview: Pierwsza odczytana data
     destroy:
       deleted: Import został usunięty.
-    document_types:
-      bank_statement: Wyciąg bankowy
-      contract: Umowa
-      credit_card_statement: Wyciąg z karty kredytowej
-      financial_document: Dokument finansowy
-      investment_statement: Wyciąg inwestycyjny
-      other: Inny dokument
-      unknown: Nieznany dokument
     dry_run_resources:
       accounts: Konta
       balances: Salda
@@ -396,9 +373,6 @@ pl:
       import_accounts: Importuj konta
       import_actual: Import z Actual Budget
       import_categories: Importuj kategorie
-      import_file: Importuj dokument
-      import_file_description: Analiza PDF wspierana przez AI oraz przesyłanie przeszukiwalnych
-        plików
       import_merchants: Importuj kontrahentów
       import_mint: Importuj z Mint
       import_portfolio: Importuj inwestycje
@@ -414,79 +388,6 @@ pl:
       tab_financial_tools: Narzędzia i pliki finansowe
       tab_raw_data: Surowe dane
       title: Nowy import
-    pdf_import:
-      already_recorded_note:
-        few: "%{count} transakcje były już na tym koncie i zostały dopasowane do wyciągu."
-        many: "%{count} transakcji było już na tym koncie i zostało dopasowanych do
-          wyciągu."
-        one: "%{count} transakcja była już na tym koncie i została dopasowana do wyciągu."
-        other: "%{count} transakcji było już na tym koncie i zostało dopasowanych
-          do wyciągu."
-      back_to_dashboard: Wróć do pulpitu
-      back_to_imports: Wróć do importów
-      check_status: Sprawdź status
-      complete_description: Przeanalizowaliśmy Twój plik PDF. Oto, co znaleźliśmy.
-      complete_fully_reconciled:
-        few: Każda transakcja z tego wyciągu była już na Twoim koncie. Wszystkie %{count}
-          transakcje zostały dopasowane i oznaczone jako uzgodnione, nic nie wymagało
-          importu.
-        many: Każda transakcja z tego wyciągu była już na Twoim koncie. Wszystkie
-          %{count} transakcji zostało dopasowanych i oznaczonych jako uzgodnione,
-          nic nie wymagało importu.
-        one: Każda transakcja z tego wyciągu była już na Twoim koncie. %{count} transakcja
-          została dopasowana i oznaczona jako uzgodniona, nic nie wymagało importu.
-        other: Każda transakcja z tego wyciągu była już na Twoim koncie. Wszystkie
-          %{count} transakcji zostało dopasowanych i oznaczonych jako uzgodnione,
-          nic nie wymagało importu.
-      complete_title: Dokument przeanalizowany
-      create_account: Utwórz konto
-      delete_import: Usuń import
-      document_type_label: Typ dokumentu
-      email_sent_notice: Wysłano do Ciebie wiadomość e-mail z dalszymi krokami.
-      failed_description: Nie udało się przetworzyć dokumentu PDF. Spróbuj ponownie
-        lub skontaktuj się ze wsparciem.
-      failed_title: Przetwarzanie nie powiodło się
-      no_accounts: Brak dostępnych kont. Najpierw utwórz konto.
-      processing_description: Analizujemy Twój dokument przy użyciu AI. Może to chwilę
-        potrwać. Po zakończeniu analizy otrzymasz wiadomość e-mail.
-      processing_failed_generic: 'Przetwarzanie nie powiodło się: %{error}'
-      processing_failed_with_message: "%{message}"
-      processing_title: Przetwarzanie PDF
-      publish_transactions:
-        few: Opublikuj %{count} transakcje
-        many: Opublikuj %{count} transakcji
-        one: Opublikuj %{count} transakcję
-        other: Opublikuj %{count} transakcji
-      ready_for_review_description:
-        few: "%{count} transakcje z Twojego wyciągu nie są jeszcze na tym koncie.
-          Sprawdź je i opublikuj, aby dodać."
-        many: "%{count} transakcji z Twojego wyciągu nie ma jeszcze na tym koncie.
-          Sprawdź je i opublikuj, aby dodać."
-        one: "%{count} transakcja z Twojego wyciągu nie jest jeszcze na tym koncie.
-          Sprawdź ją i opublikuj, aby dodać."
-        other: "%{count} transakcji z Twojego wyciągu nie ma jeszcze na tym koncie.
-          Sprawdź je i opublikuj, aby dodać."
-      ready_for_review_title: Gotowe do sprawdzenia
-      review_transactions: Sprawdź transakcje
-      save_account: Zapisz
-      select_account: Importuj na konto
-      select_account_hint: Wybierz konto, na które zaimportować te transakcje.
-      select_account_placeholder: Wybierz konto...
-      select_account_to_continue: Wybierz konto powyżej, aby kontynuować.
-      source_statement: Wyciąg źródłowy
-      summary_label: Podsumowanie
-      transactions_extracted: Wyodrębnione transakcje
-      transactions_extracted_count:
-        few: "%{count} transakcje"
-        many: "%{count} transakcji"
-        one: "%{count} transakcja"
-        other: "%{count} transakcji"
-      try_again: Spróbuj ponownie
-      unknown_document_type: Nieznany
-      unknown_state_description: Ten import jest w nieoczekiwanym stanie. Wróć do
-        listy importów.
-      unknown_state_title: Nieznany stan
-      view_summary: Zobacz podsumowanie importu
     publish:
       max_rows_exceeded: 'Twój import przekracza maksymalną liczbę wierszy: %{max}.'
       started: Import rozpoczął się w tle.
@@ -535,23 +436,6 @@ pl:
           not_verified: Niezweryfikowane
           reverted: Cofnięte
         title: Weryfikacja odczytu
-    summary:
-      already_recorded: Już zapisane
-      already_recorded_hint: Dopasowane do transakcji, która już była na koncie, i
-        oznaczone jako uzgodnione.
-      awaiting_review: Oczekuje na import
-      close: Zamknij
-      extracted: Znalezione na wyciągu
-      fully_reconciled:
-        few: Nic nie wymagało importu, wszystkie %{count} transakcje były już zapisane.
-        many: Nic nie wymagało importu, wszystkie %{count} transakcji było już zapisanych.
-        one: Nic nie wymagało importu, jedyna transakcja z wyciągu była już zapisana.
-        other: Nic nie wymagało importu, wszystkie %{count} transakcji było już zapisanych.
-      imported: Zaimportowane jako nowe
-      statement_evidence_html: Uzgodniono z %{statement}.
-      subtitle: Co stało się z każdą transakcją z tego wyciągu na koncie %{account}.
-      subtitle_no_account: Co stało się z każdą transakcją z tego wyciągu.
-      title: Podsumowanie importu
     table:
       empty: Brak importów.
       header:
@@ -584,7 +468,6 @@ pl:
           document_import: Dokument
           merchant_import: Kontrahent
           mint_import: Mint
-          pdf_import: PDF
           qif_import: QIF
           rule_import: Reguła
           sure_import: Sure
@@ -599,7 +482,6 @@ pl:
       document_import: Import dokumentu
       merchant_import: Import kontrahentów
       mint_import: Import z Mint
-      pdf_import: Import PDF
       qif_import: Import QIF
       rule_import: Import reguł
       sure_import: Import z Sure
@@ -607,7 +489,5 @@ pl:
       transaction_import: Import transakcji
       ynab_import: Import z YNAB
     update:
-      account_locked: Ten import został już opublikowany, więc nie można zmienić jego
-        konta. Najpierw go cofnij, jeśli chcesz zaimportować dane gdzie indziej.
       account_saved: Konto zapisane.
       invalid_account: Nie znaleziono konta.

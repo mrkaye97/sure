@@ -50,7 +50,6 @@ hu:
         chips:
           all: Összes
           bank: Bankok
-          crypto: Kripto
           investment: Befektetések
       empty_filter: Nincs a szűrőnek megfelelő szolgáltató.
       clear_filter: Szűrők törlése

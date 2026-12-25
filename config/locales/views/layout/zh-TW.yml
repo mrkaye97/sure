@@ -5,10 +5,8 @@ zh-TW:
       insights: 洞察
       privacy_mode: 切換隱私模式
       resize_left_sidebar: 調整帳戶側邊欄寬度
-      resize_right_sidebar: 調整助手側邊欄寬度
       skip_to_main: 跳至主要內容
       nav:
-        assistant: 助手
         budgets: 預算
         home: 首頁
         plan: 規劃

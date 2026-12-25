@@ -291,7 +291,6 @@ vi:
       qif_import: "Nhập từ QIF"
       category_import: "Nhập danh mục"
       rule_import: "Nhập quy tắc"
-      pdf_import: "Nhập PDF"
       document_import: "Nhập tài liệu"
       sure_import: "Nhập từ Sure"
     steps:
@@ -324,7 +323,6 @@ vi:
           qif_import: "QIF"
           category_import: "Danh mục"
           rule_import: "Quy tắc"
-          pdf_import: "PDF"
           document_import: "Tài liệu"
           sure_import: "Sure"
         status:
@@ -355,8 +353,6 @@ vi:
       import_qif: Nhập từ Quicken (QIF)
       import_sure: Nhập từ Sure
       import_sure_description: Tệp xuất .ndjson đầy đủ
-      import_file: Nhập tài liệu
-      import_file_description: Phân tích bằng AI cho PDF và tải lên tệp tìm kiếm được
       requires_account: Nhập tài khoản trước để mở khóa tùy chọn này.
       resume: Tiếp tục nhập %{type}
       sources: Nguồn
@@ -366,15 +362,7 @@ vi:
       invalid_file_type: Loại tệp không hợp lệ. Vui lòng tải lên tệp CSV.
       csv_uploaded: Đã tải lên CSV thành công.
       ndjson_uploaded: Đã tải lên tệp NDJSON thành công.
-      pdf_too_large: Tệp PDF quá lớn. Kích thước tối đa là %{max_size}MB.
-      pdf_processing: PDF của bạn đang được xử lý. Bạn sẽ nhận email khi phân tích hoàn tất.
-      invalid_pdf: Tệp đã tải lên không phải PDF hợp lệ.
-      document_too_large: Tệp tài liệu quá lớn. Kích thước tối đa là %{max_size}MB.
-      invalid_document_file_type: Loại tệp tài liệu không hợp lệ cho kho vector hiện tại.
-      document_uploaded: Đã tải lên tài liệu thành công.
-      document_upload_failed: Không thể tải tài liệu lên kho vector. Vui lòng thử lại.
       invalid_ndjson_file_type: Loại hoặc định dạng tệp không hợp lệ. Vui lòng tải lên tệp xuất .ndjson hoặc .json hợp lệ.
-      document_provider_not_configured: Chưa cấu hình kho vector để tải tài liệu lên.
     show:
       finalize_upload: Vui lòng hoàn tất tải lên tệp.
       finalize_mappings: Vui lòng hoàn tất ánh xạ trước khi tiếp tục.
@@ -388,48 +376,3 @@ vi:
       back_to_imports: Quay lại nhập dữ liệu
     errors:
       custom_column_requires_inflow: "Nhập cột tùy chỉnh yêu cầu phải chọn cột dòng vào"
-    document_types:
-      bank_statement: Sao kê ngân hàng
-      credit_card_statement: Sao kê thẻ tín dụng
-      investment_statement: Sao kê đầu tư
-      financial_document: Tài liệu tài chính
-      contract: Hợp đồng
-      other: Tài liệu khác
-      unknown: Tài liệu không xác định
-    pdf_import:
-      processing_title: Đang xử lý PDF
-      processing_description: Chúng tôi đang phân tích tài liệu bằng AI. Quá trình này có thể mất chút thời gian. Bạn sẽ nhận email khi phân tích hoàn tất.
-      check_status: Kiểm tra trạng thái
-      back_to_dashboard: Quay lại bảng điều khiển
-      failed_title: Xử lý thất bại
-      failed_description: Chúng tôi không thể xử lý tài liệu PDF. Vui lòng thử lại hoặc liên hệ hỗ trợ.
-      try_again: Thử lại
-      delete_import: Xóa nhập
-      complete_title: Tài liệu đã được phân tích
-      complete_description: Chúng tôi đã phân tích PDF và đây là kết quả.
-      document_type_label: Loại tài liệu
-      summary_label: Tóm tắt
-      email_sent_notice: Email đã được gửi đến bạn với các bước tiếp theo.
-      back_to_imports: Quay lại nhập dữ liệu
-      unknown_state_title: Trạng thái không xác định
-      unknown_state_description: Nhập này ở trạng thái không mong đợi. Vui lòng quay lại nhập dữ liệu.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Xử lý thất bại: %{error}"
-      ready_for_review_title: Sẵn sàng xem xét
-      ready_for_review_description: "Chúng tôi đã trích xuất %{count} giao dịch từ sao kê. Xem xét và xuất bản để thêm vào tài khoản."
-      transactions_extracted: Giao dịch đã trích xuất
-      transactions_extracted_count:
-        one: "%{count} giao dịch"
-        other: "%{count} giao dịch"
-      select_account: Nhập vào tài khoản
-      select_account_placeholder: Chọn tài khoản...
-      select_account_hint: Chọn tài khoản để nhập các giao dịch này vào.
-      no_accounts: Chưa có tài khoản. Vui lòng tạo tài khoản trước.
-      create_account: Tạo tài khoản
-      save_account: Lưu
-      publish_transactions:
-        one: "Xuất bản %{count} giao dịch"
-        other: "Xuất bản %{count} giao dịch"
-      review_transactions: Xem xét giao dịch
-      select_account_to_continue: Vui lòng chọn tài khoản ở trên để tiếp tục.
-      unknown_document_type: Không xác định

@@ -5,7 +5,6 @@ nl:
     settings_nav:
       accounts_label: "Accounts"
       advanced_section_title: "Geavanceerd"
-      ai_prompts_label: "AI-prompts"
       auto_matches_label: "Automatische matching"
       classifier_label: "Classificatie"
       background_jobs_label: "Achtergrondtaken"
@@ -16,7 +15,6 @@ nl:
       general_section_title: "Algemeen"
       imports_label: "Imports"
       exports_label: "Exporten"
-      llm_usage_label: "LLM-gebruik"
       logout: "Uitloggen"
       merchants_label: "Handelaren"
       providers_label: "Providers"
@@ -26,7 +24,6 @@ nl:
       profile_label: "Profielinformatie"
       recurring_transactions_label: "Terugkerend"
       rules_label: "Regels"
-      mcp_label: "MCP"
       security_label: "Beveiliging"
       self_hosting_label: "Zelfhosting"
       sso_providers_label: "SSO-providers"

@@ -2,8 +2,7 @@
 
 Sure is centered on a Rails server. Every client connects to that server and
 uses the same accounts, users, authentication rules, and financial data. A
-client can be a browser, a native app, a mobile app, an automation script, or an
-LLM agent using Sure's MCP endpoint.
+client can be a browser, a native app, a mobile app, or an automation script.
 
 Use this guide to choose the right entry point for a person, device, or
 integration.
@@ -15,7 +14,6 @@ integration.
 | Web app | Full everyday use, administration, and self-hosted access from any modern browser. | Primary client | Run the Rails app and visit the server URL. For local development, use `bin/dev` and open `http://localhost:3000`. |
 | macOS desktop app | People who want Sure in a native Mac window with system app chrome and deep-link handling. | Native shell around the web app | See [Sure Desktop](../desktop/README.md). |
 | Mobile app | Basic mobile access on iOS and Android, currently focused on login and account balances. | Flutter companion app | See [Sure Mobile](../mobile/README.md). |
-| LLM agents and assistants | Claude Desktop, GPT agents, local agents, or custom tools that need structured access to Sure data. | MCP endpoint for external AI clients | See [MCP Server for External AI Assistants](hosting/mcp.md). |
 | Custom API clients | Scripts, services, importer experiments, dashboards, or other integrations. | HTTP API | See the OpenAPI spec at [docs/api/openapi.yaml](api/openapi.yaml) and endpoint guides such as [docs/api/transactions.md](api/transactions.md). |
 
 ## Web app
@@ -65,28 +63,10 @@ See [mobile/README.md](../mobile/README.md) for setup and
 [mobile/docs/TECHNICAL_GUIDE.md](../mobile/docs/TECHNICAL_GUIDE.md) for deeper
 implementation notes.
 
-## LLM agents and MCP clients
-
-LLM agents are clients too. Sure exposes a Model Context Protocol endpoint for
-external assistants and agent runtimes that need structured access to financial
-data.
-
-Use MCP when a person wants an assistant such as Claude Desktop, a GPT agent, or
-a custom local agent to query Sure directly instead of copying data into a chat
-window. MCP access is configured server-side with a bearer token and a specific
-Sure user email.
-
-Because this gives the assistant read access to that user's family data, treat
-the MCP token like a production secret and only connect assistants and providers
-the user trusts.
-
-See [docs/hosting/mcp.md](hosting/mcp.md) for setup and protocol details.
-
 ## Custom API clients
 
 Custom clients can call Sure's HTTP API directly. This is the right path for
-scripts, services, import experiments, dashboards, and integrations that do not
-need an MCP-compatible agent interface.
+scripts, services, import experiments, dashboards, and integrations.
 
 API requests can authenticate with a user-generated `X-Api-Key` header, or with
 OAuth2 bearer tokens from Sure's Doorkeeper authorization server for registered
@@ -163,6 +143,3 @@ old queued deliveries and deletes harmless. A missing or wrong proof returns 422
 An existing registration without a digest must first be enrolled by its original
 owner or removed by that owner; knowing the APNs token alone never authorizes transfer.
 
-## FinanceKit device publisher
-
-The native Apple client can enroll as a FinanceKit device publisher, map explicitly selected Wallet accounts, and upload an ordered local outbox during foreground or iOS-granted background execution. Setup and repair use normal Sure authentication; uploads use a revocable one-purpose credential that cannot read Sure data. Stable server-issued account lineages preserve identity across publisher replacement. See the [OpenAPI reference](api/openapi.yaml) and [operator guide](providers/financekit.md).

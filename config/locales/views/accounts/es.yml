@@ -204,7 +204,6 @@ es:
     types:
       depository: Efectivo
       investment: Inversión
-      crypto: Cripto
       property: Propiedad
       vehicle: Vehículo
       other_asset: Otro activo
@@ -214,7 +213,6 @@ es:
     types_plural:
       depository: Efectivo
       investment: Inversiones
-      crypto: Criptomonedas
       property: Propiedades
       vehicle: Vehículos
       other_asset: Otros activos

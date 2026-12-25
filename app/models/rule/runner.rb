@@ -25,8 +25,6 @@
 class Rule::Runner
   LockBusy = Class.new(StandardError)
 
-  # changed_now_count: transactions the run changed itself, without the ones
-  # handed to AI jobs, which report their own changes (RuleRun#complete_job!).
   attr_reader :changed_now_count
 
   def self.advisory_lock_key(family_id)
@@ -47,7 +45,7 @@ class Rule::Runner
 
   def errors = errors_by_rule_id.values
 
-  # The error the rule raised in this run, if any. A run an AI job failed has none of its own.
+  # The error the rule raised in this run, if any.
   def error_for(rule) = errors_by_rule_id[rule.id]
 
   # Returns the RuleRun records created, one per executed rule.
@@ -128,7 +126,6 @@ class Rule::Runner
           transactions_queued: matched_ids.size,
           transactions_processed: 0,
           transactions_modified: 0,
-          pending_jobs_count: 0,
           executed_at: executed_at
         )
 
@@ -136,7 +133,7 @@ class Rule::Runner
         # that re-checks the conditions: otherwise an action that changes a
         # matched field (e.g. the name) would hide the transactions from the
         # actions after it, while the claims below still reserve them.
-        result = rule.apply(
+        modified = rule.apply(
           ignore_attribute_locks: ignore_attribute_locks,
           rule_run: rule_run,
           scope: rule.scope_for_transaction_ids(matched_ids),
@@ -144,17 +141,11 @@ class Rule::Runner
           skip_action_types: skip_action_types
         )
 
-        counts = run_counts(result, queued: matched_ids.size, rule: rule)
-        if async?(result)
-          # An AI job may already have reported via RuleRun#ai_handled!, so the run's own
-          # changes are added to the stored count in one statement rather than written over it.
-          rule_run.update!(**counts.except(:transactions_modified))
-          RuleRun.where(id: rule_run.id).update_all([ "transactions_modified = LEAST(transactions_modified + ?, transactions_queued)", counts[:transactions_modified] ])
-          rule_run.reload   # the run returned shows the stored counts, including the AI jobs'
-        else
-          rule_run.update!(**counts)
-        end
-        @changed_now_count += counts[:transactions_modified]
+        # Rule#apply counts per action, so a transaction two actions change counts
+        # twice; the cap keeps it within the matched transactions.
+        modified = [ modified, matched_ids.size ].min
+        rule_run.update!(status: "success", transactions_processed: matched_ids.size, transactions_modified: modified)
+        @changed_now_count += modified
       rescue Rule::ApplyFailed => e
         # The actions before the failure saved their changes, so the run counts them.
         rule_run = record_failure(rule, rule_run, e.cause, executed_at: executed_at, queued: matched_ids.size)
@@ -170,36 +161,11 @@ class Rule::Runner
       rule_run
     end
 
-    def async?(result) = result.is_a?(Hash) && result[:async]
-
-    # transactions_modified is what the run changed itself, without the AI
-    # jobs. Rule#apply counts per action, so a transaction two actions change
-    # counts twice; the cap keeps it within the matched transactions.
-    def run_counts(result, queued:, rule:)
-      if async?(result)
-        # The run stays as created, pending, unless its jobs have already finished it: each AI action
-        # counted its job (RuleRun#await_ai!) before any was queued (Rule#apply), and the jobs add
-        # their own changes via RuleRun#ai_handled!.
-        { transactions_processed: queued, transactions_modified: [ result[:modified_count] || 0, queued ].min }
-      elsif result.is_a?(Integer)
-        { status: "success", transactions_processed: queued, transactions_modified: [ result, queued ].min }
-      else
-        Rails.logger.warn("Rule::Runner: Unexpected result type from rule.apply: #{result.class} for rule #{rule.id}")
-        { status: "success", transactions_modified: 0 }
-      end
-    end
-
-    # Added to the stored count in one statement, as on the async path: an AI job
-    # queued before the failure may already have reported its own changes.
     def record_partial_counts(rule_run, modified:, queued:)
       modified = [ modified, queued ].min
       return 0 unless rule_run&.persisted? && modified.positive?
 
-      RuleRun.where(id: rule_run.id).update_all([
-        "transactions_processed = ?, transactions_modified = LEAST(transactions_modified + ?, transactions_queued)",
-        queued, modified
-      ])
-      rule_run.reload
+      rule_run.update!(transactions_processed: queued, transactions_modified: modified)
       modified
     rescue => e
       Rails.logger.error("Rule::Runner: Failed to record partial counts for rule run #{rule_run&.id}: #{e.message}")
@@ -211,7 +177,7 @@ class Rule::Runner
       error_message = "#{error.class}: #{error.message}"
       Rails.logger.error("Rule::Runner failed for rule #{rule.id}: #{error_message}")
       # A failed rule, such as a pattern that timed out, is the user's to fix, so
-      # support sees it in the debug log as RuleRun#fail_job! records its own.
+      # support sees it in the debug log.
       DebugLogEntry.capture(
         category: "rule_run",
         level: "error",
@@ -240,7 +206,6 @@ class Rule::Runner
           transactions_queued: queued,
           transactions_processed: 0,
           transactions_modified: 0,
-          pending_jobs_count: 0,
           executed_at: executed_at,
           error_message: error_message
         )

@@ -95,8 +95,6 @@ tr:
       fresh_button: Sıfırdan başla
       title: Bütçenizi kurun
     edit:
-      autosuggest_description: Bu, işlem geçmişinize dayanacaktır. Yapay zeka hata
-        yapabilir, devam etmeden önce doğrulayın.
       autosuggest_title: Gelir ve harcama bütçesini otomatik öner
       budgeted_spending: Bütçelenen harcama
       continue: Devam et

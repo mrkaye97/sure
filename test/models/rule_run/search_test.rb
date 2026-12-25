@@ -52,7 +52,7 @@ class RuleRun::SearchTest < ActiveSupport::TestCase
     def create_run(rule, execution_type:, status:, executed_at:)
       rule.rule_runs.create!(
         rule_name: rule.name, execution_type:, status:, executed_at:,
-        transactions_queued: 1, transactions_processed: 1, transactions_modified: 0, pending_jobs_count: 0
+        transactions_queued: 1, transactions_processed: 1, transactions_modified: 0
       )
     end
 end

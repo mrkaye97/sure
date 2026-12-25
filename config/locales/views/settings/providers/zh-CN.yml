@@ -54,7 +54,6 @@ zh-CN:
         chips:
           all: 全部
           bank: 银行
-          crypto: 加密资产
           investment: 投资
       empty_filter: 没有提供商匹配您的筛选条件。
       clear_filter: 清除筛选

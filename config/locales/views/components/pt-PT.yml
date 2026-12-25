@@ -9,7 +9,6 @@ pt-PT:
       balance_reconciliation:
         labels:
           adjustments: Ajustes
-          buys: Compras
           change_in_brokerage_cash: Alteração no numerário da corretora
           change_in_holdings_market: Alteração nas posições (atividade de preços de mercado)
           change_in_holdings_trades: Alteração nas posições (compras/vendas)
@@ -25,14 +24,12 @@ pt-PT:
           net_principal_change: Alteração líquida do capital
           net_value_change: Alteração líquida do valor
           payments: Pagamentos
-          sells: Vendas
           start_balance: Saldo inicial
           start_principal: Capital inicial
           start_value: Valor inicial
         tooltips:
           adjustments: Reconciliações manuais ou outros ajustes
           adjustments_asset: Ajustes manuais de valor ou avaliações
-          buys: Compras de criptomoedas durante o dia
           change_in_brokerage_cash: Alteração líquida no numerário proveniente de depósitos, levantamentos e negociações
           change_in_holdings_market: Alteração no valor das posições proveniente de movimentos de preços de mercado
           change_in_holdings_trades: Impacto nas posições proveniente da compra e venda de valores mobiliários
@@ -43,7 +40,6 @@ pt-PT:
           end_value: O valor calculado após todas as alterações
           final_balance: O saldo final da conta para o dia
           final_balance_credit: O saldo final em dívida para o dia
-          final_balance_crypto: O valor final das posições em criptomoedas para o dia
           final_balance_investment: O valor final da carteira para o dia
           final_principal: O saldo de capital final para o dia
           final_value: O valor final do ativo para o dia
@@ -52,10 +48,8 @@ pt-PT:
           net_principal_change: Pagamentos de capital e novo empréstimo durante o dia
           net_value_change: Todas as alterações de valor, incluindo melhorias e depreciação
           payments: Pagamentos efetuados ao cartão durante o dia
-          sells: Vendas de criptomoedas durante o dia
           start_balance: O saldo da conta no início deste dia
           start_balance_credit: O saldo em dívida no início deste dia
-          start_balance_crypto: O valor das posições em criptomoedas no início deste dia
           start_balance_investment: O valor total da carteira no início deste dia
           start_principal: O saldo de capital no início deste dia
           start_value: O valor do ativo no início deste dia

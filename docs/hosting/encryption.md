@@ -101,7 +101,7 @@ flow.
 ## 4. Settings and `SECRET_KEY_BASE`
 
 `SECRET_KEY_BASE` itself also signs session cookies and is the key source
-for values saved on the self-hosting settings page (AI and market-data
+for values saved on the self-hosting settings page (market-data
 provider keys). Once the steps above are done, it is safe to change it.
 Stop the app again and take a fresh database backup first: the app has
 been running since step 3, and a later rollback to the first backup would
@@ -121,7 +121,7 @@ Re-enter any key the task lists under `not_decryptable`.
 ## Upgrading Plaid instance credentials
 
 Plaid and Plaid EU instance secrets now use the same declared encrypted settings
-as AI and market-data keys. Their provider forms and environment variables are
+as market-data keys. Their provider forms and environment variables are
 unchanged. The required database migration moves existing `dynamic:plaid_secret`
 and `dynamic:plaid_eu_secret` rows to the declared setting names and encrypts their
 values with the existing settings key derived from `SECRET_KEY_BASE`.

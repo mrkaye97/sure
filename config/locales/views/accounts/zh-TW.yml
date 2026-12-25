@@ -148,7 +148,6 @@ zh-TW:
     types:
       depository: 現金/存款
       investment: 投資
-      crypto: 加密貨幣
       property: 不動產
       vehicle: 車輛
       other_asset: 其他資產
@@ -158,7 +157,6 @@ zh-TW:
     types_plural:
       depository: 現金/存款
       investment: 投資
-      crypto: 加密貨幣
       property: 不動產/房產
       vehicle: 車輛
       other_asset: 其他資產

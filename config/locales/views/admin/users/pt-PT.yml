@@ -69,9 +69,7 @@ pt-PT:
           local_and_sso: "Local + SSO"
           sso_provider_tooltip: "Serviço SSO: %{providers}"
         role_descriptions:
-          guest: "Experiência centrada no assistente com permissões intencionalmente restritas para fluxos de trabalho introdutórios."
           member: "Acesso básico de utilizador. Pode gerir as suas próprias contas, transações e definições."
-          admin: "Administrador da família. Pode aceder a definições avançadas como chaves de API, importações e avisos de IA."
           super_admin: "Administrador da instância. Pode gerir serviços de SSO, funções de utilizador e representar utilizadores para apoio."
         invitations:
           pending_label: "Convidado (pendente)"

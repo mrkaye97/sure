@@ -51,7 +51,7 @@
         icon: "download",
         data: { turbo_frame: :_top }
       ) %>
-    <% elsif !account.crypto? %>
+    <% else %>
       <% menu.with_item(
         variant: "link",
         text: t(".import_transactions"),

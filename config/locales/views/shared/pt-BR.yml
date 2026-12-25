@@ -73,5 +73,4 @@ pt-BR:
         redis_unreachable: A aplicação não consegue acessar o Redis. Verifique seu REDIS_URL e se o Redis está em execução.
         no_worker_processes: Nenhum processo worker do Sidekiq está conectado. Inicie o contêiner do worker ou a unidade do systemd.
         stale_heartbeat: O worker do Sidekiq não envia um sinal de atividade (heartbeat) há algum tempo. Ele pode estar travado ou ter falhado.
-        ai_queues_not_polled: Nenhum worker está processando as filas de IA (chat, detecção de estabelecimentos, categorização). Verifique se o worker carrega o config/sidekiq.yml.
         queue_backed_up: O job mais antigo na fila está esperando além do tempo máximo de latência. O worker está ativo, mas não está dando conta da fila.

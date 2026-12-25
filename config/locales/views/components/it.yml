@@ -9,7 +9,6 @@ it:
       balance_reconciliation:
         labels:
           adjustments: Rettifiche
-          buys: Acquisti
           change_in_brokerage_cash: Variazione liquidità broker
           change_in_holdings_market: Variazione posizioni (prezzo di mercato)
           change_in_holdings_trades: Variazione posizioni (acquisti/vendite)
@@ -25,14 +24,12 @@ it:
           net_principal_change: Variazione netta del capitale
           net_value_change: Variazione netta del valore
           payments: Pagamenti
-          sells: Vendite
           start_balance: Saldo iniziale
           start_principal: Capitale iniziale
           start_value: Valore iniziale
         tooltips:
           adjustments: Riconciliazioni manuali o altre rettifiche
           adjustments_asset: Rettifiche manuali del valore o perizie
-          buys: Acquisti di crypto durante il giorno
           change_in_brokerage_cash: Variazione netta della liquidità da depositi, prelievi e operazioni
           change_in_holdings_market: Variazione del valore delle posizioni dai movimenti del prezzo di mercato
           change_in_holdings_trades: Impatto sulle posizioni dall'acquisto e dalla vendita di titoli
@@ -43,7 +40,6 @@ it:
           end_value: Il valore calcolato dopo tutte le variazioni
           final_balance: Il saldo finale del conto per il giorno
           final_balance_credit: Il saldo finale dovuto per il giorno
-          final_balance_crypto: Il valore finale delle posizioni crypto per il giorno
           final_balance_investment: Il valore finale del portafoglio per il giorno
           final_principal: Il saldo del capitale finale per il giorno
           final_value: Il valore dell'asset finale per il giorno
@@ -52,10 +48,8 @@ it:
           net_principal_change: Pagamenti del capitale e nuovi prestiti durante il giorno
           net_value_change: Tutte le variazioni di valore inclusi miglioramenti e deprezzamento
           payments: Pagamenti effettuati alla carta durante il giorno
-          sells: Vendite di crypto durante il giorno
           start_balance: Il saldo del conto all'inizio di questo giorno
           start_balance_credit: Il saldo dovuto all'inizio di questo giorno
-          start_balance_crypto: Il valore delle posizioni crypto all'inizio di questo giorno
           start_balance_investment: Il valore totale del portafoglio all'inizio di questo giorno
           start_principal: Il saldo del capitale all'inizio di questo giorno
           start_value: Il valore dell'asset all'inizio di questo giorno

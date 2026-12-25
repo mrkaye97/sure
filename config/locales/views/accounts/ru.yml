@@ -230,7 +230,6 @@ ru:
       taxable: Облагаемый налогом
     types:
       credit_card: Кредитная карта
-      crypto: Крипто
       depository: Денежный счёт
       investment: Инвестиция
       loan: Кредит
@@ -240,7 +239,6 @@ ru:
       vehicle: Транспорт
     types_plural:
       credit_card: Кредитные карты
-      crypto: Крипто
       depository: Денежные счета
       investment: Инвестиции
       loan: Кредиты

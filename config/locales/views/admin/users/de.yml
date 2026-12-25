@@ -48,9 +48,7 @@ de:
           admin: "Admin"
           super_admin: "Super-Admin"
         role_descriptions:
-          guest: "Assistenten-orientierte Nutzung mit eingeschränkten Rechten für Einführungsabläufe."
           member: "Standard-Zugriff. Kann eigene Konten, Buchungen und Einstellungen verwalten."
-          admin: "Familien-Administrator. Zugriff auf erweiterte Einstellungen wie API-Schlüssel, Importe und KI-Prompts."
           super_admin: "Instanz-Administrator. Kann SSO-Provider, Benutzerrollen verwalten und Benutzer für Support vertreten."
         family_summary: "%{members} Mitglieder · %{accounts} Konten · %{transactions} Transaktionen"
         invitations:

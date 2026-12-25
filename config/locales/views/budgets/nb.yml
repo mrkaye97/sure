@@ -33,7 +33,6 @@ nb:
       budgeted_spending: Budsjettert forbruk
       expected_income: Forventet inntekt
       autosuggest_title: Foreslå inntekts- og forbruksbudsjett automatisk
-      autosuggest_description: Dette baseres på transaksjonshistorikken. AI kan gjøre feil, så kontroller før du fortsetter.
       continue: Fortsett
     name:
       custom_range: '%{start} – %{end_date}'

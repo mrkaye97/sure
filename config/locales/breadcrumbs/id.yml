@@ -4,7 +4,6 @@ id:
     account_sharings: Berbagi rekening
     account_statements: Brankas rekening koran
     accounts: Rekening
-    ai_prompts: Prompt AI
     api_key: Kunci API
     api_keys: Kunci API
     appearance: Tampilan
@@ -15,10 +14,8 @@ id:
     categories: Kategori
     categorize: Kategorikan
     changelog: Yang baru
-    chats: Obrolan
     classifier: Pengklasifikasi
     credit_cards: Kartu kredit
-    cryptos: Kripto
     dashboard: Dasbor
     debug: Debug
     debugs: Debug
@@ -37,10 +34,7 @@ id:
     investments: Investasi
     invitations: Undangan
     invite_codes: Kode undangan
-    llm_usage: Penggunaan LLM
-    llm_usages: Penggunaan LLM
     loans: Pinjaman
-    mcp: Server MCP
     merchants: Merchant
     messages: Pesan
     mfa: Autentikasi dua faktor

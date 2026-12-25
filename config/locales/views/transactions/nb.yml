@@ -170,8 +170,6 @@ nb:
           confirmed: Bokført
           pending: Reservert
           balance_updates: "Synkroniserte saldoer"
-          ai_current: "AI"
-          ai_history: "AI-historikk"
           attachment_with: "Med vedlegg"
           attachment_without: "Uten vedlegg"
         type_filter:
@@ -201,9 +199,6 @@ nb:
           with: "Med vedlegg"
           without: "Uten vedlegg"
         ai_filter:
-          current: "AI"
-          current_description: "Kategorien er fortsatt den som ble tildelt automatisk (AI eller Bayes)."
-          history: "AI-historikk"
           history_description: "Ble kategorisert automatisk, men kategorien er endret siden."
       menu:
         account_filter: Konto
@@ -364,7 +359,6 @@ nb:
         balance_updates: "Saldoer"
         reconcile_status: "Avstemming"
         reconcile_status_hint: "Bare manuelle kontoer er inkludert."
-        ai: "AI"
         attachment: "Vedlegg"
     convert_to_trade:
       title: Konverter til verdipapirhandel

@@ -1,20 +1,8 @@
 # frozen_string_literal: true
 
 # Parses the parts of a manual split request into the rows Entry#split_once! and
-# Entry#resplit! take. Shared by Api::V1::SplitsController and the assistant's
-# split_transaction tool so the amount limits and reference checks can't drift.
-#
-# The two callers differ in what a caller sends, so those differences are options:
-#
-# - magnitudes: false (REST) takes amounts in the entry's own sign convention, as
-#   GET /api/v1/transactions returns them. true (assistant) takes positive
-#   magnitudes, as get_transactions returns them, and gives each part the
-#   parent's direction.
-# - exact: false (REST) rounds to the column's scale. true (assistant) rejects
-#   extra decimals, so the sum check runs on what the caller sent.
-# - strict_booleans: true (assistant) only accepts a JSON boolean for excluded;
-#   MCP passes arguments through untyped, and "true" would be stored as
-#   included. false (REST) leaves casting to the model, as before.
+# Entry#resplit! take. Amounts are in the entry's own sign convention, as
+# GET /api/v1/transactions returns them.
 #
 # Raises Entry::SplitParts::Invalid on the first bad part. Its #code says what
 # was wrong, #position which part (1-based), and #kind/#id the unknown reference.
@@ -39,16 +27,13 @@ class Entry::SplitParts
     end
   end
 
-  def self.parse(raw, entry:, references:, magnitudes: false, exact: false, strict_booleans: false)
-    new(entry:, references:, magnitudes:, exact:, strict_booleans:).parse(raw)
+  def self.parse(raw, entry:, references:)
+    new(entry:, references:).parse(raw)
   end
 
-  def initialize(entry:, references:, magnitudes:, exact:, strict_booleans:)
+  def initialize(entry:, references:)
     @entry = entry
     @references = references
-    @magnitudes = magnitudes
-    @exact = exact
-    @strict_booleans = strict_booleans
   end
 
   def parse(raw)
@@ -82,7 +67,7 @@ class Entry::SplitParts
         name: parse_name(part[:name]),
         amount: parse_amount(part[:amount], position),
         notes: parse_notes(part[:notes], position),
-        excluded: parse_excluded(part, position),
+        excluded: parse_excluded(part),
         # Nothing is dropped here (unknown ids were rejected above); scope only
         # normalizes. Without a merchant_id the child keeps the parent's merchant.
         **references.scope(**ids)
@@ -119,17 +104,7 @@ class Entry::SplitParts
       amount = decimal(value)
       raise Invalid.new(:invalid_amount, "each split requires a numeric amount", position:) if amount.nil?
 
-      if @magnitudes
-        raise Invalid.new(:invalid_amount, "split amount must be positive", position:) unless amount.positive?
-
-        amount = -amount if entry.amount.negative?
-      end
-
       rounded = amount.round(AMOUNT_SCALE)
-      if @exact && rounded != amount
-        raise Invalid.new(:invalid_amount, "split amount has more than #{AMOUNT_SCALE} decimal places", position:)
-      end
-
       # Checked after rounding: 999999999999999.99995 is under the limit as
       # sent and at it once rounded.
       raise Invalid.new(:amount_out_of_range, "split amount is out of range", position:) unless rounded.abs < AMOUNT_LIMIT
@@ -146,16 +121,8 @@ class Entry::SplitParts
       nil
     end
 
-    def parse_excluded(part, position)
+    def parse_excluded(part)
       value = part[:excluded]
-
-      if @strict_booleans
-        # Only an absent key defaults; an explicit null is not a boolean.
-        return false unless part.key?(:excluded)
-        return value if value == true || value == false
-
-        raise Invalid.new(:invalid_excluded, "excluded must be true or false", position:)
-      end
 
       # Left to the model's boolean cast, as permitted params were before; a
       # non-scalar is dropped, as permit dropped it.

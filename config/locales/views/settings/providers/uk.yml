@@ -51,7 +51,6 @@ uk:
         chips:
           all: Усі
           bank: Банки
-          crypto: Криптовалюта
           investment: Інвестиції
       empty_filter: Немає постачальників, що відповідають вашому фільтру.
       clear_filter: Очистити фільтри

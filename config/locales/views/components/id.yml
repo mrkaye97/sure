@@ -9,7 +9,6 @@ id:
       balance_reconciliation:
         labels:
           adjustments: Penyesuaian
-          buys: Pembelian
           change_in_brokerage_cash: Perubahan kas sekuritas
           change_in_holdings_market: Perubahan kepemilikan (pergerakan harga pasar)
           change_in_holdings_trades: Perubahan kepemilikan (jual/beli)
@@ -25,14 +24,12 @@ id:
           net_principal_change: Perubahan pokok bersih
           net_value_change: Perubahan nilai bersih
           payments: Pembayaran
-          sells: Penjualan
           start_balance: Saldo awal
           start_principal: Pokok awal
           start_value: Nilai awal
         tooltips:
           adjustments: Rekonsiliasi manual atau penyesuaian lainnya
           adjustments_asset: Penyesuaian nilai manual atau penilaian aset
-          buys: Pembelian kripto pada hari tersebut
           change_in_brokerage_cash: Perubahan bersih kas dari setoran, penarikan, dan perdagangan efek
           change_in_holdings_market: Perubahan nilai kepemilikan akibat pergerakan harga pasar
           change_in_holdings_trades: Dampak terhadap kepemilikan dari jual beli efek
@@ -43,7 +40,6 @@ id:
           end_value: Nilai yang dihitung setelah seluruh perubahan
           final_balance: Saldo akhir rekening untuk hari tersebut
           final_balance_credit: Saldo tagihan akhir untuk hari tersebut
-          final_balance_crypto: Nilai akhir kepemilikan kripto untuk hari tersebut
           final_balance_investment: Nilai akhir portofolio untuk hari tersebut
           final_principal: Saldo pokok akhir untuk hari tersebut
           final_value: Nilai aset akhir untuk hari tersebut
@@ -52,10 +48,8 @@ id:
           net_principal_change: Pembayaran pokok dan pinjaman baru pada hari tersebut
           net_value_change: Seluruh perubahan nilai termasuk peningkatan dan penyusutan
           payments: Pembayaran yang dilakukan ke kartu pada hari tersebut
-          sells: Penjualan kripto pada hari tersebut
           start_balance: Saldo rekening pada awal hari ini
           start_balance_credit: Saldo tagihan pada awal hari ini
-          start_balance_crypto: Nilai kepemilikan kripto pada awal hari ini
           start_balance_investment: Total nilai portofolio pada awal hari ini
           start_principal: Saldo pokok pada awal hari ini
           start_value: Nilai aset pada awal hari ini

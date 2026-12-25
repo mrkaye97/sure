@@ -28,14 +28,15 @@ class PortfoliosTest < ApplicationSystemTestCase
 
   test "picking an account narrows the page and keeps the choice in the address bar" do
     investment = accounts(:investment)
-    crypto_card = "#portfolio-accounts a[href='#{account_path(accounts(:crypto), tab: "holdings")}']"
+    other = @user.family.accounts.create!(name: "Second brokerage", balance: 500, currency: "USD", owner: @user, accountable: Investment.new)
+    other_card = "#portfolio-accounts a[href='#{account_path(other, tab: "holdings")}']"
     visit portfolio_path
-    assert_selector crypto_card
+    assert_selector other_card
 
     find("button[aria-label='#{I18n.t("portfolios.account_filter.aria_label", account: I18n.t("portfolios.account_filter.all"))}']").click
     find("a[role=menuitemradio]", text: investment.name).click
 
-    assert_no_selector crypto_card
+    assert_no_selector other_card
     assert_selector "#portfolio-accounts a[href='#{account_path(investment, tab: "holdings")}']"
     assert_current_path portfolio_path(account_id: investment.id)
   end
@@ -78,7 +79,7 @@ class PortfoliosTest < ApplicationSystemTestCase
   # overflow can only come from the name; the second name is too long for one
   # line and must wrap.
   test "a long security name shows in full without widening the holdings table" do
-    @user.update_columns(show_sidebar: false, show_ai_sidebar: false)
+    @user.update_columns(show_sidebar: false)
     names = {
       "VTI" => "Vanguard Total Stock Market ETF",
       "VTIAX" => "Vanguard Total International Stock Index Fund Admiral Shares Accumulating Class Units Hedged To The Australian Dollar"

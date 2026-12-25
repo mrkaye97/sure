@@ -6,7 +6,7 @@ en:
       aria_label: "Accounts shown: %{account}"
     empty_state:
       add_account: Add an investment account
-      description: Brokerage, retirement and crypto accounts you include in your finances and reports are listed here with their balance.
+      description: "Brokerage and retirement accounts you include in your finances and reports are listed here with their balance."
       title: No investment accounts to show
     holdings:
       columns:

@@ -69,9 +69,7 @@ nb:
           local_and_sso: Lokal + SSO
           sso_provider_tooltip: 'SSO-leverandør: %{providers}'
         role_descriptions:
-          guest: Assistentbasert opplevelse med bevisst begrensede tillatelser for introduksjonsforløp.
           member: Grunnleggende brukertilgang. Kan administrere egne kontoer, transaksjoner og innstillinger.
-          admin: Administrator for husholdningen. Har tilgang til avanserte innstillinger som API-nøkler, importer og AI-instruksjoner.
           super_admin: Administrator for instansen. Kan administrere SSO-leverandører og brukerroller, og logge inn som brukere for å gi støtte.
         invitations:
           pending_label: Invitert (venter)

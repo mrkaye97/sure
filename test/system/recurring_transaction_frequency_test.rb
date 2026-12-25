@@ -31,8 +31,8 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     assert_text I18n.t("recurring_transactions.update.success")
 
     # The update redirects via the referer; the cadence label lives on the
-    # All bills management view now.
-    visit bills_url(view: "all")
+    # recurring transactions page.
+    visit recurring_transactions_url
     assert_text I18n.t("recurring_transactions.frequency.biweekly", weekday: I18n.t("date.day_names")[5])
     assert_equal [ [ "weekly", 2, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }
@@ -55,7 +55,7 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     click_button I18n.t("recurring_transactions.form.submit")
     assert_text I18n.t("recurring_transactions.update.success")
 
-    visit bills_url(view: "all")
+    visit recurring_transactions_url
     assert_text I18n.t("recurring_transactions.frequency.weekly", weekday: I18n.t("date.day_names")[5])
     assert_equal [ [ "weekly", 1, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }
@@ -84,7 +84,7 @@ class RecurringTransactionFrequencyTest < ApplicationSystemTestCase
     click_button I18n.t("recurring_transactions.form.submit")
     assert_text I18n.t("recurring_transactions.update.success")
 
-    visit bills_url(view: "all")
+    visit recurring_transactions_url
     assert_text I18n.t("recurring_transactions.frequency.every_n_weeks", interval: 3, weekday: I18n.t("date.day_names")[5])
     assert_equal [ [ "weekly", 3, 5 ] ],
                  @recurring.reload.recurrence_rules.map { |rule| [ rule.frequency, rule.interval, rule.weekday ] }

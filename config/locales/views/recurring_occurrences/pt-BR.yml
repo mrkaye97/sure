@@ -1,11 +1,6 @@
 ---
 pt-BR:
   recurring_occurrences:
-    history_status:
-      paid: Paga
-      skipped: Pulada
-      missed: Não paga
-      scheduled: Em aberto
     show:
       due_on: Vence em %{date}
       paid_of: "%{paid} de %{expected} pagos"
@@ -42,7 +37,6 @@ pt-BR:
       skip: Pular
       snooze_week: Adiar uma semana
       reopen: Reabrir
-      view_bill: Ver conta a pagar
     mark_paid:
       success: Conta a pagar marcada como paga
     skip:

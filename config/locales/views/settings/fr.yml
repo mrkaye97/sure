@@ -5,7 +5,6 @@ fr:
     settings_nav:
       accounts_label: Comptes
       advanced_section_title: Avancé
-      ai_prompts_label: Prompts IA
       auto_matches_label: Rapprochements automatiques
       api_key_label: Clé API
       api_keys_label: Clés API
@@ -19,9 +18,7 @@ fr:
       general_section_title: Général
       guides_label: Guides
       imports_label: Importations
-      llm_usage_label: Utilisation LLM
       logout: Se déconnecter
-      mcp_label: MCP
       merchants_label: Marchands
       other_section_title: Plus
       payment_label: Paiement

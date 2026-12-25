@@ -82,7 +82,7 @@ class RecurringTransaction < ApplicationRecord
 
   # A bill declared by hand is born active, so it never makes the activation
   # transition below. Its history is queued, not rebuilt in the request: every
-  # route that creates a bill (forms, the API, the assistant) stays fast. Queued
+  # route that creates a bill (forms, the API) stays fast. Queued
   # ahead of generation, so a generation failure still leaves the history to
   # come. A restore brings its own occurrences and allocations.
   before_create :record_declaration_day, if: :declared_active?
@@ -137,7 +137,7 @@ class RecurringTransaction < ApplicationRecord
   # places: finer than most currencies, coarser than crypto's eight. An amount
   # finer than that would be rounded on save, and a small enough one to zero,
   # which leaves a bill that can never close. Digits past the finest currency's
-  # places are float noise, like 16.990000000000002 from an assistant's JSON
+  # places are float noise, like 16.990000000000002 from a client's JSON
   # number, and are still just rounded away.
   def self.storable_amount?(amount)
     finest = Money::Currency.all.each_value.map { |data| data["default_precision"].to_i }.max
@@ -296,8 +296,8 @@ class RecurringTransaction < ApplicationRecord
   end
 
   # Links what a bill already paid before it was a bill. Every route that
-  # confirms a detection -- the review strip, the pause toggle, the API and
-  # the assistant's update_bill -- lands here through the status change, and
+  # confirms a detection -- the review strip, the pause toggle and
+  # the API -- lands here through the status change, and
   # every route that creates a bill already active lands here on create.
   # Generation is scoped to this series; the matcher pass inside stays
   # family-wide on purpose (exact-tier, idempotent, and scoping it would need
@@ -347,7 +347,7 @@ class RecurringTransaction < ApplicationRecord
   # good, since the live matcher never looks behind the current cycle.
   #
   # The activation has committed by now, so a failure here must not fail the
-  # caller's own write (a toggle, an API update, the assistant's update_bill).
+  # caller's own write (a toggle, an API update).
   # It is reported and handed to the job, which retries; the backfill is
   # re-runnable by construction. The job carries today's date, so a run that
   # waited reconstructs the same history an immediate one would have.
@@ -613,8 +613,8 @@ class RecurringTransaction < ApplicationRecord
   #
   # next_expected_date is only a cached hint, and the sole paths that advance
   # it are a sync-time match against a real bank entry and record_occurrence!,
-  # which nothing calls. Settle a bill any other way, through mark_paid!, a
-  # manual payment or the assistant, and the hint froze on a date in the past
+  # which nothing calls. Settle a bill any other way, through mark_paid! or a
+  # manual payment, and the hint froze on a date in the past
   # for good. This method returned it verbatim, so a fully paid bill reported a
   # due date 45 days gone, answered due_within_days: 3, and was filed as two
   # cycles overdue while its own occurrence sat upcoming.

@@ -67,7 +67,7 @@ class Loan::VariableRateScheduleTest < ActiveSupport::TestCase
                       variable_rate_schedule: { "2026-01-01" => "7" })
     snapshot = loan.rate_schedule_snapshot
     Loan.find(loan.id).enrich_attributes(
-      { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "redbark"
+      { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "plaid"
     )
     loan.reload
     loan.assign_attributes(rate_schedule_snapshot: snapshot, rate_changes: [
@@ -127,7 +127,7 @@ class Loan::VariableRateScheduleTest < ActiveSupport::TestCase
       assert_equal !invalid_snapshot, loan.valid?
       assert_not loan.has_changes_to_save?
       Loan.find(loan.id).enrich_attributes(
-        { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "redbark"
+        { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "plaid"
       )
 
       assert loan.enrich_attributes(

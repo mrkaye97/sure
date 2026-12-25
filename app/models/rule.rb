@@ -4,7 +4,7 @@ class Rule < ApplicationRecord
 
   UnsupportedResourceTypeError = Class.new(StandardError)
 
-  # Raised by #apply when an action, or queuing an AI job afterwards, fails. The actions
+  # Raised by #apply when an action fails. The actions
   # before it have already saved their changes, so the run still counts them; the error
   # that stopped the rule is the cause.
   class ApplyFailed < StandardError
@@ -154,22 +154,11 @@ class Rule < ApplicationRecord
     0
   end
 
-  # Whether the rule, as stored, has an email action. Read from the database,
-  # so actions built or marked for destruction in memory do not change it. The
-  # assistant reads it before replacing a rule's actions, so a replacement email
-  # action keeps the baseline the old one recorded (see
-  # Rule::Action#keep_notification_baseline). Each of its calls commits on its
-  # own; the importers, which do not, use .ids_with_stored_email_notification_action.
-  def stored_email_notification_action?
-    persisted? && actions.email_notifications.exists?
-  end
-
   # The ids of the rules in `rules` that have an email action as stored now.
   # An import writes every row in one transaction, so a rule named twice would
   # see, on its second row, the email action its first row has only just
   # written; that one is replaced before it commits and never records a
-  # baseline. The importers take this before writing anything and ask it
-  # instead of #stored_email_notification_action?.
+  # baseline. The importers take this before writing anything.
   def self.ids_with_stored_email_notification_action(rules)
     rules.joins(:actions).merge(Rule::Action.email_notifications).distinct.pluck(:id).to_set
   end
@@ -264,12 +253,6 @@ class Rule < ApplicationRecord
     false
   end
 
-  # The transactions this rule currently matches, as a relation (e.g. for the
-  # assistant's rule preview, which counts and samples them).
-  def matching_resources
-    matching_scope
-  end
-
   # Creates a categorization rule for the Quick Categorize Wizard.
   # Returns the saved rule, or nil if a duplicate or invalid rule already exists.
   def self.create_from_grouping(family, grouping_key, category, transaction_type: nil)
@@ -304,44 +287,25 @@ class Rule < ApplicationRecord
   # transaction ids a rule higher up already set it for; an action leaves those
   # transactions alone ("top rule wins").
   #
-  # With async (AI) actions, modified_count only counts what the other actions
-  # changed; the AI jobs report their own changes through RuleRun#ai_handled!.
-  # When an action or an AI job's queuing fails, ApplyFailed carries what the
-  # actions changed before it.
+  # When an action fails, ApplyFailed carries what the actions changed before it.
   def apply(ignore_attribute_locks: false, rule_run: nil, scope: matching_scope, claimed_ids: {}, skip_action_types: [])
     total_modified = 0
-    has_async = false
 
-    Rule::ActionExecutor.queue_ai_jobs_after do
-      actions.each do |action|
-        next if skip_action_types.include?(action.action_type)
+    actions.each do |action|
+      next if skip_action_types.include?(action.action_type)
 
-        excluded_ids = action.blocking_attributes.flat_map { |attribute| claimed_ids.fetch(attribute, []).to_a }.uniq
-        action_scope = Rule.excluding_transaction_ids(scope, excluded_ids)
-        result = action.apply(action_scope, ignore_attribute_locks: ignore_attribute_locks, rule_run: rule_run)
-
-        if result.is_a?(Hash) && result[:async]
-          has_async = true
-        elsif result.is_a?(Integer)
-          total_modified += result
-        else
-          # Log unexpected result type but don't fail
-          Rails.logger.warn("Rule#apply: Unexpected result type from action #{action.id}: #{result.class} (value: #{result.inspect})")
-        end
-      end
+      excluded_ids = action.blocking_attributes.flat_map { |attribute| claimed_ids.fetch(attribute, []).to_a }.uniq
+      action_scope = Rule.excluding_transaction_ids(scope, excluded_ids)
+      total_modified += action.apply(action_scope, ignore_attribute_locks: ignore_attribute_locks, rule_run: rule_run)
     end
 
-    if has_async
-      { modified_count: total_modified, async: true }
-    else
-      total_modified
-    end
+    total_modified
   rescue StandardError => error
     raise ApplyFailed.new(error.message, modified_count: total_modified)
   end
 
   # Runs the "apply immediately" rules for transactions a person just created
-  # or changed (web, bulk edit, API, assistant). Families without such rules
+  # or changed (web, bulk edit, API). Families without such rules
   # enqueue nothing. Best-effort: the change is already saved and the nightly
   # run applies the rules anyway, so a failed enqueue must not fail the request.
   # Callers inside a database transaction call this after it, so the enqueue
@@ -351,7 +315,7 @@ class Rule < ApplicationRecord
     return if transaction_ids.empty? || !family.rules.applied_immediately.exists?
 
     # perform_later returns false instead of raising when the adapter
-    # refuses the job (see RulesController#enqueue_clear_ai_cache).
+    # refuses the job.
     return if ApplyImmediateRulesJob.perform_later(family, transaction_ids: transaction_ids)
 
     Rails.logger.error("Rule.apply_immediately_later could not enqueue ApplyImmediateRulesJob for family #{family.id}")

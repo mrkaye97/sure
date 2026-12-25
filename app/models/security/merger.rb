@@ -1,16 +1,12 @@
 # Folds one security row into another that stands for the same instrument and
 # deletes it, moving everything that references it: holdings, trades, lots,
-# prices, splits, tags, classification proposals and constituents, and a
+# prices, splits, tags and constituents, and a
 # classification a person asserted. Rows the target already has for the same
 # key win, except holdings, where the most recently written row for an
 # (account, date, currency) is kept, and splits, where a manual row outranks a
 # provider's (Security::Split.move!). Accounts that referenced the merged row
 # are synced afterwards so their holdings and balances are rebuilt on one row.
 class Security::Merger
-  # Who asserted a classification, by how far it outranks the rest: a person by
-  # hand, then a person approving a proposal. Unlisted sources rank zero.
-  PERSON_RANKS = { "ai" => 1, "manual" => 2 }.freeze
-
   COUNTS = %i[holdings_moved holdings_removed trades lots references].freeze
 
   # What the last merge! moved, and the accounts it touched.
@@ -85,7 +81,6 @@ class Security::Merger
         move_lots!(now)
         move_unless_target_has(Security::Price, :date, :currency)
         Security::Split.move!(from: from, to: into)
-        move_classification_proposals!
         move_taggings!
         kept = classification_from(source, target).merge(move_constituents!(source, target, now))
         source.reload.destroy!
@@ -156,27 +151,15 @@ class Security::Merger
       rows.update_all(security_id: into.id, updated_at: Time.current)
     end
 
-    def move_classification_proposals!
-      source = from.classification_proposals
-      target = into.classification_proposals
-      # A reviewed decision survives a collision with a pending suggestion.
-      # Within the same review state, keep the destination's proposal.
-      target.pending.where(family_id: source.where.not(status: "pending").select(:family_id)).delete_all
-      source.where(family_id: target.select(:family_id)).delete_all
-      # Approval compares this time with the provider's classification time.
-      source.update_all(security_id: into.id)
-    end
-
-    # A classification a person asserted survives the merge when it outranks
-    # the target's and the target is not locked, both read under the merge
+    # A classification a person asserted survives the merge when the target
+    # has none of its own and is not locked, both read under the merge
     # lock. An answer without an asset class claims nothing, so the provider
-    # classifies the target instead. A blank sub-class keeps the target's as
-    # Security::ClassificationProposal#proposed_attributes does on approval,
+    # classifies the target instead. A blank sub-class keeps the target's,
     # and a fund with no region of its own loses the one its listing implies.
     # update_columns skips the callbacks that would otherwise apply that rule.
     def classification_from(source, target)
       return {} if source.asset_class.blank? || target.classification_locked?
-      return {} unless PERSON_RANKS.fetch(source.classification_source, 0) > PERSON_RANKS.fetch(target.classification_source, 0)
+      return {} unless source.classification_source == "manual" && target.classification_source != "manual"
 
       keep_sub_class = source.asset_sub_class.blank? &&
         (source.asset_class == target.asset_class ||

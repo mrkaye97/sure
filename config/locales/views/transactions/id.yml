@@ -290,7 +290,6 @@ id:
         category: Kategori
         tag: Tag
         merchant: Merchant
-        ai: AI
         attachment: Lampiran
         reconcile_status: "Rekonsiliasi"
         reconcile_status_hint: "Hanya rekening manual yang disertakan."
@@ -369,17 +368,12 @@ id:
           transfer: Transfer
           confirmed: Dikonfirmasi
           pending: Tertunda
-          ai_current: AI
-          ai_history: Riwayat AI
           attachment_with: Dengan lampiran
           attachment_without: Tanpa lampiran
         attachment_filter:
           with: Dengan lampiran
           without: Tanpa lampiran
         ai_filter:
-          current: AI
-          current_description: Kategori masih merupakan kategori yang ditetapkan secara otomatis (AI atau Bayes).
-          history: Riwayat AI
           history_description: Sebelumnya dikategorikan otomatis, namun kategorinya telah diubah sejak saat itu.
         type_filter:
           expense: Pengeluaran
@@ -439,12 +433,8 @@ id:
       changed_afterwards: "Kategori diubah setelahnya."
       deleted_category: "kategori yang sudah tidak ada"
       sources:
-        ai: "AI"
         bayes: "pengklasifikasi Bayes lokal"
       labels:
-        ai:
-          current: "AI"
-          history: "Riwayat AI"
         bayes:
           current: "Bayes"
           history: "Riwayat Bayes"

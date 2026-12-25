@@ -24,7 +24,6 @@ es:
       loan_balance: el saldo del préstamo
       property_value: el valor de la propiedad
       vehicle_value: el valor del vehículo
-      crypto_balance: el saldo de criptomonedas
       asset_value: el valor del activo
       liability_balance: el saldo del pasivo
       balance: el saldo

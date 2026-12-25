@@ -62,7 +62,6 @@ nb:
         no_worker_processes: Ingen Sidekiq-arbeidsprosess er tilkoblet. Start worker-containeren eller systemd-enheten.
         stale_heartbeat: Sidekiq-arbeidsprosessen har ikke sendt livstegn på en stund. Den kan ha hengt seg opp eller krasjet.
         queue_backed_up: Den eldste jobben i køen har ventet lenger enn tillatt forsinkelse. Arbeidsprosessen kjører, men henger etter.
-        ai_queues_not_polled: "Ingen worker behandler AI-køene (chat, gjenkjenning av forhandlere, kategorisering). Sjekk at workeren laster inn config/sidekiq.yml."
     exchange_rate_notes:
       missing:
         one: "Ingen valutakurs fra %{currencies} til %{currency} er lagret ennå, så enkelte summer kan utelate beløp i %{currencies}."

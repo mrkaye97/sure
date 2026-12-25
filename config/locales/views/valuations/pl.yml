@@ -16,7 +16,6 @@ pl:
       brokerage_cash: Gotówka maklerska
       change: zmiany
       credit_card_balance: saldo karty kredytowej
-      crypto_balance: saldo kryptowalut
       holdings_value: Wartość portfela
       liability_balance: saldo zobowiązania
       loan_balance: saldo pożyczki

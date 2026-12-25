@@ -7,7 +7,7 @@
 
     This is the ACT surface: it answers "what do I need to do about this bill
     right now", which is a different question from "what is this bill", and it
-    is why it is its own drawer, one link away from the bill's.
+    is why it is its own drawer.
 
     frame: "drawer", responsive: true matches every other detail surface in the
     app -- a centred card on a phone, a right-hand drawer from lg up. %>
@@ -301,14 +301,7 @@
                 href: reopen_recurring_occurrence_path(@occurrence), method: :post) %>
         <% end %>
 
-        <div class="flex items-center justify-between gap-2">
-          <%= render DS::Link.new(
-                text: t(".view_bill"),
-                variant: "default",
-                href: bill_path(series, occurrence: @occurrence.id),
-                frame: :drawer,
-                data: { turbo_prefetch: false }
-              ) %>
+        <div class="flex items-center justify-end gap-2">
           <%= render "recurring_transactions/pay_action", recurring_transaction: series, show_add: false %>
         </div>
       </div>

@@ -1,11 +1,6 @@
 ---
 uk:
   recurring_occurrences:
-    history_status:
-      paid: Оплачено
-      skipped: Пропущено
-      missed: Не оплачено
-      scheduled: До сплати
     show:
       due_on: Сплатити до %{date}
       paid_of: Сплачено %{paid} з %{expected}
@@ -42,7 +37,6 @@ uk:
       skip: Пропустити
       snooze_week: Відкласти на тиждень
       reopen: Відкрити знову
-      view_bill: Переглянути платіж
     mark_paid:
       success: Платіж позначено як оплачений
     skip:

@@ -69,9 +69,7 @@ nl:
           local_and_sso: "Lokaal + SSO"
           sso_provider_tooltip: "SSO-provider: %{providers}"
         role_descriptions:
-          guest: "Ervaring met de assistent voorop, met bewust beperkte rechten voor introductieworkflows."
           member: "Basisgebruikersrechten. Kan eigen accounts, transacties en instellingen beheren."
-          admin: "Familiebeheerder. Kan geavanceerde instellingen zoals API-sleutels, importen en AI-prompts beheren."
           super_admin: "Instancebeheerder. Kan SSO-providers, gebruikersrollen beheren en gebruikers imiteren voor ondersteuning."
         invitations:
           pending_label: "Uitgenodigd (in behandeling)"

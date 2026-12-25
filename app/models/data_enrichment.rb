@@ -3,13 +3,12 @@ class DataEnrichment < ApplicationRecord
 
   # sorted
   enum :source, {
-    ai: "ai",
     bayes: "bayes",
     plaid: "plaid",
     recurring_bill: "recurring_bill",
     rule: "rule",
     similar: "similar",
-    synth: "synth",
+    synth: "synth"
   }
 
   # Removes a key from these enrichments' metadata, such as the flag marking a

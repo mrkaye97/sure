@@ -64,8 +64,6 @@ zh-TW:
       search_all_prompt: 沒看到您要找的嗎？
       search_all_cta: 搜尋您所有的交易
       pick_different: 改從其他交易開始
-      smart_fill: 用 AI 智慧填入
-      smart_fill_applied: AI 已依據扣款紀錄建議這些值。儲存前請先檢查。
       covered_title: 這筆交易已屬於某筆帳單
       covered_body: '%{name} 已在追蹤這筆付款，新增帳單會重複計算。'
       covered_open: 開啟帳單
@@ -80,17 +78,6 @@ zh-TW:
       covered_income_suggested_body: '%{name} 正在您的建議中等待確認。新增後即可開始追蹤，這筆入帳就不會被重複計算。相符的入帳會自動連結，您也可以從收入中連結這一筆。'
       covered_income_confirm: 新增收入
       covered_income_create_anyway: 仍要另外新增收入
-    smart_fills:
-      stop: 停止
-      create:
-        failed: 目前無法分析扣款紀錄。表單已保留交易本身的值。
-        waiting: 正在讀取這筆扣款的紀錄，以建議帳單的詳細資料。
-        worker_unhealthy: 負責 AI 作業的背景工作可能已停止或積壓。
-      result:
-        failed: 目前無法分析這筆扣款的紀錄。交易本身的值仍保留在這裡。
-        stopped: 已停止。模型可能仍會完成這次請求，但這裡不會有任何變更。
-        no_changes: 分析已完成，沒有對這筆扣款提出任何變更。
-        access_revoked: 這筆交易已無法存取，因此無法顯示它的建議。
     pick_entry:
       title: 尋找要作為起點的交易
       income_title: 尋找要作為起點的入帳
@@ -181,10 +168,6 @@ zh-TW:
       success_with_siblings:
         one: 帳單已更新，付款連結也已複製到另外 1 筆帳單
         other: 帳單已更新，付款連結也已複製到另外 %{count} 筆帳單
-    manage:
-      title: 您的帳單都在「帳單」頁面
-      description: 在那裡新增、編輯、暫停及支付所有帳單。此頁面用於控制偵測。
-      cta: 開啟所有帳單
     settings:
       enable_label: 啟用定期交易
       enable_description: 自動偵測定期交易規律，並顯示即將發生的預估交易。

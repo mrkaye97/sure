@@ -5,7 +5,7 @@ require "application_system_test_case"
 class RetirementPlansTest < ApplicationSystemTestCase
   setup do
     @user = users(:family_admin)
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true), show_ai_sidebar: false)
+    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
     RetirementPlan.where(user: @user).delete_all
     sign_in @user
   end

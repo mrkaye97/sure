@@ -54,7 +54,6 @@ nl:
         chips:
           all: "Alle"
           bank: "Banken"
-          crypto: "Crypto"
           investment: "Beleggingen"
       empty_filter: "Geen providers komen overeen met uw filter."
       clear_filter: "Filters wissen"

@@ -30,7 +30,6 @@ zh-TW:
       page_title: 自動化規則
       delete_all_rules: 刪除所有規則
       new_rule: 新增規則
-      ai_cost_warning: 使用 AI 的規則動作會產生費用。請盡可能縮小篩選條件的範圍，以免產生不必要的花費。
       rules_heading: 自動化規則
       no_rules_title: 還沒有任何規則
       no_rules_description: 設定規則，就能在每次帳戶同步時對您的交易與其他資料執行動作。
@@ -38,13 +37,6 @@ zh-TW:
       title: 確認變更
       title_with_name: 確認對「%{name}」的變更
       apply_notice_html: 您即將把這條規則套用到 <span class="text-primary font-medium">%{count} 筆符合條件的 %{resource}</span>。請確認是否要進行這項變更。
-      ai_cost_title: AI 費用預估
-      ai_cost_with_estimate_html: 這會使用 AI 為 %{count} 筆交易分類。預估費用：<span class="font-semibold">約 $%{cost}</span>
-      ai_cost_no_estimate_html: 這會使用 AI 為 %{count} 筆交易分類。
-      cost_unavailable_model: 無法預估模型「%{model}」的費用。
-      cost_unavailable_no_provider: 無法預估費用（尚未設定 LLM 供應商）。
-      cost_warning: 您可能會產生費用，最新的價格請向模型供應商確認。
-      view_usage_history: 查看使用紀錄
       confirm_changes: 確認變更
     actions:
       value_placeholder: 輸入一個值
@@ -60,13 +52,6 @@ zh-TW:
       confirm_message: 您即將套用 %{count} 條規則，會影響 %{transactions} 筆不重複的交易。請確認是否要繼續。
       confirm_button: 確認並全部套用
       success: 所有規則都已排入執行佇列
-      ai_cost_title: AI 費用預估
-      ai_cost_message: 這會使用 AI 為最多 %{transactions} 筆交易分類。
-      estimated_cost: 預估費用：約 $%{cost}
-      cost_unavailable_model: 無法預估模型「%{model}」的費用。
-      cost_unavailable_no_provider: 無法預估費用（尚未設定 LLM 供應商）。
-      cost_warning: 您可能會產生費用，最新的價格請向模型供應商確認。
-      view_usage: 查看使用紀錄
     recent_runs:
       title: 最近執行紀錄
       description: 查看規則的執行紀錄，包括成功/失敗狀態以及交易處理筆數。
@@ -88,12 +73,6 @@ zh-TW:
         pending: 待處理
         success: 成功
         failed: 失敗
-    clear_ai_cache:
-      button: 重設 AI 快取
-      confirm_title: 要重設 AI 快取嗎？
-      confirm_body: 確定要重設 AI 快取嗎？這會讓 AI 規則重新處理所有交易，可能產生額外的 API 費用。
-      confirm_button: 重設快取
-      success: 正在清除 AI 快取，可能需要一點時間。
     condition_filters:
       transaction_type:
         income: 收入

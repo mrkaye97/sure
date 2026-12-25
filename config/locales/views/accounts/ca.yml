@@ -197,7 +197,6 @@ ca:
       taxable: Subjecte a impostos
     types:
       credit_card: Targeta de crèdit
-      crypto: Cripto
       depository: Efectiu
       investment: Inversió
       loan: Préstec
@@ -207,7 +206,6 @@ ca:
       vehicle: Vehicle
     types_plural:
       credit_card: Targetes de crèdit
-      crypto: Cripto
       depository: Efectiu
       investment: Inversions
       loan: Préstecs

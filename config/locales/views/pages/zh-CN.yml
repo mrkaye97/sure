@@ -8,12 +8,6 @@ zh-CN:
       feature_request: 提交功能请求
       bug_report: 提交错误报告
       discuss: 与他人讨论 %{product}
-    intro:
-      not_authorized: 引导介绍仅对访客用户开放。
-      welcome: 欢迎！
-      coming_soon: 引导体验即将推出
-      description: 我们正在构建更丰富的新手引导流程，以了解您的目标、里程碑以及日常需求。现在，您可以先前往聊天侧边栏，与 Sure 开始对话，并告诉我们您当前的财务阶段。
-      start_chatting: 开始聊天
     redis_configuration_error:
       page_title: 需要 Redis 配置 - Sure
       heading: 需要 Redis 配置

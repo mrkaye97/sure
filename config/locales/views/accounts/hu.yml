@@ -139,7 +139,6 @@ hu:
     types:
       depository: Készpénz
       investment: Befektetés
-      crypto: Kripto
       property: Ingatlan
       vehicle: Jármű
       other_asset: Egyéb vagyon
@@ -149,7 +148,6 @@ hu:
     types_plural:
       depository: Készpénz
       investment: Befektetések
-      crypto: Kripto
       property: Ingatlanok
       vehicle: Járművek
       other_asset: Egyéb vagyon

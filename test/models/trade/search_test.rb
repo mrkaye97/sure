@@ -3,7 +3,7 @@ require "test_helper"
 class Trade::SearchTest < ActiveSupport::TestCase
   setup do
     @account = accounts(:investment)
-    @other_account = accounts(:crypto)
+    @other_account = families(:dylan_family).accounts.create!(name: "Other brokerage", balance: 0, currency: "USD", accountable: Investment.new)
     @scope = Trade.with_entry.where(entries: { account_id: [ @account.id, @other_account.id ] })
 
     @early = create_trade(@account, Date.new(2024, 1, 10))

@@ -33,7 +33,6 @@ es:
       budgeted_spending: Gasto presupuestado
       expected_income: Ingresos previstos
       autosuggest_title: Sugerir automáticamente presupuesto de ingresos y gastos
-      autosuggest_description: Se basará en el historial de transacciones. La IA puede cometer errores, verifica antes de continuar.
       continue: Continuar
     name:
       custom_range: '%{start} - %{end_date}'

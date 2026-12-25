@@ -106,11 +106,6 @@ tr:
       search_all_prompt: Aradığınızı göremiyor musunuz?
       search_all_cta: Tüm işlemlerinizde arayın
       pick_different: Farklı bir işlemden başla
-      smart_fill: Yapay zeka ile akıllı doldur
-      smart_fill_applied: Yapay zeka bu değerleri harcama geçmişine göre önerdi. Kaydetmeden önce gözden geçirin.
-    smart_fills:
-      create:
-        failed: Harcama geçmişi şu anda analiz edilemedi. Form, işlemin kendi değerlerini korudu.
     pick_entry:
       title: Başlangıç için bir işlem bulun
       income_title: Başlangıç için bir para girişi bulun
@@ -186,10 +181,6 @@ tr:
       success_with_siblings:
         one: Fatura güncellendi ve ödeme bağlantısı %{count} diğer faturaya kopyalandı
         other: Fatura güncellendi ve ödeme bağlantısı %{count} diğer faturaya kopyalandı
-    manage:
-      title: Faturalarınız Faturalar sayfasında
-      description: Her şeyi oradan tanımlayın, düzenleyin, duraklatın ve ödeyin. Bu sayfa tespit ayarlarını yönetir.
-      cta: Tüm faturaları görüntüle
     identify_already_running: Tespit zaten çalışıyor. Birazdan tekrar kontrol edin.
     deleted_income: Gelir kaldırıldı. İşlemlerinize dokunulmadı.
     confirm_delete_income: '%{name} gelir olarak kaldırılsın mı? İşlemleriniz olduğu gibi kalır. Bu yalnızca geliri ve zamanlamasını kaldırır.'

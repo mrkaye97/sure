@@ -135,33 +135,6 @@ class InvestmentFlowStatementTest < ActiveSupport::TestCase
     assert_equal Money.new(250, "USD"), totals.contributions
   end
 
-  test "a split contribution between investment accounts confirmed without editing stays out of contributions" do
-    family = families(:dylan_family)
-    period = Period.custom(start_date: Date.current, end_date: Date.current)
-    split_then_confirm(family, from: accounts(:crypto), to: accounts(:investment))
-
-    totals = InvestmentFlowStatement.new(family).period_totals(period: period)
-    assert_equal Money.new(0, "USD"), totals.contributions
-  end
-
-  test "a split contribution between investment accounts still counts while its match is pending" do
-    family = families(:dylan_family)
-    period = Period.custom(start_date: Date.current, end_date: Date.current)
-    split_then_confirm(family, from: accounts(:crypto), to: accounts(:investment), confirm: false)
-
-    totals = InvestmentFlowStatement.new(family).period_totals(period: period)
-    assert_equal Money.new(250, "USD"), totals.contributions
-  end
-
-  test "a split withdrawal between investment accounts confirmed without editing stays out of withdrawals" do
-    family = families(:dylan_family)
-    period = Period.custom(start_date: Date.current, end_date: Date.current)
-    split_then_confirm(family, from: accounts(:investment), to: accounts(:crypto), label: "Withdrawal")
-
-    totals = InvestmentFlowStatement.new(family).period_totals(period: period)
-    assert_equal Money.new(0, "USD"), totals.withdrawals
-  end
-
   test "a split investment contribution from a depository confirmed without editing counts once" do
     family = families(:dylan_family)
     period = Period.custom(start_date: Date.current, end_date: Date.current)
@@ -181,19 +154,6 @@ class InvestmentFlowStatementTest < ActiveSupport::TestCase
     assert_equal Money.new(150, "USD"), totals.contributions
   end
 
-  test "an unsplit contribution still counts beside the parts of a confirmed transfer leg" do
-    family = families(:dylan_family)
-    period = Period.custom(start_date: Date.current, end_date: Date.current)
-    split_then_confirm(family, from: accounts(:crypto), to: accounts(:investment))
-    accounts(:investment).entries.create!(
-      name: "Contribution", amount: -40, date: Date.current, currency: "USD",
-      entryable: Transaction.new(kind: "standard", investment_activity_label: "Contribution")
-    )
-
-    totals = InvestmentFlowStatement.new(family).period_totals(period: period)
-    assert_equal Money.new(40, "USD"), totals.contributions
-  end
-
   test "a split contribution from a depository confirmed without editing counts once" do
     family = families(:dylan_family)
     period = Period.custom(start_date: Date.current, end_date: Date.current)
@@ -201,17 +161,6 @@ class InvestmentFlowStatementTest < ActiveSupport::TestCase
 
     totals = InvestmentFlowStatement.new(family).period_totals(period: period)
     assert_equal Money.new(250, "USD"), totals.contributions
-  end
-
-  test "movements between investment and crypto accounts are not contributions" do
-    family = families(:dylan_family)
-    period = Period.custom(start_date: Date.current, end_date: Date.current)
-
-    inflow = create_matched_contribution(family, from: accounts(:crypto), to: accounts(:investment))
-    assert_equal "funds_movement", inflow.transaction.kind
-
-    totals = InvestmentFlowStatement.new(family).period_totals(period: period)
-    assert_equal Money.new(0, "USD"), totals.contributions
   end
 
   test "a matched contribution respects the viewer's account visibility" do

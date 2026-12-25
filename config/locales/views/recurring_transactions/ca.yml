@@ -107,11 +107,6 @@ ca:
       search_all_prompt: No trobes el que busques?
       search_all_cta: Cerca a totes les transaccions
       pick_different: Parteix d'una altra transacció
-      smart_fill: Emplena amb IA
-      smart_fill_applied: La IA ha suggerit aquests valors a partir de l'historial de càrrecs. Revisa'ls abans de desar.
-    smart_fills:
-      create:
-        failed: Ara mateix no s'ha pogut analitzar l'historial de càrrecs. El formulari manté els valors de la transacció.
     pick_entry:
       title: Cerca una transacció per començar
       income_title: Cerca un ingrés per començar
@@ -187,10 +182,6 @@ ca:
       success_with_siblings:
         one: Factura actualitzada, i l'enllaç de pagament s'ha copiat a %{count} factura més
         other: Factura actualitzada, i l'enllaç de pagament s'ha copiat a %{count} factures més
-    manage:
-      title: Les teves factures són a la pàgina Factures
-      description: Declara, edita, posa en pausa i paga-ho tot des d'allà. Aquesta pàgina controla la detecció.
-      cta: Obre totes les factures
     identify_already_running: La detecció ja s'està executant. Torna-ho a comprovar d'aquí a un moment.
     deleted_income: Ingrés eliminat. Les teves transaccions no s'han modificat.
     confirm_delete_income: Vols eliminar %{name} com a ingrés? Les teves transaccions es queden exactament com estan. Això només elimina l'ingrés i la seva periodicitat.

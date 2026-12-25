@@ -41,16 +41,16 @@ class Transfer < ApplicationRecord
     # The outflow leg's kind for a transfer into this account. Transfer::Creator,
     # Family::DataImporter, auto-matching, rules and manual matches all call
     # it (the inflow leg is always funds_movement, see kind_for_leg).
-    # from_account: an investment/crypto destination only counts as a
-    # contribution when the source isn't itself an investment/crypto account,
+    # from_account: an investment destination only counts as a
+    # contribution when the source isn't itself an investment account,
     # otherwise it's a plain funds movement.
     def kind_for_account(account, from_account: nil)
       if account.loan?
         "loan_payment"
       elsif account.credit_card?
         "cc_payment"
-      elsif account.investment? || account.crypto?
-        if from_account && (from_account.investment? || from_account.crypto?)
+      elsif account.investment?
+        if from_account&.investment?
           "funds_movement"
         else
           "investment_contribution"
@@ -132,9 +132,9 @@ class Transfer < ApplicationRecord
     Transfer.kind_for_account(to_account, from_account: from_account)
   end
 
-  # A transfer into an investment or crypto account counts as an investment
+  # A transfer into an investment account counts as an investment
   # contribution (a budgeted expense) by default. A user can make it a plain
-  # transfer instead, e.g. when a brokerage or crypto account only converts
+  # transfer instead, e.g. when a brokerage account only converts
   # money into another currency.
   def investment_contribution_switchable?
     confirmed? && contribution_by_default?

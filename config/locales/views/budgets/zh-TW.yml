@@ -33,7 +33,6 @@ zh-TW:
       budgeted_spending: 預算支出
       expected_income: 預期收入
       autosuggest_title: 自動建議收入與支出預算
-      autosuggest_description: 這會依據您的交易紀錄推算。AI 可能會出錯，請確認後再繼續。
       continue: 繼續
     name:
       custom_range: '%{start} - %{end_date}'

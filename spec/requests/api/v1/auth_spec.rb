@@ -106,9 +106,7 @@ RSpec.describe 'API V1 Auth', type: :request do
                      id: { type: :string, format: :uuid },
                      email: { type: :string },
                      first_name: { type: :string },
-                     last_name: { type: :string },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
+                     last_name: { type: :string }
                    }
                  }
                }
@@ -190,9 +188,7 @@ RSpec.describe 'API V1 Auth', type: :request do
                      id: { type: :string, format: :uuid },
                      email: { type: :string },
                      first_name: { type: :string },
-                     last_name: { type: :string },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
+                     last_name: { type: :string }
                    }
                  }
                }
@@ -278,9 +274,7 @@ RSpec.describe 'API V1 Auth', type: :request do
                      id: { type: :string, format: :uuid },
                      email: { type: :string },
                      first_name: { type: :string },
-                     last_name: { type: :string },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
+                     last_name: { type: :string }
                    }
                  }
                }
@@ -297,9 +291,7 @@ RSpec.describe 'API V1 Auth', type: :request do
             user_id: user.id,
             user_email: user.email,
             user_first_name: user.first_name,
-            user_last_name: user.last_name,
-            user_ui_layout: user.ui_layout,
-            user_ai_enabled: user.ai_enabled?
+            user_last_name: user.last_name
           })
         end
 
@@ -399,9 +391,7 @@ RSpec.describe 'API V1 Auth', type: :request do
                      id: { type: :string, format: :uuid },
                      email: { type: :string },
                      first_name: { type: :string },
-                     last_name: { type: :string },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
+                     last_name: { type: :string }
                    }
                  }
                }
@@ -493,9 +483,7 @@ RSpec.describe 'API V1 Auth', type: :request do
                      id: { type: :string, format: :uuid },
                      email: { type: :string },
                      first_name: { type: :string },
-                     last_name: { type: :string },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
+                     last_name: { type: :string }
                    }
                  }
                }
@@ -542,52 +530,6 @@ RSpec.describe 'API V1 Auth', type: :request do
         let(:body) { { linking_code: linking_code } }
 
         before { write_linking_code(email: user.email) }
-
-        run_test!
-      end
-    end
-  end
-
-  path '/api/v1/auth/enable_ai' do
-    patch 'Enable AI features for the authenticated user' do
-      tags 'Auth'
-      consumes 'application/json'
-      produces 'application/json'
-      security [ { apiKeyAuth: [] } ]
-
-      response '200', 'ai enabled' do
-        schema type: :object,
-               properties: {
-                 user: {
-                   type: :object,
-                   properties: {
-                     id: { type: :string, format: :uuid },
-                     email: { type: :string },
-                     first_name: { type: :string, nullable: true },
-                     last_name: { type: :string, nullable: true },
-                     ui_layout: { type: :string, enum: %w[dashboard intro] },
-                     ai_enabled: { type: :boolean }
-                   }
-                 }
-               }
-
-        let(:'X-Api-Key') { api_key_with_scope('read_write').plain_key }
-
-        run_test!
-      end
-
-      response '401', 'unauthorized' do
-        schema '$ref' => '#/components/schemas/ErrorResponse'
-
-        let(:'X-Api-Key') { nil }
-
-        run_test!
-      end
-
-      response '403', 'insufficient scope' do
-        schema '$ref' => '#/components/schemas/ErrorResponse'
-
-        let(:'X-Api-Key') { api_key_with_scope('read').plain_key }
 
         run_test!
       end

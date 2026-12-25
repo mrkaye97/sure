@@ -7,7 +7,6 @@ nb:
     account_sharings: Kontodeling
     account_statements: Kontoutskriftsarkiv
     accounts: Kontoer
-    ai_prompts: AI-instruksjoner
     api_key: API-nøkkel
     api_keys: API-nøkler
     appearance: Utseende
@@ -18,9 +17,7 @@ nb:
     categories: Kategorier
     categorize: Kategorisering
     changelog: Hva er nytt
-    chats: Chatter
     credit_cards: Kredittkort
-    cryptos: Krypto
     dashboard: Oversikt
     debug: Feilsøking
     debugs: Feilsøking
@@ -36,10 +33,7 @@ nb:
     investments: Investeringer
     invitations: Invitasjoner
     invite_codes: Invitasjonskoder
-    llm_usage: LLM-bruk
-    llm_usages: LLM-bruk
     loans: Lån
-    mcp: MCP-server
     merchants: Forhandlere
     messages: Meldinger
     mfa: Tofaktorautentisering

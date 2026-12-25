@@ -27,7 +27,6 @@ hu:
       budgeted_spending: "Tervezett kiadások"
       expected_income: "Várható bevétel"
       autosuggest_title: "Bevételi és kiadási keret automatikus javaslata"
-      autosuggest_description: "Ez a tranzakcióelőzmények alapján készül. Az AI hibázhat, ellenőrizd folytatás előtt."
       continue: "Folytatás"
     name:
       custom_range: "%{start} - %{end_date}"

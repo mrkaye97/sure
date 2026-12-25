@@ -61,8 +61,6 @@ es:
       search_all_prompt: "¿No ves lo que buscas?"
       search_all_cta: Buscar en todas tus transacciones
       pick_different: Partir de otra transacción
-      smart_fill: Rellenar con IA
-      smart_fill_applied: La IA ha sugerido estos valores a partir del historial de cargos. Revísalos antes de guardar.
       covered_title: Esta transacción ya pertenece a un recibo
       covered_body: "%{name} ya registra este pago, así que un recibo nuevo lo contaría dos veces."
       covered_open: Abrir recibo
@@ -77,9 +75,6 @@ es:
       covered_income_suggested_body: "%{name} está pendiente en tus sugerencias. Añádelo para empezar a seguirlo y que este ingreso no se cuente dos veces. Los ingresos que coinciden se vinculan automáticamente y puedes vincular este desde el ingreso."
       covered_income_confirm: Añadir ingreso
       covered_income_create_anyway: Añadir un ingreso aparte de todos modos
-    smart_fills:
-      create:
-        failed: No se ha podido analizar el historial de cargos ahora. El formulario mantiene los valores de la propia transacción.
     pick_entry:
       title: Busca una transacción de la que partir
       income_title: Busca un ingreso del que partir
@@ -158,10 +153,6 @@ es:
       success_with_siblings:
         one: Recibo actualizado; el enlace de pago se ha copiado a 1 recibo más
         other: Recibo actualizado; el enlace de pago se ha copiado a %{count} recibos más
-    manage:
-      title: Tus recibos están en la página Recibos
-      description: Desde allí puedes añadirlos, editarlos, pausarlos y pagarlos. Esta página controla la detección.
-      cta: Abrir todos los recibos
     settings:
       enable_label: Activar transacciones recurrentes
       enable_description: Detecta automáticamente patrones de transacciones recurrentes y muestra las próximas transacciones proyectadas.

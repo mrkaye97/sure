@@ -1,11 +1,6 @@
 ---
 ru:
   recurring_occurrences:
-    history_status:
-      paid: Оплачен
-      skipped: Пропущен
-      missed: Не оплачен
-      scheduled: Ожидает оплаты
     show:
       due_on: Срок оплаты — %{date}
       paid_of: Оплачено %{paid} из %{expected}
@@ -42,7 +37,6 @@ ru:
       skip: Пропустить
       snooze_week: Отложить на неделю
       reopen: Открыть снова
-      view_bill: Открыть платёж
     mark_paid:
       success: Платёж отмечен как оплаченный
     skip:

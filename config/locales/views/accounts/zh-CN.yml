@@ -212,7 +212,6 @@ zh-CN:
     types:
       depository: 现金
       investment: 投资
-      crypto: 加密资产
       property: 房产
       vehicle: 车辆
       other_asset: 其他资产
@@ -222,7 +221,6 @@ zh-CN:
     types_plural:
       depository: 现金
       investment: 投资
-      crypto: 加密资产
       property: 房产
       vehicle: 车辆
       other_asset: 其他资产

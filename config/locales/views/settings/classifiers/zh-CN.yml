@@ -26,7 +26,6 @@ zh-CN:
       classifier:
         apply: 应用
         lock_results: 锁定分类器设置的分类
-        lock_results_hint: 阻止规则更改贝叶斯选择的分类，除非您在规则上点击“应用”。AI 绝不会更改贝叶斯的选择，无论是否锁定。
         rule: 使用分类器进行分类
         rule_hint: 分类分类器规则，在“规则”中与其同步开启和关闭。它会在每次同步后按照您的规则顺序对未分类交易进行分类；无法确定的交易将留给自动分类规则处理。
         threshold: 阈值
@@ -79,7 +78,6 @@ zh-CN:
           other: "%{count} 个正确答案"
       matcher:
         lock_similar_merchants: 锁定匹配器设置的商户
-        lock_similar_merchants_hint: 阻止规则、AI 和同步更改它们，除非您在规则上点击“应用”。其自身产生的锁定不算作已确认（参见商户匹配器调优）。
         rule: 通过近似重复项补全缺失的商户
         rule_hint: 商户匹配器规则，在“规则”中与其同步开启和关闭。按照您的规则顺序，没有商户的交易将获得其近似重复项（例如“NETFLIX.COM 8812”和“Netflix com”）共有的商户。转账会被排除在外。
         similar_threshold: 相似度
@@ -120,10 +118,8 @@ zh-CN:
         auto_tune: 自动调优
         category_training: 分类分类器调优
         clear_locks: 清除贝叶斯锁定
-        clear_locks_confirm_body: 解锁仍保持由贝叶斯锁定的分类以及匹配器锁定的商户，以便规则和 AI 可以再次更改它们。分类和商户本身将被保留。
         clear_locks_confirm_button: 清除锁定
         clear_locks_confirm_title: 清除贝叶斯锁定？
-        description: 贝叶斯分类分类器会从您已分类的交易中学习，并在任何 AI 提供商处理之前对新交易进行分类。对这些设置的更改将在下次分类运行时生效；已分类的交易将保留其分类。
         matcher: 匹配器
         matcher_description: 通过近似重复项补全缺失的商户，作为商户匹配器规则（在每次同步后）运行，也可在点击“运行”时执行。它会更改所存储的商户。
         matcher_tuning: 商户匹配器调优

@@ -154,17 +154,6 @@ class I18nTest < ActiveSupport::TestCase
     assert_empty padded, "short_with_year pads the day for: #{padded.join(", ")}"
   end
 
-  # The bills overview's notices card heads with this. Fallbacks would show the
-  # English "Changes", so check each bills locale file without them.
-  def test_bills_notices_heading_exists_for_each_bills_locale
-    locales = Dir[File.expand_path("../config/locales/views/bills/*.yml", __dir__)].map { |file| File.basename(file, ".yml") }
-    missing = locales.sort.reject do |locale|
-      I18n.t("bills.index.notices_heading", locale: locale, fallback: false, default: nil)
-    end
-
-    assert_empty missing, "bills.index.notices_heading is missing for: #{missing.join(", ")}"
-  end
-
   # The Auto Matches date cell adds "N days apart" under the date. Fallbacks
   # would show it in English inside an otherwise translated table.
   def test_auto_matches_days_apart_exists_for_each_auto_matches_locale
@@ -229,7 +218,6 @@ class I18nTest < ActiveSupport::TestCase
   def test_card_credit_limit_keys_exist_beside_their_siblings
     {
       "credit_cards.form.available_credit" => %w[credit_cards.form.credit_limit credit_cards.form.credit_limit_placeholder],
-      "credit_cards.form.treat_balance_as_available_credit_description" => %w[credit_cards.form.treat_balance_as_available_credit_limit_note credit_cards.form.treat_balance_as_available_credit_lunchflow_limit_note],
       "credit_cards.tabs.overview.statement_balance" => %w[credit_cards.tabs.overview.credit_limit credit_cards.tabs.overview.utilization]
     }.each do |sibling, keys|
       locales = I18n.available_locales.select { |locale| I18n.t(sibling, locale: locale, fallback: false, default: nil) }
@@ -269,17 +257,6 @@ class I18nTest < ActiveSupport::TestCase
     end
 
     assert_empty offenses, offenses.join("\n")
-  end
-
-  # The All bills default status option. Every bills locale must translate it,
-  # or the default filter falls back to English.
-  def test_bills_current_bills_label_exists_for_each_bills_locale
-    locales = Dir[File.expand_path("../config/locales/views/bills/*.yml", __dir__)].map { |file| File.basename(file, ".yml") }
-    missing = locales.sort.reject do |locale|
-      I18n.t("bills.all.current_bills", locale: locale, fallback: false, default: nil)
-    end
-
-    assert_empty missing, "bills.all.current_bills is missing for: #{missing.join(", ")}"
   end
 
   # The family setting that fills a blank transaction name and the form

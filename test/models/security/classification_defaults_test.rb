@@ -21,34 +21,6 @@ class Security::ClassificationDefaultsTest < ActiveSupport::TestCase
     assert_equal "default", security.classification_source
   end
 
-  test "a crypto security classifies as alternative investment and cryptocurrency" do
-    security = Security.create!(
-      ticker: "BTCUSD-DEFAULTS",
-      exchange_operating_mic: Provider::BinancePublic::BINANCE_MIC
-    )
-
-    assert_predicate security, :crypto?
-    assert_equal "alternative_investment", security.asset_class
-    assert_equal "cryptocurrency", security.asset_sub_class
-    assert_equal "default", security.classification_source
-  end
-
-  # Declared after `:upcase_symbols` on purpose, because `crypto?` compares
-  # against a canonical MIC. The test above cannot prove that ordering -- it
-  # passes the already-canonical "BNCX", which survives either order. This one
-  # passes a lowercase MIC, so it only classifies if the canonicalising
-  # callback has already run.
-  test "a crypto security given a lowercase MIC is still classified" do
-    security = Security.create!(
-      ticker: "ETHUSD-DEFAULTS",
-      exchange_operating_mic: Provider::BinancePublic::BINANCE_MIC.downcase
-    )
-
-    assert_equal "alternative_investment", security.asset_class,
-                 "the defaults ran before the MIC was canonicalised, so crypto? did not see it"
-    assert_equal "cryptocurrency", security.asset_sub_class
-  end
-
   # An ordinary listed equity is exactly what these defaults must NOT guess at:
   # "US-listed" does not mean "stock", and the provider slice is what answers
   # this. Getting it wrong here would mark thousands of securities `default`

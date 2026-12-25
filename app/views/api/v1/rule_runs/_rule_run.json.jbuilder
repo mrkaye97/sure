@@ -8,7 +8,6 @@ json.status rule_run.status
 json.transactions_queued rule_run.transactions_queued
 json.transactions_processed rule_run.transactions_processed
 json.transactions_modified rule_run.transactions_modified
-json.pending_jobs_count rule_run.pending_jobs_count
 json.executed_at rule_run.executed_at.iso8601
 json.error_message rule_run.error_message
 

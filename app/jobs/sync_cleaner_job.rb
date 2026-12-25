@@ -10,7 +10,6 @@ class SyncCleanerJob < ApplicationJob
     sweep("imports") { Import.clean }
     sweep("import_sessions") { ImportSession.clean }
     sweep("family_exports") { FamilyExport.clean }
-    sweep("pdf_imports") { PdfImport.clean }
   end
 
   private

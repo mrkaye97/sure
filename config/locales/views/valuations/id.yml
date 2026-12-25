@@ -27,7 +27,6 @@ id:
       loan_balance: saldo pinjaman
       property_value: nilai properti
       vehicle_value: nilai kendaraan
-      crypto_balance: saldo kripto
       asset_value: nilai aset
       liability_balance: saldo liabilitas
       balance: saldo

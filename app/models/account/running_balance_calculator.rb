@@ -11,8 +11,8 @@ class Account::RunningBalanceCalculator
   # entry resets the running total to its absolute amount (it isn't a flow),
   # matching how the day-level calculator treats valuations.
   #
-  # Known limitation: for accounts with a non-cash component (investment /
-  # crypto accounts with holdings), the non-cash portion of the balance is
+  # Known limitation: for accounts with a non-cash component (investment
+  # accounts with holdings), the non-cash portion of the balance is
   # priced from market value on a daily basis (see Balance::BaseCalculator),
   # not attributable to any single trade. Distributing that day's holdings
   # value change across individual trades would be a fabricated number, so

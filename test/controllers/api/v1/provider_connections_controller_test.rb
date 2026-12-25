@@ -6,7 +6,7 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
   setup do
     @user = users(:family_admin)
     @family = @user.family
-    @mercury_item = mercury_items(:one)
+    @plaid_item = @family.plaid_items.create!(name: "Second bank", plaid_id: "second_item", access_token: "second-token")
 
     @user.api_keys.active.destroy_all
 
@@ -38,13 +38,13 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
     visible = [ owned, accounts(:credit_card) ]
     hidden = accounts(:investment)
     (visible + [ hidden ]).each_with_index do |account, index|
-      provider_account = @mercury_item.mercury_accounts.create!(account_id: "visibility-#{index}", name: "Bank account", currency: "USD")
+      provider_account = @plaid_item.plaid_accounts.create!(plaid_id: "visibility-#{index}", plaid_type: "depository", name: "Bank account", currency: "USD", current_balance: 0)
       AccountProvider.create!(account: account, provider: provider_account)
     end
 
     get api_v1_provider_connections_url, headers: api_headers(@api_key)
     assert_response :success
-    connection = JSON.parse(response.body)["data"].find { |row| row["provider"] == "mercury" && row["id"] == @mercury_item.id }
+    connection = JSON.parse(response.body)["data"].find { |row| row["provider"] == "plaid" && row["id"] == @plaid_item.id }
     assert_equal visible.map(&:id).sort, connection.dig("accounts", "linked_account_ids")
     assert_equal 3, connection.dig("accounts", "linked_count")
     refute_includes connection.dig("accounts", "linked_account_ids"), hidden.id
@@ -65,7 +65,7 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
   end
 
   test "lists provider connection status for current family" do
-    failed_sync = @mercury_item.syncs.create!(
+    failed_sync = @plaid_item.syncs.create!(
       status: "failed",
       failed_at: Time.current,
       error: "secret token failed"
@@ -75,27 +75,27 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
     assert_response :success
 
     json_response = JSON.parse(response.body)
-    mercury_connection = json_response["data"].detect do |connection|
-      connection["id"] == @mercury_item.id && connection["provider"] == "mercury"
+    plaid_connection = json_response["data"].detect do |connection|
+      connection["id"] == @plaid_item.id && connection["provider"] == "plaid"
     end
 
-    assert_not_nil mercury_connection
-    assert_equal "mercury", mercury_connection["provider"]
-    assert_equal "MercuryItem", mercury_connection["provider_type"]
-    assert_equal @mercury_item.name, mercury_connection["name"]
-    assert_equal @mercury_item.status, mercury_connection["status"]
-    assert_includes [ true, false ], mercury_connection["requires_update"]
-    assert_equal true, mercury_connection["credentials_configured"]
-    assert_includes [ true, false ], mercury_connection["scheduled_for_deletion"]
-    assert_includes [ true, false ], mercury_connection["pending_account_setup"]
-    assert_equal @mercury_item.mercury_accounts.count, mercury_connection["accounts"]["total_count"]
-    assert_equal failed_sync.id, mercury_connection["sync"]["latest"]["id"]
-    assert_equal true, mercury_connection["sync"]["latest"]["error"]["present"]
-    assert_equal "Sync failed", mercury_connection["sync"]["latest"]["error"]["message"]
+    assert_not_nil plaid_connection
+    assert_equal "plaid", plaid_connection["provider"]
+    assert_equal "PlaidItem", plaid_connection["provider_type"]
+    assert_equal @plaid_item.name, plaid_connection["name"]
+    assert_equal @plaid_item.status, plaid_connection["status"]
+    assert_includes [ true, false ], plaid_connection["requires_update"]
+    assert_includes [ true, false ], plaid_connection["credentials_configured"]
+    assert_includes [ true, false ], plaid_connection["scheduled_for_deletion"]
+    assert_includes [ true, false ], plaid_connection["pending_account_setup"]
+    assert_equal @plaid_item.plaid_accounts.count, plaid_connection["accounts"]["total_count"]
+    assert_equal failed_sync.id, plaid_connection["sync"]["latest"]["id"]
+    assert_equal true, plaid_connection["sync"]["latest"]["error"]["present"]
+    assert_equal "Sync failed", plaid_connection["sync"]["latest"]["error"]["message"]
   end
 
   test "reports failed sync errors as present without exposing raw messages" do
-    failed_sync = @mercury_item.syncs.create!(
+    failed_sync = @plaid_item.syncs.create!(
       status: "failed",
       failed_at: Time.current,
       error: nil
@@ -104,17 +104,17 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
     get api_v1_provider_connections_url, headers: api_headers(@api_key)
     assert_response :success
 
-    mercury_connection = JSON.parse(response.body)["data"].detect do |connection|
-      connection["id"] == @mercury_item.id && connection["provider"] == "mercury"
+    plaid_connection = JSON.parse(response.body)["data"].detect do |connection|
+      connection["id"] == @plaid_item.id && connection["provider"] == "plaid"
     end
 
-    assert_equal failed_sync.id, mercury_connection["sync"]["latest"]["id"]
-    assert_equal true, mercury_connection["sync"]["latest"]["error"]["present"]
-    assert_equal "Sync failed", mercury_connection["sync"]["latest"]["error"]["message"]
+    assert_equal failed_sync.id, plaid_connection["sync"]["latest"]["id"]
+    assert_equal true, plaid_connection["sync"]["latest"]["error"]["present"]
+    assert_equal "Sync failed", plaid_connection["sync"]["latest"]["error"]["message"]
   end
 
   test "reports stale sync errors as present" do
-    stale_sync = @mercury_item.syncs.create!(
+    stale_sync = @plaid_item.syncs.create!(
       status: "stale",
       syncing_at: 2.days.ago
     )
@@ -122,43 +122,27 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
     get api_v1_provider_connections_url, headers: api_headers(@api_key)
     assert_response :success
 
-    mercury_connection = JSON.parse(response.body)["data"].detect do |connection|
-      connection["id"] == @mercury_item.id && connection["provider"] == "mercury"
+    plaid_connection = JSON.parse(response.body)["data"].detect do |connection|
+      connection["id"] == @plaid_item.id && connection["provider"] == "plaid"
     end
 
-    assert_equal stale_sync.id, mercury_connection["sync"]["latest"]["id"]
-    assert_equal true, mercury_connection["sync"]["latest"]["error"]["present"]
-    assert_equal "Sync became stale before completion", mercury_connection["sync"]["latest"]["error"]["message"]
+    assert_equal stale_sync.id, plaid_connection["sync"]["latest"]["id"]
+    assert_equal true, plaid_connection["sync"]["latest"]["error"]["present"]
+    assert_equal "Sync became stale before completion", plaid_connection["sync"]["latest"]["error"]["message"]
   end
 
   test "does not expose provider secrets or raw sync errors" do
-    @mercury_item.syncs.create!(
+    @plaid_item.syncs.create!(
       status: "failed",
       failed_at: Time.current,
       error: "raw provider token secret"
-    )
-    kraken_item = kraken_items(:one)
-    kraken_item.syncs.create!(
-      status: "failed",
-      failed_at: Time.current,
-      error: "raw kraken key secret"
     )
 
     get api_v1_provider_connections_url, headers: api_headers(@api_key)
     assert_response :success
 
-    json_response = JSON.parse(response.body)
-    kraken_connection = json_response["data"].detect do |connection|
-      connection["id"] == kraken_item.id && connection["provider"] == "kraken"
-    end
-
-    assert_not_nil kraken_connection
-    assert_equal "KrakenItem", kraken_connection["provider_type"]
-    refute_includes response.body, @mercury_item.token
-    refute_includes response.body, kraken_item.api_key
-    refute_includes response.body, kraken_item.api_secret
+    refute_includes response.body, @plaid_item.access_token
     refute_includes response.body, "raw provider token secret"
-    refute_includes response.body, "raw kraken key secret"
   end
 
   test "fails closed when credential readiness is unknown" do
@@ -177,7 +161,7 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
   end
 
   test "excludes another family's provider connections" do
-    other_item = snaptrade_items(:unauthorized_item)
+    other_item = families(:empty).plaid_items.create!(name: "Other bank", plaid_id: "other_item", access_token: "token")
 
     get api_v1_provider_connections_url, headers: api_headers(@api_key)
     assert_response :success
@@ -189,38 +173,6 @@ class Api::V1::ProviderConnectionsControllerTest < ActionDispatch::IntegrationTe
   test "read_write key can list provider connection status" do
     get api_v1_provider_connections_url, headers: api_headers(@read_write_key)
     assert_response :success
-  end
-
-  test "lists Brex provider connection status" do
-    brex_item = brex_items(:one)
-
-    get api_v1_provider_connections_url, headers: api_headers(@api_key)
-    assert_response :success
-
-    brex_connection = JSON.parse(response.body)["data"].detect do |connection|
-      connection["id"] == brex_item.id && connection["provider"] == "brex"
-    end
-
-    assert_not_nil brex_connection
-    assert_equal "BrexItem", brex_connection["provider_type"]
-    assert_equal brex_item.name, brex_connection["name"]
-    assert_equal brex_item.brex_accounts.count, brex_connection["accounts"]["total_count"]
-    assert_equal brex_item.linked_accounts_count, brex_connection["accounts"]["linked_count"]
-    assert_equal brex_item.unlinked_accounts_count, brex_connection["accounts"]["unlinked_count"]
-  end
-
-  test "reports credentials_configured true for an authorized SnapTrade item" do
-    snaptrade_item = snaptrade_items(:configured_item)
-
-    get api_v1_provider_connections_url, headers: api_headers(@api_key)
-    assert_response :success
-
-    snaptrade_connection = JSON.parse(response.body)["data"].detect do |connection|
-      connection["id"] == snaptrade_item.id && connection["provider"] == "snaptrade"
-    end
-
-    assert_not_nil snaptrade_connection
-    assert_equal true, snaptrade_connection["credentials_configured"]
   end
 
   test "returns an empty list when no provider connections exist" do

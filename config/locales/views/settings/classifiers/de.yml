@@ -26,7 +26,6 @@ de:
       classifier:
         apply: Anwenden
         lock_results: Von Bayes gesetzte Kategorien sperren
-        lock_results_hint: Verhindert, dass Regeln die Kategorien von Bayes ändern, außer du klickst bei einer Regel auf „Anwenden“. Die KI ändert die Kategorien von Bayes nie, ob gesperrt oder nicht.
         rule: Kategorien mit Bayes zuordnen
         rule_hint: Die zugehörige Regel, die sich mit dieser Einstellung in den Regeln ein- und ausschaltet. Sie kategorisiert nach jedem Sync nicht kategorisierte Transaktionen, an ihrer Stelle in deiner Regelreihenfolge; worüber sie sich nicht sicher ist, bleibt für eine Regel zur KI-Kategorisierung.
         threshold: Schwellenwert
@@ -79,7 +78,6 @@ de:
           other: "%{count} richtige Antworten"
       matcher:
         lock_similar_merchants: Von der Händlererkennung gesetzte Händler sperren
-        lock_similar_merchants_hint: Verhindert, dass Regeln, KI und Syncs sie ändern, außer du klickst bei einer Regel auf „Anwenden“. Ihre eigenen Sperren zählen nicht als bestätigt (Feinabstimmung der Händlererkennung).
         rule: Fehlende Händler aus fast gleichen Transaktionen ergänzen
         rule_hint: "Die zugehörige Regel, die sich mit dieser Einstellung in den Regeln ein- und ausschaltet. An ihrer Stelle in deiner Regelreihenfolge bekommt eine Transaktion ohne Händler den Händler, den alle fast gleichen Transaktionen haben, etwa „NETFLIX.COM 8812“ und „Netflix com“. Umbuchungen bleiben außen vor."
         similar_threshold: Ähnlichkeit
@@ -120,10 +118,8 @@ de:
         auto_tune: Automatisch abstimmen
         category_training: Feinabstimmung Kategorie-Zuordnung
         clear_locks: Sperren von Bayes aufheben
-        clear_locks_confirm_body: Hebt die Sperren der Kategorien, die Bayes gesperrt hat, und der Händler, die die Händlererkennung gesperrt hat, auf, sofern sie noch dem gesetzten Wert entsprechen. Danach können Regeln und KI sie wieder ändern. Kategorien und Händler bleiben erhalten.
         clear_locks_confirm_button: Sperren aufheben
         clear_locks_confirm_title: Sperren von Bayes aufheben?
-        description: Das Bayes-Verfahren lernt aus deinen kategorisierten Transaktionen und ordnet neuen eine Kategorie zu, bevor ein KI-Anbieter zum Zug kommt. Änderungen an diesen Einstellungen wirken ab dem nächsten Kategorisierungslauf; bereits kategorisierte Transaktionen behalten ihre Kategorien.
         matcher: Händlererkennung
         matcher_description: Ergänzt fehlende Händler aus fast gleichen Transaktionen, über die zugehörige Regel (nach jedem Sync) und über „Ausführen“. Dabei werden die gespeicherten Händler geändert.
         matcher_tuning: Feinabstimmung Händlererkennung

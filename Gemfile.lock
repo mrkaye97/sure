@@ -90,10 +90,6 @@ GEM
     android_key_attestation (0.3.0)
     anonymous_loader (0.1.5)
       version_gem (~> 1.1, >= 1.1.17)
-    anthropic (1.43.0)
-      cgi
-      connection_pool
-      standardwebhooks
     apnotic (1.8.0)
       base64
       connection_pool (>= 2, < 4)
@@ -152,7 +148,6 @@ GEM
       regexp_parser (>= 1.5, < 3.0)
       xpath (~> 3.2)
     cbor (0.6.2.2)
-    cgi (0.5.1)
     childprocess (5.1.0)
       logger (~> 1.5)
     chunky_png (1.4.0)
@@ -223,7 +218,6 @@ GEM
     erubi (1.13.1)
     et-orbi (1.2.11)
       tzinfo
-    event_stream_parser (1.0.0)
     faker (3.5.2)
       i18n (>= 1.8.11, < 2)
     faraday (2.15.1)
@@ -284,29 +278,6 @@ GEM
       googleauth (~> 1.9)
       mini_mime (~> 1.0)
     google-logging-utils (0.2.0)
-    google-protobuf (4.36.1)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-aarch64-linux-gnu)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-aarch64-linux-musl)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-arm64-darwin)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-x86_64-darwin)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-x86_64-linux-gnu)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.1-x86_64-linux-musl)
-      bigdecimal
-      rake (~> 13.3)
-    googleapis-common-protos-types (1.23.0)
-      google-protobuf (~> 4.26)
     googleauth (1.16.2)
       faraday (>= 1.0, < 3.a)
       google-cloud-env (~> 2.2)
@@ -531,32 +502,6 @@ GEM
     openssl (4.0.1)
     openssl-signature_algorithm (1.3.0)
       openssl (> 2.0)
-    opentelemetry-api (1.11.1)
-      logger
-    opentelemetry-common (0.25.1)
-      opentelemetry-api (~> 1.0)
-    opentelemetry-exporter-otlp (0.36.0)
-      google-protobuf (>= 3.18)
-      googleapis-common-protos-types (~> 1.3)
-      opentelemetry-api (~> 1.1)
-      opentelemetry-common (~> 0.20)
-      opentelemetry-exporter-otlp-common
-      opentelemetry-sdk (~> 1.10)
-      opentelemetry-semantic_conventions
-    opentelemetry-exporter-otlp-common (0.2.0)
-      google-protobuf (>= 3.18)
-      googleapis-common-protos-types (~> 1.3)
-      opentelemetry-api (~> 1.1)
-    opentelemetry-registry (0.6.3)
-      opentelemetry-api (~> 1.1)
-    opentelemetry-sdk (1.13.1)
-      logger
-      opentelemetry-api (~> 1.1)
-      opentelemetry-common (~> 0.20)
-      opentelemetry-registry (~> 0.2)
-      opentelemetry-semantic_conventions
-    opentelemetry-semantic_conventions (1.44.0)
-      opentelemetry-api (~> 1.0)
     os (1.1.4)
     ostruct (0.6.2)
     pagy (9.3.5)
@@ -756,10 +701,6 @@ GEM
       rbs (>= 3, < 5)
     ruby-lsp-rails (0.4.8)
       ruby-lsp (>= 0.26.0, < 0.27.0)
-    ruby-openai (8.1.0)
-      event_stream_parser (>= 0.3.0, < 2.0.0)
-      faraday (>= 1)
-      faraday-multipart (>= 1)
     ruby-progressbar (1.13.0)
     ruby-saml (1.18.1)
       nokogiri (>= 1.13.10)
@@ -769,24 +710,12 @@ GEM
       ffi (~> 1.12)
       logger
     ruby2_keywords (0.0.5)
-    ruby_llm (2.2.3)
-      base64
-      faraday (>= 1.10.0, != 2.0.0)
-      faraday-multipart (>= 1)
-      faraday-net_http (>= 1)
-      faraday-retry (>= 1)
-      json (< 4)
-      logger
-      marcel (>= 1.0, < 3)
-      schematist (~> 1.1)
-      zeitwerk (~> 2)
     rubyzip (3.9.0)
     safety_net_attestation (0.5.0)
       jwt (>= 2.0, < 4.0)
     sawyer (0.9.2)
       addressable (>= 2.3.5)
       faraday (>= 0.17.3, < 3)
-    schematist (1.1.0)
     securerandom (0.4.1)
     selenium-webdriver (4.49.0)
       base64 (~> 0.2)
@@ -837,7 +766,6 @@ GEM
       version_gem (~> 1.1, >= 1.1.16)
     ssrf_filter (1.5.0)
     stackprof (0.2.27)
-    standardwebhooks (1.1.0)
     stimulus-rails (1.3.4)
       railties (>= 6.0.0)
     stripe (15.3.0)
@@ -940,7 +868,6 @@ DEPENDENCIES
   aasm
   activerecord-import
   after_commit_everywhere (~> 1.0)
-  anthropic (~> 1.0)
   apnotic (~> 1.8)
   aws-sdk-s3 (~> 1.208.0)
   bcrypt (~> 3.1)
@@ -987,8 +914,6 @@ DEPENDENCIES
   omniauth-rails_csrf_protection (>= 2.0)
   omniauth-saml (~> 2.1)
   omniauth_openid_connect
-  opentelemetry-exporter-otlp (~> 0.36)
-  opentelemetry-sdk (~> 1.13)
   ostruct
   pagy
   pdf-reader (~> 2.17)
@@ -1015,9 +940,7 @@ DEPENDENCIES
   rswag-ui
   rubocop-rails-omakase
   ruby-lsp-rails
-  ruby-openai
   ruby-vips (~> 2.2)
-  ruby_llm (~> 2.2, >= 2.2.3)
   rubyzip (~> 3.4)
   selenium-webdriver
   sentry-rails

@@ -19,8 +19,6 @@ class ApplyImmediateRulesJob < ApplicationJob
     )
     runner.run
 
-    # The AI jobs of a rule offer their own changes once they are done
-    # (RuleRun#complete_job!), so only what the run changed itself counts here.
     return unless runner.changed_now_count.positive?
 
     RuleRun.offer_immediate_result(family)

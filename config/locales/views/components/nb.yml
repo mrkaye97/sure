@@ -9,7 +9,6 @@ nb:
       balance_reconciliation:
         labels:
           adjustments: Justeringer
-          buys: Kjøp
           change_in_brokerage_cash: Endring i kontantbeholdning
           change_in_holdings_market: Endring i beholdninger (markedsbevegelser)
           change_in_holdings_trades: Endring i beholdninger (kjøp/salg)
@@ -25,14 +24,12 @@ nb:
           net_principal_change: Netto endring i restgjeld
           net_value_change: Netto verdiendring
           payments: Innbetalinger
-          sells: Salg
           start_balance: Startsaldo
           start_principal: Restgjeld ved start
           start_value: Startverdi
         tooltips:
           adjustments: Manuelle avstemminger eller andre justeringer
           adjustments_asset: Manuelle verdijusteringer eller takseringer
-          buys: Kjøp av krypto i løpet av dagen
           change_in_brokerage_cash: Netto endring i kontanter fra innskudd, uttak og handler
           change_in_holdings_market: Endring i beholdningsverdi som følge av markedsbevegelser
           change_in_holdings_trades: Effekt på beholdninger av kjøp og salg av verdipapirer
@@ -43,7 +40,6 @@ nb:
           end_value: Beregnet verdi etter alle endringer
           final_balance: Endelig kontosaldo for dagen
           final_balance_credit: Endelig skyldig beløp for dagen
-          final_balance_crypto: Endelig verdi av kryptobeholdningene for dagen
           final_balance_investment: Endelig porteføljeverdi for dagen
           final_principal: Endelig restgjeld for dagen
           final_value: Endelig verdi av eiendelen for dagen
@@ -52,10 +48,8 @@ nb:
           net_principal_change: Avdrag og nye lån i løpet av dagen
           net_value_change: Alle verdiendringer, inkludert forbedringer og verdifall
           payments: Innbetalinger til kortet i løpet av dagen
-          sells: Salg av krypto i løpet av dagen
           start_balance: Kontosaldo ved starten av dagen
           start_balance_credit: Skyldig beløp ved starten av dagen
-          start_balance_crypto: Verdi av kryptobeholdningene ved starten av dagen
           start_balance_investment: Total porteføljeverdi ved starten av dagen
           start_principal: Restgjeld ved starten av dagen
           start_value: Verdi av eiendelen ved starten av dagen

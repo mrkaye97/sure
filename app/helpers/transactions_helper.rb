@@ -148,7 +148,7 @@ module TransactionsHelper
   #   its other leg, whose kind and category an inflow row depends on, the
   #   security a brokerage activity shows a logo for)
   # - the displayed attributes of the accounts and categories it shows, and
-  #   whether an account supports trades (a crypto account's subtype); their
+  #   whether an account supports trades; their
   #   record versions would change on every balance sync or category pick
   # - per-user or per-request state (locale, user and their show-notes
   #   setting, family display settings, whether the user may annotate the

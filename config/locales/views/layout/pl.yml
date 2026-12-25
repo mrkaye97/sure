@@ -4,8 +4,6 @@ pl:
     application:
       insights: Analizy
       nav:
-        assistant: Asystent
-        bills: Rachunki
         budgets: Budżety
         goals: Cele
         home: Strona główna
@@ -17,7 +15,6 @@ pl:
         done: Rozumiem
         title: Co nowego
       resize_left_sidebar: Zmień szerokość panelu kont
-      resize_right_sidebar: Zmień szerokość panelu asystenta
       skip_to_main: Przejdź do głównej treści
     auth:
       existing_account: Masz już konto?

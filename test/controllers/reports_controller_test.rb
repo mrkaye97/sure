@@ -2561,9 +2561,9 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
   test "biggest expenses leaves out a pending transaction" do
     settled = seed_five_settled_expenses
     create_transaction(name: "Card hold", amount: 500, date: BIGGEST_MONTH + 3)
-      .entryable.update!(extra: { "simplefin" => { "pending" => true } })
+      .entryable.update!(extra: { "plaid" => { "pending" => true } })
     create_transaction(name: "Settled card charge", amount: 450, date: BIGGEST_MONTH + 3)
-      .entryable.update!(extra: { "simplefin" => { "pending" => false } })
+      .entryable.update!(extra: { "plaid" => { "pending" => false } })
 
     get biggest_expenses_reports_path
 
@@ -2587,7 +2587,7 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: BIGGEST_MONTH + 2, rate: 2)
     settled = seed_five_settled_expenses
     create_transaction(account: eur, name: "Paris hotel hold", amount: 400, currency: "EUR", date: BIGGEST_MONTH + 2)
-      .entryable.update!(extra: { "simplefin" => { "pending" => true } })
+      .entryable.update!(extra: { "plaid" => { "pending" => true } })
 
     get biggest_expenses_reports_path
 

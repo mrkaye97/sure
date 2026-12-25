@@ -65,8 +65,6 @@ pt-BR:
       search_all_prompt: Não encontrou o que procura?
       search_all_cta: Buscar em todas as suas transações
       pick_different: Começar a partir de outra transação
-      smart_fill: Preencher com IA
-      smart_fill_applied: A IA sugeriu estes valores com base no histórico de cobranças. Revise antes de salvar.
       covered_title: Esta transação já pertence a uma conta a pagar
       covered_body: "%{name} já acompanha este pagamento, então uma nova conta a pagar o contaria duas vezes."
       covered_open: Abrir conta a pagar
@@ -81,9 +79,6 @@ pt-BR:
       covered_income_suggested_body: "%{name} está aguardando nas suas sugestões. Adicione-a para começar a acompanhá-la, assim este depósito não é contado duas vezes. Os depósitos correspondentes são vinculados automaticamente, e você pode vincular este pela receita."
       covered_income_confirm: Adicionar receita
       covered_income_create_anyway: Adicionar uma receita separada mesmo assim
-    smart_fills:
-      create:
-        failed: Não foi possível analisar o histórico de cobranças agora. O formulário manteve os valores da própria transação.
     pick_entry:
       title: Encontre uma transação para começar
       income_title: Encontre um depósito para começar
@@ -174,10 +169,6 @@ pt-BR:
       success_with_siblings:
         one: Conta a pagar atualizada, e o link de pagamento foi copiado para %{count} outra conta a pagar
         other: Conta a pagar atualizada, e o link de pagamento foi copiado para %{count} outras contas a pagar
-    manage:
-      title: Suas contas a pagar ficam na página Contas a pagar
-      description: Cadastre, edite, pause e pague tudo por lá. Esta página controla a detecção.
-      cta: Abrir todas as contas a pagar
     settings:
       enable_label: Ativar transações recorrentes
       enable_description: Detecta automaticamente padrões de transações recorrentes e mostra as próximas transações previstas.

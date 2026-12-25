@@ -47,7 +47,6 @@ ca:
         chips:
           all: Tots
           bank: Bancs
-          crypto: Cripto
           investment: Inversions
         placeholder: Cerca proveïdors
       setup_steps:

@@ -5,14 +5,11 @@ id:
       insights: Wawasan
       privacy_mode: Beralih mode privasi
       resize_left_sidebar: Ubah ukuran bilah samping rekening
-      resize_right_sidebar: Ubah ukuran bilah samping asisten
       skip_to_main: Lewati ke konten utama
       release_highlight:
         title: Yang baru
         done: Mengerti
       nav:
-        assistant: Asisten
-        bills: Tagihan
         budgets: Anggaran
         home: Beranda
         plan: Rencana

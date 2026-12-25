@@ -15,7 +15,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
 
   test "provider schedules assembled from stale instances retain both dates" do
     stale = Loan.find(@loan.id)
-    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "redbark")
+    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "plaid")
     stale.enrich_attributes({ variable_rate_schedule: { "2026-02-01" => "7" } }, source: "plaid")
 
     assert_equal({ "2026-01-01" => "6", "2026-02-01" => "7" }, @loan.reload.variable_rate_schedule)
@@ -23,7 +23,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
 
   test "the last provider update for the same date wins" do
     stale = Loan.find(@loan.id)
-    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "redbark")
+    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "plaid")
     stale.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     assert_equal({ "2026-01-01" => "7" }, @loan.reload.variable_rate_schedule)
@@ -34,7 +34,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
     stale = Loan.find(@loan.id)
     as_of = Date.new(2026, 2, 1)
     assert_equal BigDecimal("6"), stale.current_variable_rate(as_of)
-    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     stale.with_schedule_lock do
       unless stale.current_variable_rate(as_of) == BigDecimal("6")
@@ -50,7 +50,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
   test "provider schedule updates respect user attribute locks" do
     stale = Loan.find(@loan.id)
     @loan.lock_attr!(:variable_rate_schedule)
-    stale.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "redbark")
+    stale.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "plaid")
 
     assert_empty @loan.reload.variable_rate_schedule
     assert_empty @loan.data_enrichments
@@ -59,7 +59,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
   test "a form snapshot preserves new provider dates and allows deleting rendered dates" do
     @loan.update!(variable_rate_schedule: { "2026-01-01" => "6" })
     snapshot = @loan.rate_schedule_snapshot
-    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "redbark")
+    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6", "2026-02-01" => "7" } }, source: "plaid")
 
     @loan.with_schedule_lock do
       @loan.update!(rate_schedule_snapshot: snapshot, rate_changes: [ { effective_date: "2026-03-01", rate: "8" } ])
@@ -71,7 +71,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
   test "a form deleting a rendered date keeps a provider correction made after rendering" do
     @loan.update!(variable_rate_schedule: { "2026-01-01" => "6" })
     snapshot = @loan.rate_schedule_snapshot
-    Loan.find(@loan.id).enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    Loan.find(@loan.id).enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     @loan.with_schedule_lock do
       @loan.update!(rate_schedule_snapshot: snapshot, rate_changes: [])
@@ -83,7 +83,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
   test "a form moving a rendered date keeps a provider correction made after rendering" do
     @loan.update!(variable_rate_schedule: { "2026-01-01" => "6" })
     snapshot = @loan.rate_schedule_snapshot
-    Loan.find(@loan.id).enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    Loan.find(@loan.id).enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
 
     @loan.with_schedule_lock do
       @loan.update!(rate_schedule_snapshot: snapshot, rate_changes: [ { effective_date: "2026-01-15", rate: "6" } ])
@@ -107,7 +107,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
   test "a stale provider schedule that omits a date keeps a correction made since it loaded" do
     @loan.update!(variable_rate_schedule: { "2026-01-01" => "6" })
     stale = Loan.find(@loan.id)
-    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+    @loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
     stale.enrich_attributes({ variable_rate_schedule: { "2026-02-01" => "8" } }, source: "plaid")
 
     assert_equal({ "2026-01-01" => "7", "2026-02-01" => "8" }, @loan.reload.variable_rate_schedule)
@@ -142,7 +142,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
     Thread.new do
       ActiveRecord::Base.connection_pool.with_connection do
         Loan.find(loan_id).enrich_attributes(
-          { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "redbark"
+          { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "plaid"
         )
       end
     end.value
@@ -173,7 +173,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
         Thread.current[:schedule_lock_backend_pid] = connection.select_value("SELECT pg_backend_pid()").to_i
         loan = Loan.find(id)
         loan.with_schedule_lock do
-          loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "redbark")
+          loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "plaid")
           held << true
           Timeout.timeout(10) { release.pop }
         end
@@ -226,7 +226,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
         loan = Loan.find(id)
         second_pid << connection.select_value("SELECT pg_backend_pid()").to_i
         loan.with_schedule_lock do
-          loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "redbark")
+          loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "6" } }, source: "plaid")
         end
       end
     end
@@ -266,7 +266,7 @@ class Loan::ScheduleLockTest < ActiveSupport::TestCase
             writer_account.update!(name: "Updated")
             held << true
             Timeout.timeout(10) { release.pop }
-            writer_account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "redbark")
+            writer_account.loan.enrich_attributes({ variable_rate_schedule: { "2026-01-01" => "7" } }, source: "plaid")
           end
         end
       end

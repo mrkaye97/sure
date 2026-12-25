@@ -110,8 +110,6 @@ de:
       search_all_prompt: "Nicht dabei, was du suchst?"
       search_all_cta: "Alle Transaktionen durchsuchen"
       pick_different: "Mit einer anderen Transaktion beginnen"
-      smart_fill: "Mit KI ausfüllen"
-      smart_fill_applied: "Die KI hat diese Werte aus dem Buchungsverlauf vorgeschlagen. Prüf sie vor dem Speichern."
       covered_title: "Diese Transaktion gehört bereits zu einer Rechnung"
       covered_body: "%{name} erfasst diese Zahlung bereits, eine neue Rechnung würde sie doppelt zählen."
       covered_open: "Rechnung öffnen"
@@ -126,17 +124,6 @@ de:
       covered_income_suggested_body: "%{name} wartet in deinen Vorschlägen. Füg es hinzu, um es zu verfolgen, damit dieser Zahlungseingang nicht doppelt gezählt wird. Passende Zahlungseingänge werden automatisch verknüpft, und diesen hier kannst du über das Einkommen verknüpfen."
       covered_income_confirm: "Einkommen hinzufügen"
       covered_income_create_anyway: "Trotzdem ein separates Einkommen hinzufügen"
-    smart_fills:
-      stop: "Stopp"
-      create:
-        failed: "Der Buchungsverlauf lässt sich gerade nicht analysieren. Das Formular behält die Werte der Transaktion."
-        waiting: "Der Buchungsverlauf dieser Zahlung wird gelesen, um die Rechnungsdaten vorzuschlagen."
-        worker_unhealthy: "Der Hintergrundworker für KI-Aufgaben ist möglicherweise ausgefallen oder überlastet."
-      result:
-        failed: "Der Buchungsverlauf dieser Zahlung lässt sich gerade nicht analysieren. Die Werte der Transaktion sind noch da."
-        stopped: "Gestoppt. Das Modell kann diese Anfrage noch abschließen; hier ändert sich nichts."
-        no_changes: "Die Analyse ist abgeschlossen, ohne Änderungen für diese Zahlung vorzuschlagen."
-        access_revoked: "Diese Transaktion ist nicht mehr verfügbar, daher kann ihr Vorschlag nicht angezeigt werden."
     pick_entry:
       title: "Transaktion als Ausgangspunkt suchen"
       income_title: "Zahlungseingang als Ausgangspunkt suchen"
@@ -227,10 +214,6 @@ de:
       success_with_siblings:
         one: "Rechnung aktualisiert und der Zahlungslink in 1 weitere Rechnung übernommen"
         other: "Rechnung aktualisiert und der Zahlungslink in %{count} weitere Rechnungen übernommen"
-    manage:
-      title: "Deine Rechnungen findest du auf der Seite „Rechnungen“"
-      description: "Dort legst du alles an, bearbeitest, pausierst und bezahlst es. Diese Seite steuert die Erkennung."
-      cta: "Alle Rechnungen öffnen"
     identify_already_running: "Die Erkennung läuft bereits. Schau gleich noch einmal vorbei."
     deleted_income: "Einkommen entfernt. Deine Transaktionen bleiben unverändert."
     confirm_delete_income: "%{name} als Einkommen entfernen? Deine Transaktionen bleiben genau so, wie sie sind. Entfernt werden nur das Einkommen und sein Zeitplan."

@@ -113,7 +113,7 @@ class MoneyFieldCalculatorTest < ApplicationSystemTestCase
 
   test "an opened calculator carries over to the other money fields on the page" do
     @user = users(:family_admin)
-    @user.update!(show_sidebar: false, show_ai_sidebar: false)
+    @user.update!(show_sidebar: false)
     Security.stubs(:provider).returns(nil)
     Security.stubs(:providers).returns([])
     visit account_path(accounts(:investment), tab: "holdings")

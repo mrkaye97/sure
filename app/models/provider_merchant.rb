@@ -1,6 +1,6 @@
 class ProviderMerchant < Merchant
   # sorted
-  enum :source, { ai: "ai", plaid: "plaid", synth: "synth" }
+  enum :source, { plaid: "plaid", synth: "synth" }
 
   # Unlike FamilyMerchant, only fill a blank logo: providers such as Plaid or
   # CoinStats supply their own logo_url, which must not be replaced (issue #2925).
@@ -47,11 +47,11 @@ class ProviderMerchant < Merchant
   validates :color, absence: true
 
   # Merchants that have a website but no logo, e.g. because the website arrived
-  # from a provider or the LLM before Brandfetch was configured.
+  # from a provider before Brandfetch was configured.
   scope :missing_logo, -> { where.not(website_url: [ nil, "" ]).where(logo_url: [ nil, "" ]) }
 
   # Generates Brandfetch logos for merchants in the current scope that have a
-  # website but no logo. Needs no LLM. Returns the number of logos generated.
+  # website but no logo. Returns the number of logos generated.
   def self.backfill_logos
     return 0 if Setting.brand_fetch_client_id.blank?
 

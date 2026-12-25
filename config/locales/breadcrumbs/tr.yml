@@ -4,7 +4,6 @@ tr:
     account_sharings: Hesap paylaşımı
     account_statements: Ekstre kasası
     accounts: Hesaplar
-    ai_prompts: AI İstemleri
     api_key: API Anahtarı
     api_keys: API Anahtarları
     appearance: Görünüm
@@ -14,9 +13,7 @@ tr:
     budgets: Bütçeler
     categories: Kategoriler
     categorize: Kategorize et
-    chats: Sohbetler
     credit_cards: Kredi kartları
-    cryptos: Kripto
     dashboard: Panel
     debug: Hata Ayıklama
     debugs: Hata Ayıklama
@@ -34,10 +31,7 @@ tr:
     investments: Yatırımlar
     invitations: Davetler
     invite_codes: Davet kodları
-    llm_usage: LLM Kullanımı
-    llm_usages: LLM Kullanımı
     loans: Krediler
-    mcp: MCP Sunucusu
     merchants: Satıcılar
     messages: Mesajlar
     mfa: İki faktörlü kimlik doğrulama

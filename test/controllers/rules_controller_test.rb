@@ -632,7 +632,6 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
       transactions_queued: 10,
       transactions_processed: 7,
       transactions_modified: 4,
-      pending_jobs_count: 0,
       executed_at: Time.current
     )
 
@@ -645,9 +644,9 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
 
   test "index renders recent run execution types with design-system tones" do
     RuleRun.create!(rule: rules(:one), execution_type: "manual", status: "success", transactions_queued: 1,
-                    transactions_processed: 1, transactions_modified: 1, pending_jobs_count: 0, executed_at: Time.current)
+                    transactions_processed: 1, transactions_modified: 1, executed_at: Time.current)
     RuleRun.create!(rule: rules(:one), execution_type: "scheduled", status: "success", transactions_queued: 1,
-                    transactions_processed: 1, transactions_modified: 1, pending_jobs_count: 0, executed_at: 1.minute.ago)
+                    transactions_processed: 1, transactions_modified: 1, executed_at: 1.minute.ago)
 
     get rules_url
 
@@ -655,87 +654,6 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
     assert_select "span.rounded-full[style*='--color-indigo-50']", text: I18n.t("rules.recent_runs.execution_types.manual")
     assert_select "span.rounded-full[style*='--color-violet-50']", text: I18n.t("rules.recent_runs.execution_types.scheduled")
     assert_no_match(/\bbg-(blue|purple)-50\b/, response.body)
-  end
-
-  # The confirmation screen used to hardcode :openai, so it quoted a provider
-  # that would not run: an Anthropic install saw the OpenAI model, and an
-  # install on Jev saw whichever LLM model happened to be configured.
-  test "confirm names the model that will actually categorize" do
-    rule = rules(:one)
-    rule.actions.create!(action_type: "auto_categorize")
-    use_ai_routes(categorize: %w[jev/jev-latest])
-
-    get confirm_rule_url(rule)
-
-    assert_response :success
-    assert_match "jev-latest", response.body
-  end
-
-  test "confirm says an AI action will not run, and quotes no cost, when AI isn't set up" do
-    rule = rules(:one)
-    rule.actions.create!(action_type: "auto_categorize")
-    rule.actions.create!(action_type: "auto_detect_merchants")
-    use_no_ai
-
-    get confirm_rule_url(rule)
-
-    assert_response :success
-    assert_match I18n.t("rules.ai_unavailable.title", features: "").strip, response.body
-    assert_no_match I18n.t("rules.confirm.ai_cost_title"), response.body
-  end
-
-  test "confirm_all says an AI action will not run when AI isn't set up" do
-    rules(:one).actions.create!(action_type: "auto_categorize")
-    use_no_ai
-
-    get confirm_all_rules_url
-
-    assert_response :success
-    assert_match I18n.t("rules.ai_unavailable.title", features: "").strip, response.body
-    assert_no_match I18n.t("rules.apply_all.ai_cost_title"), response.body
-  end
-
-  test "confirm warns about an AI action in an active rule above, which runs first" do
-    family = @user.family
-    family.rules.destroy_all
-    above = family.rules.create!(name: "Above", resource_type: "transaction", active: true, actions: [ Rule::Action.new(action_type: "auto_detect_merchants") ])
-    rule = family.rules.create!(name: "Applied", resource_type: "transaction", active: true, actions: [ Rule::Action.new(action_type: "exclude_transaction") ])
-    assert_equal [ above ], rule.active_rules_above.to_a
-    use_no_ai
-
-    get confirm_rule_url(rule)
-
-    assert_match I18n.t("rules.ai_unavailable.title", features: "").strip, response.body
-    assert_no_match I18n.t("rules.confirm.ai_cost_title"), response.body
-  end
-
-  test "confirm and confirm_all still open when a saved action has an unknown type" do
-    rule = rules(:one)
-    rule.actions.build(action_type: "removed_action").save!(validate: false)
-    rule.actions.create!(action_type: "auto_categorize")
-    use_no_ai
-
-    get confirm_rule_url(rule)
-    assert_response :success
-    assert_match I18n.t("rules.ai_unavailable.title", features: "Categories"), response.body
-
-    get confirm_all_rules_url
-    assert_response :success
-    assert_match I18n.t("rules.ai_unavailable.title", features: "Categories"), response.body
-  end
-
-  test "confirm names only the AI feature that will not run" do
-    rule = rules(:one)
-    rule.actions.create!(action_type: "auto_categorize")
-    rule.actions.create!(action_type: "auto_detect_merchants")
-    use_ai_routes(categorize: [])
-
-    get confirm_rule_url(rule)
-
-    assert_response :success
-    assert_match I18n.t("rules.ai_unavailable.title", features: "Categories"), response.body
-    assert_no_match "Merchants is unavailable", response.body
-    assert_no_match I18n.t("rules.ai_unavailable.title", features: "Categories and Merchants"), response.body
   end
 
   test "confirm loads the action types of the rules above in one query" do
@@ -760,17 +678,6 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
     assert_equal few, action_queries.call(rule)
   end
 
-  test "confirm doesn't warn about an AI action that will run" do
-    rule = rules(:one)
-    rule.actions.create!(action_type: "auto_categorize")
-    use_ai_routes
-
-    get confirm_rule_url(rule)
-
-    assert_no_match I18n.t("rules.ai_unavailable.title", features: "").strip, response.body
-    assert_match I18n.t("rules.confirm.ai_cost_title"), response.body
-  end
-
   test "confirm says the active rules above run first" do
     family = @user.family
     family.rules.destroy_all
@@ -790,17 +697,6 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
     get confirm_rule_url(family.rules.find_by!(name: "Active above"))
     assert_response :success
     assert_no_match "run first", response.body
-  end
-
-  test "confirm does not name Jev when the categorize route doesn't list it" do
-    rule = rules(:one)
-    rule.actions.create!(action_type: "auto_categorize")
-    use_ai_routes
-
-    get confirm_rule_url(rule)
-
-    assert_response :success
-    assert_no_match "jev-latest", response.body
   end
 
   test "should get confirm_all" do
@@ -977,59 +873,6 @@ class RulesControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to confirm_rule_path(Rule.order(:created_at).last, reload_on_close: true)
-  end
-
-  test "clear_ai_cache enqueues job and records the request in the debug log" do
-    assert_enqueued_with(job: ClearAiCacheJob, args: [ @user.family ]) do
-      post clear_ai_cache_rules_url
-    end
-
-    assert_redirected_to rules_url
-
-    entry = DebugLogEntry.where(category: ClearAiCacheJob::DEBUG_CATEGORY, level: "info").sole
-    assert_equal "AI cache reset requested from the rules page", entry.message
-    assert_equal @user, entry.user
-    assert_equal @user.family, entry.family
-  end
-
-  test "clear_ai_cache records an error when the job cannot be enqueued" do
-    ClearAiCacheJob.expects(:perform_later).with(@user.family).raises(StandardError, "queue is down")
-
-    assert_raises(StandardError) { post clear_ai_cache_rules_url }
-
-    entry = DebugLogEntry.where(category: ClearAiCacheJob::DEBUG_CATEGORY, level: "error").sole
-    assert_match "AI cache reset could not be enqueued", entry.message
-    assert_equal "StandardError", entry.metadata["error_class"]
-  end
-
-  # perform_later swallows ActiveJob::EnqueueError into a false return instead of
-  # raising it, which would otherwise log the reset as requested and redirect
-  # with a success notice while nothing was queued.
-  test "clear_ai_cache records an error when the job is silently not enqueued" do
-    ClearAiCacheJob.stubs(:perform_later).with(@user.family).returns(false)
-
-    assert_raises(ActiveJob::EnqueueError) { post clear_ai_cache_rules_url }
-
-    entry = DebugLogEntry.where(category: ClearAiCacheJob::DEBUG_CATEGORY, level: "error").sole
-    assert_match "AI cache reset could not be enqueued", entry.message
-    assert_equal "ActiveJob::EnqueueError", entry.metadata["error_class"]
-    assert_empty DebugLogEntry.where(category: ClearAiCacheJob::DEBUG_CATEGORY, level: "info")
-  end
-
-  # When the adapter reports the failure, the yielded job carries the underlying
-  # cause — the detail an operator actually needs. The fallback above can only
-  # say that nothing was queued.
-  test "clear_ai_cache surfaces the queue adapter's error when the job carries one" do
-    failed_job = ClearAiCacheJob.new(@user.family)
-    failed_job.enqueue_error = ActiveJob::EnqueueError.new("connection refused")
-    ClearAiCacheJob.stubs(:perform_later).with(@user.family).yields(failed_job).returns(false)
-
-    error = assert_raises(ActiveJob::EnqueueError) { post clear_ai_cache_rules_url }
-    assert_equal "connection refused", error.message
-
-    entry = DebugLogEntry.where(category: ClearAiCacheJob::DEBUG_CATEGORY, level: "error").sole
-    assert_match "connection refused", entry.message
-    assert_equal "connection refused", entry.metadata["error_message"]
   end
 
   test "rejects a null byte in a condition instead of returning a server error" do

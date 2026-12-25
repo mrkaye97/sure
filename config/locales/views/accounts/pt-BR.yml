@@ -224,7 +224,6 @@ pt-BR:
     types:
       depository: Dinheiro
       investment: Investimento
-      crypto: Cripto
       property: Imóvel
       vehicle: Veículo
       other_asset: Outro Ativo
@@ -234,7 +233,6 @@ pt-BR:
     types_plural:
       depository: Dinheiro
       investment: Investimentos
-      crypto: Cripto
       property: Imóveis
       vehicle: Veículos
       other_asset: Outros Ativos

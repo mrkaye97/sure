@@ -3,7 +3,6 @@ uk:
     account_sharings: Спільний доступ до рахунків
     account_statements: Сховище виписок
     accounts: Рахунки
-    ai_prompts: Промпти ШІ
     api_key: API-ключ
     api_keys: API-ключі
     appearance: Зовнішній вигляд
@@ -13,9 +12,7 @@ uk:
     budgets: Бюджети
     categories: Категорії
     categorize: Класифікація
-    chats: Чати
     credit_cards: Кредитні картки
-    cryptos: Криптовалюта
     dashboard: Дашборд
     debug: Відладка
     debugs: Відладка
@@ -33,10 +30,7 @@ uk:
     investments: Інвестиції
     invitations: Запрошення
     invite_codes: Інвіт-коди
-    llm_usage: Використання LLM
-    llm_usages: Використання LLM
     loans: Позики
-    mcp: MCP-сервер
     merchants: Продавці
     messages: Повідомлення
     mfa: Двофакторна автентифікація

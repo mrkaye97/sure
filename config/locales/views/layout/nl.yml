@@ -5,14 +5,11 @@ nl:
       insights: "Inzichten"
       privacy_mode: "Privacymodus in-/uitschakelen"
       resize_left_sidebar: "Grootte van de accountzijbalk aanpassen"
-      resize_right_sidebar: "Grootte van de assistentzijbalk aanpassen"
       skip_to_main: "Ga naar hoofdinhoud"
       release_highlight:
         title: "Wat is er nieuw"
         done: "Begrepen"
       nav:
-        assistant: "Assistent"
-        bills: "Vaste lasten"
         budgets: "Budgetten"
         home: "Startpagina"
         plan: "Plan"

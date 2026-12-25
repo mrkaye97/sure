@@ -12,7 +12,6 @@ zh-TW:
       loan_balance: 貸款餘額
       property_value: 房地產價值
       vehicle_value: 車輛價值
-      crypto_balance: 加密貨幣餘額
       asset_value: 資產價值
       liability_balance: 負債餘額
       balance: 餘額

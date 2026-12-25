@@ -19,9 +19,6 @@ nl:
       acknowledge: "Begrepen"
       acknowledge_title: "Verbergen totdat de cijfers veranderen"
       new: "Nieuw"
-      dig_in: "Verder uitzoeken met AI"
-    dig_in:
-      prompt: "Help me dit inzicht verder uit te zoeken.\n\nInzicht: %{title}\nWat Sure vond: %{body}\nPeriode: %{period}\nCijfers:\n%{facts}\n\nWat zit erachter, en moet ik iets doen?"
     feed:
       view_all: "Alle inzichten bekijken"
       header: "Nieuwste"

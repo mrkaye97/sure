@@ -5,7 +5,7 @@ module Transaction::Splittable
     !transfer? && !entry.split_child? && !entry.split_parent? && !pending? && !entry.excluded?
   end
 
-  # Why #splittable? is false, worded for API and assistant callers.
+  # Why #splittable? is false, worded for API callers.
   def not_splittable_reason
     return "Transaction is part of a transfer" if transfer?
     return "Transaction is already split" if entry.split_parent?

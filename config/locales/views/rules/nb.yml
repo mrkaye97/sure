@@ -42,7 +42,6 @@ nb:
       stop_processing: "Stopp"
       stop_processing_hint: "Regler lenger ned endrer ikke transaksjoner som denne regelen treffer."
       apply_immediately: "Umiddelbart"
-      apply_immediately_hint: "Kjører også rett etter at en transaksjon er opprettet eller redigert manuelt, ved masseredigering, i Kategoriser, via API-et eller av assistenten, sammen med de aktive reglene over den."
     form:
       rule_name_label: Regelnavn (valgfritt)
       rule_name_placeholder: Skriv inn et navn på regelen
@@ -55,7 +54,6 @@ nb:
       stop_processing_label: "Ikke kjør flere regler"
       stop_processing_description: "Regler lenger ned i listen endrer ikke transaksjoner som denne regelen treffer."
       apply_immediately_label: "Bruk umiddelbart på nye og endrede transaksjoner"
-      apply_immediately_description: "Kjører rett etter at en transaksjon er opprettet eller redigert manuelt, ved masseredigering, i Kategoriser, via API-et eller av assistenten, og fortsatt om natten."
       group_label: "Gruppe (valgfritt)"
       group_select_label: "Gruppe"
       no_group: "Ingen gruppe"
@@ -66,7 +64,6 @@ nb:
       page_title: Regler
       delete_all_rules: Slett alle regler
       new_rule: Ny regel
-      ai_cost_warning: Regelhandlinger som bruker AI, koster penger. Filtrer så snevert som mulig for å unngå unødvendige kostnader.
       rules_heading: Regler
       no_rules_title: Ingen regler ennå
       no_rules_description: Sett opp regler som utfører handlinger på transaksjonene og andre data hver gang kontoene synkroniseres.
@@ -82,13 +79,6 @@ nb:
       title: Bekreft endringer
       title_with_name: Bekreft endringer i «%{name}»
       apply_notice_html: Du er i ferd med å bruke denne regelen på <span class="text-primary font-medium">%{count} %{resource}</span> som oppfyller regelens kriterier. Bekreft at du vil gjennomføre denne endringen.
-      ai_cost_title: Estimert AI-kostnad
-      ai_cost_with_estimate_html: 'Dette bruker AI til å kategorisere %{count} transaksjon(er). Estimert kostnad: <span class="font-semibold">~$%{cost}</span>'
-      ai_cost_no_estimate_html: Dette bruker AI til å kategorisere %{count} transaksjon(er).
-      cost_unavailable_model: Kostnadsestimat er ikke tilgjengelig for modellen «%{model}».
-      cost_unavailable_no_provider: Kostnadsestimat er ikke tilgjengelig (ingen LLM-leverandør er konfigurert).
-      cost_warning: Dette kan medføre kostnader. Sjekk de oppdaterte prisene hos modelleverandøren.
-      view_usage_history: Vis brukshistorikk
       confirm_changes: Bekreft endringer
       rules_above_notice:
         one: "Den aktive regelen over denne kjøres først, så resultatet blir det samme som ved full kjøring."
@@ -124,19 +114,6 @@ nb:
       confirm_message: Du er i ferd med å bruke %{count} regler som påvirker %{transactions} unike transaksjoner. Bekreft at du vil fortsette.
       confirm_button: Bekreft og bruk alle
       success: Alle regler er satt i kø for kjøring
-      ai_cost_title: Estimert AI-kostnad
-      ai_cost_message: Dette bruker AI til å kategorisere opptil %{transactions} transaksjoner.
-      estimated_cost: 'Estimert kostnad: ~$%{cost}'
-      cost_unavailable_model: Kostnadsestimat er ikke tilgjengelig for modellen «%{model}».
-      cost_unavailable_no_provider: Kostnadsestimat er ikke tilgjengelig (ingen LLM-leverandør er konfigurert).
-      cost_warning: Dette kan medføre kostnader. Sjekk de oppdaterte prisene hos modelleverandøren.
-      view_usage: Vis brukshistorikk
-    clear_ai_cache:
-      button: Tilbakestill AI-hurtigbuffer
-      confirm_title: Tilbakestille AI-hurtigbufferen?
-      confirm_body: Er du sikker på at du vil tilbakestille AI-hurtigbufferen? Da kan AI-regler behandle alle transaksjoner på nytt. Dette kan gi ekstra API-kostnader.
-      confirm_button: Tilbakestill hurtigbuffer
-      success: AI-hurtigbufferen tømmes. Dette kan ta litt tid.
     condition_filters:
       transaction_type:
         income: Inntekt

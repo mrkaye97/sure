@@ -44,7 +44,6 @@ nb:
       loan_balance: lånesaldo
       property_value: eiendomsverdi
       vehicle_value: kjøretøyverdi
-      crypto_balance: kryptosaldo
       asset_value: eiendelsverdi
       liability_balance: gjeldssaldo
       balance: saldo

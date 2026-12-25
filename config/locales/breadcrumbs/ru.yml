@@ -4,7 +4,6 @@ ru:
     account_sharings: Совместное использование счёта
     account_statements: Хранилище выписок
     accounts: Счета
-    ai_prompts: Запросы ИИ
     api_key: API-ключ
     api_keys: API-ключи
     appearance: Внешний вид
@@ -14,9 +13,7 @@ ru:
     budgets: Бюджеты
     categories: Категории
     categorize: Категоризация
-    chats: Чаты
     credit_cards: Кредитные карты
-    cryptos: Криптовалюта
     dashboard: Панель управления
     debug: Отладка
     debugs: Отладка
@@ -34,10 +31,7 @@ ru:
     investments: Инвестиции
     invitations: Приглашения
     invite_codes: Коды приглашений
-    llm_usage: Использование LLM
-    llm_usages: Использование LLM
     loans: Кредиты
-    mcp: MCP Сервер
     merchants: Продавцы
     messages: Сообщения
     mfa: Двухфакторная аутентификация

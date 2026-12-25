@@ -9,10 +9,6 @@ ca:
       unlinked_success: El comerç s'ha eliminat de les teves transaccions
     edit:
       title: Edita el comerç
-    enhance:
-      already_running: La millora ja està en curs. Espera que acabi.
-      success: S'ha iniciat la millora de comerços del proveïdor. Aviat es milloraran
-        els comerços i es fusionaran els duplicats.
     family_merchant:
       delete: Elimina
       edit: Edita
@@ -23,21 +19,11 @@ ca:
       website_placeholder: Lloc web (p. ex., starbucks.com)
     index:
       empty: Encara no hi ha comerços
-      enhance_button: Millora amb IA
-      enhance_info:
-        one: A %{count} comerç del proveïdor li falta informació del lloc web. Millora
-          amb IA per detectar llocs web, mostrar logotips i fusionar comerços duplicats.
-        other: A %{count} comerços del proveïdor els falta informació del lloc web.
-          Millora amb IA per detectar llocs web, mostrar logotips i fusionar comerços
-          duplicats.
       family_empty: Encara no hi ha comerços de %{moniker}
       family_title: Els teus comerços
       merge: Fusiona comerços
       new: Nou comerç
       provider_empty: Encara no hi ha comerços del proveïdor vinculats a aquest compte de %{moniker}
-      provider_info: Aquests comerços es van detectar automàticament mitjançant les
-        teves connexions bancàries o l'IA. Pots editar-los per crear-ne una còpia
-        pròpia, o eliminar-los per desvincular-los de les teves transaccions.
       provider_read_only: Els comerços del proveïdor se sincronitzen des de les teves
         entitats connectades. No es poden editar aquí.
       provider_title: Comerços del proveïdor

@@ -13,7 +13,7 @@
       concurrent race) and avoid creating a duplicate transfer. %>
   <%= hidden_field_tag "transfer[idempotency_key]", new_transfer_idempotency_key %>
 
-  <%# Hide expense/income tabs when creating a transfer involving an investment or crypto account. %>
+  <%# Hide expense/income tabs when creating a transfer involving an investment account. %>
   <% show_type_tabs = true %>
   <% account_ids = [] %>
   <% account_ids << @from_account_id if defined?(@from_account_id) && @from_account_id.present? %>
@@ -23,7 +23,7 @@
   <% account_ids << transfer.to_account_id if transfer.respond_to?(:to_account_id) && transfer.to_account_id.present? %>
   <% selected_accounts = @accounts.select { |a| account_ids.include?(a.id) } %>
 
-  <% if selected_accounts.any? { |a| a.investment? || a.crypto? } %>
+  <% if selected_accounts.any? { |a| a.investment? } %>
     <% show_type_tabs = false %>
   <% end %>
 

@@ -4,7 +4,6 @@ ca:
     account_sharings: Compartició de comptes
     account_statements: Arxiu d'extractes
     accounts: Comptes
-    ai_prompts: Prompts d'IA
     api_key: Clau API
     api_keys: Claus API
     appearance: Aparença
@@ -14,9 +13,7 @@ ca:
     budgets: Pressupostos
     categories: Categories
     categorize: Categoritza
-    chats: Xats
     credit_cards: Targetes de crèdit
-    cryptos: Cripto
     dashboard: Tauler
     debug: Depuració
     debugs: Depuració
@@ -34,8 +31,6 @@ ca:
     investments: Inversions
     invitations: Invitacions
     invite_codes: Codis d'invitació
-    llm_usage: Ús d'LLM
-    llm_usages: Ús d'LLM
     loans: Préstecs
     merchants: Comerços
     messages: Missatges
@@ -74,6 +69,5 @@ ca:
     vehicles: Vehicles
     changelog: Novetats
     feedback: Comentaris
-    mcp: Servidor MCP
     plan: Pla
     system_health: Estat del sistema

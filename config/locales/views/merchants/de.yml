@@ -26,17 +26,12 @@ de:
       provider_title: Anbieter-Händler
       provider_empty: Noch keine Anbieter-Händler mit dieser %{moniker} verbunden
       provider_read_only: Anbieter-Händler werden von deinen verbundenen Instituten synchronisiert. Sie lassen sich hier nicht bearbeiten.
-      provider_info: Diese Händler wurden automatisch von deinen Bankverbindungen oder der KI erkannt. Du kannst sie bearbeiten, um deine eigene Kopie zu erstellen, oder sie entfernen, um sie von deinen Transaktionen zu trennen.
       unlinked_title: Kürzlich getrennt
       unlinked_info: Diese Händler wurden kürzlich von deinen Transaktionen entfernt. Sie verschwinden nach 30 Tagen aus dieser Liste, sofern sie nicht erneut einer Transaktion zugewiesen werden.
       table:
         merchant: Händler
         actions: Aktionen
         source: Quelle
-      enhance_button: Mit KI ergänzen
-      enhance_info:
-        one: Bei %{count} Anbieter-Händler fehlt die Website. Lass die KI Websites erkennen, Logos anzeigen und Duplikate zusammenführen.
-        other: Bei %{count} Anbieter-Händlern fehlt die Website. Lass die KI Websites erkennen, Logos anzeigen und Duplikate zusammenführen.
       import: Händler importieren
       no_family_merchants_found: Keine passenden eigenen Händler gefunden
       no_provider_merchants_found: Keine passenden Anbieter-Händler gefunden
@@ -77,9 +72,6 @@ de:
     update:
       success: Händler erfolgreich aktualisiert
       converted_success: Händler umgewandelt und erfolgreich aktualisiert
-    enhance:
-      already_running: Die Ergänzung läuft bereits. Warte, bis sie fertig ist.
-      success: Die Ergänzung der Anbieter-Händler läuft. Händler werden gleich ergänzt und Duplikate zusammengeführt.
     family_merchant:
       delete: Löschen
       edit: Bearbeiten

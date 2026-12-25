@@ -6,7 +6,6 @@ ru:
       exchange_label: "%{symbol} (%{exchange})"
     providers:
       alpha_vantage: Alpha Vantage
-      binance_public: Binance
       eodhd: EODHD
       mfapi: MFAPI.in
       moex_public: MOEX

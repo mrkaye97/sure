@@ -196,7 +196,6 @@ pl:
     types:
       bond: Obligacje
       credit_card: Karta kredytowa
-      crypto: Kryptowaluty
       depository: Gotówka
       investment: Inwestycje
       loan: Pożyczka
@@ -206,7 +205,6 @@ pl:
       vehicle: Pojazd
     types_plural:
       credit_card: Karty kredytowe
-      crypto: Kryptowaluty
       depository: Gotówka
       investment: Inwestycje
       loan: Pożyczki

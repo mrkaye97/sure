@@ -127,15 +127,6 @@ ca:
       feature_request: Sol·licita una funcionalitat
       heading: Deixa un comentari
       title: Comentaris
-    intro:
-      coming_soon: Experiència d'introducció properament
-      description: Estem creant una experiència d'inici més rica per conèixer els
-        teus objectius, fites i necessitats diàries. De moment, ves a la barra lateral
-        del xat per iniciar una conversa amb Sure i explica'ns on et trobes al teu
-        recorregut financer.
-      not_authorized: La introducció només està disponible per a usuaris convidats.
-      start_chatting: Comença a xatejar
-      welcome: Benvingut/da!
     privacy:
       heading: Política de privadesa
       placeholder: El contingut de la política de privadesa es mostrarà aquí.

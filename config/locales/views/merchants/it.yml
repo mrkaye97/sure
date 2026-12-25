@@ -24,11 +24,6 @@ it:
       provider_title: Commercianti del provider
       provider_empty: "Nessun commerciante del provider collegato a questo %{moniker} ancora"
       provider_read_only: I commercianti del provider vengono sincronizzati dalle istituzioni collegate. Non possono essere modificati qui.
-      provider_info: Questi commercianti sono stati rilevati automaticamente dai tuoi conti bancari collegati o dall'IA. Puoi modificarli per crearne una copia personalizzata, o rimuoverli per scollegarli dalle transazioni.
-      enhance_info:
-        one: "%{count} commerciante del provider non ha informazioni sul sito web. Migliora con l'IA per rilevare siti, mostrare loghi e unire commercianti duplicati."
-        other: "%{count} commercianti del provider non hanno informazioni sul sito web. Migliora con l'IA per rilevare siti, mostrare loghi e unire commercianti duplicati."
-      enhance_button: Migliora con l'IA
       unlinked_title: Scollegati di recente
       unlinked_info: Questi commercianti sono stati recentemente rimossi dalle tue transazioni. Scompariranno da questa lista dopo 30 giorni a meno che non vengano riassegnati a una transazione.
       table:
@@ -66,9 +61,6 @@ it:
       remove: Rimuovi
       remove_confirm_title: Rimuovere il commerciante?
       remove_confirm_body: Sei sicuro di voler rimuovere %{name}? Questo scollegherà tutte le transazioni associate da questo commerciante ma non lo eliminerà.
-    enhance:
-      success: Miglioramento commercianti del provider avviato. I commercianti verranno migliorati e i duplicati uniti a breve.
-      already_running: Il miglioramento è già in corso. Attendi che finisca.
     update:
       success: Commerciante aggiornato con successo
       converted_success: Commerciante convertito e aggiornato con successo

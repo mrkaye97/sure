@@ -354,23 +354,8 @@ en:
       category_icon: "Lucide icon"
       merchant_color: "Color"
       merchant_website: "Website URL"
-    summary:
-      title: "Import summary"
-      subtitle: "What became of each transaction on this statement in %{account}."
-      subtitle_no_account: "What became of each transaction on this statement."
-      extracted: "Found on the statement"
-      already_recorded: "Already recorded"
-      already_recorded_hint: "Matched to a transaction this account already had, and marked reconciled."
-      imported: "Imported as new"
-      awaiting_review: "Waiting to be imported"
-      fully_reconciled:
-        one: "Nothing needed importing — the statement's only transaction was already on file."
-        other: "Nothing needed importing — all %{count} transactions were already on file."
-      statement_evidence_html: "Reconciled against %{statement}."
-      close: "Close"
     update:
       account_saved: "Account saved."
-      account_locked: "This import has already been published, so its account can't be changed. Revert it first if you need to import it somewhere else."
       invalid_account: "Account not found."
     publish:
       started: "Your import has started in the background."
@@ -433,7 +418,6 @@ en:
       category_import: "Category import"
       rule_import: "Rule import"
       merchant_import: "Merchant import"
-      pdf_import: "PDF import"
       document_import: "Document import"
       sure_import: "Sure import"
     steps:
@@ -470,7 +454,6 @@ en:
           category_import: "Category"
           rule_import: "Rule"
           merchant_import: "Merchant"
-          pdf_import: "PDF"
           document_import: "Document"
           sure_import: "Sure"
         status:
@@ -506,11 +489,7 @@ en:
       import_qif: Import from Quicken (QIF)
       import_sure: Import from Sure
       import_sure_description: Full-export .ndjson file
-      import_file: Import document
-      import_file_description: AI-powered analysis for PDFs and searchable file upload
       requires_account: Import accounts first to unlock this option.
-      failed_documents_title: "Some documents couldn't be indexed"
-      failed_documents_description: "They aren't searchable. Upload them again to retry."
       resume: Resume %{type}
       sources: Sources
       title: New Import
@@ -519,17 +498,8 @@ en:
       invalid_file_type: Invalid file type. Please upload a CSV file.
       csv_uploaded: CSV uploaded successfully.
       ndjson_uploaded: NDJSON file uploaded successfully.
-      pdf_too_large: PDF file is too large. Maximum size is %{max_size}MB.
-      pdf_processing: Your PDF is being processed. You will receive an email when analysis is complete.
-      invalid_pdf: The uploaded file is not a valid PDF.
       missing_upload: We didn't receive your file. Please try uploading it again.
-      duplicate_pdf_unavailable: This PDF is already stored as a statement you cannot access.
-      document_too_large: Document file is too large. Maximum size is %{max_size}MB.
-      invalid_document_file_type: Invalid document file type for the active vector store.
-      document_uploaded: Uploaded; it will be searchable once indexed.
-      document_upload_failed: We couldn't upload the document to the vector store. Please try again.
       invalid_ndjson_file_type: Invalid file type or format. Please upload a valid .ndjson or .json export file.
-      document_provider_not_configured: No vector store is configured for document uploads.
     show:
       finalize_upload: Please finalize your file upload.
       finalize_mappings: Please finalize your mappings before proceeding.
@@ -611,111 +581,3 @@ en:
       interrupted: "The background worker was interrupted before this finished. Imported data was rolled back — you can safely try again."
       presumed_lost: "Marked as failed after the background job was presumed lost. The imported data was rolled back — you can safely try again."
       blank_dates: "Enter a date for every row before publishing."
-    document_types:
-      bank_statement: Bank Statement
-      credit_card_statement: Credit Card Statement
-      investment_statement: Investment Statement
-      financial_document: Financial Document
-      contract: Contract
-      other: Other Document
-      unknown: Unknown Document
-    pdf_import:
-      processing_title: Processing your PDF
-      processing_description: We're analyzing your document using AI. This may take a moment. You'll receive an email when the analysis is complete.
-      check_status: Check status
-      stop: Stop
-      stopped_title: Processing stopped
-      back_to_dashboard: Back to dashboard
-      failed_title: Processing failed
-      failed_description: We were unable to process your PDF document. Please try again or contact support.
-      try_again: Try again
-      delete_import: Delete import
-      complete_title: Document analyzed
-      complete_description: We've analyzed your PDF and here's what we found.
-      document_type_label: Document Type
-      source_statement: Source statement
-      summary_label: Summary
-      email_sent_notice: An email has been sent to you with next steps.
-      back_to_imports: Back to imports
-      unknown_state_title: Unknown state
-      unknown_state_description: This import is in an unexpected state. Please return to imports.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Processing failed: %{error}"
-      account_errors:
-        no_credit: The AI provider account has no credit remaining.
-        unauthorized: The AI provider rejected its API key.
-        rate_limited: The AI provider is rate limiting its account.
-        model_missing: The AI provider does not have the configured model.
-      errors:
-        unavailable:
-          default: No model set up on this instance can read this PDF.
-          not_configured: PDF import needs an AI provider. Ask your administrator to set one up.
-          capability_missing: The AI model set up on this instance can't read documents.
-          no_text_layer: This PDF is a scan with no text, so it can't be read as text. Read it as Auto, Images or OCR if a model set up here can read scanned pages.
-          needs_documents: The AI model set up here can't read a PDF file itself. Read it as text or images instead.
-          needs_vision: The AI model set up here can't read page images. Read it as text instead.
-          needs_ocr_route: No OCR model is set up on this instance.
-          too_large: This PDF is over what the AI provider accepts as one file. Split it into smaller files, or read it as text or images instead.
-          page_too_large: A page in this PDF is too large to read as an image. Save the PDF with a smaller page size and upload it again.
-          missing_binary: "This server can't turn PDF pages into images: pdftoppm (poppler-utils) isn't installed. Ask your administrator to install it."
-          render_failed: This server couldn't turn the PDF's pages into images. Try again, or ask your administrator to check the logs.
-          unreadable: This file couldn't be opened as a PDF.
-          invalid_output: The AI model set up here answered, but not in a form Sure could read as a statement. Try another way to read it, or a model that follows JSON instructions.
-      read_as:
-        label: Read PDFs as
-        options:
-          auto: Auto
-          pdf: PDF
-          images: Images
-          ocr: OCR
-          text: Text
-        unavailable: "%{option} (%{reason})"
-        reasons:
-          needs_documents: needs a model that reads PDFs
-          needs_vision: needs a vision model
-          needs_ocr_route: needs an OCR model
-      reread:
-        label: Read again as
-        submit: Read again
-        success: Reading the statement again.
-        enqueue_failed: "The reread couldn't be queued, so the current reading was kept. Please try again."
-        not_allowed: This import can't be read again once its transactions are published.
-      review_flag:
-        title: Check these transactions before publishing
-        description: The statement was read as %{way}, and the extraction failed these checks, so some rows may be wrong or missing.
-        checks:
-          balances: The statement's opening and closing balances weren't found, so the transactions couldn't be checked against them.
-          reconciles: The opening balance plus every transaction doesn't make the closing balance.
-          amounts_in_source: Some amounts don't appear in the statement's text.
-          dates_anchored: Many dates don't match the dates printed next to their amounts.
-          complete: Some pages couldn't be read, so transactions may be missing.
-        confirm_title: Publish transactions that failed their checks?
-        confirm_body: Some rows may be wrong or missing. Review them first, or read the statement again another way.
-        confirm_button: Publish anyway
-      ready_for_review_title: Ready for Review
-      ready_for_review_description:
-        one: "%{count} transaction from your statement isn't in this account yet. Review and publish it to add it."
-        other: "%{count} transactions from your statement aren't in this account yet. Review and publish them to add them."
-      transactions_extracted: Transactions Extracted
-      transactions_extracted_count:
-        one: "%{count} transaction"
-        other: "%{count} transactions"
-      select_account: Import to Account
-      select_account_placeholder: Select an account...
-      select_account_hint: Choose which account to import these transactions into.
-      no_accounts: No accounts available. Please create an account first.
-      create_account: Create Account
-      save_account: Save
-      publish_transactions:
-        one: "Publish %{count} Transaction"
-        other: "Publish %{count} Transactions"
-      review_transactions: Review Transactions
-      view_summary: View import summary
-      already_recorded_note:
-        one: "%{count} was already in this account and was matched to the statement."
-        other: "%{count} were already in this account and were matched to the statement."
-      complete_fully_reconciled:
-        one: "Every transaction on this statement was already in your account. %{count} was matched and marked reconciled — nothing needed importing."
-        other: "Every transaction on this statement was already in your account. All %{count} were matched and marked reconciled — nothing needed importing."
-      select_account_to_continue: Please select an account above to continue.
-      unknown_document_type: Unknown

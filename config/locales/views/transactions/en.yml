@@ -205,12 +205,8 @@ en:
       changed_afterwards: The category was changed afterwards.
       deleted_category: a category that no longer exists
       sources:
-        ai: AI
         bayes: the local Bayes classifier
       labels:
-        ai:
-          current: AI
-          history: AI history
         bayes:
           current: Bayes
           history: Bayes history
@@ -342,7 +338,7 @@ en:
         category: Category
         tag: Tag
         merchant: Merchant
-        ai: AI
+        ai: "Automatic"
         attachment: Attachment
     convert_to_trade:
       title: Convert to Security Trade
@@ -418,8 +414,8 @@ en:
           transfer: Transfer
           confirmed: Confirmed
           pending: Pending
-          ai_current: AI
-          ai_history: AI history
+          ai_current: "Automatic"
+          ai_history: "Was automatic"
           attachment_with: With attachment
           attachment_without: Without attachment
           budget: "Budget: %{name}"
@@ -427,9 +423,9 @@ en:
           with: With attachment
           without: Without attachment
         ai_filter:
-          current: AI
-          current_description: Category is still the one assigned automatically (AI or Bayes).
-          history: AI history
+          current: "Automatic"
+          current_description: "Category is still the one assigned automatically."
+          history: "Was automatic"
           history_description: Was auto-categorized, but the category has been changed since.
         type_filter:
           expense: Expense

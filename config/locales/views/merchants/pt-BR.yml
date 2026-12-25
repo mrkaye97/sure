@@ -27,11 +27,6 @@ pt-BR:
       provider_title: Estabelecimentos dos provedores
       provider_empty: Nenhum estabelecimento de provedor vinculado a esta conta %{moniker} ainda
       provider_read_only: Os estabelecimentos dos provedores são sincronizados das suas instituições conectadas. Eles não podem ser editados aqui.
-      provider_info: Estes estabelecimentos foram detectados automaticamente pelas suas conexões bancárias ou pela IA. Você pode editá-los para criar sua própria cópia ou removê-los para desvinculá-los das suas transações.
-      enhance_info:
-        one: "%{count} estabelecimento de provedor está sem informações de site. Aprimore com IA para detectar sites, exibir logotipos e mesclar estabelecimentos duplicados."
-        other: "%{count} estabelecimentos de provedores estão sem informações de site. Aprimore com IA para detectar sites, exibir logotipos e mesclar estabelecimentos duplicados."
-      enhance_button: Aprimorar com IA
       search_family_merchants: Buscar estabelecimentos da família...
       search_provider_merchants: Buscar estabelecimentos dos provedores...
       no_family_merchants_found: Nenhum estabelecimento da família encontrado
@@ -76,9 +71,6 @@ pt-BR:
       remove: Remover
       remove_confirm_title: Remover estabelecimento?
       remove_confirm_body: Tem certeza de que deseja remover %{name}? Isso desvinculará deste estabelecimento todas as transações associadas, mas não excluirá o estabelecimento em si.
-    enhance:
-      success: O aprimoramento dos estabelecimentos de provedores foi iniciado. Os estabelecimentos serão aprimorados e os duplicados serão mesclados em instantes.
-      already_running: O aprimoramento já está em andamento. Aguarde a conclusão.
     update:
       success: Estabelecimento atualizado com sucesso
       converted_success: Estabelecimento convertido e atualizado com sucesso

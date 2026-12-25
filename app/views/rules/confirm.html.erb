@@ -19,32 +19,6 @@
       </p>
     <% end %>
 
-    <%= render "rules/ai_unavailable", availabilities: @unavailable_ai %>
-
-    <% if @quote_ai_cost %>
-      <% affected_count = @rule.affected_resource_count %>
-      <div class="mb-4">
-        <%= render DS::Alert.new(title: t(".ai_cost_title"), variant: :info) do %>
-          <% if @estimated_cost.present? %>
-            <p><%= t(".ai_cost_with_estimate_html", count: affected_count, cost: sprintf("%.4f", @estimated_cost)) %></p>
-          <% else %>
-            <p>
-              <%= t(".ai_cost_no_estimate_html", count: affected_count) %>
-              <% if @selected_model.present? %>
-                <span class="font-semibold"><%= t(".cost_unavailable_model", model: @selected_model) %></span>
-              <% else %>
-                <span class="font-semibold"><%= t(".cost_unavailable_no_provider") %></span>
-              <% end %>
-              <%= t(".cost_warning") %>
-            </p>
-          <% end %>
-          <p>
-            <%= link_to t(".view_usage_history"), settings_llm_usage_path, class: "text-link underline" %>
-          </p>
-        <% end %>
-      </div>
-    <% end %>
-
     <%= render DS::Button.new(
       text: t(".confirm_changes"),
       href: apply_rule_path(@rule),

@@ -6,12 +6,6 @@ class Provider::MemberConnectableTest < ActiveSupport::TestCase
     assert_equal PlaidItem, Provider::PlaidAdapter.connection_item_class
   end
 
-  test "SimpleFIN is not member connectable" do
-    # One access_url reads every account on the bridge, so it is tenant-wide
-    # and stays admin-only.
-    assert_not Provider::SimplefinAdapter.member_connectable?
-  end
-
   test "an adapter that declares no item class is not member connectable" do
     # The fail-closed default: every provider that has not been classified
     # behaves exactly as it does today.

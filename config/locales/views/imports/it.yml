@@ -312,7 +312,6 @@ it:
       category_import: "Importazione categorie"
       rule_import: "Importazione regole"
       merchant_import: "Importazione esercenti"
-      pdf_import: "Importazione PDF"
       document_import: "Importazione documento"
       sure_import: "Importazione Sure"
     steps:
@@ -347,7 +346,6 @@ it:
           category_import: "Categoria"
           rule_import: "Regola"
           merchant_import: "Esercente"
-          pdf_import: "PDF"
           document_import: "Documento"
           sure_import: "Sure"
         status:
@@ -379,8 +377,6 @@ it:
       import_qif: Importa da Quicken (QIF)
       import_sure: Importa da Sure
       import_sure_description: File .ndjson esportazione completa
-      import_file: Importa documento
-      import_file_description: Analisi con AI per PDF e caricamento file ricercabili
       requires_account: Importa prima i conti per sbloccare questa opzione.
       resume: Riprendi %{type}
       sources: Sorgenti
@@ -390,16 +386,7 @@ it:
       invalid_file_type: Tipo di file non valido. Carica un file CSV.
       csv_uploaded: CSV caricato con successo.
       ndjson_uploaded: File NDJSON caricato con successo.
-      pdf_too_large: Il file PDF è troppo grande. La dimensione massima è %{max_size}MB.
-      pdf_processing: Il tuo PDF è in fase di elaborazione. Riceverai un'email quando l'analisi sarà completata.
-      invalid_pdf: Il file caricato non è un PDF valido.
-      duplicate_pdf_unavailable: Questo PDF è già archiviato come estratto conto a cui non puoi accedere.
-      document_too_large: Il file documento è troppo grande. La dimensione massima è %{max_size}MB.
-      invalid_document_file_type: Tipo di file documento non valido per il vector store attivo.
-      document_uploaded: Documento caricato con successo.
-      document_upload_failed: Non siamo riusciti a caricare il documento nel vector store. Riprova.
       invalid_ndjson_file_type: Tipo o formato file non valido. Carica un file di esportazione .ndjson o .json valido.
-      document_provider_not_configured: Nessun vector store configurato per i caricamenti di documenti.
     show:
       finalize_upload: Finalizza il caricamento del file.
       finalize_mappings: Finalizza le mappature prima di procedere.
@@ -413,49 +400,3 @@ it:
       back_to_imports: Torna alle importazioni
     errors:
       custom_column_requires_inflow: "Le importazioni con colonne personalizzate richiedono la selezione di una colonna di flusso in entrata"
-    document_types:
-      bank_statement: Estratto conto bancario
-      credit_card_statement: Estratto carta di credito
-      investment_statement: Estratto investimenti
-      financial_document: Documento finanziario
-      contract: Contratto
-      other: Altro documento
-      unknown: Documento sconosciuto
-    pdf_import:
-      processing_title: Elaborazione del tuo PDF
-      processing_description: Stiamo analizzando il tuo documento con l'AI. Potrebbe richiedere un momento. Riceverai un'email quando l'analisi sarà completata.
-      check_status: Controlla stato
-      back_to_dashboard: Torna al dashboard
-      failed_title: Elaborazione fallita
-      failed_description: Non siamo riusciti a elaborare il tuo documento PDF. Riprova o contatta il supporto.
-      try_again: Riprova
-      delete_import: Elimina importazione
-      complete_title: Documento analizzato
-      complete_description: Abbiamo analizzato il tuo PDF ed ecco cosa abbiamo trovato.
-      document_type_label: Tipo documento
-      source_statement: Estratto sorgente
-      summary_label: Riepilogo
-      email_sent_notice: Ti è stata inviata un'email con i prossimi passi.
-      back_to_imports: Torna alle importazioni
-      unknown_state_title: Stato sconosciuto
-      unknown_state_description: Questa importazione è in uno stato imprevisto. Torna alle importazioni.
-      processing_failed_with_message: "%{message}"
-      processing_failed_generic: "Elaborazione fallita: %{error}"
-      ready_for_review_title: Pronto per la revisione
-      ready_for_review_description: "Abbiamo estratto %{count} transazioni dal tuo estratto conto. Revisiona e pubblica per aggiungerle al tuo conto."
-      transactions_extracted: Transazioni estratte
-      transactions_extracted_count:
-        one: "%{count} transazione"
-        other: "%{count} transazioni"
-      select_account: Importa nel conto
-      select_account_placeholder: Seleziona un conto...
-      select_account_hint: Scegli in quale conto importare queste transazioni.
-      no_accounts: Nessun conto disponibile. Crea prima un conto.
-      create_account: Crea conto
-      save_account: Salva
-      publish_transactions:
-        one: "Pubblica %{count} transazione"
-        other: "Pubblica %{count} transazioni"
-      review_transactions: Rivedi transazioni
-      select_account_to_continue: Seleziona un conto sopra per continuare.
-      unknown_document_type: Sconosciuto

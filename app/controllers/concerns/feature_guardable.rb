@@ -3,8 +3,8 @@
 #
 # Example:
 #
-# class MessagesController < ApplicationController
-#   guard_feature unless: -> { Current.user.ai_enabled? }
+# class Settings::HostingsController < ApplicationController
+#   guard_feature unless: -> { self_hosted? }
 # end
 #
 module FeatureGuardable

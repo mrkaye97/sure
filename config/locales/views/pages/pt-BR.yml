@@ -8,12 +8,6 @@ pt-BR:
       feature_request: Sugerir um recurso
       bug_report: Relatar um bug
       discuss: Converse sobre o %{product} com outras pessoas
-    intro:
-      not_authorized: A introdução está disponível apenas para usuários convidados.
-      welcome: Boas-vindas!
-      coming_soon: Experiência de introdução em breve
-      description: Estamos criando uma jornada de boas-vindas mais completa para conhecer seus objetivos, marcos e necessidades do dia a dia. Por enquanto, vá até a barra lateral do chat para começar uma conversa com o Sure e conte em que ponto você está na sua jornada financeira.
-      start_chatting: Começar a conversar
     redis_configuration_error:
       page_title: Configuração do Redis necessária - Sure
       heading: Configuração do Redis necessária

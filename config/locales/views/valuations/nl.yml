@@ -27,7 +27,6 @@ nl:
       loan_balance: "leningsaldo"
       property_value: "vastgoedwaarde"
       vehicle_value: "voertuigwaarde"
-      crypto_balance: "cryptosaldo"
       asset_value: "waarde bezitting"
       liability_balance: "saldo schuld"
       balance: "saldo"

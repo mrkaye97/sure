@@ -33,7 +33,6 @@ zh-CN:
       budgeted_spending: 预算支出
       expected_income: 预期收入
       autosuggest_title: 自动建议收入与支出预算
-      autosuggest_description: 这将基于交易历史。AI 可能出错，请在继续前核对。
       continue: 继续
     name:
       custom_range: "%{start} - %{end_date}"

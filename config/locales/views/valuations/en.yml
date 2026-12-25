@@ -27,7 +27,6 @@ en:
       loan_balance: loan balance
       property_value: property value
       vehicle_value: vehicle value
-      crypto_balance: crypto balance
       asset_value: asset value
       liability_balance: liability balance
       balance: balance

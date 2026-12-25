@@ -3586,61 +3586,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal [ tag.id ], second_rule.actions.first.value.split(",")
   end
 
-  test "session rule reimport only replaces current family conditions and actions" do
-    rule = @family.rules.build(name: "Original Rule", resource_type: "transaction", active: true)
-    rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "old")
-    rule.actions.build(action_type: "auto_categorize")
-    rule.save!
-
-    other_family = Family.create!(name: "Other Rules Family", currency: "USD")
-    other_rule = other_family.rules.build(name: "Other Rule", resource_type: "transaction", active: true)
-    other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other-old")
-    other_rule.actions.build(action_type: "auto_categorize")
-    other_rule.save!
-
-    other_session = other_family.import_sessions.create!(expected_chunks: 1)
-    other_session.source_mappings.create!(
-      family: other_family,
-      source_type: "Rule",
-      source_id: "rule-1",
-      target: other_rule
-    )
-
-    session = @family.import_sessions.create!(expected_chunks: 1)
-    session.source_mappings.create!(
-      family: @family,
-      source_type: "Rule",
-      source_id: "rule-1",
-      target: rule
-    )
-
-    ndjson = build_ndjson([
-      {
-        type: "Rule",
-        version: 1,
-        data: {
-          id: "rule-1",
-          name: "Updated Rule",
-          resource_type: "transaction",
-          active: true,
-          conditions: [
-            { condition_type: "transaction_name", operator: "like", value: "new" }
-          ],
-          actions: [
-            { action_type: "set_transaction_name", value: "Renamed" }
-          ]
-        }
-      }
-    ])
-
-    Family::DataImporter.new(@family, ndjson, import_session: session).import!
-
-    assert_equal [ "new" ], rule.reload.conditions.map(&:value)
-    assert_equal [ "set_transaction_name" ], rule.actions.map(&:action_type)
-    assert_equal [ "other-old" ], other_rule.reload.conditions.map(&:value)
-    assert_equal [ "auto_categorize" ], other_rule.actions.map(&:action_type)
-  end
-
   test "session rule reimport keeps apply immediately when the export predates it" do
     rule = @family.rules.create!(name: "Immediate Rule", resource_type: "transaction", active: true, apply_immediately: true,
       actions: [ Rule::Action.new(action_type: "exclude_transaction") ])
@@ -4001,54 +3946,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     )
 
     assert_equal false, value
-  end
-
-  test "imports rules with compound conditions" do
-    ndjson = build_ndjson([
-      {
-        type: "Rule",
-        version: 1,
-        data: {
-          name: "Compound Rule",
-          resource_type: "transaction",
-          active: true,
-          conditions: [
-            {
-              condition_type: "compound",
-              operator: "or",
-              sub_conditions: [
-                {
-                  condition_type: "transaction_name",
-                  operator: "like",
-                  value: "walmart"
-                },
-                {
-                  condition_type: "transaction_name",
-                  operator: "like",
-                  value: "target"
-                }
-              ]
-            }
-          ],
-          actions: [
-            {
-              action_type: "auto_categorize"
-            }
-          ]
-        }
-      }
-    ])
-
-    importer = Family::DataImporter.new(@family, ndjson)
-    importer.import!
-
-    rule = @family.rules.find_by(name: "Compound Rule")
-    assert_not_nil rule
-
-    parent_condition = rule.conditions.first
-    assert_equal "compound", parent_condition.condition_type
-    assert_equal "or", parent_condition.operator
-    assert_equal 2, parent_condition.sub_conditions.count
   end
 
   test "skips invalid records gracefully" do

@@ -14,11 +14,11 @@ class SecuritySettingSecretsTaskTest < ActiveSupport::TestCase
   end
 
   teardown do
-    Setting.openai_access_token = nil
+    Setting.twelve_data_api_key = nil
   end
 
   test "re-encrypts settings saved under the old SECRET_KEY_BASE" do
-    store_with_old_key("openai_access_token", "sk-old-key")
+    store_with_old_key("twelve_data_api_key", "sk-old-key")
 
     output = with_env_overrides("OLD_SECRET_KEY_BASE" => OLD_SECRET_KEY_BASE) do
       capture_io { @task.invoke("0") }.first
@@ -27,12 +27,12 @@ class SecuritySettingSecretsTaskTest < ActiveSupport::TestCase
     result = JSON.parse(output.lines.last)
     assert result["ok"]
     assert_equal false, result["dry_run"]
-    assert_equal "reencrypted", result["results"]["openai_access_token"]
-    assert_equal "sk-old-key", Setting.openai_access_token
+    assert_equal "reencrypted", result["results"]["twelve_data_api_key"]
+    assert_equal "sk-old-key", Setting.twelve_data_api_key
   end
 
   test "defaults to a dry run" do
-    store_with_old_key("openai_access_token", "sk-old-key")
+    store_with_old_key("twelve_data_api_key", "sk-old-key")
 
     output = with_env_overrides("OLD_SECRET_KEY_BASE" => OLD_SECRET_KEY_BASE) do
       capture_io { @task.invoke }.first
@@ -40,8 +40,8 @@ class SecuritySettingSecretsTaskTest < ActiveSupport::TestCase
 
     result = JSON.parse(output.lines.last)
     assert result["dry_run"]
-    assert_equal "would_reencrypt", result["results"]["openai_access_token"]
-    assert_not_equal "sk-old-key", Setting.openai_access_token
+    assert_equal "would_reencrypt", result["results"]["twelve_data_api_key"]
+    assert_not_equal "sk-old-key", Setting.twelve_data_api_key
   end
 
   test "existing rotation task previews and rotates both Plaid secrets" do
@@ -93,7 +93,7 @@ class SecuritySettingSecretsTaskTest < ActiveSupport::TestCase
   end
 
   test "fails when nothing decrypts with OLD_SECRET_KEY_BASE" do
-    store_with_old_key("openai_access_token", "sk-old-key")
+    store_with_old_key("twelve_data_api_key", "sk-old-key")
 
     output = with_env_overrides("OLD_SECRET_KEY_BASE" => "mistyped-#{OLD_SECRET_KEY_BASE}") do
       capture_io { assert_raises(SystemExit) { @task.invoke("0") } }.first
@@ -101,17 +101,17 @@ class SecuritySettingSecretsTaskTest < ActiveSupport::TestCase
 
     result = JSON.parse(output.lines.last)
     assert_equal "old_secret_key_base_did_not_match", result["error"]
-    assert_equal [ "openai_access_token" ], result["not_decryptable"]
+    assert_equal [ "twelve_data_api_key" ], result["not_decryptable"]
   end
 
   test "ignores surrounding whitespace in OLD_SECRET_KEY_BASE" do
-    store_with_old_key("openai_access_token", "sk-old-key")
+    store_with_old_key("twelve_data_api_key", "sk-old-key")
 
     with_env_overrides("OLD_SECRET_KEY_BASE" => " #{OLD_SECRET_KEY_BASE}\n") do
       capture_io { @task.invoke("0") }
     end
 
-    assert_equal "sk-old-key", Setting.openai_access_token
+    assert_equal "sk-old-key", Setting.twelve_data_api_key
   end
 
   private

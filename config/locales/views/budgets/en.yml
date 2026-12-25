@@ -33,7 +33,7 @@ en:
       budgeted_spending: "Budgeted spending"
       expected_income: "Expected income"
       autosuggest_title: "Autosuggest income & spending budget"
-      autosuggest_description: "This will be based on transaction history. AI can make mistakes, verify before continuing."
+      autosuggest_description: "This will be based on transaction history. Check the amounts before continuing."
       continue: "Continue"
     name:
       custom_range: "%{start} - %{end_date}"

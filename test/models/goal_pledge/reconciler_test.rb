@@ -120,60 +120,6 @@ class GoalPledge::ReconcilerTest < ActiveSupport::TestCase
     assert_equal "open", pledge.reload.status
   end
 
-  # A self-custody wallet books coins arriving at its address as a transfer-in
-  # trade with no cash side, so that trade is the deposit a transfer pledge
-  # waits for.
-  test "coins transferred into a goal-linked crypto account resolve its transfer pledge" do
-    crypto = accounts(:crypto)
-    pledge = open_transfer_pledge(crypto, amount: 200)
-    entry = create_coin_transfer(crypto, qty: BigDecimal("0.004"), price: 50_000)
-
-    GoalPledge::Reconciler.new(entry).run
-
-    assert_equal "matched", pledge.reload.status
-    assert_nil pledge.matched_transaction_id
-    assert_equal pledge.id, entry.trade.reload.extra.dig("goal", "pledge_id")
-  end
-
-  # Every wallet sync re-imports every movement, so the trade that paid one
-  # pledge must not pay the next one as well.
-  test "a coin transfer that resolved one pledge does not resolve another" do
-    crypto = accounts(:crypto)
-    first = open_transfer_pledge(crypto, amount: 200)
-    entry = create_coin_transfer(crypto, qty: BigDecimal("0.004"), price: 50_000)
-    GoalPledge::Reconciler.new(entry).run
-    assert_equal "matched", first.reload.status, "precondition"
-
-    second = GoalPledge.create!(goal: first.goal, account: crypto, amount: 200, currency: "USD", kind: "transfer",
-                                status: "open", expires_at: 7.days.from_now)
-    GoalPledge::Reconciler.new(entry).run
-
-    assert_equal "open", second.reload.status
-    assert_equal first.id, entry.trade.reload.extra.dig("goal", "pledge_id")
-  end
-
-  test "coins transferred out of a crypto account leave its transfer pledge open" do
-    crypto = accounts(:crypto)
-    pledge = open_transfer_pledge(crypto, amount: 200)
-    entry = create_coin_transfer(crypto, qty: BigDecimal("-0.004"), price: 50_000)
-
-    GoalPledge::Reconciler.new(entry).run
-
-    assert_equal "open", pledge.reload.status
-  end
-
-  # An exchange buy swaps cash already in the account for coins: no money
-  # arrives, whatever the trade is worth.
-  test "a buy on a crypto account leaves its transfer pledge open" do
-    crypto = accounts(:crypto)
-    pledge = open_transfer_pledge(crypto, amount: 200)
-    entry = create_coin_transfer(crypto, qty: BigDecimal("0.004"), price: 50_000, label: "Buy", amount: 200)
-
-    GoalPledge::Reconciler.new(entry).run
-
-    assert_equal "open", pledge.reload.status
-  end
-
   # Deposits into an investment account arrive as cash transactions, which
   # already resolve pledges; a transfer-in trade there moves securities.
   test "a transfer-in trade on an investment account leaves its transfer pledge open" do

@@ -25,10 +25,6 @@ ca:
         no_users: No s'han trobat usuaris.
         not_available: n/d
         role_descriptions:
-          admin: Administrador familiar. Pot accedir a configuracions avançades com
-            claus API, importacions i prompts d'IA.
-          guest: Experiència centrada en l'assistent amb permisos restringits intencionadament
-            per a fluxos d'introducció.
           member: Accés bàsic d'usuari. Pot gestionar els seus propis comptes, transaccions
             i configuracions.
           super_admin: Administrador d'instància. Pot gestionar proveïdors SSO, rols

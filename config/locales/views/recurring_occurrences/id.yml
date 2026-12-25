@@ -1,11 +1,6 @@
 ---
 id:
   recurring_occurrences:
-    history_status:
-      paid: Lunas
-      skipped: Dilewati
-      missed: Terlewat
-      scheduled: Terjadwal
     show:
       due_on: "Jatuh tempo pada %{date}"
       paid_of: "Dibayar %{paid} dari %{expected}"
@@ -39,7 +34,6 @@ id:
       skip: Lewati
       snooze_week: Tunda seminggu
       reopen: Buka kembali
-      view_bill: Lihat tagihan
       amount_left: "tersisa %{amount}"
       used_up: "Sudah terpakai"
       used_up_hint: "Tagihan lain sudah memakai seluruh jumlah transaksi ini."

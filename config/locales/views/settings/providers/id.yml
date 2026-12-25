@@ -54,7 +54,6 @@ id:
         chips:
           all: Semua
           bank: Bank
-          crypto: Kripto
           investment: Investasi
       empty_filter: Tidak ada penyedia yang cocok dengan filter Anda.
       clear_filter: Hapus filter

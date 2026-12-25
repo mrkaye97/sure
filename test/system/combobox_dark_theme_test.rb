@@ -11,7 +11,7 @@ class ComboboxDarkThemeTest < ApplicationSystemTestCase
 
   setup do
     @user = users(:family_admin)
-    @user.update!(theme: "dark", show_sidebar: false, show_ai_sidebar: false)
+    @user.update!(theme: "dark", show_sidebar: false)
     sign_in @user
 
     # The trade form only renders the security combobox when a provider exists.

@@ -5,18 +5,15 @@ nb:
       privacy_mode: Slå personvernmodus av/på
       skip_to_main: Hopp til hovedinnhold
       nav:
-        assistant: Assistent
         budgets: Budsjett
         home: Hjem
         reports: Rapporter
         transactions: Transaksjoner
-        bills: Regninger
         plan: Plan
         goals: Mål
         portfolio: "Portefølje"
       insights: Innsikt
       resize_left_sidebar: Endre størrelse på kontosidepanelet
-      resize_right_sidebar: Endre størrelse på assistentpanelet
       release_highlight:
         title: Nyheter
         done: Skjønner

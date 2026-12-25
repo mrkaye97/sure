@@ -16,30 +16,12 @@ tr:
       value_placeholder: Bir değer girin
       to_label: değer
     apply_all:
-      ai_cost_message: Bu işlem, %{transactions} adede kadar işlemi kategorize etmek
-        için yapay zeka kullanacak.
-      ai_cost_title: Yapay Zeka Maliyet Tahmini
       button: Tümünü Uygula
       confirm_button: Onayla ve Tümünü Uygula
       confirm_message: "%{transactions} benzersiz işlemi etkileyen %{count} kuralı
         uygulamak üzeresiniz. Devam etmek istediğinizi onaylayın."
       confirm_title: Tüm Kuralları Uygula
-      cost_unavailable_model: '"%{model}" modeli için maliyet tahmini kullanılamıyor.'
-      cost_unavailable_no_provider: Maliyet tahmini kullanılamıyor (LLM sağlayıcısı
-        yapılandırılmamış).
-      cost_warning: Ek maliyetler oluşabilir, güncel fiyatlar için lütfen model sağlayıcısına
-        danışın.
-      estimated_cost: 'Tahmini maliyet: ~$%{cost}'
       success: Tüm kurallar çalıştırılmak üzere sıraya alındı
-      view_usage: Kullanım geçmişini görüntüle
-    clear_ai_cache:
-      button: Yapay zeka önbelleğini sıfırla
-      confirm_body: Yapay zeka önbelleğini sıfırlamak istediğinizden emin misiniz?
-        Bu işlem, yapay zeka kurallarının tüm işlemleri yeniden işlemesine izin verecektir.
-        Bu, ek API maliyetlerine neden olabilir.
-      confirm_button: Önbelleği Sıfırla
-      confirm_title: Yapay zeka önbelleği sıfırlansın mı?
-      success: Yapay zeka önbelleği temizleniyor. Bu birkaç dakika sürebilir.
     condition_filters:
       transaction_type:
         equal_to: Eşittir
@@ -59,23 +41,12 @@ tr:
         less_than: Küçüktür
         less_than_or_equal_to: Küçük veya eşittir
     confirm:
-      ai_cost_no_estimate_html: Bu işlem, %{count} işlemi kategorize etmek için yapay
-        zeka kullanacak.
-      ai_cost_title: Yapay Zeka Maliyet Tahmini
-      ai_cost_with_estimate_html: 'Bu işlem, %{count} işlemi kategorize etmek için
-        yapay zeka kullanacak. Tahmini maliyet: <span class="font-semibold">~$%{cost}</span>'
       apply_notice_html: Belirtilen kural kriterlerini karşılayan <span class="text-primary
         font-medium">%{count} %{resource}</span> öğesine bu kuralı uygulamak üzeresiniz.
         Bu değişiklikle devam etmek istediğinizi onaylayın.
       confirm_changes: Değişiklikleri onayla
-      cost_unavailable_model: '"%{model}" modeli için maliyet tahmini kullanılamıyor.'
-      cost_unavailable_no_provider: Maliyet tahmini kullanılamıyor (LLM sağlayıcısı
-        yapılandırılmamış).
-      cost_warning: Ek maliyetler oluşabilir, güncel fiyatlar için lütfen model sağlayıcısına
-        danışın.
       title: Değişiklikleri onayla
       title_with_name: '"%{name}" için değişiklikleri onayla'
-      view_usage_history: Kullanım geçmişini görüntüle
     destroy:
       success: Kural silindi
     destroy_all:
@@ -90,9 +61,6 @@ tr:
       starting_from: Başlangıç
       then: SONRA
     index:
-      ai_cost_warning: Yapay zeka destekli kural eylemleri ücrete tabidir. Gereksiz
-        maliyetlerden kaçınmak için mümkün olduğunca dar bir filtreleme yaptığınızdan
-        emin olun.
       delete_all_rules: Tüm kuralları sil
       new_rule: Yeni kural
       no_rules_description: Her hesap senkronizasyonunda işlemleriniz ve diğer verileriniz

@@ -33,7 +33,6 @@ pt-PT:
       budgeted_spending: "Gastos orçamentados"
       expected_income: "Rendimento esperado"
       autosuggest_title: "Sugestão automática de orçamento de rendimentos e gastos"
-      autosuggest_description: "Isto será baseado no histórico de transações. A IA pode cometer erros, verifique antes de continuar."
       continue: "Continuar"
     name:
       custom_range: "%{start} - %{end_date}"

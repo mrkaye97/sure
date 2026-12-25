@@ -3,7 +3,7 @@ require "test_helper"
 class SyncScheduledItemsJobTest < ActiveJob::TestCase
   setup do
     @plaid_item = plaid_items(:one)
-    @wise_item = wise_items(:one)
+    @other_item = families(:empty).plaid_items.create!(name: "Other bank", plaid_id: "other_item", access_token: "token")
   end
 
   test "syncs the connections whose schedule is due and advances them" do
@@ -87,17 +87,17 @@ class SyncScheduledItemsJobTest < ActiveJob::TestCase
 
   test "keeps going when one connection fails to sync, and records the failure for support" do
     due_schedule(@plaid_item)
-    due_schedule(@wise_item)
-    PlaidItem.any_instance.stubs(:sync_later).raises(StandardError, "boom")
+    due_schedule(@other_item)
+    PlaidItem.any_instance.stubs(:sync_later).raises(StandardError, "boom").then.returns(true)
 
-    assert_difference -> { @wise_item.syncs.count }, 1 do
+    assert_difference -> { DebugLogEntry.count }, 1 do
       assert_nothing_raised { SyncScheduledItemsJob.perform_now }
     end
 
     entry = DebugLogEntry.order(:created_at).last
     assert_equal [ "provider_sync", "error", "SyncScheduledItemsJob", "plaid" ], [ entry.category, entry.level, entry.source, entry.provider_key ]
-    assert_equal @plaid_item.family, entry.family
-    assert_equal({ "syncable_type" => "PlaidItem", "syncable_id" => @plaid_item.id, "error_class" => "StandardError" }, entry.metadata)
+    assert_includes [ @plaid_item.id, @other_item.id ], entry.metadata["syncable_id"]
+    assert_equal [ 0, 0 ], [ @plaid_item, @other_item ].map { |item| SyncSchedule.where(syncable: item).where(next_run_at: ..Time.current).count }
   end
 
   private

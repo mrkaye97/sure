@@ -9,10 +9,6 @@ tr:
       unlinked_success: Satıcı işlemlerinizden kaldırıldı
     edit:
       title: Satıcıyı düzenle
-    enhance:
-      already_running: İyileştirme zaten devam ediyor. Lütfen bitmesini bekleyin.
-      success: Sağlayıcı satıcı iyileştirmesi başlatıldı. Satıcılar kısa süre içinde
-        iyileştirilecek ve kopyalar birleştirilecek.
     family_merchant:
       delete: Sil
       edit: Düzenle
@@ -23,23 +19,12 @@ tr:
       website_placeholder: Web sitesi (örn. starbucks.com)
     index:
       empty: Henüz satıcı yok
-      enhance_button: Yapay Zeka ile İyileştir
-      enhance_info:
-        one: "%{count} sağlayıcı satıcısının web sitesi bilgisi eksik. Web sitelerini
-          tespit etmek, logoları görüntülemek ve yinelenen satıcıları birleştirmek
-          için Yapay Zeka ile İyileştirin."
-        other: "%{count} sağlayıcı satıcısının web sitesi bilgisi eksik. Web sitelerini
-          tespit etmek, logoları görüntülemek ve yinelenen satıcıları birleştirmek
-          için Yapay Zeka ile İyileştirin."
       family_empty: Henüz %{moniker} satıcısı yok
       family_title: "%{moniker} satıcıları"
       import: Satıcıları içe aktar
       merge: Satıcıları birleştir
       new: Yeni satıcı
       provider_empty: Bu %{moniker} hesabına bağlı sağlayıcı satıcısı yok
-      provider_info: Bu satıcılar banka bağlantılarınız veya Yapay Zeka tarafından
-        otomatik olarak tespit edildi. Kendi kopyanızı oluşturmak için düzenleyebilir
-        veya işlemlerinizden bağlantısını kaldırmak için kaldırabilirsiniz.
       provider_read_only: Sağlayıcı satıcılar bağlı olduğunuz kurumlarla otomatik
         olarak eşitlenir. Burada düzenlenemezler.
       provider_title: Sağlayıcı satıcıları

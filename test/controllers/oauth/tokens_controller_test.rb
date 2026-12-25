@@ -21,17 +21,6 @@ class Oauth::TokensControllerTest < ActionDispatch::IntegrationTest
     assert_not token.reload.revoked?, "the predecessor stays valid until the successor is first used"
   end
 
-  test "using a refreshed token at /mcp retires the token it replaced" do
-    replaced = refresh!(issue_token.plaintext_refresh_token)
-    current = refresh!(replaced["refresh_token"])
-
-    post "/mcp", params: { jsonrpc: "2.0", id: 1, method: "initialize" }.to_json,
-      headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{current["access_token"]}" }
-    assert_response :success
-
-    assert_retired(replaced)
-  end
-
   test "using a refreshed token at the API retires the token it replaced" do
     replaced = refresh!(issue_token.plaintext_refresh_token)
     current = refresh!(replaced["refresh_token"])

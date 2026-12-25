@@ -51,7 +51,7 @@ at the date that fits the figure. Mixed-currency paths are covered in
 
 Account uses a delegated `accountable` type. The supported types are defined in
 [Accountable](../../app/models/concerns/accountable.rb): asset types `Depository`,
-`Investment`, `Crypto`, `Property`, `Vehicle`, `OtherAsset`; liability types
+`Investment`, `Property`, `Vehicle`, `OtherAsset`; liability types
 `CreditCard`, `Loan`, `OtherLiability`.
 
 A daily balance records what an asset is worth or what is owed on a liability.
@@ -118,8 +118,7 @@ the calling workflow rather than assuming every save schedules a full sync.
 on login once per date when the family enables it and has active accounts.
 [AutoSyncScheduler](../../app/services/auto_sync_scheduler.rb) and the
 [Sidekiq schedule](../../config/schedule.yml) handle scheduled work. Sidekiq also
-runs [SyncJob](../../app/jobs/sync_job.rb), [ImportJob](../../app/jobs/import_job.rb)
-and [AssistantResponseJob](../../app/jobs/assistant_response_job.rb).
+runs [SyncJob](../../app/jobs/sync_job.rb) and [ImportJob](../../app/jobs/import_job.rb).
 
 ## Provider interfaces and APIs
 

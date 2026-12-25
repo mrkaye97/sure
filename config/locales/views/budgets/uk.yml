@@ -30,7 +30,6 @@ uk:
       budgeted_spending: "Заплановані витрати"
       expected_income: "Очікуваний дохід"
       autosuggest_title: "Автоматично запропонувати бюджет доходів і витрат"
-      autosuggest_description: "Це буде базуватися на історії транзакцій. ШІ може робити помилки, перевірте перед продовженням."
       continue: "Продовжити"
     name:
       custom_range: "%{start} - %{end_date}"

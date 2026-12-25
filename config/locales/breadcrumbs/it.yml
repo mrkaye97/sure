@@ -4,7 +4,6 @@ it:
     account_sharings: Condivisione conto
     account_statements: Archivio estratti
     accounts: Conti
-    ai_prompts: Prompt AI
     api_key: Chiave API
     api_keys: Chiavi API
     appearance: Aspetto
@@ -14,9 +13,7 @@ it:
     budgets: Budget
     categories: Categorie
     categorize: Categorizza
-    chats: Chat
     credit_cards: Carte di credito
-    cryptos: Crypto
     dashboard: Dashboard
     debug: Debug
     debugs: Debug
@@ -34,10 +31,7 @@ it:
     investments: Investimenti
     invitations: Inviti
     invite_codes: Codici invito
-    llm_usage: Utilizzo LLM
-    llm_usages: Utilizzo LLM
     loans: Prestiti
-    mcp: Server MCP
     merchants: Esercenti
     messages: Messaggi
     mfa: Autenticazione a due fattori

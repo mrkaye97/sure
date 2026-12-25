@@ -51,7 +51,6 @@ it:
         chips:
           all: Tutti
           bank: Banche
-          crypto: Crypto
           investment: Investimenti
       empty_filter: Nessun provider corrisponde al filtro.
       clear_filter: Rimuovi filtri

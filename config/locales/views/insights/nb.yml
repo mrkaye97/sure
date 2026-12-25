@@ -19,7 +19,6 @@ nb:
       acknowledge: Skjønner
       acknowledge_title: Skjul denne til tallene endrer seg
       new: Ny
-      dig_in: "Utforsk med AI"
     feed:
       view_all: Vis all innsikt
       header: Siste
@@ -130,8 +129,6 @@ nb:
         recurring: "%{account} hadde %{amount} i gebyrer de siste %{days} dagene."
         new: "%{account} hadde %{amount} i gebyrer de siste %{days} dagene, etter ingen i de %{days} dagene før."
       fixed_commitments_ratio: "Faste utgifter på %{commitments} i måneden tar %{current_ratio} % av den vanlige månedsinntekten din på %{income}, opp fra %{previous_ratio} % for seks måneder siden. %{explanation}"
-    dig_in:
-      prompt: "Hjelp meg å se nærmere på denne innsikten.\n\nInnsikt: %{title}\nHva Sure fant: %{body}\nPeriode: %{period}\nTall:\n%{facts}\n\nHva ligger bak, og er det noe jeg bør gjøre?"
     fixed_commitments_ratio:
       contributors: "Største endringer: %{list}."
       contributor:

@@ -7,15 +7,6 @@ nl:
       close: "Sluiten"
   global:
     expand: "Uitvouwen"
-  mcp:
-    errors:
-      invalid_session_id: "Ongeldige MCP-sessie-ID"
-      unsupported_protocol_version: "Niet-ondersteunde MCP-protocolversie: %{version}"
-  oauth:
-    registration:
-      invalid_redirect_uris: "redirect_uris moeten https, loopback-http of een URI-schema van een native app gebruiken"
-      invalid_client_name: "client_name mag geen bidirectionele besturingstekens bevatten"
-      reserved_client_name: "client_name is gereserveerd voor eigen apps"
   activerecord:
     errors:
       messages:

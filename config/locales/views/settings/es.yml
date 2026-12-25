@@ -5,7 +5,6 @@ es:
     settings_nav:
       accounts_label: Cuentas
       advanced_section_title: Avanzado
-      ai_prompts_label: Indicaciones de IA
       auto_matches_label: Coincidencias automáticas
       classifier_label: Clasificador
       background_jobs_label: Tareas en segundo plano
@@ -16,7 +15,6 @@ es:
       general_section_title: General
       imports_label: Importaciones
       exports_label: Exportaciones
-      llm_usage_label: Uso de LLM
       logout: Cerrar sesión
       merchants_label: Comerciantes
       providers_label: Proveedores
@@ -26,7 +24,6 @@ es:
       profile_label: Información del Perfil
       recurring_transactions_label: Recurrentes
       rules_label: Reglas
-      mcp_label: MCP
       security_label: Seguridad
       self_hosting_label: Autoalojamiento
       sso_providers_label: Proveedores SSO

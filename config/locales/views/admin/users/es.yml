@@ -69,9 +69,7 @@ es:
           local_and_sso: Local + SSO
           sso_provider_tooltip: 'Proveedor de SSO: %{providers}'
         role_descriptions:
-          guest: Experiencia centrada en el asistente con permisos restringidos intencionadamente para flujos de introducción.
           member: Acceso de usuario básico. Pueden gestionar sus propias cuentas, transacciones y ajustes.
-          admin: Administrador de la familia. Puede acceder a ajustes avanzados como claves API, importaciones e instrucciones de IA.
           super_admin: Administrador de la instancia. Puede gestionar proveedores de SSO, roles de usuario y suplantar a usuarios para soporte.
         invitations:
           pending_label: Invitado (pendiente)

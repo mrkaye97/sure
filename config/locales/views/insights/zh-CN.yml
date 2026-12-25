@@ -19,18 +19,6 @@ zh-CN:
       acknowledge: 知道了
       acknowledge_title: 隐藏此条，直到数字变动
       new: 新
-      dig_in: 借助 AI 深入分析
-    dig_in:
-      prompt: |-
-        请帮我深入分析这条财务洞察。
-
-        洞察：%{title}
-        Sure 发现的内容：%{body}
-        周期：%{period}
-        数据：
-        %{facts}
-
-        其背后的原因是什么，我应该采取什么行动吗？
     feed:
       view_all: 查看所有洞察
       header: 最新

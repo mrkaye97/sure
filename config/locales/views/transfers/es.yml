@@ -32,7 +32,6 @@ es:
       delete_subtitle: Esto eliminará la transferencia. No se eliminarán las transacciones subyacentes.
       delete_title: ¿Eliminar transferencia?
       details: Detalles
-      investment_contribution_subtitle: Cuenta esta transferencia como gasto en presupuestos e informes. Desactívalo si la cuenta de bolsa o de cripto solo convierte el dinero a otra divisa.
       investment_contribution_title: Aportación a inversión
       mark_recurring: Marcar como recurrente
       mark_recurring_subtitle: Haz seguimiento de esta transferencia como un patrón recurrente en el feed de próximos movimientos y en la página de recurrentes.

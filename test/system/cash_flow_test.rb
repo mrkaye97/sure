@@ -85,7 +85,6 @@ class CashFlowTest < ApplicationSystemTestCase
   test "bars labels Enter and Space share zoom and transaction actions" do
     # With the assistant panel open the chart is ~500px wide, and Sankey
     # Shopping's label would cover Cash Flow's, so it yields; give it room.
-    @user.update!(show_ai_sidebar: false)
     sign_in @user
     [ :bar, :label, :enter, :space ].each do |activation|
       visit root_path(start_date: @month.iso8601, end_date: Date.current.iso8601)

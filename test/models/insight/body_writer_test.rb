@@ -5,15 +5,6 @@ class Insight::BodyWriterTest < ActiveSupport::TestCase
     @family = families(:dylan_family)
   end
 
-  test "writes the template body without calling an LLM, even with AI enabled" do
-    assert @family.users.any?(&:ai_enabled?), "fixture family should have a user with AI enabled"
-    Assistant.expects(:builtin_provider).never
-
-    body = Insight::BodyWriter.new.write(generated_insight)
-
-    assert_equal I18n.t("insights.templates.idle_cash", **generated_insight.facts.symbolize_keys), body
-  end
-
   # In every locale that translates the template: a translation left on an
   # old interpolation would otherwise raise only for the users who read it.
   test "every template key interpolates with its generator's facts" do

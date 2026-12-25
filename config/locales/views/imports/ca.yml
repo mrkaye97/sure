@@ -296,25 +296,11 @@ ca:
       merchant_website: URL del lloc web
     create:
       csv_uploaded: CSV pujat correctament.
-      document_provider_not_configured: No hi ha cap magatzem vectorial configurat per
-        a la pujada de documents.
-      document_too_large: El fitxer del document és massa gran. La mida màxima és
-        %{max_size}MB.
-      document_upload_failed: No hem pogut pujar el document al magatzem vectorial.
-        Torna-ho a provar.
-      document_uploaded: Document pujat correctament.
       file_too_large: El fitxer és massa gran. La mida màxima és %{max_size}MB.
-      invalid_document_file_type: Tipus de fitxer de document no vàlid per al magatzem
-        vectorial actiu.
       invalid_file_type: Tipus de fitxer no vàlid. Puja un fitxer CSV.
       invalid_ndjson_file_type: Tipus o format de fitxer no vàlid. Puja un fitxer
         d'exportació .ndjson o .json vàlid.
-      invalid_pdf: El fitxer pujat no és un PDF vàlid.
       ndjson_uploaded: Fitxer NDJSON pujat correctament.
-      pdf_processing: El teu PDF s'està processant. Rebràs un correu electrònic quan
-        l'anàlisi estigui completa.
-      pdf_too_large: El fitxer PDF és massa gran. La mida màxima és %{max_size}MB.
-      duplicate_pdf_unavailable: Aquest PDF ja està desat com un extracte al qual no tens accés.
     date_format:
       description: El format de data s'ha detectat automàticament del teu fitxer.
         Canvia'l si les dates no es veuen correctament.
@@ -325,14 +311,6 @@ ca:
       preview: Primera data analitzada
     destroy:
       deleted: La teva importació s'ha eliminat.
-    document_types:
-      bank_statement: Extracte bancari
-      contract: Contracte
-      credit_card_statement: Extracte de targeta de crèdit
-      financial_document: Document financer
-      investment_statement: Extracte d'inversions
-      other: Altre document
-      unknown: Document desconegut
     empty:
       message: No s'ha trobat cap importació.
     errors:
@@ -366,8 +344,6 @@ ca:
       import_accounts: Importa comptes
       import_actual: Importa des d'Actual Budget
       import_categories: Importa categories
-      import_file: Importa document
-      import_file_description: Anàlisi amb IA per a PDFs i pujada de fitxers cercables
       import_mint: Importa des de Mint
       import_portfolio: Importa inversions
       import_qif: Importa des de Quicken (QIF)
@@ -383,56 +359,6 @@ ca:
       tab_raw_data: Dades sense processar
       title: Nova importació
       import_merchants: Importa comerços
-    pdf_import:
-      back_to_dashboard: Tornar al tauler
-      back_to_imports: Tornar a les importacions
-      check_status: Comprova l'estat
-      complete_description: Hem analitzat el teu PDF i això és el que hem trobat.
-      complete_title: Document analitzat
-      create_account: Crea un compte
-      delete_import: Elimina la importació
-      document_type_label: Tipus de document
-      email_sent_notice: T'hem enviat un correu electrònic amb els passos següents.
-      failed_description: No hem pogut processar el teu document PDF. Torna-ho a provar
-        o contacta amb el suport.
-      failed_title: El processament ha fallat
-      no_accounts: No hi ha comptes disponibles. Crea un compte primer.
-      processing_description: Estem analitzant el teu document amb IA. Pot trigar
-        un moment. Rebràs un correu electrònic quan l'anàlisi estigui completa.
-      processing_failed_generic: 'El processament ha fallat: %{error}'
-      processing_failed_with_message: "%{message}"
-      processing_title: Processant el teu PDF
-      publish_transactions:
-        one: Publica %{count} transacció
-        other: Publica %{count} transaccions
-      ready_for_review_description:
-        one: "%{count} transacció del teu extracte encara no és en aquest compte. Revisa-la i publica-la per afegir-la."
-        other: "%{count} transaccions del teu extracte encara no són en aquest compte. Revisa-les i publica-les per afegir-les."
-      ready_for_review_title: A punt per revisar
-      review_transactions: Revisa les transaccions
-      save_account: Desa
-      select_account: Importa al compte
-      select_account_hint: Tria a quin compte vols importar aquestes transaccions.
-      select_account_placeholder: Selecciona un compte...
-      select_account_to_continue: Selecciona un compte a dalt per continuar.
-      summary_label: Resum
-      transactions_extracted: Transaccions extretes
-      transactions_extracted_count:
-        one: "%{count} transacció"
-        other: "%{count} transaccions"
-      try_again: Torna-ho a provar
-      unknown_document_type: Desconegut
-      unknown_state_description: Aquesta importació es troba en un estat inesperat.
-        Torna a les importacions.
-      unknown_state_title: Estat desconegut
-      source_statement: Extracte d'origen
-      view_summary: Veure el resum de la importació
-      already_recorded_note:
-        one: '%{count} ja era en aquest compte i s''ha fet coincidir amb l''extracte.'
-        other: '%{count} ja eren en aquest compte i s''han fet coincidir amb l''extracte.'
-      complete_fully_reconciled:
-        one: 'Totes les transaccions d''aquest extracte ja eren al teu compte. S''ha fet coincidir %{count} transacció i s''ha marcat com a conciliada: no calia importar res.'
-        other: 'Totes les transaccions d''aquest extracte ja eren al teu compte. S''han fet coincidir les %{count} i s''han marcat com a conciliades: no calia importar res.'
     publish:
       max_rows_exceeded: La teva importació supera el límit màxim de %{max} files.
       started: La teva importació s'ha iniciat en segon pla.
@@ -511,7 +437,6 @@ ca:
           category_import: Categoria
           document_import: Document
           mint_import: Mint
-          pdf_import: PDF
           qif_import: QIF
           rule_import: Regla
           sure_import: Sure
@@ -526,7 +451,6 @@ ca:
       category_import: Importació de categories
       document_import: Importació de documents
       mint_import: Importació de Mint
-      pdf_import: Importació PDF
       qif_import: Importació QIF
       rule_import: Importació de regles
       sure_import: Importació Sure
@@ -537,7 +461,6 @@ ca:
     update:
       account_saved: Compte desat.
       invalid_account: No s'ha trobat el compte.
-      account_locked: Aquesta importació ja s'ha publicat, així que no se'n pot canviar el compte. Reverteix-la primer si l'has d'importar a un altre lloc.
     dry_run_resources:
       transactions: Transaccions
       balances: Saldos
@@ -554,20 +477,6 @@ ca:
       valuations: Valoracions
       budgets: Pressupostos
       budget_categories: Categories del pressupost
-    summary:
-      title: Resum de la importació
-      subtitle: Què ha passat amb cada transacció d'aquest extracte a %{account}.
-      subtitle_no_account: Què ha passat amb cada transacció d'aquest extracte.
-      extracted: Trobades a l'extracte
-      already_recorded: Ja registrades
-      already_recorded_hint: S'han fet coincidir amb una transacció que el compte ja tenia i s'han marcat com a conciliades.
-      imported: Importades com a noves
-      awaiting_review: Pendents d'importar
-      fully_reconciled:
-        one: 'No calia importar res: l''única transacció de l''extracte ja estava registrada.'
-        other: 'No calia importar res: les %{count} transaccions ja estaven registrades.'
-      statement_evidence_html: Conciliat amb %{statement}.
-      close: Tanca
     cancel:
       cancelled: Importació marcada com a fallida. Pots tornar-ho a provar des de la pàgina d'importació.
       not_cancellable: 'Ara mateix no es pot marcar aquesta importació com a fallida: pot ser que la seva tasca encara s''estigui executant. Torna-ho a provar quan porti una hora inactiva.'

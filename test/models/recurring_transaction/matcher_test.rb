@@ -134,7 +134,7 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
     series = create_series(name: nil, merchant: merchants(:netflix), amount: 119.99, day_offset: 1)
     occurrence = first_occurrence(series)
     create_entry(amount: 119.99, date: Date.current, merchant: merchants(:netflix),
-                 extra: { "simplefin" => { "pending" => true } })
+                 extra: { "plaid" => { "pending" => true } })
 
     @matcher.run!
 
@@ -833,7 +833,7 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   test "a reference match with an off amount is only a suggestion for a pending charge" do
     series = create_series(name: "CITY WATER", amount: 80, day_offset: 0, hints: { "bank_reference" => "VN 4711" })
     create_entry(amount: 130, date: Date.current, name: "CITY WATER", notes: "VN 4711",
-                 extra: { "simplefin" => { "pending" => true } })
+                 extra: { "plaid" => { "pending" => true } })
 
     @matcher.run!
 

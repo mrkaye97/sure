@@ -3,8 +3,6 @@ zh-CN:
   rules:
     no_action: 无操作
     no_condition: 无条件
-    ai_unavailable:
-      title: "以下功能不会运行 AI：%{features}"
     action_executors:
       append_transaction_notes: 向交易备注追加一行
       set_transaction_notes: 设置交易备注
@@ -76,7 +74,6 @@ zh-CN:
       stop_processing: 停止
       stop_processing_hint: 列表靠后的规则不会更改此规则匹配的交易。
       apply_immediately: 立即
-      apply_immediately_hint: 在手动创建或编辑交易、批量编辑、分类页面、通过 API 或由助手操作后，连同其上方处于激活状态的规则一起立即运行。
     form:
       rule_name_label: 规则名称（可选）
       rule_name_placeholder: 为此规则输入名称
@@ -89,7 +86,6 @@ zh-CN:
       stop_processing_label: 停止处理后续规则
       stop_processing_description: 列表中靠后的规则不会更改此规则匹配的交易。
       apply_immediately_label: 立即应用于新增和更改的交易
-      apply_immediately_description: 在手动创建或编辑交易、批量编辑、分类页面、通过 API 或由助手操作后立即运行，并仍会在夜间运行。
       group_label: 分组（可选）
       group_select_label: 分组
       no_group: 无分组
@@ -100,7 +96,6 @@ zh-CN:
       page_title: 规则
       delete_all_rules: 删除所有规则
       new_rule: 新建规则
-      ai_cost_warning: 启用 AI 的规则操作会产生费用。请务必尽可能精确地筛选，以避免不必要的成本。
       rules_heading: 规则
       order_hint: 规则按从上到下的顺序运行。一旦某条规则设置了交易上的某个字段，靠后的规则就不会再更改该字段。每个匹配的规则都会添加标签。拖动规则可更改顺序。
       new_group: 新建分组
@@ -119,13 +114,6 @@ zh-CN:
       rules_above_notice:
         one: 其上方处于激活状态的规则会优先运行，因此结果与完整运行相同。
         other: 其上方处于激活状态的 %{count} 条规则会优先运行，因此结果与完整运行相同。
-      ai_cost_title: AI 费用预估
-      ai_cost_with_estimate_html: 这将使用 AI 对 %{count} 笔交易进行分类。预估费用：<span class="font-semibold">~$%{cost}</span>
-      ai_cost_no_estimate_html: 这将使用 AI 对 %{count} 笔交易进行分类。
-      cost_unavailable_model: 无法估算模型“%{model}”的费用。
-      cost_unavailable_no_provider: 无法估算费用（未配置 LLM 提供商）。
-      cost_warning: 您可能会产生费用，请向模型提供商确认最新价格。
-      view_usage_history: 查看用量历史
       confirm_changes: 确认更改
     actions:
       to_label: 为
@@ -158,13 +146,6 @@ zh-CN:
       confirm_message: 您即将应用 %{count} 条规则，影响 %{transactions} 个不同交易。若要继续，请确认。
       confirm_button: 确认并全部应用
       success: 所有规则已排队等待执行
-      ai_cost_title: AI 费用预估
-      ai_cost_message: 这将使用 AI 对最多 %{transactions} 笔交易进行分类。
-      estimated_cost: 预估费用：~$%{cost}
-      cost_unavailable_model: 无法估算模型“%{model}”的费用。
-      cost_unavailable_no_provider: 无法估算费用（未配置 LLM 提供商）。
-      cost_warning: 您可能会产生费用，请向模型提供商确认最新价格。
-      view_usage: 查看用量历史
     recent_runs:
       title: 最近运行
       description: 查看规则的执行历史，包括成功/失败状态和交易数量。
@@ -187,12 +168,6 @@ zh-CN:
         pending: 待处理
         success: 成功
         failed: 失败
-    clear_ai_cache:
-      button: 重置 AI 缓存
-      confirm_title: 重置 AI 缓存？
-      confirm_body: 确定要重置 AI 缓存吗？这将允许 AI 规则重新处理所有交易，并可能产生额外 API 费用。
-      confirm_button: 重置缓存
-      success: AI 缓存正在清除，这可能需要一点时间。
     condition_filters:
       transaction_additional_detail:
         label: 其他详情（键=值）

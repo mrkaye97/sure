@@ -1,10 +1,5 @@
 zh-TW:
   recurring_occurrences:
-    history_status:
-      paid: 已付款
-      skipped: 已跳過
-      missed: 已錯過
-      scheduled: 待付款
     show:
       due_on: "%{date} 到期"
       paid_of: "已付 %{paid}，應付 %{expected}"
@@ -41,7 +36,6 @@ zh-TW:
       skip: 跳過
       snooze_week: 延後一週
       reopen: 重新開啟
-      view_bill: 檢視帳單
     mark_paid:
       success: 帳單已標記為已付款
     skip:

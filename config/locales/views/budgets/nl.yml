@@ -33,7 +33,6 @@ nl:
       budgeted_spending: "Gebudgetteerde uitgaven"
       expected_income: "Verwachte inkomsten"
       autosuggest_title: "Inkomsten- en uitgavenbudget automatisch voorstellen"
-      autosuggest_description: "Dit is gebaseerd op de transactiegeschiedenis. AI kan fouten maken, controleer voordat u doorgaat."
       continue: "Doorgaan"
     name:
       custom_range: "%{start} - %{end_date}"

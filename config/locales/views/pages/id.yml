@@ -8,12 +8,6 @@ id:
       feature_request: Tulis permintaan fitur
       bug_report: Laporkan bug
       discuss: "Diskusikan %{product} dengan pengguna lain"
-    intro:
-      not_authorized: "Pengantar hanya tersedia untuk pengguna tamu."
-      welcome: "Selamat datang!"
-      coming_soon: Pengalaman pengantar segera hadir
-      description: "Kami sedang membangun alur orientasi yang lebih lengkap untuk mempelajari tujuan, pencapaian, dan kebutuhan harian Anda. Untuk saat ini, buka bilah samping obrolan untuk memulai percakapan dengan Sure dan beri tahu kami posisi Anda dalam perjalanan finansial Anda."
-      start_chatting: Mulai mengobrol
     redis_configuration_error:
       page_title: Konfigurasi Redis Diperlukan - Sure
       heading: Konfigurasi Redis Diperlukan

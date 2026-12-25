@@ -173,7 +173,6 @@ de:
     types:
       depository: Bankkonto
       investment: Investment
-      crypto: Krypto
       property: Immobilie
       vehicle: Fahrzeug
       other_asset: Sonstiges Vermögen
@@ -220,7 +219,6 @@ de:
     not_authorized: Du darfst dieses Konto nicht verwalten
     types_plural:
       credit_card: Kreditkarten
-      crypto: Krypto
       depository: Bankkonten
       investment: Investments
       loan: Kredite

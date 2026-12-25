@@ -54,7 +54,6 @@ nb:
         chips:
           all: "Alle"
           bank: "Banker"
-          crypto: "Krypto"
           investment: "Investeringer"
       empty_filter: "Ingen leverandører samsvarer med filteret."
       clear_filter: "Fjern filtre"

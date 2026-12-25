@@ -6,18 +6,8 @@ Rails.application.routes.draw do
     post :test_notification, on: :member
   end
 
-  # Self-custody / on-chain wallets
-  # Trade Republic routes (login steps are TR-specific: web login needs a
-  # two-phase initiate/confirm handshake with the Trade Republic app)
-  # CoinStats routes
-  get ".well-known/oauth-protected-resource(/*resource_path)",
-      to: "oauth_metadata#protected_resource",
-      as: :oauth_protected_resource_metadata,
-      format: false
-  get ".well-known/oauth-authorization-server", to: "oauth_metadata#authorization_server"
-  post "register", to: "oauth_registration#create"
   use_doorkeeper do |mapping|
-    mapping.controllers authorizations: "oauth/authorizations", tokens: "oauth/tokens"
+    mapping.controllers tokens: "oauth/tokens"
   end
   # MFA routes
   resource :mfa, controller: "mfa", only: [ :new, :create ] do
@@ -45,23 +35,6 @@ Rails.application.routes.draw do
   else
     constraints SuperAdminConstraint.new do
       mount Sidekiq::Web => "/sidekiq"
-    end
-  end
-
-  # AI chats
-  resource :chat_reservation, only: :create
-
-  resources :chats do
-    resources :messages, only: :create do
-      member do
-        # Client-side watchdog reports a "Thinking…" bubble that never received
-        # a response (e.g. the background worker is down) so it can be failed.
-        post :report_timeout
-      end
-    end
-
-    member do
-      post :retry
     end
   end
 
@@ -147,7 +120,6 @@ Rails.application.routes.draw do
     resource :hosting, only: %i[show update] do
       delete :clear_cache, on: :collection
       delete :reset_market_data, on: :collection
-      delete :disconnect_external_assistant, on: :collection
       post :generate_web_push_keys, on: :collection
     end
     resource :payment, only: :show
@@ -157,10 +129,6 @@ Rails.application.routes.draw do
     end
     resources :sso_identities, only: :destroy
     resources :api_keys, only: [ :index, :show, :new, :create, :destroy ]
-    resource :mcp, controller: "mcp", only: :show do
-      delete "tokens/:token_id", to: "mcp#revoke", as: :revoke_token
-    end
-    resource :ai_prompts, only: %i[show update]
     resource :classifier, only: %i[show update] do
       patch :rule
       post :add_rule
@@ -171,7 +139,6 @@ Rails.application.routes.draw do
       post :remember_weight
       patch :apply_best
     end
-    resource :llm_usage, only: :show
     resource :guides, only: :show
     get "bank_sync", to: redirect("/settings/providers", status: 301)
     resource :providers, only: %i[show update] do
@@ -276,7 +243,6 @@ Rails.application.routes.draw do
     collection do
       get :merge
       post :perform_merge
-      post :enhance
     end
   end
 
@@ -295,8 +261,6 @@ Rails.application.routes.draw do
       put :revert
       put :apply_template
       post :cancel
-      post :reread
-      get :summary
     end
 
     resource :upload, only: %i[show update], module: :import
@@ -307,11 +271,6 @@ Rails.application.routes.draw do
 
     resources :rows, only: %i[show update], module: :import
     resources :mappings, only: :update, module: :import
-  end
-
-  # A PDF import's processing claim can be released without deleting the import.
-  resources :pdf_imports, only: [] do
-    resource :ai_processing, only: :destroy, module: :pdf_imports
   end
 
   resources :holdings, only: %i[index new show update destroy] do
@@ -371,21 +330,6 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :bills, only: %i[index show] do
-    # POST for the same reason recurring_transactions#identify is: detection
-    # mutates (creates suggested series and occurrences), so it stays behind
-    # CSRF protection rather than a plain URL.
-    collection do
-      post :detect
-      post :ai_review, to: "bills/ai_reviews#create"
-      post :reset_feed_token
-    end
-    # Each request is its own resource, so show and Stop can name the suggestion
-    # the job is working on. The old member route goes with the synchronous flow.
-    resources :smart_configurations, only: %i[create show destroy], module: :bills
-  end
-  get "bills_feed/:token", to: "bills_feeds#show", as: :bills_feed, defaults: { format: :ics }
-
   resources :recurring_occurrences, only: %i[show] do
     member do
       post :mark_paid
@@ -420,12 +364,6 @@ Rails.application.routes.draw do
       post :confirm
       post :dismiss
     end
-  end
-
-  # The suggestion is a resource: create starts the job, show renders its stored
-  # answer, destroy stops it. Replaces the one-shot smart_fill POST.
-  namespace :recurring_transactions do
-    resources :smart_fills, only: %i[create show destroy]
   end
 
   resources :auto_matches, only: %i[index] do
@@ -467,7 +405,6 @@ Rails.application.routes.draw do
       patch :reorder
       get :confirm_all
       post :apply_all
-      post :clear_ai_cache
     end
   end
 
@@ -535,7 +472,6 @@ Rails.application.routes.draw do
   resources :vehicles, only: %i[new create edit update]
   resources :credit_cards, only: %i[new create edit update]
   resources :loans, only: %i[new create edit update]
-  resources :cryptos, only: %i[new create edit update]
   resources :other_assets, only: %i[new create edit update]
   resources :other_liabilities, only: %i[new create edit update]
 
@@ -563,7 +499,6 @@ Rails.application.routes.draw do
       post "auth/sso_exchange", to: "auth#sso_exchange"
       post "auth/sso_link", to: "auth#sso_link"
       post "auth/sso_create_account", to: "auth#sso_create_account"
-      patch "auth/enable_ai", to: "auth#enable_ai"
 
       # Production API endpoints
       resources :accounts, only: [ :index, :show, :update ]
@@ -576,9 +511,7 @@ Rails.application.routes.draw do
         get :logo, on: :member
       end
       resources :rules, only: [ :index, :show ]
-      resources :rule_runs, only: [ :index, :show ] do
-        resource :progress, only: :show, module: :rule_runs
-      end
+      resources :rule_runs, only: [ :index, :show ]
       resources :securities, only: [ :index, :show ]
       resources :security_prices, only: [ :index, :show, :create ]
       resources :tags, only: [ :index, :show, :create, :update, :destroy ]
@@ -618,12 +551,6 @@ Rails.application.routes.draw do
         get :latest, on: :collection
       end
       resources :provider_connections, only: [ :index ]
-
-      resources :chats, only: [ :index, :show, :create, :update, :destroy ] do
-        resources :messages, only: [ :create ] do
-          post :retry, on: :collection
-        end
-      end
 
       get "users/reset/status", to: "users#reset_status"
       delete "users/reset", to: "users#reset"
@@ -675,10 +602,6 @@ Rails.application.routes.draw do
 
   get "redis-configuration-error", to: "pages#redis_configuration_error"
 
-  # MCP server endpoint for external AI assistants (JSON-RPC 2.0)
-  post "mcp", to: "mcp#handle"
-  match "mcp", to: "mcp#method_not_allowed", via: %i[get delete]
-
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
@@ -693,7 +616,6 @@ Rails.application.routes.draw do
   terms_url = ENV["LEGAL_TERMS_URL"].presence
   get "privacy", to: privacy_url ? redirect(privacy_url) : "pages#privacy"
   get "terms", to: terms_url ? redirect(terms_url) : "pages#terms"
-  get "intro", to: "pages#intro"
 
   # Admin namespace for super admin functionality
   namespace :admin do
@@ -719,9 +641,7 @@ Rails.application.routes.draw do
     # that happen to round-trip cleanly). The controller file is singular,
     # so name it explicitly.
     resource :system_health, only: :show, controller: "system_health" do
-      get :ai_status
       get :hosted_usage
-      post :run_ai_checks
       post :send_test_push
     end
   end

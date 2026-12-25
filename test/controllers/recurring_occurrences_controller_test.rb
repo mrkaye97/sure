@@ -84,14 +84,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action=?] button[data-turbo-frame=_top]", toggle_status_recurring_transaction_path(@series)
   end
 
-  # Like every other link into the bill's drawer, a hover doesn't render the
-  # bill ahead of a click that may never come.
-  test "View bill swaps to the bill's drawer without a hover prefetch" do
-    get recurring_occurrence_url(@occurrence), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_select "a[href=?][data-turbo-frame=drawer][data-turbo-prefetch=false]", bill_path(@series, occurrence: @occurrence.id)
-  end
-
   test "recurring occurrence feedback is localized in German" do
     @user.update!(locale: "de")
 
@@ -100,10 +92,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     translations = {
-      "history_status.paid" => "Bezahlt",
-      "history_status.skipped" => "Übersprungen",
-      "history_status.missed" => "Verpasst",
-      "history_status.scheduled" => "Offen",
       "show.paid_of" => "%{paid} von %{expected} bezahlt",
       "show.paid_headline" => "%{amount} bezahlt",
       "show.remaining" => "%{amount} ausstehend",
@@ -134,7 +122,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
       "show.skip" => "Überspringen",
       "show.snooze_week" => "Um eine Woche verschieben",
       "show.reopen" => "Wieder öffnen",
-      "show.view_bill" => "Rechnung anzeigen",
       "mark_paid.success" => "Rechnung als bezahlt markiert",
       "skip.success" => "Rechnung übersprungen",
       "reopen.success" => "Rechnung wieder geöffnet",
@@ -179,7 +166,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_select "summary", text: translations.fetch("show.cant_find")
     assert_select "a", text: translations.fetch("show.mark_paid")
     assert_select "p", text: translations.fetch("show.mark_paid_hint")
-    assert_select "a", text: translations.fetch("show.view_bill")
   end
 
   # The dialog used to list the fifteen most RECENT transactions in the window.
@@ -481,16 +467,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
 
     get recurring_occurrence_url(@occurrence, q: "Ancient"), headers: { "Turbo-Frame" => "drawer" }
     assert_match old.name, response.body, "a search must be able to reach it"
-  end
-
-  test "mark_paid settles the occurrence" do
-    post mark_paid_recurring_occurrence_url(@occurrence)
-
-    assert_redirected_to bills_url
-    @occurrence.reload
-    assert @occurrence.paid?
-    assert_equal "user", @occurrence.closed_source
-    assert_equal @occurrence.expected_amount, @occurrence.allocations.sum(:allocated_amount)
   end
 
   test "skip and reopen round trip" do

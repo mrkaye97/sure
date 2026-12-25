@@ -190,7 +190,7 @@ class InvestmentStatement
   end
 
   # Allocation of the portfolio grouped by a classification column of the
-  # security, by :account, :currency or :kind (cash, crypto, standard), or by
+  # security, by :account, :currency or :kind (cash, standard), or by
   # :security (the #allocation roll-up).
   # Every grouping measures the same portfolio: the holdings plus each
   # account's cash -- its balance less its holdings, positive only
@@ -929,17 +929,14 @@ class InvestmentStatement
       build_segments(grouped.map { |currency, value| [ currency, currency, value ] })
     end
 
-    # Value by what kind of instrument each holding is -- cash, crypto or a
+    # Value by what kind of instrument each holding is -- cash or a
     # standard security -- from the security's own flags, with each account's
     # cash (`positive_account_cash`) under cash. Reads `allocatable_holdings` for the
     # same reason as `allocation_by_currency`.
     def allocation_by_kind
       grouped = Hash.new(0)
       allocatable_holdings.each do |holding|
-        kind = if holding.security.cash? then "cash"
-        elsif holding.security.crypto? then "crypto"
-        else "standard"
-        end
+        kind = holding.security.cash? ? "cash" : "standard"
         grouped[kind] += convert_to_family_currency(holding.amount, holding.currency)
       end
       grouped["cash"] += account_cash_total if account_cash_total.positive?

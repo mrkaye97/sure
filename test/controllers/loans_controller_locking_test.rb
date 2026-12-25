@@ -180,7 +180,7 @@ class LoansControllerLockingTest < ActionDispatch::IntegrationTest
             account = Account.find(account_id)
             account.update!(attributes)
             account.loan.enrich_attributes(
-              { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "redbark"
+              { variable_rate_schedule: { "2026-01-01" => "7", "2026-02-01" => "8" } }, source: "plaid"
             )
           end
         rescue StandardError => e

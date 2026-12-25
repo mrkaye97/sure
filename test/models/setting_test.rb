@@ -1,76 +1,9 @@
 require "test_helper"
 
 class SettingTest < ActiveSupport::TestCase
-  setup do
-    # Clear settings before each test
-    Setting.openai_uri_base = nil
-    Setting.openai_model = nil
-  end
-
   teardown do
     # Clean up dynamic fields after each test
     Setting.where("var LIKE ?", "dynamic:%").destroy_all
-  end
-
-  test "validate_openai_config! passes when both uri base and model are set" do
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: "https://api.example.com", model: "gpt-4")
-    end
-  end
-
-  test "validate_openai_config! passes when neither uri base nor model are set" do
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: "", model: "")
-    end
-  end
-
-  test "validate_openai_config! passes when uri base is blank and model is set" do
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: "", model: "gpt-4")
-    end
-  end
-
-  test "validate_openai_config! raises error when uri base is set but model is blank" do
-    error = assert_raises(Setting::ValidationError) do
-      Setting.validate_openai_config!(uri_base: "https://api.example.com", model: "")
-    end
-
-    assert_match(/OpenAI model is required/, error.message)
-  end
-
-  test "validate_openai_config! passes for a regional OpenAI host without a model" do
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: "https://us.api.openai.com", model: "")
-    end
-  end
-
-  test "validate_openai_config! uses current settings when parameters are nil" do
-    Setting.openai_uri_base = "https://api.example.com"
-    Setting.openai_model = "gpt-4"
-
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: nil, model: nil)
-    end
-  end
-
-  test "validate_openai_config! raises error when current uri base is set but new model is blank" do
-    Setting.openai_uri_base = "https://api.example.com"
-    Setting.openai_model = "gpt-4"
-
-    error = assert_raises(Setting::ValidationError) do
-      Setting.validate_openai_config!(uri_base: nil, model: "")
-    end
-
-    assert_match(/OpenAI model is required/, error.message)
-  end
-
-  test "validate_openai_config! passes when new uri base is blank and current model exists" do
-    Setting.openai_uri_base = "https://api.example.com"
-    Setting.openai_model = "gpt-4"
-
-    assert_nothing_raised do
-      Setting.validate_openai_config!(uri_base: "", model: nil)
-    end
   end
 
   # Dynamic field tests
@@ -146,20 +79,6 @@ class SettingTest < ActiveSupport::TestCase
     assert_includes keys, "dynamic2"
   end
 
-  test "declared fields take precedence over dynamic fields" do
-    # Try to set a declared field using bracket notation
-    Setting["openai_model"] = "custom-model"
-    assert_equal "custom-model", Setting["openai_model"]
-    assert_equal "custom-model", Setting.openai_model
-  end
-
-  test "cannot delete declared fields" do
-    Setting.openai_model = "test-model"
-    result = Setting.delete("openai_model")
-    assert_nil result
-    assert_equal "test-model", Setting.openai_model
-  end
-
   test "brand_fetch_icon_url builds a logo URL with the requested fallback" do
     Setting.stubs(:brand_fetch_client_id).returns("test-client-id")
     Setting.stubs(:brand_fetch_logo_size).returns(40)
@@ -217,20 +136,6 @@ class SettingTest < ActiveSupport::TestCase
     assert_nil Setting.transform_brand_fetch_url(nil)
   end
 
-  test "integer_from_env treats a blank variable as unset" do
-    with_env_overrides("LLM_CONTEXT_WINDOW" => "") do
-      assert_nil Setting.integer_from_env("LLM_CONTEXT_WINDOW")
-    end
-
-    with_env_overrides("LLM_CONTEXT_WINDOW" => " 8192 ") do
-      assert_equal 8192, Setting.integer_from_env("LLM_CONTEXT_WINDOW")
-    end
-
-    with_env_overrides("LLM_CONTEXT_WINDOW" => nil) do
-      assert_nil Setting.integer_from_env("LLM_CONTEXT_WINDOW")
-    end
-  end
-
   test "a blank SECURITIES_PROVIDER is treated as unset" do
     Setting.where(var: %w[securities_provider securities_providers]).delete_all
     Setting.clear_cache if Setting.respond_to?(:clear_cache)
@@ -243,21 +148,6 @@ class SettingTest < ActiveSupport::TestCase
     with_env_overrides("SECURITIES_PROVIDER" => "tiingo", "SECURITIES_PROVIDERS" => nil) do
       assert_equal "tiingo", Setting.securities_provider
     end
-  end
-
-  test "LLM_PROVIDER env wins over a stored llm_provider" do
-    original = Setting.raw_llm_provider
-    Setting.llm_provider = "anthropic"
-
-    with_env_overrides("LLM_PROVIDER" => "openai") do
-      assert_equal "openai", Setting.llm_provider
-    end
-
-    with_env_overrides("LLM_PROVIDER" => nil) do
-      assert_equal "anthropic", Setting.llm_provider
-    end
-  ensure
-    Setting.llm_provider = original
   end
 
   test "enabled_securities_providers falls back to twelve_data when nothing is configured" do
@@ -332,52 +222,6 @@ class SettingTest < ActiveSupport::TestCase
       Setting[key] = Setting[key]
       refute_includes Setting.find_by!(var: key).value, "synthetic-legacy-secret"
     end
-  end
-
-  test "reencrypt_secrets_from moves values from the old key to the current key" do
-    old_secret_key_base = "old-secret-key-base-" + "a" * 64
-    store_raw_setting("openai_access_token", old_setting_encryptor(old_secret_key_base).encrypt_and_sign("sk-old-key"))
-
-    assert_not_equal "sk-old-key", Setting.openai_access_token
-
-    results = Setting.reencrypt_secrets_from(old_secret_key_base, dry_run: false)
-
-    assert_equal :reencrypted, results[:openai_access_token]
-    assert_equal "sk-old-key", Setting.openai_access_token
-    assert_not_equal "sk-old-key", Setting.find_by(var: "openai_access_token").value
-  ensure
-    Setting.openai_access_token = nil
-  end
-
-  test "reencrypt_secrets_from dry run reports without writing" do
-    old_secret_key_base = "old-secret-key-base-" + "b" * 64
-    ciphertext = old_setting_encryptor(old_secret_key_base).encrypt_and_sign("sk-old-key")
-    store_raw_setting("openai_access_token", ciphertext)
-
-    results = Setting.reencrypt_secrets_from(old_secret_key_base)
-
-    assert_equal :would_reencrypt, results[:openai_access_token]
-    assert_equal ciphertext, Setting.find_by(var: "openai_access_token").value
-  ensure
-    Setting.openai_access_token = nil
-  end
-
-  test "reencrypt_secrets_from leaves current and undecryptable values alone" do
-    Setting.where(var: "twelve_data_api_key").delete_all
-    Setting.openai_access_token = "sk-current"
-    other_ciphertext = old_setting_encryptor("unrelated-" + "c" * 64).encrypt_and_sign("sk-lost")
-    store_raw_setting("anthropic_access_token", other_ciphertext)
-
-    results = Setting.reencrypt_secrets_from("old-secret-key-base-" + "d" * 64, dry_run: false)
-
-    assert_equal :current, results[:openai_access_token]
-    assert_equal :not_decryptable, results[:anthropic_access_token]
-    assert_equal "sk-current", Setting.openai_access_token
-    assert_equal other_ciphertext, Setting.find_by(var: "anthropic_access_token").value
-    assert_equal :not_stored, results[:twelve_data_api_key]
-  ensure
-    Setting.openai_access_token = nil
-    Setting.anthropic_access_token = nil
   end
 
   test "the exchange-rate default reads ENV at read time" do

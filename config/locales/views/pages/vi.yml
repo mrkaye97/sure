@@ -8,12 +8,6 @@ vi:
       feature_request: Gửi yêu cầu tính năng
       bug_report: Báo cáo lỗi
       discuss: "Thảo luận về %{product} với người khác"
-    intro:
-      not_authorized: "Trang giới thiệu chỉ dành cho khách."
-      welcome: "Chào mừng!"
-      coming_soon: Trải nghiệm giới thiệu sắp ra mắt
-      description: "Chúng tôi đang xây dựng hành trình đăng ký phong phú hơn để tìm hiểu về mục tiêu, cột mốc và nhu cầu hàng ngày của bạn. Hiện tại, hãy chuyển đến thanh trò chuyện bên cạnh để bắt đầu cuộc trò chuyện với Sure và cho chúng tôi biết bạn đang ở đâu trong hành trình tài chính của mình."
-      start_chatting: Bắt đầu trò chuyện
     redis_configuration_error:
       page_title: Yêu cầu cấu hình Redis - Sure
       heading: Yêu cầu cấu hình Redis

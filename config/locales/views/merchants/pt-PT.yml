@@ -24,11 +24,6 @@ pt-PT:
       provider_title: Comerciantes externos
       provider_empty: "Ainda não existem comerciantes externos associados a esta %{moniker}"
       provider_read_only: Os comerciantes externos são sincronizados a partir das suas instituições associadas. Não podem ser editados.
-      provider_info: Estes comerciantes foram detetados automaticamente pelas suas ligações bancárias ou por IA. Pode editá-los para criar a sua própria cópia ou removê-los para os desassociar das suas transações.
-      enhance_info:
-        one: "%{count} comerciante externo não tem informação de site. Melhore com IA para detetar sites, apresentar logótipos e unir comerciantes duplicados."
-        other: "%{count} comerciantes externos não têm informação de site. Melhore com IA para detetar sites, apresentar logótipos e unir comerciantes duplicados."
-      enhance_button: Melhorar com IA
       search_family_merchants: Procurar comerciantes da família...
       search_provider_merchants: Procurar comerciantes externos...
       no_family_merchants_found: Não foram encontrados comerciantes da família correspondentes
@@ -74,9 +69,6 @@ pt-PT:
       remove: Remover
       remove_confirm_title: Remover comerciante?
       remove_confirm_body: Tem a certeza de que deseja remover %{name}? Isto irá desligar todas as transações associadas deste comerciante, mas não eliminará o próprio comerciante.
-    enhance:
-      success: Melhoria do comerciante do serviço iniciada. Os comerciantes serão melhorados e os duplicados fundidos em breve.
-      already_running: A melhoria já está em curso. Aguarde até que termine.
     update:
       success: Comerciante atualizado com sucesso
       converted_success: Comerciante convertido e atualizado com sucesso

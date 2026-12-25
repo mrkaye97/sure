@@ -8,12 +8,6 @@ hu:
       feature_request: Funkcióigény beküldése
       bug_report: Hibajelentés
       discuss: "%{product} megbeszélése másokkal"
-    intro:
-      not_authorized: "Az intro csak vendégfelhasználók számára érhető el."
-      welcome: "Üdvözöllek!"
-      coming_soon: Az intro hamarosan elérhető
-      description: "Gazdagabb bevezetési élményt fejlesztünk, hogy megismerjük a céljaidat, mérföldköveidet és mindennapi igényeidet. Addig is menj a csevegőoldalsávba, indíts egy beszélgetést a Sure-ral, és mesélj a pénzügyi útjaidról."
-      start_chatting: Csevegés indítása
     redis_configuration_error:
       page_title: Redis konfiguráció szükséges – Sure
       heading: Redis konfiguráció szükséges

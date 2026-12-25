@@ -16,30 +16,12 @@ ca:
       value_placeholder: Introdueix un valor
       to_label: a
     apply_all:
-      ai_cost_message: Això utilitzarà IA per categoritzar fins a %{transactions}
-        transaccions.
-      ai_cost_title: Estimació de cost d'IA
       button: Aplica-les totes
       confirm_button: Confirma i aplica-les totes
       confirm_message: Estàs a punt d'aplicar %{count} regles que afecten %{transactions}
         transaccions úniques. Confirma si vols continuar.
       confirm_title: Aplica totes les regles
-      cost_unavailable_model: Estimació de cost no disponible per al model "%{model}".
-      cost_unavailable_no_provider: Estimació de cost no disponible (no hi ha proveïdor
-        d'LLM configurat).
-      cost_warning: Pots tenir costos. Consulta amb el proveïdor del model per als
-        preus més actualitzats.
-      estimated_cost: 'Cost estimat: ~$%{cost}'
       success: Totes les regles s'han posat a la cua per executar-se
-      view_usage: Mostra l'historial d'ús
-    clear_ai_cache:
-      button: Buida la memòria cau d'IA
-      confirm_body: Segur que vols buidar la memòria cau d'IA? Això permetrà que les
-        regles d'IA tornin a processar totes les transaccions. Pot generar costos
-        d'API addicionals.
-      confirm_button: Buida la memòria cau
-      confirm_title: Vols buidar la memòria cau d'IA?
-      success: La memòria cau d'IA s'està netejant. Pot trigar uns instants.
     condition_filters:
       transaction_type:
         equal_to: Igual a
@@ -59,22 +41,12 @@ ca:
         less_than: Més petit que
         less_than_or_equal_to: Més petit o igual que
     confirm:
-      ai_cost_no_estimate_html: Això utilitzarà IA per categoritzar %{count} transaccions.
-      ai_cost_title: Estimació de cost d'IA
-      ai_cost_with_estimate_html: 'Això utilitzarà IA per categoritzar %{count} transaccions.
-        Cost estimat: <span class="font-semibold">~$%{cost}</span>'
       apply_notice_html: Estàs a punt d'aplicar aquesta regla a <span class="text-primary
         font-medium">%{count} %{resource}</span> que compleixen els criteris especificats.
         Confirma si vols continuar amb aquest canvi.
       confirm_changes: Confirma els canvis
-      cost_unavailable_model: Estimació de cost no disponible per al model "%{model}".
-      cost_unavailable_no_provider: Estimació de cost no disponible (no hi ha proveïdor
-        d'LLM configurat).
-      cost_warning: Pots tenir costos. Consulta amb el proveïdor del model per als
-        preus més actualitzats.
       title: Confirma els canvis
       title_with_name: Confirma els canvis a "%{name}"
-      view_usage_history: Mostra l'historial d'ús
     destroy:
       success: Regla eliminada
     destroy_all:
@@ -89,8 +61,6 @@ ca:
       starting_from: A partir de
       then: ALESHORES
     index:
-      ai_cost_warning: Les accions de regla amb IA tenen cost. Filtra el màxim possible
-        per evitar costos innecessaris.
       delete_all_rules: Elimina totes les regles
       new_rule: Nova regla
       no_rules_description: Configura regles per executar accions a les teves transaccions

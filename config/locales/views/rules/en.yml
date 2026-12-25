@@ -71,7 +71,7 @@ en:
       stop_processing: Stop
       stop_processing_hint: Rules further down don't change transactions matched by this rule.
       apply_immediately: Immediately
-      apply_immediately_hint: Also runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize, via the API or by the assistant, together with the active rules above it.
+      apply_immediately_hint: "Also runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize or via the API, together with the active rules above it."
     form:
       rule_name_label: Rule name (optional)
       rule_name_placeholder: Enter a name for this rule
@@ -84,7 +84,7 @@ en:
       stop_processing_label: Stop processing further rules
       stop_processing_description: Rules further down the list don't change transactions this rule matches.
       apply_immediately_label: Apply immediately to new and changed transactions
-      apply_immediately_description: Runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize, via the API or by the assistant, and still overnight.
+      apply_immediately_description: "Runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize or via the API, and still overnight."
       group_label: Group (optional)
       group_select_label: Group
       no_group: No group
@@ -95,7 +95,6 @@ en:
       page_title: Rules
       delete_all_rules: Delete all rules
       new_rule: New rule
-      ai_cost_warning: AI-enabled rule actions will cost money.  Be sure to filter as narrowly as possible to avoid unnecessary costs.
       rules_heading: Rules
       order_hint: Rules run from top to bottom, including the rules inside groups. Once a rule sets a field on a transaction, rules further down don't change that field. Tags are added by every matching rule. Drag rules and groups to change the order.
       new_group: New group
@@ -114,16 +113,7 @@ en:
       rules_above_notice:
         one: The active rule above it runs first, so the result is the same as in the full run.
         other: The %{count} active rules above it run first, so the result is the same as in the full run.
-      ai_cost_title: AI Cost Estimation
-      ai_cost_with_estimate_html: "This will use AI to categorize %{count} transaction(s). Estimated cost: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: "This will use AI to categorize %{count} transaction(s)."
-      cost_unavailable_model: "Cost estimation unavailable for model \"%{model}\"."
-      cost_unavailable_no_provider: Cost estimation unavailable (no LLM provider configured).
-      cost_warning: You may incur costs, please check with the model provider for the most up-to-date prices.
-      view_usage_history: View usage history
       confirm_changes: Confirm changes
-    ai_unavailable:
-      title: "AI will not run for: %{features}"
     action_executors:
       append_transaction_notes: Add line to transaction notes
       set_transaction_notes: Set transaction notes
@@ -158,13 +148,6 @@ en:
       confirm_message: You are about to apply %{count} rules affecting %{transactions} unique transactions. Please confirm if you wish to proceed.
       confirm_button: Confirm and Apply All
       success: All rules have been queued for execution
-      ai_cost_title: AI Cost Estimation
-      ai_cost_message: This will use AI to categorize up to %{transactions} transactions.
-      estimated_cost: "Estimated cost: ~$%{cost}"
-      cost_unavailable_model: Cost estimation unavailable for model "%{model}".
-      cost_unavailable_no_provider: Cost estimation unavailable (no LLM provider configured).
-      cost_warning: You may incur costs, please check with the model provider for the most up-to-date prices.
-      view_usage: View usage history
     recent_runs:
       title: Recent Runs
       description: View the execution history of your rules including success/failure status and transaction counts.
@@ -187,12 +170,6 @@ en:
         pending: Pending
         success: Success
         failed: Failed
-    clear_ai_cache:
-      button: Reset AI cache
-      confirm_title: Reset AI cache?
-      confirm_body: Are you sure you want to reset the AI cache? This will allow AI rules to re-process all transactions. This may incur additional API costs.
-      confirm_button: Reset Cache
-      success: AI cache is being cleared. This may take a few moments.
     condition_filters:
       transaction_additional_detail:
         label: Additional details (key=value)

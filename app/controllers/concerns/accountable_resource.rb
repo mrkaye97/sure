@@ -87,8 +87,7 @@ module AccountableResource
     # persisting them.
     update_params = account_params.except(:return_to, :balance, :opening_balance_date, :cost_basis_method)
     # Every account type posts through here; only one with trades has lots to
-    # sell. Applied after the other fields, since the same form can change a
-    # crypto account's subtype and with it whether the account trades.
+    # sell. Applied after the other fields.
     cost_basis_method = account_params[:cost_basis_method]
     previous_cost_basis_method = @account.cost_basis_method
     # An uploaded logo is meant to be seen, so it takes over from Brandfetch.

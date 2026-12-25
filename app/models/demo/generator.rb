@@ -195,11 +195,9 @@ class Demo::Generator
         onboarded_at: onboarded ? Time.current : nil
       )
 
-      # Demo users showcase opt-in features. Apply after creation because a new
-      # member's role defaults hide the AI sidebar when no provider is configured.
+      # Demo users showcase opt-in features.
       family.users.each do |user|
-        user.update!(ai_enabled: true, show_ai_sidebar: true,
-                     preferences: user.preferences.to_h.merge("preview_features_enabled" => true))
+        user.update!(preferences: user.preferences.to_h.merge("preview_features_enabled" => true))
       end
 
       family
@@ -328,9 +326,6 @@ class Demo::Generator
       @honda_accord = family.accounts.create!(accountable: Vehicle.new, name: "2016 Honda Accord", balance: 0, currency: "USD")
       @tesla_model3 = family.accounts.create!(accountable: Vehicle.new, name: "2021 Tesla Model 3", balance: 0, currency: "USD")
 
-      # Crypto (USD)
-      @coinbase_usdc = family.accounts.create!(accountable: Crypto.new, name: "Coinbase USDC", balance: 0, currency: "USD")
-
       # Loans / Liabilities (USD). Each carries the terms its amortisation
       # schedule is built from; its principal is the opening valuation written
       # by open_demo_loan!. The mortgage is adjustable with two recorded rate
@@ -420,9 +415,6 @@ class Demo::Generator
 
       puts "   🗄️  Generating legacy historical data..."
       generate_legacy_transactions!
-
-      puts "   🔒 Generating crypto & misc asset transactions..."
-      generate_crypto_and_misc_assets!
 
       puts "   ✅ Reconciling balances to target snapshot..."
       reconcile_balances!(family)
@@ -1317,15 +1309,6 @@ class Demo::Generator
         merchant = "Legacy #{pick(%w[Store Gas Electric])}"
         create_transaction!(account, amount, merchant, category, date)
       end
-    end
-
-    # ---------------------------------------------------------------------------
-    # Crypto & misc assets (Task 12)
-    # ---------------------------------------------------------------------------
-    def generate_crypto_and_misc_assets!
-      # One-time USDC deposit 18 months ago
-      deposit_date = 18.months.ago.to_date
-      create_transaction!(@coinbase_usdc, -3_500, "Initial USDC Deposit", nil, deposit_date)
     end
 
     # ---------------------------------------------------------------------------

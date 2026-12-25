@@ -2978,17 +2978,6 @@ class CreditCardTest < ActiveSupport::TestCase
     assert_equal Money.new(44.84, "USD"), card.reload.minimum_payment_for(Money.new(BigDecimal("2242.12"), "USD"))
   end
 
-  # Only Plaid reports a card's minimum; on a card synced from another provider
-  # the stored minimum is the user's own, which the percentage replaces.
-  test "a card synced from a provider that reports no minimum keeps the percentage" do
-    card = statement_card(close_day: 13, due_day: 27, minimum_payment: 120)
-    card.update!(minimum_payment_percent: 2, minimum_payment_floor: 20)
-    AccountProvider.create!(account: card.account, provider: redbark_accounts(:savings_account))
-
-    assert card.reload.account.linked?
-    assert_equal Money.new(44.84, "USD"), card.minimum_payment_for(Money.new(BigDecimal("2242.12"), "USD"))
-  end
-
   test "the shortfall and the summary use the percentage minimum" do
     card = statement_card(close_day: 13, due_day: 27, minimum_payment: 100)
     card.update!(minimum_payment_percent: 2, minimum_payment_floor: 20)

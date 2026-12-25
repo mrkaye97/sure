@@ -4,16 +4,13 @@ uk:
       insights: Аналітика
       privacy_mode: Переключити режим конфіденційності
       resize_left_sidebar: Змінити розмір лівої бічної панелі рахунків
-      resize_right_sidebar: Змінити розмір правої бічної панелі помічника
       skip_to_main: Перейти до основного вмісту
       nav:
-        assistant: Помічник
         budgets: Бюджети
         home: Головна
         reports: Звіти
         goals: Цілі
         transactions: Транзакції
-        bills: Платежі
         plan: План
       release_highlight:
         title: Що нового

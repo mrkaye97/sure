@@ -7,7 +7,6 @@ de:
     account_sharings: Kontofreigabe
     account_statements: Auszugsarchiv
     accounts: Konten
-    ai_prompts: KI-Prompts
     api_key: API-Key
     api_keys: API-Keys
     appearance: Darstellung
@@ -19,9 +18,7 @@ de:
     categorize: Kategorisieren
     changelog: Was ist neu
     classifier: Automatische Zuordnung
-    chats: Chats
     credit_cards: Kreditkarten
-    cryptos: Krypto
     dashboard: Dashboard
     debug: Debug
     debugs: Debug
@@ -37,10 +34,7 @@ de:
     investments: Investments
     invitations: Einladungen
     invite_codes: Einladungscodes
-    llm_usage: LLM-Nutzung
-    llm_usages: LLM-Nutzung
     loans: Kredite
-    mcp: MCP-Server
     merchants: Händler
     messages: Nachrichten
     mfa: Zwei-Faktor-Authentifizierung

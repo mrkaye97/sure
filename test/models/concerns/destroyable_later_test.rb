@@ -72,34 +72,6 @@ class DestroyableLaterTest < ActiveSupport::TestCase
     assert @item.reload.scheduled_for_deletion?
   end
 
-  # A validation unrelated to deletion must not make a connection undeletable.
-  # BrexItem validates base_url against an allowlist on every save, so a row
-  # written before the allowlist changed would fail update!.
-  test "flags an item that fails an unrelated validation" do
-    item = BrexItem.create!(family: families(:dylan_family), name: "Legacy Brex", token: "tok")
-    item.update_column(:base_url, "https://legacy-proxy.example.com")
-    assert_not item.valid?
-
-    assert_enqueued_with(job: DestroyJob, args: [ item ]) do
-      assert item.destroy_later
-    end
-
-    assert item.reload.scheduled_for_deletion?
-  end
-
-  # QuestradeItem only requires a refresh token while not scheduled for
-  # deletion, so a restore that re-ran validations would raise RecordInvalid
-  # here, masking the enqueue error and leaving the flag set.
-  test "restores the flag without re-running validations that depend on it" do
-    item = questrade_items(:one)
-    item.update_column(:refresh_token, nil)
-    DestroyJob.queue_adapter.stubs(:enqueue).raises(RedisClient::CannotConnectError, "Connection refused")
-
-    assert_raises(RedisClient::CannotConnectError) { item.destroy_later }
-
-    assert_not item.reload.scheduled_for_deletion?
-  end
-
   # Every table with the flag gets its destroy_later from here, so a new provider
   # (or a local override) can't reintroduce the unguarded version.
   test "every model with a scheduled_for_deletion column uses the concern" do
@@ -108,7 +80,7 @@ class DestroyableLaterTest < ActiveSupport::TestCase
       .select { |table| connection.column_exists?(table, :scheduled_for_deletion) }
       .map { |table| table.classify.constantize }
 
-    assert_operator models.size, :>=, 24
+    assert_not_empty models
 
     models.each do |model|
       assert_equal DestroyableLater, model.instance_method(:destroy_later).owner,

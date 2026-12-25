@@ -30,7 +30,6 @@ vi:
       budgeted_spending: "Chi tiêu theo ngân sách"
       expected_income: "Thu nhập dự kiến"
       autosuggest_title: "Tự động đề xuất ngân sách thu nhập & chi tiêu"
-      autosuggest_description: "Dựa trên lịch sử giao dịch. AI có thể mắc lỗi, hãy xác minh trước khi tiếp tục."
       continue: "Tiếp tục"
     name:
       custom_range: "%{start} - %{end_date}"

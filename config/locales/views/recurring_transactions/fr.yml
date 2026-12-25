@@ -142,10 +142,6 @@ fr:
       triggers:
       - Les importations CSV sont terminées (transactions, trades, comptes, etc.)
       - Toute synchronisation de fournisseur est terminée (Plaid, SimpleFIN, etc.)
-    manage:
-      cta: Ouvrir toutes les factures
-      description: Déclarez, modifiez, mettez en pause et payez tout depuis cette page. Celle-ci pilote la détection.
-      title: Vos factures se trouvent sur la page Factures
     marked_active: Transaction récurrente marquée comme active
     marked_as_recurring: Transaction marquée comme récurrente
     marked_inactive: Transaction récurrente marquée comme inactive
@@ -169,8 +165,6 @@ fr:
       pick_different: Partir d'une autre transaction
       search_all_cta: Rechercher dans toutes vos transactions
       search_all_prompt: Vous ne trouvez pas ce que vous cherchez ?
-      smart_fill: Remplissage intelligent par IA
-      smart_fill_applied: L'IA a proposé ces valeurs à partir de l'historique des prélèvements. Vérifiez-les avant d'enregistrer.
       start_from_hint: Facultatif. En choisir une ne fait que préremplir le formulaire ; vous pouvez tout modifier.
       start_from_income_title: Partir d'un versement récurrent que nous avons repéré
       start_from_title: Partir d'un prélèvement récurrent que nous avons repéré
@@ -199,9 +193,6 @@ fr:
         et afficher les transactions projetées à venir.
       enable_label: Activer les transactions récurrentes
     settings_updated: Paramètres des transactions récurrentes mis à jour
-    smart_fills:
-      create:
-        failed: Impossible d'analyser l'historique des prélèvements pour le moment. Le formulaire a conservé les valeurs de la transaction elle-même.
     status:
       active: Actif
       ended: Terminée

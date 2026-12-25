@@ -37,8 +37,7 @@ class Api::V1::AccountStatementsController < Api::V1::BaseController
     @statement = AccountStatement.create_from_prepared_upload!(
       family: family,
       account: account,
-      prepared_upload: prepared_upload,
-      uploader: current_resource_owner
+      prepared_upload: prepared_upload
     )
 
     render :show, status: :created

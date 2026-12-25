@@ -220,11 +220,6 @@ class Entry < ApplicationRecord
     where(parent_entry_id: entry_ids).distinct.pluck(:parent_entry_id).to_set
   end
 
-  # Family-scoped query for Enrichable#clear_ai_cache
-  def self.family_scope(family)
-    joins(:account).where(accounts: { family_id: family.id })
-  end
-
   # Uncategorized transaction entries on draft or active accounts.
   # Caller is responsible for scoping to accessible entries before applying this scope.
   #

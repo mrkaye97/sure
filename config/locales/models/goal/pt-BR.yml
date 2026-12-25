@@ -25,7 +25,6 @@ pt-BR:
               blank: Informe quantos meses de despesas esta reserva deve cobrir.
               only_with_months_mode: Meses de despesas só se aplicam quando a meta é definida dessa forma.
             linked_accounts:
-              must_be_fundable: Todas as contas vinculadas devem ser contas bancárias, de investimento ou de cripto.
               must_belong_to_family: As contas vinculadas devem pertencer à mesma família da meta.
             kind:
               locked_while_released: Reabra esta meta antes de transformá-la em uma reserva.

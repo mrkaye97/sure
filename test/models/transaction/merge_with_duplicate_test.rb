@@ -23,7 +23,7 @@ class Transaction::MergeWithDuplicateTest < ActiveSupport::TestCase
       category:    @category_a
     )
     @pending_entry.transaction.update!(
-      extra: { "enable_banking" => { "pending" => true } }
+      extra: { "plaid" => { "pending" => true } }
     )
 
     # Posted (booked) entry — the canonical settled transaction from the bank
@@ -65,16 +65,6 @@ class Transaction::MergeWithDuplicateTest < ActiveSupport::TestCase
 
     posted_tx = @posted_entry.transaction.reload
     assert_equal "enable_banking_PDNG123", posted_tx.extra.dig("manual_merge", 0, "merged_from_external_id")
-  end
-
-  test "records merged_from_entry_id and source in manual_merge metadata" do
-    pending_id = @pending_entry.id
-    @pending_entry.transaction.merge_with_duplicate!
-
-    merge_meta = @posted_entry.transaction.reload.extra["manual_merge"].first
-    assert_equal pending_id, merge_meta["merged_from_entry_id"]
-    assert_equal "enable_banking", merge_meta["source"]
-    assert merge_meta["merged_at"].present?
   end
 
   test "appends to existing manual_merge array preserving prior merged IDs" do

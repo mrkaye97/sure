@@ -8,12 +8,6 @@ it:
       feature_request: Scrivi una richiesta di funzionalità
       bug_report: Segnala un bug
       discuss: "Discuti di %{product} con altri"
-    intro:
-      not_authorized: "L'introduzione è disponibile solo per gli utenti ospite."
-      welcome: "Benvenuto!"
-      coming_soon: Esperienza di introduzione in arrivo
-      description: "Stiamo costruendo un percorso di onboarding più ricco per conoscere i tuoi obiettivi, traguardi e necessità quotidiane. Per ora, vai alla barra laterale della chat per iniziare una conversazione con Sure e raccontaci dove sei nel tuo percorso finanziario."
-      start_chatting: Inizia a chattare
     redis_configuration_error:
       page_title: Configurazione Redis Richiesta - Sure
       heading: Configurazione Redis Richiesta

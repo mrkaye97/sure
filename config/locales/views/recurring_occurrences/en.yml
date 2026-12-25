@@ -1,11 +1,6 @@
 ---
 en:
   recurring_occurrences:
-    history_status:
-      paid: Paid
-      skipped: Skipped
-      missed: Missed
-      scheduled: Open
     show:
       due_on: "Due %{date}"
       paid_of: "%{paid} of %{expected} paid"
@@ -42,7 +37,6 @@ en:
       skip: Skip
       snooze_week: Snooze a week
       reopen: Reopen
-      view_bill: View bill
     mark_paid:
       success: Bill marked paid
     skip:

@@ -71,7 +71,6 @@ id:
       stop_processing: Hentikan
       stop_processing_hint: Aturan di bawahnya tidak mengubah transaksi yang cocok dengan aturan ini.
       apply_immediately: "Segera"
-      apply_immediately_hint: "Juga berjalan tepat setelah transaksi dibuat atau diedit secara manual, dalam edit massal, di Kategorikan, melalui API, atau oleh asisten, bersama aturan aktif di atasnya."
     form:
       rule_name_label: Nama aturan (opsional)
       rule_name_placeholder: Masukkan nama untuk aturan ini
@@ -90,12 +89,10 @@ id:
       new_group_placeholder: Nama grup baru
       group_hint: Grup hanya mengatur daftar. Aturan dalam grup berjalan sesuai urutan grup dalam daftar.
       apply_immediately_label: "Terapkan segera ke transaksi baru dan yang diubah"
-      apply_immediately_description: "Berjalan tepat setelah transaksi dibuat atau diedit secara manual, dalam edit massal, di Kategorikan, melalui API, atau oleh asisten, dan tetap berjalan setiap malam."
     index:
       page_title: Aturan
       delete_all_rules: Hapus semua aturan
       new_rule: Aturan baru
-      ai_cost_warning: Tindakan aturan yang menggunakan AI akan dikenakan biaya. Pastikan untuk memfilter sespesifik mungkin guna menghindari biaya yang tidak perlu.
       rules_heading: Aturan
       order_hint: Aturan berjalan dari atas ke bawah, termasuk aturan di dalam grup. Setelah aturan menetapkan bidang pada transaksi, aturan di bawahnya tidak mengubah bidang tersebut. Tag ditambahkan oleh setiap aturan yang cocok. Seret aturan dan grup untuk mengubah urutan.
       new_group: Grup baru
@@ -114,13 +111,6 @@ id:
       rules_above_notice:
         one: Aturan aktif di atasnya berjalan terlebih dahulu, sehingga hasilnya sama seperti saat dijalankan penuh.
         other: "%{count} aturan aktif di atasnya berjalan terlebih dahulu, sehingga hasilnya sama seperti saat dijalankan penuh."
-      ai_cost_title: Estimasi Biaya AI
-      ai_cost_with_estimate_html: "Ini akan menggunakan AI untuk mengkategorikan %{count} transaksi. Perkiraan biaya: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: "Ini akan menggunakan AI untuk mengkategorikan %{count} transaksi."
-      cost_unavailable_model: "Estimasi biaya tidak tersedia untuk model \"%{model}\"."
-      cost_unavailable_no_provider: Estimasi biaya tidak tersedia (tidak ada penyedia LLM yang dikonfigurasi).
-      cost_warning: Anda mungkin dikenakan biaya, silakan hubungi penyedia model untuk harga terkini.
-      view_usage_history: Lihat riwayat penggunaan
       confirm_changes: Konfirmasi perubahan
     actions:
       to_label: menjadi
@@ -153,13 +143,6 @@ id:
       confirm_message: Anda akan menerapkan %{count} aturan yang memengaruhi %{transactions} transaksi unik. Harap konfirmasi jika Anda ingin melanjutkan.
       confirm_button: Konfirmasi dan Terapkan Semua
       success: Semua aturan telah dimasukkan ke dalam antrean untuk dieksekusi
-      ai_cost_title: Estimasi Biaya AI
-      ai_cost_message: Ini akan menggunakan AI untuk mengkategorikan hingga %{transactions} transaksi.
-      estimated_cost: "Estimasi biaya: ~$%{cost}"
-      cost_unavailable_model: Estimasi biaya tidak tersedia untuk model "%{model}".
-      cost_unavailable_no_provider: Estimasi biaya tidak tersedia (tidak ada penyedia LLM yang dikonfigurasi).
-      cost_warning: Anda mungkin dikenakan biaya, silakan hubungi penyedia model untuk harga terkini.
-      view_usage: Lihat riwayat penggunaan
     recent_runs:
       title: Eksekusi Terbaru
       description: Lihat riwayat eksekusi aturan Anda termasuk status berhasil/gagal dan jumlah transaksi.
@@ -182,12 +165,6 @@ id:
         pending: Menunggu
         success: Berhasil
         failed: Gagal
-    clear_ai_cache:
-      button: Atur ulang cache AI
-      confirm_title: Atur ulang cache AI?
-      confirm_body: Apakah Anda yakin ingin mengatur ulang cache AI? Tindakan ini akan memungkinkan aturan AI memproses ulang semua transaksi. Tindakan ini dapat menimbulkan biaya API tambahan.
-      confirm_button: Atur Ulang Cache
-      success: Cache AI sedang dibersihkan. Proses ini mungkin memakan waktu beberapa saat.
     condition_filters:
       transaction_type:
         income: Pemasukan
@@ -214,8 +191,6 @@ id:
     action_executors:
       append_transaction_notes: "Tambahkan baris ke catatan transaksi"
       set_transaction_notes: "Tetapkan catatan transaksi"
-    ai_unavailable:
-      title: "Tindakan AI tidak akan berjalan"
   rule:
     conditions:
       condition_group:

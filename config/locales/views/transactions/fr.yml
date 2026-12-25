@@ -230,7 +230,6 @@ fr:
       filters:
         balance_updates: Soldes
         account: Compte
-        ai: IA
         amount: Montant
         attachment: Pièce jointe
         category: Catégorie
@@ -251,9 +250,6 @@ fr:
         account_filter:
           filter_accounts: Filtrer les comptes
         ai_filter:
-          current: IA
-          current_description: La catégorie est toujours celle attribuée automatiquement (IA ou Bayes).
-          history: Historique IA
           history_description: A été catégorisée automatiquement, mais la catégorie a été modifiée depuis.
         amount_filter:
           equal_to: Égal à
@@ -265,8 +261,6 @@ fr:
           without: Sans pièce jointe
         badge:
           balance_updates: Soldes synchronisés
-          ai_current: IA
-          ai_history: Historique IA
           attachment_with: Avec pièce jointe
           attachment_without: Sans pièce jointe
           confirmed: Confirmée

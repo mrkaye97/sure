@@ -282,7 +282,6 @@ nl:
         category: "Categorie"
         tag: "Tag"
         merchant: "Handelaar"
-        ai: "AI"
         attachment: "Bijlage"
     convert_to_trade:
       title: "Omzetten naar handelstransactie"
@@ -358,17 +357,12 @@ nl:
           transfer: "Overboeking"
           confirmed: "Bevestigd"
           pending: "In behandeling"
-          ai_current: "AI"
-          ai_history: "AI-geschiedenis"
           attachment_with: "Met bijlage"
           attachment_without: "Zonder bijlage"
         attachment_filter:
           with: "Met bijlage"
           without: "Zonder bijlage"
         ai_filter:
-          current: "AI"
-          current_description: "De categorie is nog steeds de automatisch toegewezen categorie (AI of Bayes)."
-          history: "AI-geschiedenis"
           history_description: "Is automatisch gecategoriseerd, maar de categorie is sindsdien gewijzigd."
         type_filter:
           expense: "Uitgave"

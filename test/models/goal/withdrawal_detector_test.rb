@@ -114,14 +114,14 @@ class Goal::WithdrawalDetectorTest < ActiveSupport::TestCase
   # exists, while the posted twin arrives unstamped and is offered all over.
   test "ignores an outflow the provider has not posted yet" do
     entry = outflow(1_200)
-    entry.entryable.update!(extra: { "simplefin" => { "pending" => true } })
+    entry.entryable.update!(extra: { "plaid" => { "pending" => true } })
 
     assert_empty detect
   end
 
   test "still surfaces an outflow the provider has posted" do
     entry = outflow(1_200)
-    entry.entryable.update!(extra: { "simplefin" => { "pending" => false } })
+    entry.entryable.update!(extra: { "plaid" => { "pending" => false } })
 
     assert_equal [ entry.id ], detect.map(&:id)
   end
@@ -130,7 +130,7 @@ class Goal::WithdrawalDetectorTest < ActiveSupport::TestCase
   # panel down, hiding the posted outflow beside it too.
   test "ignores an outflow whose pending flag PostgreSQL cannot cast" do
     posted = outflow(1_000)
-    outflow(1_200).entryable.update!(extra: { "simplefin" => { "pending" => "maybe" } })
+    outflow(1_200).entryable.update!(extra: { "plaid" => { "pending" => "maybe" } })
 
     assert_equal [ posted.id ], detect.map(&:id)
   end
@@ -139,7 +139,7 @@ class Goal::WithdrawalDetectorTest < ActiveSupport::TestCase
   test "ignores an outflow whose pending flag is \"no\", as Transaction#pending? does" do
     posted = outflow(1_000)
     flagged = outflow(1_200)
-    flagged.entryable.update!(extra: { "simplefin" => { "pending" => "no" } })
+    flagged.entryable.update!(extra: { "plaid" => { "pending" => "no" } })
 
     assert flagged.entryable.pending?
     assert_equal [ posted.id ], detect.map(&:id)

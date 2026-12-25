@@ -27,7 +27,6 @@ zh-TW:
       return_volatility: 報酬波動度（%）
       return_volatility_hint: 單一年度的報酬通常會偏離預期報酬多少。12% 大約相當於平衡型投資組合；單純持有股票的波動會更大。
       funding_accounts: 計畫資金來源
-      funding_accounts_hint: 勾選計畫要動用的帳戶。若未勾選任何帳戶，則會使用您所有的現金、投資與加密貨幣帳戶。
       success_target: 信心水準目標（%）
     update:
       success: 財務自由設定已儲存

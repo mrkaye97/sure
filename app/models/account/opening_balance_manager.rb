@@ -23,7 +23,7 @@ class Account::OpeningBalanceManager
     opening_anchor_valuation&.entry&.amount || 0
   end
 
-  # Serialized per account, so concurrent calls (e.g. an assistant retrying)
+  # Serialized per account, so concurrent calls (e.g. an API client retrying)
   # can't both see "no anchor" and create two. Uncached so the reads under
   # the lock can't be served from a query cache filled before another
   # request committed its anchor.

@@ -9,18 +9,13 @@ class ConfigurationHealth::OptionalServices
     end
   end
 
-  LANGFUSE_KEYS = %w[LANGFUSE_PUBLIC_KEY LANGFUSE_SECRET_KEY].freeze
   STRIPE_KEYS = %w[STRIPE_SECRET_KEY STRIPE_WEBHOOK_SECRET].freeze
   STRIPE_PRICES = %w[STRIPE_MONTHLY_PRICE_ID STRIPE_ANNUAL_PRICE_ID].freeze
   LOGTAIL_KEYS = %w[LOGTAIL_API_KEY LOGTAIL_INGESTING_HOST].freeze
 
   # Returns only static identifiers and status metadata, never setting values.
   def checks
-    [ langfuse, sentry, skylight, stripe, posthog, logtail ]
-  end
-
-  def langfuse
-    environment_service(:langfuse, LANGFUSE_KEYS)
+    [ sentry, skylight, stripe, posthog, logtail ]
   end
 
   def sentry

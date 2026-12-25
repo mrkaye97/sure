@@ -16,10 +16,7 @@ class DemoFamilyRefreshJobTest < ActiveJob::TestCase
       password: "Password123!",
       role: :admin,
       onboarded_at: Time.current,
-      ai_enabled: true,
-      show_sidebar: true,
-      show_ai_sidebar: true,
-      ui_layout: :dashboard
+      show_sidebar: true
     )
 
     @super_admin = families(:dylan_family).users.create!(
@@ -29,10 +26,7 @@ class DemoFamilyRefreshJobTest < ActiveJob::TestCase
       password: "Password123!",
       role: :super_admin,
       onboarded_at: Time.current,
-      ai_enabled: true,
-      show_sidebar: true,
-      show_ai_sidebar: true,
-      ui_layout: :dashboard
+      show_sidebar: true
     )
   end
 

@@ -130,14 +130,6 @@ pl:
       feature_request: Zgłoś propozycję funkcji
       heading: Zostaw opinię
       title: Opinia
-    intro:
-      coming_soon: Wprowadzenie już wkrótce
-      description: Pracujemy nad bogatszym wprowadzeniem, które pozna Twoje cele,
-        kamienie milowe i codzienne potrzeby. Na razie przejdź do czatu w panelu bocznym,
-        aby porozmawiać z Sure i powiedzieć, na jakim etapie finansowej podróży jesteś.
-      not_authorized: Wprowadzenie jest dostępne tylko dla użytkowników gościnnych.
-      start_chatting: Rozpocznij rozmowę
-      welcome: Witaj!
     privacy:
       heading: Polityka prywatności
       placeholder: Treść polityki prywatności będzie wyświetlana tutaj.

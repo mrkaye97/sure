@@ -1,8 +1,6 @@
 class Family < ApplicationRecord
-  include Syncable, AutoTransferMatchable, Subscribeable, VectorSearchable
+  include Syncable, AutoTransferMatchable, Subscribeable
   include PlaidConnectable
-  include AiPromptable
-  include AiSettings
 
   DATE_FORMATS = [
     [ "MM-DD-YYYY", "%m-%d-%Y" ],
@@ -18,7 +16,6 @@ class Family < ApplicationRecord
     # QIF month-name imports rely on QifParser preserving normalized spaces.
     [ "DD MMM YYYY", "%d %b %Y" ]
   ].freeze
-
 
   MONIKERS = [ "Family", "Group" ].freeze
   SHARING_DEFAULTS = %w[shared private].freeze
@@ -41,9 +38,7 @@ class Family < ApplicationRecord
   has_many :holdings, through: :accounts
 
   has_many :tags, dependent: :destroy
-  has_many :security_classification_proposals, class_name: "Security::ClassificationProposal", dependent: :delete_all
   has_many :categories, dependent: :destroy
-  has_many :ai_comparisons, class_name: "Ai::Comparison", dependent: :delete_all
   has_many :merchants, dependent: :destroy, class_name: "FamilyMerchant"
 
   has_many :budgets, dependent: :destroy
@@ -51,7 +46,6 @@ class Family < ApplicationRecord
 
   has_many :goals, dependent: :destroy
 
-  def categorization_comparisons = ai_comparisons.for_feature(:categorize)
 
   # Net inflow into every depository account linked to any primary-currency
   # goal, over the given window. Transfers between linked accounts net to zero
@@ -113,9 +107,7 @@ class Family < ApplicationRecord
 
   public
 
-  has_many :llm_usages, dependent: :destroy
   has_many :recurring_transactions, dependent: :destroy
-  has_many :recurring_transaction_suggestions, class_name: "RecurringTransaction::Suggestion", dependent: :destroy
   has_many :recurring_occurrences, dependent: :destroy
   has_many :insights, dependent: :destroy
 
@@ -420,10 +412,6 @@ class Family < ApplicationRecord
     update!(bayes_settings: bayes_settings_object.merge(changes).to_stored)
   end
 
-  def auto_categorize_transactions_later(transactions, rule_run_id: nil)
-    Ai::GenerationRun.enqueue(:categorize, family: self, ids: transactions.pluck(:id), rule_run_id:)
-  end
-
   # Runs Bayes over the uncategorized transactions in scope the user hasn't
   # locked, transfer legs aside (they never belong in Uncategorized), and
   # excluded transactions aside too, as the uncategorized badge and Quick
@@ -502,7 +490,7 @@ class Family < ApplicationRecord
 
   # Unlocks the categories Bayes locked itself (lock_results) and the
   # merchants the matcher did (lock_similar_merchants) that are still what
-  # they set, so rules and AI may change them again. The values stay. All or
+  # they set, so rules may change them again. The values stay. All or
   # none; returns how many were unlocked.
   def clear_bayes_locks!
     locked_by_bayes = transactions.where("transactions.locked_attributes ? 'category_id'")
@@ -513,10 +501,6 @@ class Family < ApplicationRecord
       unlock_own_locks(locked_by_bayes, "category_id", "bayes", "locked_by_bayes") +
         unlock_own_locks(locked_by_matcher, "merchant_id", "similar", "locked_by_similar")
     end
-  end
-
-  def auto_detect_transaction_merchants_later(transactions, rule_run_id: nil)
-    Ai::GenerationRun.enqueue(:detect_merchants, family: self, ids: transactions.pluck(:id), rule_run_id:)
   end
 
   # Memoized per user: the layout renders the account sidebar on every page
@@ -598,13 +582,7 @@ class Family < ApplicationRecord
         .where(investments: { subtype: tax_advantaged_subtypes })
         .pluck(:id)
 
-      # Crypto accounts have an explicit tax_treatment column
-      crypto_ids = accounts
-        .joins("INNER JOIN cryptos ON cryptos.id = accounts.accountable_id AND accounts.accountable_type = 'Crypto'")
-        .where(cryptos: { tax_treatment: %w[tax_deferred tax_exempt] })
-        .pluck(:id)
-
-      investment_ids + crypto_ids + tax_advantaged_depository_account_ids
+      investment_ids + tax_advantaged_depository_account_ids
     end
   end
 
@@ -774,8 +752,7 @@ class Family < ApplicationRecord
   # Recurring detection copies `transaction.merchant_id` (see
   # RecurringTransaction::Identifier), which can point at either a
   # family-owned FamilyMerchant or a shared ProviderMerchant -- editing either
-  # (e.g. a manual rename, or ProviderMerchant::Enhancer updating a shared
-  # provider merchant's name/logo) doesn't touch `recurring_transactions`.
+  # (e.g. a manual rename) doesn't touch `recurring_transactions`.
   # Scoped to only the merchants actually referenced by this family's
   # recurring transactions, rather than all family merchants, so unrelated
   # merchant edits don't bust the cache unnecessarily.
@@ -789,46 +766,6 @@ class Family < ApplicationRecord
 
   def self_hoster?
     Rails.application.config.app_mode.self_hosted?
-  end
-
-  # Lazy so existing families get a token on first render, and resetting is
-  # revocation.
-  def bills_feed_token!
-    return bills_feed_token if bills_feed_token.present?
-
-    update!(bills_feed_token: SecureRandom.urlsafe_base64(24))
-    bills_feed_token
-  end
-
-  def reset_bills_feed_token!
-    update!(bills_feed_token: SecureRandom.urlsafe_base64(24))
-    bills_feed_token
-  end
-
-  # The URL a member subscribes to carries the MEMBER's identity, because the
-  # feed must honor per-account sharing: a member who can reach a subset of
-  # accounts must not receive the whole family's obligations. The family
-  # secret never appears in the URL; only a digest of it does, so rotating
-  # `bills_feed_token` still revokes every previously shared URL at once.
-  def bills_feed_token_for(user)
-    self.class.bills_feed_verifier.generate([ user.id, bills_feed_stamp! ])
-  end
-
-  def bills_feed_stamp!
-    Digest::SHA256.hexdigest(bills_feed_token!).first(16)
-  end
-
-  # Non-minting read for the verification side: a family that never rendered
-  # a feed link has no token, and a signed URL from some earlier life must
-  # not conjure one into existence to match against.
-  def bills_feed_stamp
-    return nil if bills_feed_token.blank?
-
-    Digest::SHA256.hexdigest(bills_feed_token).first(16)
-  end
-
-  def self.bills_feed_verifier
-    Rails.application.message_verifier("bills-user-feed")
   end
 
   # The family's timezone, validated and with a safe fallback -- used both by
@@ -949,11 +886,6 @@ class Family < ApplicationRecord
       ids.size
     end
 
-    # Mirrors the inline `investment_ids` / `crypto_ids` SQL blocks in
-    # `tax_advantaged_account_ids`. Joins `depositories` and filters by
-    # `Depository::TAX_ADVANTAGED_SUBTYPES` (currently `%w[hsa]`). Extracted
-    # rather than inlined because the existing two blocks are already long
-    # enough; the extraction keeps `tax_advantaged_account_ids` readable.
     def tax_advantaged_depository_account_ids
       accounts
         .joins("INNER JOIN depositories ON depositories.id = accounts.accountable_id AND accounts.accountable_type = 'Depository'")

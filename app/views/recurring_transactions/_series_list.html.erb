@@ -1,0 +1,66 @@
+<%# locals: (series:) %>
+
+<div class="space-y-3">
+  <% if preview_features_enabled? %>
+    <div class="flex items-center justify-end gap-2">
+      <%= render DS::Link.new(
+        text: t("recurring_transactions.new.income_title"),
+        icon: "plus",
+        variant: "outline",
+        href: new_recurring_transaction_path(income: 1),
+        frame: :modal
+      ) %>
+      <%= render DS::Link.new(
+        text: t("recurring_transactions.new.title"),
+        icon: "plus",
+        variant: "primary",
+        href: new_recurring_transaction_path,
+        frame: :modal
+      ) %>
+    </div>
+  <% end %>
+
+  <% if series.any? %>
+    <%= render DS::Table.new(rows: series, label: t("recurring_transactions.title")) do |table| %>
+      <% table.with_column(t("recurring_transactions.table.merchant")) { |recurring_transaction| recurring_transaction.display_name } %>
+      <% table.with_column(t("recurring_transactions.table.amount"), numeric: true, class: "privacy-sensitive") { |recurring_transaction| format_money(-recurring_transaction.amount_money) } %>
+      <% table.with_column(t("recurring_transactions.table.frequency")) { |recurring_transaction| frequency_label(recurring_transaction) } %>
+      <% table.with_column(t("recurring_transactions.table.next_date")) { |recurring_transaction| recurring_transaction.active? ? l(recurring_transaction.next_expected_date, format: :short_with_year) : "–" } %>
+      <% table.with_column(t("recurring_transactions.table.status")) do |recurring_transaction| %>
+        <%= render DS::Pill.new(label: t("recurring_transactions.status.#{recurring_transaction.status}"), tone: recurring_status_pill_tone(recurring_transaction.status), marker: false) %>
+      <% end %>
+      <% table.with_column(t("recurring_transactions.table.actions")) do |recurring_transaction| %>
+        <% if series_writable?(recurring_transaction) %>
+          <%= render DS::Menu.new do |menu| %>
+            <% if preview_features_enabled? %>
+              <% menu.with_item(variant: "link", text: t("recurring_transactions.edit.trigger_label"), icon: "pencil",
+                                href: edit_recurring_transaction_path(recurring_transaction), data: { turbo_frame: :modal }) %>
+            <% end %>
+            <% menu.with_item(variant: "button", method: :post,
+                              text: t("recurring_transactions.actions.#{recurring_transaction.active? ? :pause : :resume}"),
+                              icon: recurring_transaction.active? ? "pause" : "play",
+                              href: toggle_status_recurring_transaction_path(recurring_transaction)) %>
+            <% menu.with_item(variant: "button", method: :delete, destructive: true,
+                              text: t("recurring_transactions.actions.delete"),
+                              icon: "trash-2",
+                              href: recurring_transaction_path(recurring_transaction),
+                              confirm: CustomConfirm.new(
+                                destructive: true,
+                                title: t("recurring_transactions.actions.delete"),
+                                body: t(recurring_transaction.typed_income? ? "recurring_transactions.confirm_delete_income" : "recurring_transactions.confirm_delete", name: recurring_transaction.display_name),
+                                btn_text: t("recurring_transactions.actions.delete")
+                              )) %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <div class="bg-container rounded-xl shadow-border-xs p-4">
+      <%= render DS::EmptyState.new(
+        icon: "repeat",
+        title: t("recurring_transactions.empty.title"),
+        description: t("recurring_transactions.empty.description")
+      ) %>
+    </div>
+  <% end %>
+</div>

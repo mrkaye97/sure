@@ -102,7 +102,6 @@ fr:
       fresh_button: Repartir de zéro
       title: Configurez votre budget
     edit:
-      autosuggest_description: Cela sera basé sur l'historique des transactions. L'IA peut faire des erreurs, vérifiez avant de continuer.
       autosuggest_title: Suggestion automatique de revenus et de budget de dépenses
       budgeted_spending: Dépenses budgétisées
       continue: Continuer

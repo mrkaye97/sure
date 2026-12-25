@@ -101,7 +101,7 @@ class InactiveFamilyCleanerJobTest < ActiveJob::TestCase
     old_family.users.create!(
       first_name: "Old", last_name: "User", email: "old-abandoned@example.com",
       password: "Password123!", role: :admin, onboarded_at: 90.days.ago,
-      ai_enabled: true, show_sidebar: true, show_ai_sidebar: true, ui_layout: :dashboard
+      show_sidebar: true
     )
     # No subscription created
 
@@ -117,7 +117,7 @@ class InactiveFamilyCleanerJobTest < ActiveJob::TestCase
     recent_family.users.create!(
       first_name: "New", last_name: "User", email: "newuser-recent@example.com",
       password: "Password123!", role: :admin, onboarded_at: 1.day.ago,
-      ai_enabled: true, show_sidebar: true, show_ai_sidebar: true, ui_layout: :dashboard
+      show_sidebar: true
     )
 
     InactiveFamilyCleanerJob.perform_now

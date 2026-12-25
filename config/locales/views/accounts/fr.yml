@@ -250,7 +250,6 @@ fr:
       taxable: Imposable
     types:
       credit_card: Carte de crédit
-      crypto: Crypto
       depository: Liquidités
       investment: Investissement
       loan: Prêt
@@ -260,7 +259,6 @@ fr:
       vehicle: Véhicule
     types_plural:
       credit_card: Cartes de crédit
-      crypto: Cryptomonnaies
       depository: Espèces
       investment: Investissements
       loan: Prêts

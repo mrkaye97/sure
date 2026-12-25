@@ -55,10 +55,6 @@ class AccountsTest < ApplicationSystemTestCase
     assert_account_created("Investment")
   end
 
-  test "can create crypto account" do
-    assert_account_created("Crypto")
-  end
-
   test "can create property account" do
     # Step 1: Select property type and enter basic details
     click_link "Property"
@@ -177,7 +173,7 @@ class AccountsTest < ApplicationSystemTestCase
 
     def assert_account_created(accountable_type, &block)
       click_link Accountable.from_type(accountable_type).singular_display_name
-      click_link "Enter account balance" if accountable_type.in?(%w[Depository Investment Crypto Loan CreditCard])
+      click_link "Enter account balance" if accountable_type.in?(%w[Depository Investment Loan CreditCard])
 
       account_name = "[system test] #{accountable_type} Account"
       institution_name = "[system test] Institution"

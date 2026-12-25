@@ -38,37 +38,6 @@ class DashboardInvestmentSummaryTest < ApplicationSystemTestCase
     assert_fits_with_two_columns
   end
 
-  test "the holdings table fits the card a 1024px window leaves it" do
-    page.current_window.resize_to(1024, 900)
-    sign_in @user
-
-    assert_fits_with_two_columns
-  end
-
-  test "the holdings table fits the narrow two-column card" do
-    @user.update!(show_sidebar: true, show_ai_sidebar: true,
-                  preferences: (@user.preferences || {}).merge("dashboard_two_column" => true))
-    assert @user.family.assistant_enabled?, "the AI sidebar only opens when the family has the assistant enabled"
-    page.current_window.resize_to(1600, 1400)
-    sign_in @user
-
-    find("#investment-summary table")
-    widths = page.evaluate_script(<<~JS)
-      (() => {
-        const section = document.querySelector("section[data-section-key='investment_summary']");
-        const main = document.getElementById("main");
-        const frame = document.querySelector("#{REGION}").parentElement;
-        const style = getComputedStyle(frame);
-        const content = frame.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-        return { section: section.getBoundingClientRect().width, main: main.clientWidth, frame: content };
-      })()
-    JS
-    assert_operator widths["section"], :<, widths["main"] / 2.0, "the dashboard is not two-column: #{widths.inspect}"
-    assert_operator widths["frame"], :<, 448, "the card is wide enough for four columns, so this test proves nothing: #{widths.inspect}"
-
-    assert_fits_with_two_columns
-  end
-
   test "the holdings table scrolls sideways when even two columns do not fit" do
     page.current_window.resize_to(280, 700)
     sign_in @user

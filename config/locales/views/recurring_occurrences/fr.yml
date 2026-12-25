@@ -1,11 +1,6 @@
 ---
 fr:
   recurring_occurrences:
-    history_status:
-      missed: Manquée
-      paid: Payée
-      scheduled: Planifiée
-      skipped: Ignorée
     mark_paid:
       success: Facture marquée comme payée
     override_amount:
@@ -48,7 +43,6 @@ fr:
       unlink: Délier
       used_up: Déjà utilisée
       used_up_hint: "D'autres factures utilisent déjà tout le montant de cette transaction."
-      view_bill: Voir la facture
     skip:
       success: Facture ignorée
     snooze:

@@ -12,7 +12,6 @@ fr:
       balance_reconciliation:
         labels:
           adjustments: Ajustements
-          buys: Achats
           change_in_brokerage_cash: Variation des liquidités de courtage
           change_in_holdings_market: Variation des holdings (activité des prix du marché)
           change_in_holdings_trades: Évolution des holdings (achats/ventes)
@@ -28,14 +27,12 @@ fr:
           net_principal_change: Variation nette du capital
           net_value_change: Variation de la valeur nette
           payments: Paiements
-          sells: Ventes
           start_balance: Début du solde
           start_principal: Démarrer le principal
           start_value: Valeur de départ
         tooltips:
           adjustments: Rapprochements manuels ou autres ajustements
           adjustments_asset: Corrections de valeur ou expertises manuelles
-          buys: Achats de crypto pendant la journée
           change_in_brokerage_cash: Variation nette des liquidités provenant des dépôts, des retraits et des transactions
           change_in_holdings_market: Variation de la valeur des holdings en raison des mouvements des prix du marché
           change_in_holdings_trades: Impact sur les holdings de l'achat et de la vente de titres
@@ -46,7 +43,6 @@ fr:
           end_value: La valeur calculée après tous les changements
           final_balance: Le solde final du compte pour la journée
           final_balance_credit: Le solde final dû pour la journée
-          final_balance_crypto: La valeur finale des holdings cryptographiques pour la journée
           final_balance_investment: La valeur finale du portefeuille pour la journée
           final_principal: Le solde principal final de la journée
           final_value: La valeur finale de l'actif pour la journée
@@ -55,10 +51,8 @@ fr:
           net_principal_change: Remboursements du capital et nouveaux emprunts dans la journée
           net_value_change: Tous les changements de valeur, y compris les améliorations et la dépréciation
           payments: Paiements effectués sur la carte pendant la journée
-          sells: Ventes de crypto en journée
           start_balance: Le solde du compte au début de cette journée
           start_balance_credit: Le solde dû en début de journée
-          start_balance_crypto: La valeur des holdings cryptographiques au début de cette journée
           start_balance_investment: La valeur totale du portefeuille au début de cette journée
           start_principal: Le solde principal au début de cette journée
           start_value: La valeur de l'actif au début de cette journée

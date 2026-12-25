@@ -23,10 +23,6 @@ tr:
         no_users: Kullanıcı bulunamadı.
         not_available: yok
         role_descriptions:
-          admin: Aile yöneticisi. API anahtarları, içe aktarmalar ve AI istemleri
-            gibi gelişmiş ayarlara erişebilir.
-          guest: Giriş iş akışları için kasıtlı olarak kısıtlanmış izinlere sahip
-            asistan öncelikli deneyim.
           member: Temel kullanıcı erişimi. Kendi hesaplarını, işlemlerini ve ayarlarını
             yönetebilir.
           super_admin: Örnek yöneticisi. SSO sağlayıcılarını, kullanıcı rollerini

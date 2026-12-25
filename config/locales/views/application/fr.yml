@@ -56,7 +56,6 @@ fr:
         chips:
           all: Tout
           bank: Banques
-          crypto: Cryptomonnaie
           investment: Investissements
         placeholder: Fournisseurs de recherche
       setup_steps:

@@ -1,11 +1,6 @@
 ---
 tr:
   recurring_occurrences:
-    history_status:
-      paid: Ödendi
-      skipped: Atlandı
-      missed: Ödenmedi
-      scheduled: Ödenecek
     show:
       due_on: 'Son ödeme: %{date}'
       paid_of: '%{paid} / %{expected} ödendi'
@@ -42,7 +37,6 @@ tr:
       skip: Atla
       snooze_week: Bir hafta ertele
       reopen: Yeniden aç
-      view_bill: Faturayı görüntüle
     mark_paid:
       success: Fatura ödendi olarak işaretlendi
     skip:

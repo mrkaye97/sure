@@ -52,7 +52,6 @@ tr:
         chips:
           all: Tümü
           bank: Bankalar
-          crypto: Kripto
           investment: Yatırımlar
         placeholder: Sağlayıcıları ara
       setup_steps:

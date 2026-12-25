@@ -12,12 +12,8 @@ zh-CN:
       changed_afterwards: 该分类之后已被修改。
       deleted_category: 已不存在的分类
       sources:
-        ai: AI
         bayes: 本地贝叶斯分类器
       labels:
-        ai:
-          current: AI
-          history: AI 历史
         bayes:
           current: 贝叶斯
           history: 贝叶斯历史
@@ -293,7 +289,6 @@ zh-CN:
         category: 分类
         tag: 标签
         merchant: 商户
-        ai: AI
         attachment: 附件
     convert_to_trade:
       title: 转换为证券交易
@@ -362,17 +357,12 @@ zh-CN:
           transfer: 转账
           confirmed: 已确认
           pending: 待处理
-          ai_current: AI
-          ai_history: AI 历史
           attachment_with: 含附件
           attachment_without: 无附件
         attachment_filter:
           with: 含附件
           without: 无附件
         ai_filter:
-          current: AI
-          current_description: 分类仍为自动分配的分类（AI 或贝叶斯）。
-          history: AI 历史
           history_description: 曾被自动分类，但之后分类已被修改。
         type_filter:
           expense: 支出

@@ -19,18 +19,6 @@ id:
       acknowledge: Mengerti
       acknowledge_title: Sembunyikan ini sampai angka berubah
       new: Baru
-      dig_in: Pelajari lebih lanjut bersama AI
-    dig_in:
-      prompt: |-
-        Bantu saya mendalami wawasan ini.
-
-        Wawasan: %{title}
-        Temuan Sure: %{body}
-        Periode: %{period}
-        Data:
-        %{facts}
-
-        Apa penyebabnya, dan adakah tindakan yang sebaiknya saya ambil?
     feed:
       view_all: Lihat semua wawasan
       header: Terbaru

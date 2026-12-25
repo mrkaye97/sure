@@ -33,8 +33,6 @@
         <%= t(".property_value") %>
       <% elsif account.vehicle? %>
         <%= t(".vehicle_value") %>
-      <% elsif account.crypto? %>
-        <%= t(".crypto_balance") %>
       <% elsif account.other_asset? %>
         <%= t(".asset_value") %>
       <% elsif account.other_liability? %>

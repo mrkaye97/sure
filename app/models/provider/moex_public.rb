@@ -1,5 +1,5 @@
 # Moscow Exchange (MOEX) market-data provider built on the free, keyless ISS
-# API (https://iss.moex.com/iss). Mirrors Provider::BinancePublic: no API key,
+# API (https://iss.moex.com/iss). No API key,
 # public endpoints only, Faraday client with retry/timeouts, RateLimitable
 # throttling, and SslConfigurable for self-hosted CA support.
 #
@@ -21,7 +21,7 @@ class Provider::MoexPublic < Provider
   # ISS is generous but we still space requests to be a good citizen.
   MIN_REQUEST_INTERVAL = 0.15
 
-  # Moscow Exchange ISO 10383 operating MIC. Like BinancePublic we intentionally
+  # Moscow Exchange ISO 10383 operating MIC. We intentionally
   # do NOT propagate a country code to search results — the resolver treats a nil
   # candidate country as a wildcard, so any family resolves a MOEX pick.
   MOEX_MIC = "MISX".freeze
@@ -589,7 +589,7 @@ class Provider::MoexPublic < Provider
     end
 
     # Preserve MoexPublic::Error subclasses (e.g. InvalidSecurityPriceError)
-    # through with_provider_response, mirroring BinancePublic. The inherited
+    # through with_provider_response. The inherited
     # RateLimitable transformer would otherwise downcast them to Error.
     def default_error_transformer(error)
       return error if error.is_a?(self.class::Error)

@@ -216,7 +216,6 @@ de:
         category: Kategorie
         tag: Tag
         merchant: Händler
-        ai: KI
         attachment: Anhang
         balance_updates: "Kontostände"
     convert_to_trade:
@@ -276,8 +275,6 @@ de:
           transfer: Überweisung
           confirmed: Bestätigt
           pending: Ausstehend
-          ai_current: KI
-          ai_history: KI-Verlauf
           attachment_with: Mit Anhang
           attachment_without: Ohne Anhang
           balance_updates: "Synchronisierte Kontostände"
@@ -285,9 +282,6 @@ de:
           with: Mit Anhang
           without: Ohne Anhang
         ai_filter:
-          current: KI
-          current_description: Die Kategorie ist noch die automatisch zugewiesene (KI oder Bayes).
-          history: KI-Verlauf
           history_description: Wurde automatisch kategorisiert, die Kategorie wurde seitdem aber geändert.
         type_filter:
           expense: Ausgabe
@@ -454,12 +448,8 @@ de:
       changed_afterwards: "Die Kategorie wurde danach geändert."
       deleted_category: "eine Kategorie, die es nicht mehr gibt"
       sources:
-        ai: "KI"
         bayes: "den lokalen Bayes-Klassifikator"
       labels:
-        ai:
-          current: "KI"
-          history: "KI-Verlauf"
         bayes:
           current: "Bayes"
           history: "Bayes-Verlauf"

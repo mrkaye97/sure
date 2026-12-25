@@ -11,8 +11,7 @@ module Security::Provided
     # enabled provider can't be built (e.g. no API key), the keyless Yahoo
     # Finance provider takes its place, unless that is already enabled. Only
     # the first position is substituted, so the substitute is the default for
-    # securities without an assigned provider; price_data_provider still sends
-    # crypto to an enabled crypto provider such as Binance.
+    # securities without an assigned provider.
     def providers
       names = Setting.enabled_securities_providers
       substitute = !names.include?(KEYLESS_FALLBACK_PROVIDER)
@@ -265,10 +264,8 @@ module Security::Provided
     return default unless default && self.class.keyless_substitute?(default)
 
     # Yahoo is standing in for a provider with no key. It serves the shares,
-    # ETFs and funds that provider would have priced. Crypto goes to an
-    # enabled crypto provider (Binance), and a listing Yahoo can't resolve is
-    # skipped rather than priced as another one (BHP alone is the NYSE ADR).
-    return candidates.find { |provider| provider.is_a?(Provider::BinancePublic) } if crypto_listing?
+    # ETFs and funds that provider would have priced. A listing
+    # Yahoo can't resolve is skipped rather than priced as another one (BHP alone is the NYSE ADR).
     return default if Provider::YahooFinance.venue_supported?(exchange_operating_mic, ticker: ticker)
 
     nil
@@ -287,14 +284,6 @@ module Security::Provided
     return :stale if failed_fetch_count.to_i > 0
     :ok
   end
-
-  # A crypto asset as either form stores it: a Binance listing (crypto?) or
-  # the CRYPTO:BTC ticker the holdings processors write without a MIC.
-  def crypto_listing?
-    crypto? || ticker.to_s.start_with?(Provider::BinancePublic::CRYPTO_PREFIX)
-  end
-  private :crypto_listing?
-
   def find_or_fetch_price(date: Date.current, cache: true)
     price = prices.find_by(date: date)
 
@@ -383,7 +372,7 @@ module Security::Provided
     # nothing is known yet:
     # - `supplies_classification?` first: a provider with no sector to give
     #   never fills the columns below, so without it the gate never closes.
-    # - No source: cash and crypto carry a `default` source, which no provider
+    # - No source: cash carries a `default` source, which no provider
     #   improves on. A sector alone does not close the gate, since it leaves
     #   the asset class unanswered.
     # - Not yet asked of this provider: an answer that holds nothing (a bond,
@@ -502,10 +491,9 @@ module Security::Provided
 
   # Enriches the security with a brand logo from a dedicated logo provider
   # (T-Invest), independent of which provider supplies prices. No-op when the
-  # logo is already set, for crypto (own logo path), or when no logo provider /
+  # logo is already set, or when no logo provider /
   # token is configured. Runs every details import while the logo is missing.
   def import_brand_logo(clear_cache: false)
-    return if crypto?
     return if logo_url.present? && !clear_cache
 
     provider = brand_logo_provider

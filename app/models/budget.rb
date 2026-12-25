@@ -106,7 +106,7 @@ class Budget < ApplicationRecord
     # without writing a budget, budget line or rollover: for pages that only
     # read one, like Reports. Read as `user`, as find_or_bootstrap does, so a
     # household budget never falls back to every account when Current.user is
-    # unset (the assistant runs in a job).
+    # unset (e.g. in a job).
     def find_existing(family, start_date:, user: nil)
       budget_start, budget_end = period_for(start_date, family: family)
       family.budgets

@@ -5,9 +5,7 @@ class Transaction::CategoryProvenance
     enrichments = transaction.auto_category_enrichments.to_a
     return nil if enrichments.empty?
 
-    # value is the jsonb string of the category UUID (see
-    # Family::AutoCategorizer#cached_transaction_ids:
-    # `data_enrichments.value = to_jsonb(transactions.category_id::text)`).
+    # value is the jsonb string of the category UUID.
     # A row superseded by a later manual or automatic assignment never counts
     # as current, matching Transaction::Search's un-superseded filter.
     matching = enrichments.find do |e|

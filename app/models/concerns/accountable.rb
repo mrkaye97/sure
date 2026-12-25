@@ -1,7 +1,7 @@
 module Accountable
   extend ActiveSupport::Concern
 
-  TYPES = %w[Depository Investment Crypto Property Vehicle OtherAsset CreditCard Loan OtherLiability]
+  TYPES = %w[Depository Investment Property Vehicle OtherAsset CreditCard Loan OtherLiability]
 
   # Define empty hash to ensure all accountables have this defined
   SUBTYPES = {}.freeze
@@ -71,7 +71,7 @@ module Accountable
     end
 
     def legacy_display_name
-      return singular_display_name if name.in?([ "Depository", "Crypto" ])
+      return singular_display_name if name == "Depository"
 
       singular_display_name.pluralize
     end
@@ -80,8 +80,6 @@ module Accountable
       case name
       when "Depository"
         "Cash"
-      when "Crypto"
-        "Crypto"
       else
         name.underscore.humanize
       end

@@ -3,7 +3,6 @@ de:
   portfolios:
     empty_state:
       add_account: Anlagekonto hinzufügen
-      description: Depot-, Vorsorge- und Krypto-Konten, die du in deine Finanzen und Berichte einbeziehst, erscheinen hier mit ihrem Saldo.
       title: Keine Anlagekonten zum Anzeigen
     holdings:
       columns:

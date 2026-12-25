@@ -5,7 +5,6 @@ de:
       privacy_mode: Datenschutzmodus umschalten
       skip_to_main: Zum Hauptinhalt springen
       nav:
-        assistant: Assistent
         budgets: Budgets
         home: Startseite
         plan: Plan
@@ -13,10 +12,8 @@ de:
         reports: Berichte
         transactions: Transaktionen
         goals: Ziele
-        bills: "Rechnungen"
       insights: Insights
       resize_left_sidebar: Breite der Kontenleiste ändern
-      resize_right_sidebar: Breite der Assistenzleiste ändern
       release_highlight:
         title: "Neuigkeiten"
         done: "Verstanden"

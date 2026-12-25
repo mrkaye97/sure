@@ -51,21 +51,16 @@ class ReleaseHighlightsSystemTest < ApplicationSystemTestCase
   # <dialog> above anything else on the page, and its pointer-events: none
   # took every click on the drawer with it, Close included.
   test "a drawer opened by the first click stays usable and the popup waits for it" do
-    @user.update!(preferences: @user.preferences.merge("preview_features_enabled" => true))
-    due = 6.days.ago.to_date
-    bill = @user.family.recurring_transactions.create!(
-      name: "City Water", account: accounts(:depository), amount: 80, currency: "USD",
-      expected_day_of_month: due.day, last_occurrence_date: 2.months.ago.to_date,
-      next_expected_date: due, status: "active"
-    )
+    accounts(:depository).entries.create!(name: "City Water", date: Date.current, amount: 80, currency: "USD",
+      entryable: Transaction.new)
 
-    visit bills_url
-    first("a[data-turbo-frame='drawer'][href^='#{bill_path(bill)}']").click
+    visit transactions_url
+    find("a[data-turbo-frame='drawer']", text: "City Water", match: :first).click
 
-    assert_selector "dialog[open]", text: "City Water"
+    assert_selector "dialog[open]", text: "$80.00"
     assert_no_selector "dialog[open]", text: "Hotfix release notes"
-    within("dialog[open]", text: "City Water") { click_on I18n.t("ds.dialog.close") }
-    assert_no_selector "dialog[open]", text: "City Water"
+    within("dialog[open]", text: "$80.00") { click_on I18n.t("ds.dialog.close") }
+    assert_no_selector "dialog[open]", text: "$80.00"
 
     within("dialog[open]", text: "Hotfix release notes") do
       click_on I18n.t("layouts.application.release_highlight.done")

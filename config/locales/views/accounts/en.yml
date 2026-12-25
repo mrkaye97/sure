@@ -224,7 +224,6 @@ en:
     types:
       depository: Cash
       investment: Investment
-      crypto: Crypto
       property: Property
       vehicle: Vehicle
       other_asset: Other Asset
@@ -234,7 +233,6 @@ en:
     types_plural:
       depository: Cash
       investment: Investments
-      crypto: Crypto
       property: Properties
       vehicle: Vehicles
       other_asset: Other Assets

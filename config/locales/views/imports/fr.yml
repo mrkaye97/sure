@@ -315,20 +315,11 @@ fr:
     configuration_locked: 'Les données de cet import sont déjà dans Sure : ses fichiers et ses choix ne peuvent donc plus changer. Réessayez pour le terminer, ou supprimez-le pour recommencer.'
     create:
       csv_uploaded: CSV téléversé avec succès.
-      document_provider_not_configured: Aucun magasin de vecteurs n'est configuré pour les téléversements de documents.
-      document_too_large: Le document est trop volumineux. La taille maximale est de %{max_size} Mo.
-      document_upload_failed: Nous n'avons pas pu téléverser le document dans le magasin de vecteurs. Veuillez réessayer.
-      document_uploaded: Document téléversé avec succès.
-      duplicate_pdf_unavailable: Ce PDF est déjà enregistré comme un relevé auquel vous ne pouvez pas accéder.
       file_too_large: Le fichier est trop volumineux. La taille maximale est de %{max_size} Mo.
-      invalid_document_file_type: Type de fichier de document invalide pour le magasin de vecteurs actif.
       invalid_file_type: Type de fichier invalide. Veuillez téléverser un fichier CSV.
       invalid_ndjson_file_type: Type ou format de fichier invalide. Veuillez téléverser un fichier d'export .ndjson ou .json valide.
-      invalid_pdf: Le fichier téléversé n'est pas un PDF valide.
       missing_upload: Nous n'avons pas reçu votre fichier. Veuillez réessayer de le téléverser.
       ndjson_uploaded: Fichier NDJSON téléversé avec succès.
-      pdf_processing: Votre PDF est en cours de traitement. Vous recevrez un e-mail lorsque l'analyse sera terminée.
-      pdf_too_large: Le fichier PDF est trop volumineux. La taille maximale est de %{max_size} Mo.
     date_format:
       description: Le format de date a été détecté automatiquement depuis votre fichier. Modifiez-le si les dates semblent incorrectes.
       error_description: Aucun des formats de date pris en charge n'a pu analyser les dates dans ce fichier. Veuillez vérifier que le fichier contient des entrées de date valides.
@@ -337,14 +328,6 @@ fr:
       preview: Première date analysée
     destroy:
       deleted: Votre importation a été supprimée.
-    document_types:
-      bank_statement: Relevé bancaire
-      contract: Contrat
-      credit_card_statement: Relevé de carte de crédit
-      financial_document: Document financier
-      investment_statement: Relevé d'investissement
-      other: Autre document
-      unknown: Document inconnu
     dry_run_resources:
       accounts: Comptes
       balances: Soldes
@@ -389,8 +372,6 @@ fr:
       import_accounts: Importer les comptes
       import_actual: Importer à partir du budget réel
       import_categories: Importer les catégories
-      import_file: Importer un document
-      import_file_description: Analyse par IA pour les PDF et téléversement de fichiers avec recherche
       import_merchants: Importer des commerçants
       import_mint: Importer depuis Mint
       import_monarch: Importer depuis Monarch
@@ -407,53 +388,6 @@ fr:
       tab_financial_tools: Outils financiers et fichiers
       tab_raw_data: Données brutes
       title: Nouvelle importation
-    pdf_import:
-      already_recorded_note:
-        one: "%{count} transaction figurait déjà dans ce compte et a été rapprochée du relevé."
-        other: "%{count} transactions figuraient déjà dans ce compte et ont été rapprochées du relevé."
-      back_to_dashboard: Retour au tableau de bord
-      back_to_imports: Retour aux importations
-      check_status: Vérifier le statut
-      complete_description: Nous avons analysé votre PDF et voici ce que nous avons trouvé.
-      complete_fully_reconciled:
-        one: 'Toutes les transactions de ce relevé figuraient déjà dans votre compte. %{count} a été rapprochée et marquée comme telle : rien n''était à importer.'
-        other: 'Toutes les transactions de ce relevé figuraient déjà dans votre compte. Les %{count} ont été rapprochées et marquées comme telles : rien n''était à importer.'
-      complete_title: Document analysé
-      create_account: Créer un compte
-      delete_import: Supprimer l'importation
-      document_type_label: Type de document
-      email_sent_notice: Un e-mail vous a été envoyé avec les prochaines étapes.
-      failed_description: Nous n'avons pas pu traiter votre document PDF. Veuillez réessayer ou contacter le support.
-      failed_title: Traitement échoué
-      no_accounts: Aucun compte disponible. Veuillez d'abord créer un compte.
-      processing_description: Nous analysons votre document à l'aide de l'IA. Cela peut prendre un moment. Vous recevrez un e-mail lorsque l'analyse sera terminée.
-      processing_failed_generic: 'Traitement échoué : %{error}'
-      processing_failed_with_message: "%{message}"
-      processing_title: Traitement de votre PDF
-      publish_transactions:
-        one: Publier %{count} transaction
-        other: Publier %{count} transactions
-      ready_for_review_description:
-        one: "Nous avons extrait %{count} transaction de votre relevé. Examinez-la et publiez-la pour l'ajouter."
-        other: "Nous avons extrait %{count} transactions de votre relevé. Examinez-les et publiez-les pour les ajouter."
-      ready_for_review_title: Prêt pour l'examen
-      review_transactions: Examiner les transactions
-      save_account: Enregistrer
-      select_account: Importer vers le compte
-      select_account_hint: Choisissez dans quel compte importer ces transactions.
-      select_account_placeholder: Sélectionnez un compte...
-      select_account_to_continue: Veuillez sélectionner un compte ci-dessus pour continuer.
-      source_statement: Relevé source
-      summary_label: Résumé
-      transactions_extracted: Transactions extraites
-      transactions_extracted_count:
-        one: "%{count} transaction"
-        other: "%{count} transactions"
-      try_again: Réessayer
-      unknown_document_type: Inconnu
-      unknown_state_description: Cette importation est dans un état inattendu. Veuillez retourner aux importations.
-      unknown_state_title: État inconnu
-      view_summary: Voir le récapitulatif de l'import
     publish:
       guest_new_categories_or_tags: Les invités ne peuvent pas créer de catégories ni d'étiquettes. Associez-les à des catégories ou étiquettes existantes, ou laissez-les vides.
       max_rows_exceeded: Votre importation dépasse le nombre maximal de lignes de %{max}.
@@ -541,20 +475,6 @@ fr:
           not_verified: Non vérifié
           reverted: Rétabli
         title: Vérification de la relecture
-    summary:
-      already_recorded: Déjà enregistrée
-      already_recorded_hint: Rapprochée d'une transaction que ce compte contenait déjà, et marquée comme rapprochée.
-      awaiting_review: En attente d'examen
-      close: Fermer
-      extracted: Trouvée sur le relevé
-      fully_reconciled:
-        one: 'Rien n''était à importer : l''unique transaction du relevé était déjà enregistrée.'
-        other: 'Rien n''était à importer : les %{count} transactions étaient déjà enregistrées.'
-      imported: Importée comme nouvelle
-      statement_evidence_html: Rapprochée de %{statement}.
-      subtitle: Ce qu'est devenue chaque transaction de ce relevé dans %{account}.
-      subtitle_no_account: Ce qu'est devenue chaque transaction de ce relevé.
-      title: Récapitulatif de l'import
     table:
       empty: Aucune importation pour l'instant.
       header:
@@ -584,7 +504,6 @@ fr:
           document_import: Document
           merchant_import: Commerçant
           mint_import: Mint
-          pdf_import: PDF
           qif_import: QIF
           rule_import: Règle
           sure_import: Sure
@@ -600,7 +519,6 @@ fr:
       merchant_import: Importation de commerçants
       mint_import: Import Mint
       monarch_import: Import Monarch
-      pdf_import: Import PDF
       qif_import: Import QIF
       rule_import: Import de règles
       sure_import: Import Sure
@@ -608,6 +526,5 @@ fr:
       transaction_import: Import de transactions
       ynab_import: Importation YNAB
     update:
-      account_locked: Cet import a déjà été publié, son compte ne peut donc plus être modifié. Rétablissez-le d'abord si vous devez l'importer ailleurs.
       account_saved: Compte enregistré.
       invalid_account: Compte introuvable.

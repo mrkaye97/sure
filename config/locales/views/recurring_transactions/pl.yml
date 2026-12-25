@@ -137,11 +137,6 @@ pl:
       triggers:
       - zakończeniu importu CSV (transakcje, transakcje giełdowe, konta itd.)
       - zakończeniu synchronizacji dowolnego dostawcy (Plaid, SimpleFIN itd.)
-    manage:
-      cta: Otwórz wszystkie rachunki
-      description: Stamtąd zgłaszaj, edytuj, wstrzymuj i płać wszystko. Ta strona
-        steruje wykrywaniem.
-      title: Twoje rachunki znajdziesz na stronie Rachunki
     marked_active: Transakcję cykliczną oznaczono jako aktywną
     marked_as_recurring: Transakcja została oznaczona jako cykliczna
     marked_inactive: Transakcję cykliczną oznaczono jako nieaktywną
@@ -151,9 +146,6 @@ pl:
       pick_different: Zacznij od innej transakcji
       search_all_cta: Przeszukaj wszystkie swoje transakcje
       search_all_prompt: Nie widzisz tego, czego szukasz?
-      smart_fill: Inteligentne wypełnianie z AI
-      smart_fill_applied: AI zasugerowało te wartości na podstawie historii obciążeń.
-        Sprawdź przed zapisaniem.
       start_from_hint: Opcjonalne. Wybranie jednej tylko wypełnia formularz; nadal
         możesz wszystko zmienić.
       start_from_income_title: Zacznij od wykrytego cyklicznego wpływu
@@ -184,10 +176,6 @@ pl:
         nadchodzące prognozowane transakcje.
       enable_label: Włącz transakcje cykliczne
     settings_updated: Ustawienia transakcji cyklicznych zostały zaktualizowane
-    smart_fills:
-      create:
-        failed: Nie udało się teraz przeanalizować historii obciążeń. Formularz zachował
-          własne wartości transakcji.
     status:
       active: Aktywna
       ended: Zakończona

@@ -4,7 +4,6 @@ en:
     account_sharings: Account sharing
     account_statements: Statement vault
     accounts: Accounts
-    ai_prompts: AI Prompts
     api_key: API Key
     api_keys: API Keys
     appearance: Appearance
@@ -15,10 +14,8 @@ en:
     categories: Categories
     categorize: Categorize
     changelog: What's new
-    chats: Chats
     classifier: Classifier
     credit_cards: Credit cards
-    cryptos: Crypto
     dashboard: Dashboard
     debug: Debug
     debugs: Debug
@@ -37,10 +34,7 @@ en:
     investments: Investments
     invitations: Invitations
     invite_codes: Invite codes
-    llm_usage: LLM Usage
-    llm_usages: LLM Usage
     loans: Loans
-    mcp: MCP Server
     merchants: Merchants
     messages: Messages
     mfa: Two-factor authentication

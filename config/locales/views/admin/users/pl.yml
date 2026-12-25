@@ -76,10 +76,6 @@ pl:
             Zezwól ponownie tylko wtedy, gdy usunięcie było przypadkowe.
           title: Usunięte tożsamości SSO
         role_descriptions:
-          admin: Administrator rodziny. Ma dostęp do ustawień zaawansowanych, takich
-            jak klucze API, importy i prompty AI.
-          guest: Tryb skupiony na Asystencie z celowo ograniczonymi uprawnieniami
-            dla przepływów wprowadzających.
           member: Podstawowy dostęp użytkownika. Może zarządzać własnymi kontami,
             transakcjami i ustawieniami.
           super_admin: Administrator instancji. Może zarządzać dostawcami SSO, rolami

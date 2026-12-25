@@ -142,9 +142,9 @@ namespace :data_migration do
     puts "✅  Balance component migration complete."
   end
 
-  desc "Reconcile stored kinds of transfers into investment/crypto accounts"
+  desc "Reconcile stored kinds of transfers into investment accounts"
   # 2026-10-08: older syncs and match paths left some legs of transfers into
-  # investment/crypto accounts on a kind the current rules no longer give them
+  # investment accounts on a kind the current rules no longer give them
   # (see Transfer::InvestmentKindReconciler). Provider syncs only repair the
   # rows they replay. Idempotent; only transfer kinds are rewritten, standard
   # and one_time are left alone. Contribution outflows without a category get
@@ -166,7 +166,7 @@ namespace :data_migration do
 
     result = Transfer::InvestmentKindReconciler.new(scope: scope, dry_run: dry_run).run
 
-    puts "#{dry_run ? "Dry run: " : ""}checked #{result.checked} transfers into investment/crypto accounts"
+    puts "#{dry_run ? "Dry run: " : ""}checked #{result.checked} transfers into investment accounts"
     if result.changed.empty?
       puts "No legs needed a new kind."
     else

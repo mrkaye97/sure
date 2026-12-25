@@ -1,7 +1,7 @@
 # T-Bank (Tinkoff) Invest API securities provider, built on the token-based REST
 # gateway (https://invest-public-api.tinkoff.ru/rest) over the public gRPC
 # contract. Mirrors the keyed providers (Tiingo/TwelveData) for auth and the
-# keyless market providers (MoexPublic/BinancePublic) for SslConfigurable +
+# keyless market provider (MoexPublic) for SslConfigurable +
 # RateLimitable plumbing.
 #
 # Why it exists: ISS (MoexPublic) prices Russian instruments but carries no
@@ -370,7 +370,7 @@ class Provider::TinkoffInvest < Provider
     end
 
     # Preserve TinkoffInvest::Error subclasses through with_provider_response,
-    # mirroring MoexPublic/BinancePublic.
+    # mirroring MoexPublic.
     def default_error_transformer(error)
       return error if error.is_a?(self.class::Error)
       super

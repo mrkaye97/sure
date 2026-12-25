@@ -64,8 +64,6 @@ id:
       search_all_prompt: Tidak menemukan yang Anda cari?
       search_all_cta: Cari semua transaksi Anda
       pick_different: Mulai dari transaksi lain
-      smart_fill: Isi otomatis pintar dengan AI
-      smart_fill_applied: AI menyarankan nilai-nilai ini dari riwayat tagihan. Tinjau sebelum menyimpan.
       covered_title: Transaksi ini sudah termasuk dalam tagihan
       covered_body: "%{name} sudah melacak pembayaran ini, sehingga tagihan baru akan menghitungnya dua kali."
       covered_open: Buka tagihan
@@ -80,17 +78,6 @@ id:
       covered_income_suggested_body: "%{name} sedang menunggu di saran Anda. Tambahkan untuk mulai melacaknya, agar setoran ini tidak dihitung dua kali. Setoran yang cocok akan ditautkan secara otomatis, dan Anda dapat menautkan yang satu ini dari pemasukan."
       covered_income_confirm: Tambah pemasukan
       covered_income_create_anyway: Tetap tambah pemasukan terpisah
-    smart_fills:
-      create:
-        failed: Tidak dapat menganalisis riwayat tagihan saat ini. Formulir mempertahankan nilai asli transaksi.
-        waiting: "Membaca riwayat tagihan ini untuk menyarankan detail tagihan."
-        worker_unhealthy: "Worker latar belakang yang menjalankan tugas AI mungkin sedang mati atau antreannya menumpuk."
-      result:
-        access_revoked: "Transaksi ini tidak lagi tersedia, sehingga sarannya tidak dapat ditampilkan."
-        failed: "Tidak dapat menganalisis riwayat tagihan ini saat ini. Nilai transaksi asli tetap dipertahankan."
-        no_changes: "Analisis selesai tanpa mengusulkan perubahan apa pun pada tagihan ini."
-        stopped: "Dihentikan. Model mungkin masih menyelesaikan permintaan ini; tidak ada yang berubah di sini."
-      stop: "Hentikan"
     pick_entry:
       title: Temukan transaksi untuk memulai
       income_title: Temukan setoran untuk memulai
@@ -181,10 +168,6 @@ id:
         one: "Tagihan diperbarui, dan tautan pembayaran disalin ke 1 tagihan lainnya"
         other: "Tagihan diperbarui, dan tautan pembayaran disalin ke %{count} tagihan lainnya"
       once_date_locked: "Pembayaran ini sudah tercatat, sehingga tanggalnya tidak dapat dipindahkan."
-    manage:
-      title: Tagihan Anda berada di halaman Tagihan
-      description: Tentukan, edit, jeda, dan bayar semuanya dari sana. Halaman ini mengontrol deteksi.
-      cta: Buka semua tagihan
     settings:
       enable_label: Aktifkan Transaksi Berulang
       enable_description: Deteksi pola transaksi berulang secara otomatis dan tampilkan proyeksi transaksi mendatang.

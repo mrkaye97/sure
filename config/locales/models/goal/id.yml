@@ -25,7 +25,6 @@ id:
               blank: Tentukan berapa bulan pengeluaran yang harus dicakup oleh dana cadangan ini.
               only_with_months_mode: Hitungan bulan pengeluaran hanya berlaku jika target diatur dengan mode tersebut.
             linked_accounts:
-              must_be_fundable: Semua rekening terhubung harus berupa rekening kas, investasi, atau kripto.
               must_belong_to_family: Rekening terhubung harus milik keluarga yang sama dengan target.
             kind:
               locked_while_released: Buka kembali target ini sebelum mengubahnya menjadi dana cadangan.

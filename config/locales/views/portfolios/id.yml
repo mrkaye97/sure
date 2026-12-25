@@ -3,7 +3,6 @@ id:
   portfolios:
     empty_state:
       add_account: Tambah rekening investasi
-      description: Rekening pialang, dana pensiun, dan kripto yang Anda sertakan dalam keuangan dan laporan Anda tercantum di sini beserta saldonya.
       title: Tidak ada rekening investasi untuk ditampilkan
     holdings:
       columns:

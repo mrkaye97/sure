@@ -26,7 +26,6 @@ id:
       classifier:
         apply: "Terapkan"
         lock_results: "Kunci kategori yang ditetapkan pengklasifikasi"
-        lock_results_hint: "Mencegah aturan mengubah pilihan Bayes, kecuali Anda mengeklik Terapkan pada aturan. AI tidak pernah mengubah pilihan Bayes, baik dikunci maupun tidak."
         rule: "Kategorikan dengan pengklasifikasi"
         rule_hint: "Aturan Pengklasifikasi kategori, aktif dan nonaktif bersamanya di Aturan. Mengkategorikan transaksi yang belum berkategori sesuai urutan aturan Anda setelah setiap sinkronisasi; yang belum pasti diserahkan ke aturan Kategorisasi otomatis."
         threshold: "Ambang batas"
@@ -79,7 +78,6 @@ id:
           other: "%{count} jawaban benar"
       matcher:
         lock_similar_merchants: "Kunci merchant yang ditetapkan pencocok"
-        lock_similar_merchants_hint: "Mencegah aturan, AI, dan sinkronisasi mengubahnya, kecuali Anda mengeklik Terapkan pada aturan. Kuncinya sendiri tidak dihitung sebagai dikonfirmasi (Penyetelan pencocok merchant)."
         rule: "Isi merchant yang kosong dari transaksi hampir duplikat"
         rule_hint: "Aturan Pencocok merchant, aktif dan nonaktif bersamanya di Aturan. Dalam urutan aturan Anda, transaksi tanpa merchant mendapatkan merchant yang dimiliki semua transaksi hampir duplikatnya, seperti \"NETFLIX.COM 8812\" dan \"Netflix com\". Transfer dikecualikan."
         similar_threshold: "Kemiripan"
@@ -120,10 +118,8 @@ id:
         auto_tune: "Penyetelan otomatis"
         category_training: "Penyetelan pengklasifikasi kategori"
         clear_locks: "Bersihkan kunci Bayes"
-        clear_locks_confirm_body: "Membuka kunci kategori yang dikunci Bayes dan merchant yang dikunci pencocok yang masih sesuai ketetapannya, sehingga aturan dan AI dapat mengubahnya lagi. Kategori dan merchant yang ada tetap dipertahankan."
         clear_locks_confirm_button: "Bersihkan kunci"
         clear_locks_confirm_title: "Bersihkan kunci Bayes?"
-        description: "Pengklasifikasi kategori Bayes belajar dari transaksi yang sudah Anda kategorikan dan mengkategorikan transaksi baru sebelum penyedia AI mana pun. Perubahan pada pengaturan ini berlaku mulai proses kategorisasi berikutnya; transaksi yang sudah berkategori tetap mempertahankan kategorinya."
         matcher: "Pencocok"
         matcher_description: "Mengisi merchant yang kosong dari transaksi hampir duplikat, seperti aturan Pencocok merchant (setelah setiap sinkronisasi) dan saat Dijalankan. Ini mengubah merchant yang tersimpan."
         matcher_tuning: "Penyetelan pencocok merchant"

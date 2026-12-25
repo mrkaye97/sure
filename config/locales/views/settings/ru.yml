@@ -5,7 +5,6 @@ ru:
     settings_nav:
       accounts_label: Счета
       advanced_section_title: Расширенные
-      ai_prompts_label: Запросы ИИ
       auto_matches_label: Автоматическое сопоставление
       api_key_label: API-ключи
       api_keys_label: API-ключи
@@ -18,9 +17,7 @@ ru:
       general_section_title: Общие
       guides_label: Руководства
       imports_label: Импорт
-      llm_usage_label: Использование LLM
       logout: Выйти
-      mcp_label: MCP
       merchants_label: Продавцы
       other_section_title: Ещё
       payment_label: Оплата

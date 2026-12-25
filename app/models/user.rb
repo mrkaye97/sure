@@ -22,10 +22,8 @@ class User < ApplicationRecord
   end
 
   belongs_to :family
-  belongs_to :last_viewed_chat, class_name: "Chat", optional: true
   belongs_to :default_account, class_name: "Account", optional: true
   has_many :sessions, dependent: :destroy
-  has_many :chats, dependent: :destroy
   has_many :api_keys, dependent: :destroy
   has_many :push_subscriptions, dependent: :destroy
   has_many :web_push_subscriptions, dependent: :destroy
@@ -78,11 +76,7 @@ class User < ApplicationRecord
     where("preferences @> ?", { preview_features_enabled: true }.to_json)
   }
 
-  attribute :ui_layout, :string
-  enum :ui_layout, { dashboard: "dashboard", intro: "intro" }, validate: true, prefix: true
 
-  before_validation :apply_ui_layout_defaults
-  before_validation :apply_role_based_ui_defaults
 
   # Returns the appropriate role for a new user creating a family.
   # The very first user of an instance becomes super_admin; subsequent users
@@ -258,40 +252,6 @@ class User < ApplicationRecord
     else
       initial
     end
-  end
-
-  def show_ai_sidebar?
-    show_ai_sidebar
-  end
-
-  def ai_available?
-    effective_type = family&.effective_assistant_type || "builtin"
-    return false if effective_type == "mcp_only"
-    return true unless Rails.application.config.app_mode.self_hosted?
-
-    case effective_type
-    when "external"
-      Assistant::External.available_for?(self)
-    else
-      openai_configured? || anthropic_configured?
-    end
-  end
-
-  def openai_configured?
-    Provider::Openai.configured?
-  end
-
-  def anthropic_configured?
-    Provider::Anthropic.configured?
-  end
-
-  def ai_enabled?
-    ai_enabled && ai_available?
-  end
-
-  def self.default_ui_layout
-    layout = Rails.application.config.x.ui&.default_layout || "dashboard"
-    layout.in?(%w[intro dashboard]) ? layout : "dashboard"
   end
 
   # SSO-only users have OIDC identities but no local password.
@@ -691,14 +651,13 @@ class User < ApplicationRecord
     AccountOrder.find(default_account_order) || AccountOrder.default
   end
 
-  # Answers to onboarding's Tools/AI step: where the user is coming from and
-  # how they want AI. They don't import anything or configure a provider.
+  # Answers to onboarding's Tools step: where the user is coming from. They
+  # don't import anything.
   ONBOARDING_TOOLS = %w[
     actual_budget banktivity copilot_money firefly_iii gnucash lunch_money maybe
     monarch_money money_manager_ex moneywiz pocketsmith quicken_classic quicken_simplifi ynab other
   ].freeze
   ONBOARDING_NO_TOOLS = "nothing_yet".freeze
-  ONBOARDING_AI_MODES = %w[none builtin external].freeze
   ONBOARDING_OTHER_TOOL_MAX_LENGTH = 80
 
   def onboarding_tools
@@ -710,38 +669,18 @@ class User < ApplicationRecord
     preferences&.dig("onboarding_other_tool").presence
   end
 
-  # The saved answer, unless the AI switch has changed since: then the switch wins, so
-  # resubmitting the step without touching it never turns AI (or household consent) on or off.
-  def onboarding_ai_mode
-    mode = preferences&.dig("onboarding_ai_mode")
-    current = ai_enabled ? "builtin" : "none"
-    return current unless ONBOARDING_AI_MODES.include?(mode)
-
-    (mode != "none") == ai_enabled ? mode : current
-  end
-
   # "Nothing yet" excludes every other tool and unknown values are dropped.
-  # Built-in and external AI enable this user's AI features; only no AI turns them off.
-  # The household's assistant settings still select the conversation backend.
-  # For an admin that switch is also the household's AI consent (Family#ai_consented?).
-  # Guests always have AI on, so they aren't asked.
-  # rendered_ai_mode is the choice the page showed: when the user left it as it was,
-  # the AI switch stays as it is now, even if it changed after the page rendered.
-  def save_onboarding_tools_and_ai(tools:, other_tool:, ai_mode:, rendered_ai_mode: nil)
+  def save_onboarding_tools(tools:, other_tool:)
     chosen = Array(tools).map(&:to_s)
     chosen = chosen.include?(ONBOARDING_NO_TOOLS) ? [ ONBOARDING_NO_TOOLS ] : chosen & ONBOARDING_TOOLS
     other = other_tool.to_s.strip.first(ONBOARDING_OTHER_TOOL_MAX_LENGTH).presence if chosen.include?("other")
-    mode = ONBOARDING_AI_MODES.include?(ai_mode.to_s) ? ai_mode.to_s : "none"
 
     transaction do
       with_locked_preferences do |prefs|
         prefs["onboarding_tools"] = chosen
-        prefs["onboarding_ai_mode"] = mode unless guest?
         other ? prefs["onboarding_other_tool"] = other : prefs.delete("onboarding_other_tool")
       end
-      attributes = { set_onboarding_goals_at: Time.current, onboarded_at: Time.current }
-      attributes[:ai_enabled] = mode != "none" unless guest? || mode == rendered_ai_mode.to_s
-      update!(attributes)
+      update!(set_onboarding_goals_at: Time.current, onboarded_at: Time.current)
     end
   end
 
@@ -1097,43 +1036,6 @@ class User < ApplicationRecord
   end
 
   private
-    def apply_ui_layout_defaults
-      self.ui_layout = (ui_layout.presence || self.class.default_ui_layout)
-    end
-
-    def apply_role_based_ui_defaults
-      if ui_layout_intro?
-        if guest?
-          self.show_sidebar = false
-          self.show_ai_sidebar = false
-          self.ai_enabled = true
-        else
-          self.ui_layout = "dashboard"
-        end
-      elsif guest?
-        self.ui_layout = "intro"
-        self.show_sidebar = false
-        self.show_ai_sidebar = false
-        self.ai_enabled = true
-      end
-
-      if leaving_guest_role?
-        self.show_sidebar = true unless show_sidebar
-        self.show_ai_sidebar = true unless show_ai_sidebar
-      end
-
-      if new_record? && member? && !ai_available?
-        self.show_ai_sidebar = false
-      end
-    end
-
-    def leaving_guest_role?
-      return false unless will_save_change_to_role?
-
-      previous_role, new_role = role_change_to_be_saved
-      previous_role == "guest" && new_role != "guest"
-    end
-
     def skip_password_validation?
       skip_password_validation == true
     end

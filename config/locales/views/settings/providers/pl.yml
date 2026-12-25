@@ -62,7 +62,6 @@ pl:
         chips:
           all: Wszystkie
           bank: Banki
-          crypto: Kryptowaluty
           investment: Inwestycje
         placeholder: Szukaj dostawców
       setup_steps:

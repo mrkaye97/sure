@@ -45,7 +45,6 @@ nl:
       page_title: "Regels"
       delete_all_rules: "Alle regels verwijderen"
       new_rule: "Nieuwe regel"
-      ai_cost_warning: "Regelacties met AI kosten geld. Filter zo nauwkeurig mogelijk om onnodige kosten te voorkomen."
       rules_heading: "Regels"
       order_hint: "Regels worden van boven naar beneden uitgevoerd. Zodra een regel een veld van een transactie instelt, wijzigen regels verderop dat veld niet meer. Tags worden door elke overeenkomende regel toegevoegd. Sleep regels om de volgorde te wijzigen."
       reorder_rule: "Regel %{name} verplaatsen. Druk op Enter of spatie om de regel vast te pakken en gebruik daarna de pijltjestoetsen om hem te verplaatsen."
@@ -58,13 +57,6 @@ nl:
       rules_above_notice:
         one: "De actieve regel erboven wordt eerst uitgevoerd, dus het resultaat is hetzelfde als bij een volledige uitvoering."
         other: "De %{count} actieve regels erboven worden eerst uitgevoerd, dus het resultaat is hetzelfde als bij een volledige uitvoering."
-      ai_cost_title: "Geschatte AI-kosten"
-      ai_cost_with_estimate_html: "Hiermee wordt AI gebruikt om %{count} transactie(s) te categoriseren. Geschatte kosten: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: "Hiermee wordt AI gebruikt om %{count} transactie(s) te categoriseren."
-      cost_unavailable_model: "Kostenschatting niet beschikbaar voor model \"%{model}\"."
-      cost_unavailable_no_provider: "Kostenschatting niet beschikbaar (geen LLM-provider geconfigureerd)."
-      cost_warning: "Er kunnen kosten in rekening worden gebracht. Raadpleeg de modelprovider voor de actuele prijzen."
-      view_usage_history: "Gebruiksgeschiedenis bekijken"
       confirm_changes: "Wijzigingen bevestigen"
     actions:
       to_label: "naar"
@@ -97,13 +89,6 @@ nl:
       confirm_message: "U staat op het punt om %{count} regels toe te passen die %{transactions} unieke transacties beïnvloeden. Bevestig alstublieft als u wilt doorgaan."
       confirm_button: "Bevestigen en alles toepassen"
       success: "Alle regels zijn in de wachtrij geplaatst voor uitvoering"
-      ai_cost_title: "AI kostenraming"
-      ai_cost_message: "Dit zal AI gebruiken om tot %{transactions} transacties te categoriseren."
-      estimated_cost: "Geschatte kosten: ~$%{cost}"
-      cost_unavailable_model: "Kostenraming niet beschikbaar voor model \"%{model}\"."
-      cost_unavailable_no_provider: "Kostenraming niet beschikbaar (geen LLM provider geconfigureerd)."
-      cost_warning: "U kunt kosten maken, controleer bij de modelprovider voor de meest actuele prijzen."
-      view_usage: "Gebruiksgeschiedenis bekijken"
     recent_runs:
       title: "Recente uitvoeringen"
       description: "Bekijk de uitvoeringsgeschiedenis van uw regels inclusief succes/faalstatus en transactieaantallen."
@@ -125,12 +110,6 @@ nl:
         pending: "In behandeling"
         success: "Succesvol"
         failed: "Mislukt"
-    clear_ai_cache:
-      button: "AI-cache resetten"
-      confirm_title: "AI-cache resetten?"
-      confirm_body: "Weet u zeker dat u de AI-cache wilt resetten? Hierdoor kunnen AI-regels alle transacties opnieuw verwerken. Dit kan extra API-kosten met zich meebrengen."
-      confirm_button: "Cache resetten"
-      success: "AI-cache wordt gewist. Dit kan even duren."
     condition_filters:
       transaction_type:
         income: "Inkomsten"

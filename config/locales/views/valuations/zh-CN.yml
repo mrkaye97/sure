@@ -27,7 +27,6 @@ zh-CN:
       loan_balance: 贷款余额
       property_value: 房产价值
       vehicle_value: 车辆价值
-      crypto_balance: 加密资产余额
       asset_value: 资产价值
       liability_balance: 负债余额
       balance: 余额

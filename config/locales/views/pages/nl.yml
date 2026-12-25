@@ -8,12 +8,6 @@ nl:
       feature_request: "Een functieverzoek schrijven"
       bug_report: "Een bug melden"
       discuss: "%{product} met anderen bespreken"
-    intro:
-      not_authorized: "De intro is alleen beschikbaar voor gastgebruikers."
-      welcome: "Welkom!"
-      coming_soon: "Intro-ervaring binnenkort beschikbaar"
-      description: "We bouwen aan een uitgebreidere onboarding om meer te weten te komen over uw doelen, mijlpalen en dagelijkse behoeften. Ga voorlopig naar de chatzijbalk om een gesprek met Sure te beginnen en laat ons weten waar u staat in uw financiële reis."
-      start_chatting: "Begin met chatten"
     redis_configuration_error:
       page_title: "Redis-configuratie vereist - Sure"
       heading: "Redis-configuratie vereist"

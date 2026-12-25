@@ -37,9 +37,7 @@ it:
           admin: "Amministratore"
           super_admin: "Super amministratore"
         role_descriptions:
-          guest: "Esperienza assistente-first con permessi volutamente limitati per i flussi di introduzione."
           member: "Accesso utente base. Può gestire i propri conti, transazioni e impostazioni."
-          admin: "Amministratore famiglia. Può accedere alle impostazioni avanzate come chiavi API, importazioni e prompt AI."
           super_admin: "Amministratore istanza. Può gestire provider SSO, ruoli utente e impersonare utenti per supporto."
         invitations:
           pending_label: "Invitato (in attesa)"

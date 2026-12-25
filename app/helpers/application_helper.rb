@@ -1,26 +1,6 @@
 module ApplicationHelper
   include Pagy::Frontend
 
-  # Whether an AI feature (a key in Ai::Routes::MATRIX) can run for the current family and user,
-  # so a view shows its AI affordance only then.
-  def ai_feature_available?(feature)
-    Ai.available?(feature, family: Current.family, user: Current.user)
-  end
-
-  # Whether the member's own AI switch is all that stands between them and the feature.
-  def ai_feature_needs_user_switch?(feature)
-    Ai.availability(feature, family: Current.family, user: Current.user).reason == :user_disabled
-  end
-
-  # A stored failure is a router reason or a fixed code, never provider text.
-  # The reason gets the same sentence the guard would have shown.
-  def ai_failure_message(suggestion)
-    reason = suggestion.error.to_s
-    return Ai::Availability.unavailable(:bill_setup, reason).message_for(Current.user) if I18n.exists?("ai.availability.#{reason}.member", :en)
-
-    t("shared.ai_suggestion_failure.generation_failed")
-  end
-
   def product_name
     Rails.configuration.x.product_name
   end
@@ -126,25 +106,6 @@ module ApplicationHelper
     item.merge(preview: true)
   end
 
-  # Bills is only meaningful while recurring detection is on, since a family that has
-  # turned it off has nothing to list. Returns nil so the entry drops out of the
-  # `Array#compact` nav list entirely rather than leading to an empty page. The
-  # subsystem also ships as a preview feature, so the entry is preview-gated on
-  # top: hidden without the flag, violet-dotted with it.
-  def bills_nav_item
-    return nil if Current.family.nil? || Current.family.recurring_transactions_disabled?
-
-    preview_gated_nav_item(
-      {
-        name: t("layouts.application.nav.bills"),
-        path: bills_path,
-        icon: "receipt",
-        icon_custom: false,
-        active: page_active?(bills_path)
-      }
-    )
-  end
-
   # Budgets and Goals share one nav slot. Preview users get the "Plan" hub
   # entry fronting both (it stays lit while browsing either subpage, since
   # page_active? is a path-prefix match and /budgets · /goals don't share
@@ -175,8 +136,7 @@ module ApplicationHelper
   # The family-wide investment hub. Preview-gated (hidden entirely without the
   # flag) and desktop-only: the bottom bar already carries five entries at the
   # width it has, and the hub is a wide, multi-section page. `desktop_only`
-  # is filtered out of the mobile bar in the layout, the mirror of the
-  # `mobile_only` flag the Assistant entry uses.
+  # is filtered out of the mobile bar in the layout.
   def portfolio_nav_item
     preview_gated_nav_item(
       {
@@ -258,17 +218,6 @@ module ApplicationHelper
     named_routes.route_defined?(:sidekiq_web_path) || named_routes.route_defined?(:sidekiq_web_url)
   end
 
-  def assistant_icon
-    type = Current.family&.effective_assistant_type || "builtin"
-    type == "external" ? "claw" : "ai"
-  end
-
-  def default_ai_model
-    # Always return a valid model, never nil or empty
-    # Delegates to Chat.default_model for consistency
-    Chat.default_model
-  end
-
   # Renders Markdown text using Redcarpet
   def markdown(text)
     return "" if text.blank?
@@ -276,7 +225,7 @@ module ApplicationHelper
     # filter_html drops raw HTML present in the input. It is not redundant with
     # the sanitize below: `div`, `span`, `class` and `style` have to stay on
     # that allow-list for footnotes, code blocks and table alignment, so
-    # without this a chat message could ship `<div class="fixed inset-0">` and
+    # without this the text could ship `<div class="fixed inset-0">` and
     # cover the app.
     renderer = Redcarpet::Render::HTML.new(
       hard_wrap: true,
@@ -310,7 +259,7 @@ module ApplicationHelper
   end
 
   # Formats a holding quantity with adaptive precision based on the value size.
-  # Shows more decimal places for small quantities (common with crypto).
+  # Shows more decimal places for small quantities.
   #
   # @param qty [Numeric] The quantity to format
   # @param exact [Boolean] Show the full stored precision, without rounding
@@ -321,7 +270,7 @@ module ApplicationHelper
     abs_qty = qty.abs
 
     precision = if exact
-      18    # Preserve the full stored precision for crypto quantities
+      18    # Preserve the full stored precision
     elsif abs_qty >= 1
       1     # "10.4"
     elsif abs_qty >= 0.01

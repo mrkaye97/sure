@@ -153,7 +153,6 @@ uk:
     types:
       depository: "Грошові кошти"
       investment: "Інвестиції"
-      crypto: "Крипто"
       property: "Нерухомість"
       vehicle: "Транспортний засіб"
       other_asset: "Інший актив"
@@ -163,7 +162,6 @@ uk:
     types_plural:
       depository: "Грошові кошти"
       investment: "Інвестиції"
-      crypto: "Крипто"
       property: "Нерухомість"
       vehicle: "Транспортні засоби"
       other_asset: "Інші активи"

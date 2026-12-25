@@ -1,11 +1,6 @@
 ---
 es:
   recurring_occurrences:
-    history_status:
-      paid: Pagado
-      skipped: Omitido
-      missed: No pagado
-      scheduled: Pendiente
     show:
       due_on: Vence el %{date}
       paid_of: "%{paid} de %{expected} pagado"
@@ -42,7 +37,6 @@ es:
       skip: Omitir
       snooze_week: Posponer una semana
       reopen: Reabrir
-      view_bill: Ver recibo
     mark_paid:
       success: Recibo marcado como pagado
     skip:

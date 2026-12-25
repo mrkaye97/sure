@@ -50,7 +50,6 @@ de:
         chips:
           all: Alle
           bank: Banken
-          crypto: Krypto
           investment: Investments
         placeholder: Anbieter suchen
       setup_steps:

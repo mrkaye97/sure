@@ -30,7 +30,6 @@ vi:
       page_title: Quy tắc
       delete_all_rules: Xóa tất cả quy tắc
       new_rule: Quy tắc mới
-      ai_cost_warning: Các hành động quy tắc sử dụng AI sẽ tốn chi phí. Hãy lọc càng hẹp càng tốt để tránh chi phí không cần thiết.
       rules_heading: Quy tắc
       no_rules_title: Chưa có quy tắc
       no_rules_description: Thiết lập quy tắc để thực hiện hành động trên giao dịch và dữ liệu khác mỗi lần đồng bộ tài khoản.
@@ -38,13 +37,6 @@ vi:
       title: Xác nhận thay đổi
       title_with_name: "Xác nhận thay đổi cho \"%{name}\""
       apply_notice_html: "Bạn sắp áp dụng quy tắc này cho <span class=\"text-primary font-medium\">%{count} %{resource}</span> đáp ứng tiêu chí quy tắc đã chỉ định. Vui lòng xác nhận nếu muốn tiếp tục."
-      ai_cost_title: Ước tính chi phí AI
-      ai_cost_with_estimate_html: "Sẽ dùng AI để phân loại %{count} giao dịch. Chi phí ước tính: <span class=\"font-semibold\">~$%{cost}</span>"
-      ai_cost_no_estimate_html: "Sẽ dùng AI để phân loại %{count} giao dịch."
-      cost_unavailable_model: "Không thể ước tính chi phí cho mô hình \"%{model}\"."
-      cost_unavailable_no_provider: Không thể ước tính chi phí (chưa cấu hình nhà cung cấp LLM).
-      cost_warning: Bạn có thể phát sinh chi phí, hãy kiểm tra với nhà cung cấp mô hình để biết giá mới nhất.
-      view_usage_history: Xem lịch sử sử dụng
       confirm_changes: Xác nhận thay đổi
     actions:
       value_placeholder: Nhập một giá trị
@@ -60,13 +52,6 @@ vi:
       confirm_message: Bạn sắp áp dụng %{count} quy tắc ảnh hưởng đến %{transactions} giao dịch duy nhất. Vui lòng xác nhận nếu muốn tiếp tục.
       confirm_button: Xác nhận và áp dụng tất cả
       success: Tất cả quy tắc đã được đưa vào hàng chờ thực thi
-      ai_cost_title: Ước tính chi phí AI
-      ai_cost_message: Sẽ dùng AI để phân loại tối đa %{transactions} giao dịch.
-      estimated_cost: "Chi phí ước tính: ~$%{cost}"
-      cost_unavailable_model: Không thể ước tính chi phí cho mô hình "%{model}".
-      cost_unavailable_no_provider: Không thể ước tính chi phí (chưa cấu hình nhà cung cấp LLM).
-      cost_warning: Bạn có thể phát sinh chi phí, hãy kiểm tra với nhà cung cấp mô hình để biết giá mới nhất.
-      view_usage: Xem lịch sử sử dụng
     recent_runs:
       title: Lần chạy gần đây
       description: Xem lịch sử thực thi quy tắc bao gồm trạng thái thành công/thất bại và số lượng giao dịch.
@@ -88,12 +73,6 @@ vi:
         pending: Đang chờ
         success: Thành công
         failed: Thất bại
-    clear_ai_cache:
-      button: Đặt lại bộ nhớ đệm AI
-      confirm_title: Đặt lại bộ nhớ đệm AI?
-      confirm_body: Bạn có chắc muốn đặt lại bộ nhớ đệm AI? Điều này cho phép các quy tắc AI xử lý lại tất cả giao dịch và có thể phát sinh thêm chi phí API.
-      confirm_button: Đặt lại bộ nhớ đệm
-      success: Bộ nhớ đệm AI đang được xóa. Quá trình này có thể mất vài giây.
     condition_filters:
       transaction_type:
         income: Thu nhập

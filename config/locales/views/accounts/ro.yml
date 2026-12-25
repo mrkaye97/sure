@@ -84,7 +84,6 @@ ro:
     types:
       depository: Numerar
       investment: Investiții
-      crypto: Crypto
       property: Proprietate
       vehicle: Vehicul
       other_asset: Alt activ

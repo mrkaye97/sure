@@ -49,7 +49,6 @@ ru:
         chips:
           all: Все
           bank: Банки
-          crypto: Крипто
           investment: Инвестиции
         placeholder: Поиск провайдеров
       setup_steps:

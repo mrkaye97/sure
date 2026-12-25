@@ -171,7 +171,6 @@ nb:
     types:
       depository: Bankkonto
       investment: Investering
-      crypto: Krypto
       property: Eiendom
       vehicle: Kjøretøy
       other_asset: Annen eiendel
@@ -181,7 +180,6 @@ nb:
     types_plural:
       depository: Bankkontoer
       investment: Investeringer
-      crypto: Krypto
       property: Eiendommer
       vehicle: Kjøretøy
       other_asset: Andre eiendeler

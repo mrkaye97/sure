@@ -301,7 +301,6 @@ es:
         category: Categoría
         tag: Etiqueta
         merchant: Comercio
-        ai: IA
         attachment: Adjunto
     convert_to_trade:
       title: Convertir en operación de valores
@@ -371,17 +370,12 @@ es:
           transfer: Transferencia
           confirmed: Confirmada
           pending: Pendiente
-          ai_current: IA
-          ai_history: Historial de IA
           attachment_with: Con adjunto
           attachment_without: Sin adjunto
         attachment_filter:
           with: Con adjunto
           without: Sin adjunto
         ai_filter:
-          current: IA
-          current_description: La categoría sigue siendo la asignada automáticamente (IA o Bayes).
-          history: Historial de IA
           history_description: Se categorizó automáticamente, pero la categoría se ha cambiado después.
         type_filter:
           expense: Gasto

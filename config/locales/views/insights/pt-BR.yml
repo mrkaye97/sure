@@ -19,9 +19,6 @@ pt-BR:
       acknowledge: Entendi
       acknowledge_title: Ocultar até que os números mudem
       new: Novo
-      dig_in: Aprofundar com IA
-    dig_in:
-      prompt: "Me ajude a entender melhor este insight.\n\nInsight: %{title}\nO que o Sure encontrou: %{body}\nPeríodo: %{period}\nNúmeros:\n%{facts}\n\nO que está por trás disso, e há algo que eu deva fazer?"
     feed:
       view_all: Ver todos os insights
       header: Recentes

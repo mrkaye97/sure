@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_25_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -68,13 +68,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.uuid "suggested_account_id"
     t.datetime "updated_at", null: false
     t.string "upload_status", default: "stored", null: false
-    t.uuid "uploader_id"
     t.index ["account_id", "period_start_on", "period_end_on"], name: "index_account_statements_on_account_period"
     t.index ["family_id", "checksum"], name: "index_account_statements_on_family_checksum"
     t.index ["family_id", "content_sha256"], name: "index_account_statements_on_family_content_sha256", unique: true, where: "(content_sha256 IS NOT NULL)"
     t.index ["family_id", "review_status"], name: "index_account_statements_on_family_review_status"
     t.index ["suggested_account_id", "review_status"], name: "index_account_statements_on_suggested_account_review"
-    t.index ["uploader_id"], name: "index_account_statements_on_uploader_id"
     t.check_constraint "account_last4_hint IS NULL OR char_length(account_last4_hint::text) <= 4", name: "chk_account_statements_account_last4_hint_length"
     t.check_constraint "account_name_hint IS NULL OR char_length(account_name_hint::text) <= 200", name: "chk_account_statements_account_name_hint_length"
     t.check_constraint "byte_size <= 26214400", name: "chk_account_statements_byte_size_max"
@@ -174,43 +172,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "region"
     t.datetime "updated_at", null: false
     t.index ["addressable_type", "addressable_id"], name: "index_addresses_on_addressable"
-  end
-
-  create_table "ai_comparisons", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.boolean "agreed", null: false
-    t.datetime "created_at", null: false
-    t.uuid "family_id", null: false
-    t.string "feature", null: false
-    t.jsonb "metadata", default: {}, null: false
-    t.decimal "primary_confidence", precision: 5, scale: 4
-    t.jsonb "primary_route", default: {}, null: false
-    t.string "primary_value"
-    t.decimal "shadow_confidence", precision: 5, scale: 4
-    t.jsonb "shadow_route", default: {}, null: false
-    t.string "shadow_value"
-    t.uuid "subject_id"
-    t.string "subject_type"
-    t.datetime "updated_at", null: false
-    t.index ["family_id", "feature", "agreed", "created_at"], name: "index_ai_comparisons_on_family_feature_agreement"
-    t.index ["subject_type", "subject_id"], name: "index_ai_comparisons_on_subject_type_and_subject_id"
-  end
-
-  create_table "ai_generation_run_items", primary_key: ["run_id", "position"], force: :cascade do |t|
-    t.uuid "run_id", null: false
-    t.integer "position", null: false
-    t.uuid "item_id", null: false
-  end
-
-  create_table "ai_generation_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "family_id", null: false
-    t.string "feature", null: false
-    t.integer "item_count", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.integer "step", default: 0, null: false
-    t.jsonb "next_job"
-    t.index ["family_id"], name: "index_ai_generation_runs_on_family_id"
-    t.index ["updated_at"], name: "index_ai_generation_runs_on_updated_at"
   end
 
   create_table "api_keys", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -321,17 +282,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["family_id", "name"], name: "index_categories_on_family_id_and_name", unique: true
   end
 
-  create_table "chats", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.jsonb "error"
-    t.string "instructions"
-    t.string "latest_assistant_response_id"
-    t.string "title", null: false
-    t.datetime "updated_at", null: false
-    t.uuid "user_id", null: false
-    t.index ["user_id"], name: "index_chats_on_user_id"
-  end
-
   create_table "credit_cards", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "after_intro_apr", precision: 10, scale: 2
     t.decimal "annual_fee", precision: 10, scale: 2
@@ -356,14 +306,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.check_constraint "due_days_after_close >= 1 AND due_days_after_close <= 60", name: "chk_credit_cards_due_days_after_close"
     t.check_constraint "minimum_payment_percent >= 0::numeric AND minimum_payment_percent <= 100::numeric", name: "chk_credit_cards_minimum_payment_percent"
     t.check_constraint "statement_close_day >= 1 AND statement_close_day <= 31", name: "chk_credit_cards_statement_close_day"
-  end
-
-  create_table "cryptos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.jsonb "locked_attributes", default: {}
-    t.string "subtype"
-    t.string "tax_treatment", default: "taxable", null: false
-    t.datetime "updated_at", null: false
   end
 
   create_table "data_enrichments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -456,77 +398,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.check_constraint "reconciled_status::text = ANY (ARRAY['unreconciled'::character varying::text, 'cleared'::character varying::text, 'reconciled'::character varying::text])", name: "chk_entries_reconciled_status"
   end
 
-  create_table "eval_datasets", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.boolean "active", default: true
-    t.datetime "created_at", null: false
-    t.string "description"
-    t.string "eval_type", null: false
-    t.jsonb "metadata", default: {}
-    t.string "name", null: false
-    t.integer "sample_count", default: 0
-    t.datetime "updated_at", null: false
-    t.string "version", default: "1.0", null: false
-    t.index ["eval_type", "active"], name: "index_eval_datasets_on_eval_type_and_active"
-    t.index ["name"], name: "index_eval_datasets_on_name", unique: true
-  end
-
-  create_table "eval_results", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.jsonb "actual_output", null: false
-    t.boolean "alternative_match", default: false
-    t.integer "completion_tokens"
-    t.boolean "correct", null: false
-    t.decimal "cost", precision: 10, scale: 6
-    t.datetime "created_at", null: false
-    t.uuid "eval_run_id", null: false
-    t.uuid "eval_sample_id", null: false
-    t.boolean "exact_match", default: false
-    t.float "fuzzy_score"
-    t.boolean "hierarchical_match", default: false
-    t.integer "latency_ms"
-    t.jsonb "metadata", default: {}
-    t.boolean "null_expected", default: false
-    t.boolean "null_returned", default: false
-    t.integer "prompt_tokens"
-    t.datetime "updated_at", null: false
-    t.index ["eval_run_id", "correct"], name: "index_eval_results_on_eval_run_id_and_correct"
-    t.index ["eval_sample_id"], name: "index_eval_results_on_eval_sample_id"
-  end
-
-  create_table "eval_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "completed_at"
-    t.datetime "created_at", null: false
-    t.text "error_message"
-    t.uuid "eval_dataset_id", null: false
-    t.jsonb "metrics", default: {}
-    t.string "model", null: false
-    t.string "name"
-    t.string "provider", null: false
-    t.jsonb "provider_config", default: {}
-    t.datetime "started_at"
-    t.string "status", default: "pending", null: false
-    t.integer "total_completion_tokens", default: 0
-    t.decimal "total_cost", precision: 10, scale: 6, default: "0.0"
-    t.integer "total_prompt_tokens", default: 0
-    t.datetime "updated_at", null: false
-    t.index ["eval_dataset_id", "model"], name: "index_eval_runs_on_eval_dataset_id_and_model"
-    t.index ["provider", "model"], name: "index_eval_runs_on_provider_and_model"
-    t.index ["status"], name: "index_eval_runs_on_status"
-  end
-
-  create_table "eval_samples", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.jsonb "context_data", default: {}
-    t.datetime "created_at", null: false
-    t.string "difficulty", default: "medium"
-    t.uuid "eval_dataset_id", null: false
-    t.jsonb "expected_output", null: false
-    t.jsonb "input_data", null: false
-    t.jsonb "metadata", default: {}
-    t.string "tags", default: [], array: true
-    t.datetime "updated_at", null: false
-    t.index ["eval_dataset_id", "difficulty"], name: "index_eval_samples_on_eval_dataset_id_and_difficulty"
-    t.index ["tags"], name: "index_eval_samples_on_tags", using: :gin
-  end
-
   create_table "exchange_rate_pairs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "first_provider_rate_on"
@@ -552,16 +423,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   end
 
   create_table "families", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.jsonb "ai_prompt_overrides", default: {}, null: false
-    t.string "assistant_type", default: "builtin", null: false
     t.boolean "auto_generate_transaction_names", default: false, null: false
     t.boolean "auto_match_transfers_disabled", default: false, null: false
     t.boolean "auto_sync_on_login", default: true, null: false
     t.jsonb "bayes_settings", default: {}, null: false
-    t.string "bills_feed_token"
     t.boolean "categories_locked", default: false, null: false
-    t.decimal "categorization_confidence_threshold", precision: 3, scale: 2, default: "0.7", null: false
-    t.decimal "categorization_shadow_rate", precision: 3, scale: 2, default: "0.0", null: false
     t.string "country", default: "US"
     t.datetime "created_at", null: false
     t.string "currency", default: "USD"
@@ -585,32 +451,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "stripe_customer_id"
     t.string "timezone"
     t.datetime "updated_at", null: false
-    t.string "vector_store_endpoint"
-    t.string "vector_store_id"
-    t.index ["bills_feed_token"], name: "index_families_on_bills_feed_token", unique: true
-    t.check_constraint "categorization_confidence_threshold >= 0::numeric AND categorization_confidence_threshold <= 1::numeric", name: "chk_families_categorization_confidence_threshold"
-    t.check_constraint "categorization_shadow_rate >= 0::numeric AND categorization_shadow_rate <= 1::numeric", name: "chk_families_categorization_shadow_rate"
     t.check_constraint "default_account_sharing::text = ANY (ARRAY['shared'::character varying::text, 'private'::character varying::text])", name: "chk_families_default_account_sharing"
     t.check_constraint "month_start_day >= 1 AND month_start_day <= 28", name: "month_start_day_range"
-  end
-
-  create_table "family_documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "account_id"
-    t.string "content_type"
-    t.datetime "created_at", null: false
-    t.uuid "family_id", null: false
-    t.integer "file_size"
-    t.string "filename", null: false
-    t.jsonb "metadata", default: {}
-    t.string "provider_file_id"
-    t.string "status", default: "pending", null: false
-    t.datetime "updated_at", null: false
-    t.uuid "uploader_id"
-    t.index ["account_id"], name: "index_family_documents_on_account_id"
-    t.index ["family_id"], name: "index_family_documents_on_family_id"
-    t.index ["provider_file_id"], name: "index_family_documents_on_provider_file_id"
-    t.index ["status"], name: "index_family_documents_on_status"
-    t.index ["uploader_id"], name: "index_family_documents_on_uploader_id"
   end
 
   create_table "family_exports", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -870,7 +712,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "account_col_label"
     t.uuid "account_id"
     t.uuid "account_statement_id"
-    t.text "ai_summary"
     t.string "amount_col_label"
     t.string "amount_type_identifier_value"
     t.string "amount_type_inflow_value"
@@ -885,14 +726,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "currency_col_label"
     t.string "date_col_label"
     t.string "date_format", default: "%m/%d/%Y"
-    t.string "document_type"
     t.string "entity_type_col_label"
     t.string "error"
     t.jsonb "error_details", default: {}, null: false
     t.string "exchange_operating_mic_col_label"
     t.jsonb "expected_record_counts", default: {}, null: false
-    t.jsonb "extracted_data"
-    t.jsonb "extraction_checks"
     t.uuid "family_id", null: false
     t.uuid "import_session_id"
     t.string "name_col_label"
@@ -902,30 +740,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.string "price_col_label"
     t.string "qty_col_label"
     t.string "raw_file_str"
-    t.string "read_as"
-    t.string "read_model"
-    t.string "read_with"
     t.jsonb "readback_verification", default: {}, null: false
     t.string "reread_token"
     t.integer "rows_count", default: 0, null: false
     t.integer "rows_to_skip", default: 0, null: false
     t.integer "sequence"
     t.string "signage_convention", default: "inflows_positive"
-    t.uuid "source_import_id"
-    t.uuid "source_pdf_import_id"
     t.string "status"
     t.jsonb "summary", default: {}, null: false
     t.string "tags_col_label"
     t.string "ticker_col_label"
     t.string "type", null: false
     t.datetime "updated_at", null: false
-    t.index ["account_id", "read_model", "updated_at"], name: "index_pdf_imports_on_account_and_read_model", where: "(((type)::text = 'PdfImport'::text) AND (read_with IS NOT NULL))"
     t.index ["account_statement_id"], name: "index_imports_on_account_statement_id"
     t.index ["family_id"], name: "index_imports_on_family_id"
     t.index ["import_session_id", "client_chunk_id"], name: "idx_imports_on_session_client_chunk", unique: true, where: "((import_session_id IS NOT NULL) AND (client_chunk_id IS NOT NULL))"
     t.index ["import_session_id", "sequence"], name: "idx_imports_on_session_sequence", unique: true, where: "((import_session_id IS NOT NULL) AND (sequence IS NOT NULL))"
     t.index ["import_session_id"], name: "index_imports_on_import_session_id"
-    t.index ["source_import_id"], name: "idx_imports_source_import_unique", unique: true, where: "(source_import_id IS NOT NULL)"
     t.check_constraint "checksum IS NULL OR length(checksum::text) = 64", name: "chk_imports_checksum_sha256_length"
     t.check_constraint "client_chunk_id IS NULL OR btrim(client_chunk_id::text) <> ''::text", name: "chk_imports_client_chunk_id_present"
     t.check_constraint "import_session_id IS NULL OR checksum IS NOT NULL", name: "chk_imports_session_checksum_present"
@@ -996,31 +827,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["token_digest"], name: "index_invite_codes_on_token_digest", unique: true, where: "(token_digest IS NOT NULL)"
   end
 
-  create_table "llm_usages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.integer "cache_creation_tokens"
-    t.integer "cache_read_tokens"
-    t.uuid "call_id"
-    t.integer "completion_tokens", default: 0, null: false
-    t.datetime "created_at", null: false
-    t.decimal "estimated_cost", precision: 10, scale: 6
-    t.uuid "family_id", null: false
-    t.string "finish_reason"
-    t.jsonb "metadata", default: {}
-    t.string "model", null: false
-    t.string "operation", null: false
-    t.integer "prompt_tokens", default: 0, null: false
-    t.string "provider", null: false
-    t.string "status", default: "succeeded", null: false
-    t.integer "total_tokens", default: 0, null: false
-    t.datetime "updated_at", null: false
-    t.index ["call_id"], name: "index_llm_usages_on_call_id"
-    t.index ["family_id", "created_at"], name: "index_llm_usages_on_family_id_and_created_at"
-    t.index ["family_id", "operation"], name: "index_llm_usages_on_family_id_and_operation"
-    t.check_constraint "cache_creation_tokens IS NULL OR cache_creation_tokens >= 0", name: "chk_llm_usages_cache_creation_tokens_non_negative"
-    t.check_constraint "cache_read_tokens IS NULL OR cache_read_tokens >= 0", name: "chk_llm_usages_cache_read_tokens_non_negative"
-    t.check_constraint "status::text = ANY (ARRAY['succeeded'::character varying::text, 'failed'::character varying::text, 'cancelled'::character varying::text])", name: "chk_llm_usages_status"
-  end
-
   create_table "loans", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "day_count_convention", default: "thirty_360", null: false
@@ -1059,20 +865,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["provider_merchant_id", "source"], name: "index_merchants_on_provider_merchant_id_and_source", unique: true, where: "((provider_merchant_id IS NOT NULL) AND ((type)::text = 'ProviderMerchant'::text))"
     t.index ["source", "name"], name: "index_merchants_on_source_and_name", unique: true, where: "((type)::text = 'ProviderMerchant'::text)"
     t.index ["type"], name: "index_merchants_on_type"
-  end
-
-  create_table "messages", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "ai_model"
-    t.uuid "chat_id", null: false
-    t.text "content"
-    t.datetime "created_at", null: false
-    t.boolean "debug", default: false
-    t.string "provider_id"
-    t.boolean "reasoning", default: false
-    t.string "status", default: "complete", null: false
-    t.string "type", null: false
-    t.datetime "updated_at", null: false
-    t.index ["chat_id"], name: "index_messages_on_chat_id"
   end
 
   create_table "mobile_devices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1381,28 +1173,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["recurring_transaction_id", "effective_on"], name: "idx_recurring_price_changes_identity", unique: true
   end
 
-  create_table "recurring_transaction_suggestions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "family_id", null: false
-    t.uuid "user_id", null: false
-    t.uuid "recurring_transaction_id"
-    t.uuid "entry_id"
-    t.boolean "income", default: false, null: false
-    t.string "mode", null: false
-    t.string "status", default: "pending", null: false
-    t.jsonb "result"
-    t.string "error"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["entry_id"], name: "index_recurring_transaction_suggestions_on_entry_id"
-    t.index ["family_id", "created_at"], name: "idx_on_family_id_created_at_6dd3058987"
-    t.index ["family_id", "user_id", "entry_id", "income"], name: "idx_recurring_suggestions_pending_fill", unique: true, where: "(((status)::text = 'pending'::text) AND ((mode)::text = 'fill'::text))"
-    t.index ["family_id", "user_id", "recurring_transaction_id"], name: "idx_recurring_suggestions_pending_configure", unique: true, where: "(((status)::text = 'pending'::text) AND ((mode)::text = 'configure'::text))"
-    t.index ["family_id"], name: "index_recurring_transaction_suggestions_on_family_id"
-    t.index ["recurring_transaction_id"], name: "idx_on_recurring_transaction_id_508da50dc8"
-    t.index ["user_id"], name: "index_recurring_transaction_suggestions_on_user_id"
-    t.check_constraint "(recurring_transaction_id IS NOT NULL) <> (entry_id IS NOT NULL)", name: "recurring_transaction_suggestions_one_subject"
-  end
-
   create_table "recurring_transactions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "account_id"
     t.decimal "amount", precision: 19, scale: 4, null: false
@@ -1564,12 +1334,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.text "error_message"
     t.datetime "executed_at", null: false
     t.string "execution_type", null: false
-    t.integer "job_transactions_modified", default: 0, null: false
-    t.integer "pending_jobs_count", default: 0, null: false
     t.uuid "rule_id", null: false
     t.string "rule_name"
     t.string "status", null: false
-    t.integer "transactions_awaiting_ai", default: 0, null: false
     t.integer "transactions_modified", default: 0, null: false
     t.integer "transactions_processed", default: 0, null: false
     t.integer "transactions_queued", default: 0, null: false
@@ -1634,7 +1401,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["price_provider", "offline_reason"], name: "index_securities_on_price_provider_and_offline_reason"
     t.check_constraint "asset_class::text = ANY (ARRAY['alternative_investment'::character varying::text, 'commodity'::character varying::text, 'equity'::character varying::text, 'fixed_income'::character varying::text, 'liquidity'::character varying::text, 'real_estate'::character varying::text])", name: "chk_securities_asset_class"
     t.check_constraint "asset_sub_class::text = ANY (ARRAY['bond'::character varying::text, 'cash'::character varying::text, 'collectible'::character varying::text, 'commodity'::character varying::text, 'cryptocurrency'::character varying::text, 'etf'::character varying::text, 'loan'::character varying::text, 'mutual_fund'::character varying::text, 'precious_metal'::character varying::text, 'private_equity'::character varying::text, 'real_estate'::character varying::text, 'stock'::character varying::text])", name: "chk_securities_asset_sub_class"
-    t.check_constraint "classification_source::text = ANY (ARRAY['provider'::character varying::text, 'manual'::character varying::text, 'ai'::character varying::text, 'default'::character varying::text])", name: "chk_securities_classification_source"
+    t.check_constraint "classification_source::text = ANY (ARRAY['provider'::character varying::text, 'manual'::character varying::text, 'default'::character varying::text])", name: "chk_securities_classification_source"
     t.check_constraint "country_source::text = ANY (ARRAY['user_hint'::character varying::text, 'provider'::character varying::text])", name: "chk_securities_country_source"
     t.check_constraint "kind::text = ANY (ARRAY['standard'::character varying::text, 'cash'::character varying::text])", name: "chk_securities_kind"
   end
@@ -1651,22 +1418,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["created_at"], name: "index_security_audit_logs_on_created_at"
     t.index ["event_type"], name: "index_security_audit_logs_on_event_type"
     t.index ["user_id", "created_at"], name: "index_security_audit_logs_on_user_id_and_created_at"
-  end
-
-  create_table "security_classification_proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "asset_class"
-    t.string "asset_sub_class"
-    t.datetime "created_at", null: false
-    t.uuid "family_id", null: false
-    t.text "rationale"
-    t.string "region"
-    t.string "sector"
-    t.uuid "security_id", null: false
-    t.string "status", default: "pending", null: false
-    t.datetime "updated_at", null: false
-    t.index ["family_id", "security_id"], name: "idx_classification_proposals_on_family_and_security", unique: true
-    t.index ["security_id"], name: "index_security_classification_proposals_on_security_id"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text])", name: "chk_classification_proposals_status"
   end
 
   create_table "security_constituents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1845,20 +1596,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.index ["family_id", "name"], name: "index_tags_on_family_id_and_name", unique: true
   end
 
-  create_table "tool_calls", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.jsonb "extra_content"
-    t.jsonb "function_arguments"
-    t.string "function_name"
-    t.jsonb "function_result"
-    t.uuid "message_id", null: false
-    t.string "provider_call_id"
-    t.string "provider_id", null: false
-    t.string "type", null: false
-    t.datetime "updated_at", null: false
-    t.index ["message_id"], name: "index_tool_calls_on_message_id"
-  end
-
   create_table "trades", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "currency"
@@ -1915,7 +1652,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
 
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.boolean "active", default: true, null: false
-    t.boolean "ai_enabled", default: false, null: false
     t.datetime "created_at", null: false
     t.uuid "default_account_id"
     t.string "default_account_order", default: "name_asc"
@@ -1926,7 +1662,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.text "goals", default: [], array: true
     t.datetime "last_login_at"
     t.string "last_name"
-    t.uuid "last_viewed_chat_id"
     t.string "locale"
     t.datetime "onboarded_at"
     t.string "otp_backup_codes", default: [], array: true
@@ -1941,17 +1676,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.integer "sessions_count", default: 0, null: false
     t.datetime "set_onboarding_goals_at"
     t.datetime "set_onboarding_preferences_at"
-    t.boolean "show_ai_sidebar", default: true
     t.boolean "show_sidebar", default: true
     t.string "theme", default: "system"
-    t.string "ui_layout"
     t.string "unconfirmed_email"
     t.datetime "updated_at", null: false
     t.string "webauthn_id"
     t.index ["default_account_id"], name: "index_users_on_default_account_id"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["family_id"], name: "index_users_on_family_id"
-    t.index ["last_viewed_chat_id"], name: "index_users_on_last_viewed_chat_id"
     t.index ["locale"], name: "index_users_on_locale"
     t.index ["otp_secret"], name: "index_users_on_otp_secret", unique: true, where: "(otp_secret IS NOT NULL)"
     t.index ["preferences"], name: "index_users_on_preferences", using: :gin
@@ -2007,33 +1739,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
     t.check_constraint "sign_count >= 0", name: "chk_webauthn_credentials_sign_count_non_negative"
   end
 
-  create_table "weekly_cleanup_runs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.uuid "family_id", null: false
-    t.date "period_start", null: false
-    t.jsonb "summary", default: {}, null: false
-    t.datetime "updated_at", null: false
-    t.uuid "user_id", null: false
-    t.index ["family_id", "user_id", "period_start"], name: "idx_weekly_cleanup_runs_dedup", unique: true
-    t.index ["user_id"], name: "index_weekly_cleanup_runs_on_user_id"
-  end
-
   add_foreign_key "account_providers", "accounts", on_delete: :cascade
   add_foreign_key "account_shares", "accounts"
   add_foreign_key "account_shares", "users"
   add_foreign_key "account_statements", "accounts", column: "suggested_account_id", on_delete: :nullify
   add_foreign_key "account_statements", "accounts", on_delete: :nullify
   add_foreign_key "account_statements", "families", on_delete: :cascade
-  add_foreign_key "account_statements", "users", column: "uploader_id", on_delete: :nullify
   add_foreign_key "accounts", "families"
   add_foreign_key "accounts", "imports"
   add_foreign_key "accounts", "plaid_accounts"
   add_foreign_key "accounts", "users", column: "owner_id", on_delete: :nullify
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "ai_comparisons", "families"
-  add_foreign_key "ai_generation_run_items", "ai_generation_runs", column: "run_id", on_delete: :cascade
-  add_foreign_key "ai_generation_runs", "families", on_delete: :cascade
   add_foreign_key "api_keys", "users"
   add_foreign_key "balances", "accounts", on_delete: :cascade
   add_foreign_key "budget_categories", "budgets", on_delete: :cascade
@@ -2043,7 +1760,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "budgets", "families"
   add_foreign_key "budgets", "users", on_delete: :cascade
   add_foreign_key "categories", "families"
-  add_foreign_key "chats", "users"
   add_foreign_key "debug_log_entries", "account_providers", on_delete: :nullify
   add_foreign_key "debug_log_entries", "accounts", on_delete: :nullify
   add_foreign_key "debug_log_entries", "families", on_delete: :nullify
@@ -2052,13 +1768,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "entries", "accounts", on_delete: :cascade
   add_foreign_key "entries", "entries", column: "parent_entry_id", on_delete: :cascade
   add_foreign_key "entries", "imports"
-  add_foreign_key "eval_results", "eval_runs"
-  add_foreign_key "eval_results", "eval_samples"
-  add_foreign_key "eval_runs", "eval_datasets"
-  add_foreign_key "eval_samples", "eval_datasets"
-  add_foreign_key "family_documents", "accounts", on_delete: :nullify
-  add_foreign_key "family_documents", "families"
-  add_foreign_key "family_documents", "users", column: "uploader_id", on_delete: :nullify
   add_foreign_key "family_exports", "families"
   add_foreign_key "family_merchant_associations", "families"
   add_foreign_key "family_merchant_associations", "merchants"
@@ -2089,13 +1798,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "imports", "account_statements"
   add_foreign_key "imports", "families"
   add_foreign_key "imports", "import_sessions", column: ["import_session_id", "family_id"], primary_key: ["id", "family_id"], name: "fk_imports_session_family", on_delete: :cascade
-  add_foreign_key "imports", "imports", column: "source_import_id", on_delete: :nullify
   add_foreign_key "insights", "families"
   add_foreign_key "invitations", "families"
   add_foreign_key "invitations", "users", column: "inviter_id"
-  add_foreign_key "llm_usages", "families"
   add_foreign_key "merchants", "families"
-  add_foreign_key "messages", "chats"
   add_foreign_key "mobile_devices", "users"
   add_foreign_key "notification_deliveries", "rules", on_delete: :cascade
   add_foreign_key "notification_deliveries", "transactions", on_delete: :cascade
@@ -2119,10 +1825,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "recurring_occurrences", "recurring_transactions", on_delete: :cascade
   add_foreign_key "recurring_price_changes", "entries", on_delete: :nullify
   add_foreign_key "recurring_price_changes", "recurring_transactions", on_delete: :cascade
-  add_foreign_key "recurring_transaction_suggestions", "entries", on_delete: :cascade
-  add_foreign_key "recurring_transaction_suggestions", "families", on_delete: :cascade
-  add_foreign_key "recurring_transaction_suggestions", "recurring_transactions", on_delete: :cascade
-  add_foreign_key "recurring_transaction_suggestions", "users", on_delete: :cascade
   add_foreign_key "recurring_transactions", "accounts", column: "destination_account_id", on_delete: :cascade
   add_foreign_key "recurring_transactions", "accounts", on_delete: :cascade
   add_foreign_key "recurring_transactions", "categories", on_delete: :nullify
@@ -2144,8 +1846,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "rules", "families"
   add_foreign_key "rules", "rule_groups", on_delete: :nullify
   add_foreign_key "security_audit_logs", "users", on_delete: :nullify
-  add_foreign_key "security_classification_proposals", "families"
-  add_foreign_key "security_classification_proposals", "securities"
   add_foreign_key "security_constituents", "securities", on_delete: :cascade
   add_foreign_key "security_prices", "securities"
   add_foreign_key "security_splits", "securities", on_delete: :cascade
@@ -2156,7 +1856,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "syncs", "syncs", column: "parent_id"
   add_foreign_key "taggings", "tags"
   add_foreign_key "tags", "families"
-  add_foreign_key "tool_calls", "messages"
   add_foreign_key "trades", "entries", column: "lot_source_entry_id", on_delete: :nullify
   add_foreign_key "trades", "securities"
   add_foreign_key "transactions", "categories", on_delete: :nullify
@@ -2165,11 +1864,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_120000) do
   add_foreign_key "transfers", "transactions", column: "inflow_transaction_id", on_delete: :cascade
   add_foreign_key "transfers", "transactions", column: "outflow_transaction_id", on_delete: :cascade
   add_foreign_key "users", "accounts", column: "default_account_id", on_delete: :nullify
-  add_foreign_key "users", "chats", column: "last_viewed_chat_id"
   add_foreign_key "users", "families"
   add_foreign_key "web_push_subscriptions", "sessions", on_delete: :cascade
   add_foreign_key "web_push_subscriptions", "users"
   add_foreign_key "webauthn_credentials", "users"
-  add_foreign_key "weekly_cleanup_runs", "families", on_delete: :cascade
-  add_foreign_key "weekly_cleanup_runs", "users", on_delete: :cascade
 end

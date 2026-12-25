@@ -8,7 +8,6 @@ ca:
       brokerage_cash: Efectiu del compte de valors
       change: canvi
       credit_card_balance: saldo de la targeta de crèdit
-      crypto_balance: saldo de cripto
       holdings_value: Valor de les posicions
       liability_balance: saldo del passiu
       loan_balance: saldo del préstec

@@ -1,11 +1,6 @@
 ---
 ca:
   recurring_occurrences:
-    history_status:
-      paid: Pagada
-      skipped: Omesa
-      missed: No pagada
-      scheduled: Pendent
     show:
       due_on: 'Venciment: %{date}'
       paid_of: '%{paid} de %{expected} pagats'
@@ -42,7 +37,6 @@ ca:
       skip: Omet
       snooze_week: Ajorna una setmana
       reopen: Reobre
-      view_bill: Mostra la factura
     mark_paid:
       success: Factura marcada com a pagada
     skip:

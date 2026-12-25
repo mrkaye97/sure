@@ -125,29 +125,6 @@ class SecuritySplitRematerializeJobTest < ActiveJob::TestCase
     assert_equal [ 10, 20 ], quantities
   end
 
-  # A normal sync puts IBKR's reported equity-summary totals over the
-  # materializer's balances (Account::Syncer); a rebuild after a split must too.
-  test "restores IBKR equity-summary balances after rematerializing" do
-    ibkr_account = @account.family.ibkr_items.create!(name: "IBKR", query_id: "QUERY123", token: "TOKEN123")
-      .ibkr_accounts.create!(name: "Main", ibkr_account_id: "U1234567", currency: "USD", current_balance: 2000, cash_balance: 0,
-                             raw_equity_summary_payload: [ { report_date: @ex_date.iso8601, total: "1234.56" } ])
-    ibkr_account.ensure_account_provider!(@account)
-    assert_not_equal BigDecimal("1234.56"), balance_on(@ex_date), "before the job the balance is the materializer's"
-
-    SecuritySplitRematerializeJob.perform_now(@account.reload, @security)
-
-    assert_equal BigDecimal("1234.56"), balance_on(@ex_date)
-  end
-
-  # The job reaches the IBKR sync only through the syncer's provider check.
-  test "a rebuild of an account not linked to IBKR never builds the IBKR balance sync" do
-    IbkrAccount::HistoricalBalancesSync.expects(:new).never
-
-    SecuritySplitRematerializeJob.perform_now(@account, @security)
-
-    assert_equal [ 10, 20 ], quantities
-  end
-
   private
     def balance_on(date)
       @account.balances.find_by!(date: date, currency: "USD").end_balance

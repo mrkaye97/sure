@@ -32,23 +32,13 @@ fr:
       to_label: sur
       value_placeholder: Entrez une valeur
     apply_all:
-      ai_cost_message: Cela utilisera l'IA pour catégoriser jusqu'à %{transactions}
-        transactions.
-      ai_cost_title: Estimation des coûts de l'IA
       button: Appliquer tout
       confirm_button: Confirmer et appliquer tout
       confirm_message: Vous êtes sur le point d'appliquer %{count} règles affectant
         %{transactions} transactions uniques. Veuillez confirmer si vous souhaitez
         continuer.
       confirm_title: Appliquer toutes les règles
-      cost_unavailable_model: Estimation du coût non disponible pour le modèle "%{model}".
-      cost_unavailable_no_provider: Estimation du coût non disponible (aucun fournisseur
-        LLM configuré).
-      cost_warning: Vous pourriez encourir des frais, veuillez vérifier auprès du
-        fournisseur du modèle pour les prix les plus récents.
-      estimated_cost: 'Coût estimé : ~%{cost} $'
       success: Toutes les règles ont été mises en file d'attente pour exécution
-      view_usage: Voir l'historique d'utilisation
     category_rule_cta:
       close: Fermer
       create_rule: Créer une règle
@@ -59,15 +49,6 @@ fr:
     classifier_rules:
       category_classifier: Classifieur de catégories
       merchant_matcher: Rapprochement des marchands
-    clear_ai_cache:
-      button: Réinitialiser le cache IA
-      confirm_body: Êtes-vous sûr de vouloir réinitialiser le cache IA ? Cela permettra
-        aux règles IA de retraiter toutes les transactions. Cela pourrait engendrer
-        des coûts API supplémentaires.
-      confirm_button: Réinitialiser le cache
-      confirm_title: Réinitialiser le cache IA ?
-      success: Le cache IA est en cours de suppression. Cela peut prendre quelques
-        instants.
     condition_filters:
       operators:
         contains: Contient
@@ -92,28 +73,16 @@ fr:
         income: Revenu
         transfer: Virement
     confirm:
-      ai_cost_no_estimate_html:
-        one: Cela utilisera l’IA pour catégoriser %{count} transaction.
-        other: Cela utilisera l’IA pour catégoriser %{count} transactions.
-      ai_cost_title: Estimation des coûts de l'IA
-      ai_cost_with_estimate_html: 'Cela utilisera l’IA pour catégoriser %{count} transaction(s). Coût estimé : <span class="font-semibold">~$%{cost}</span>'
       apply_notice_html: Vous êtes sur le point d'appliquer cette règle aux <span
         class="text-primary font-medium">%{count} %{resource}</span> qui répondent
         aux critères de règle spécifiés. Veuillez confirmer si vous souhaitez procéder
         à ce changement.
       confirm_changes: Confirmer les modifications
-      cost_unavailable_model: L'estimation des coûts n'est pas disponible pour le
-        modèle "%{model}".
-      cost_unavailable_no_provider: Estimation des coûts non disponible (aucun fournisseur
-        LLM configuré).
-      cost_warning: Vous pouvez encourir des frais, veuillez vérifier auprès du fournisseur
-        de modèles pour connaître les prix les plus récents.
       rules_above_notice:
         one: 'La règle active située au-dessus s''exécute en premier : le résultat est donc le même que lors de l''exécution complète.'
         other: 'Les %{count} règles actives situées au-dessus s''exécutent en premier : le résultat est donc le même que lors de l''exécution complète.'
       title: Confirmer les modifications
       title_with_name: Confirmez les modifications apportées à "%{name}"
-      view_usage_history: Afficher l'historique d'utilisation
     destroy:
       success: Règle supprimée
     destroy_all:
@@ -149,7 +118,6 @@ fr:
       add_condition: Ajouter une condition
       add_condition_group: Ajouter un groupe de conditions
       all_past_and_future: Tout le passé et le futur %{resource}
-      apply_immediately_description: S'exécute juste après la création ou la modification manuelle d'une transaction, lors d'une modification groupée, dans Catégoriser, via l'API ou par l'assistant, et toujours pendant la nuit.
       apply_immediately_label: Appliquer immédiatement aux transactions nouvelles et modifiées
       group_hint: Les groupes servent uniquement à organiser la liste. Une règle d'un groupe s'exécute à la position du groupe dans la liste.
       group_label: Groupe (facultatif)
@@ -178,8 +146,6 @@ fr:
       delete_confirm_title: Supprimer le groupe « %{name} » ?
       delete_confirm_body: Les règles restent à leur place, sans groupe. Aucune règle n'est supprimée.
     index:
-      ai_cost_warning: Les actions de règles basées sur l’IA coûteront de l’argent. Assurez-vous
-        de filtrer le plus étroitement possible pour éviter des coûts inutiles.
       delete_all_rules: Supprimer toutes les règles
       filters:
         no_matches: Aucune règle ne correspond à la recherche ou aux filtres.
@@ -231,7 +197,6 @@ fr:
         one: et 1 autre condition
         other: et %{count} conditions supplémentaires
       apply_immediately: Immédiatement
-      apply_immediately_hint: S'exécute aussi juste après la création ou la modification manuelle d'une transaction, lors d'une modification groupée, dans Catégoriser, via l'API ou par l'assistant, avec les règles actives situées au-dessus.
       delete: Supprimer
       edit: Modifier
       on_or_after: "%{resource} le %{date} ou après"

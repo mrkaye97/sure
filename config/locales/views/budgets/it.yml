@@ -30,7 +30,6 @@ it:
       budgeted_spending: "Spese pianificate"
       expected_income: "Entrate previste"
       autosuggest_title: "Suggerisci automaticamente entrate e spese"
-      autosuggest_description: "Si baserà sulla cronologia delle transazioni. L'AI può commettere errori, verifica prima di continuare."
       continue: "Continua"
     name:
       custom_range: "%{start} - %{end_date}"

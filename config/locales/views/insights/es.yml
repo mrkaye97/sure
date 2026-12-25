@@ -19,18 +19,6 @@ es:
       acknowledge: Entendido
       acknowledge_title: Ocultar esto hasta que cambien los números
       new: Nuevo
-      dig_in: Profundizar con IA
-    dig_in:
-      prompt: |-
-        Ayúdame a profundizar en este insight.
-
-        Insight: %{title}
-        Qué ha encontrado Sure: %{body}
-        Periodo: %{period}
-        Cifras:
-        %{facts}
-
-        ¿A qué se debe y debería hacer algo al respecto?
     feed:
       view_all: Ver todos los insights
       header: Últimos

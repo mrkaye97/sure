@@ -301,7 +301,7 @@ class Account < ApplicationRecord
 
     def create_and_sync(attributes, skip_initial_sync: false, opening_balance_date: nil, anchor_opening_balance: true)
       attributes[:accountable_attributes] ||= {} # Ensure accountable is created, even if empty
-      # Default cash_balance to balance unless explicitly provided (e.g., Crypto sets it to 0)
+      # Default cash_balance to balance unless explicitly provided
       attrs = attributes.dup
       attrs[:cash_balance] = attrs[:balance] unless attrs.key?(:cash_balance)
       account = new(attrs)
@@ -382,12 +382,6 @@ class Account < ApplicationRecord
     self.class.normalize_institution_domain(read_attribute(:institution_domain)) || provider&.institution_domain
   end
 
-  def manual_crypto_exchange?
-    accountable_type == "Crypto" &&
-      accountable&.subtype == "exchange" &&
-      manual?
-  end
-
   # Only an account linked to a goal can hold a goal pledge, so callers use
   # this to skip pledge reconciliation for every other account.
   def linked_to_goal?
@@ -407,7 +401,7 @@ class Account < ApplicationRecord
   # decision in one place so the new-pledge controller / preview helper
   # can't disagree on what they're going to save.
   def default_pledge_kind
-    # Investment and crypto accounts never use manual_save: a positive valuation
+    # Investment accounts never use manual_save: a positive valuation
     # delta there is usually a market move, not a deposit, and would false-match
     # a pledge. They resolve on transfer (cash-inflow) entries only.
     manual? && balance_type != :investment ? "manual_save" : "transfer"
@@ -570,12 +564,8 @@ class Account < ApplicationRecord
     supports_default? && active? && !linked?
   end
 
-  # Determines if this account supports manual trade entry
-  # Investment accounts always support trades; Crypto only if subtype is "exchange"
   def supports_trades?
-    return true if investment?
-    return accountable.supports_trades? if crypto? && accountable.respond_to?(:supports_trades?)
-    false
+    investment?
   end
 
   def traded_standard_securities
@@ -622,7 +612,7 @@ class Account < ApplicationRecord
       :cash
     when "Property", "Vehicle", "OtherAsset", "Loan", "OtherLiability"
       :non_cash
-    when "Investment", "Crypto"
+    when "Investment"
       :investment
     else
       raise "Unknown account type: #{accountable_type}"

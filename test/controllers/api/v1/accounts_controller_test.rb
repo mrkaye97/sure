@@ -222,29 +222,6 @@ class Api::V1::AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "disabled", response_body["status"]
   end
 
-  test "should expose subtype across account types" do
-    expected_subtypes = {
-      accounts(:depository) => "checking",
-      accounts(:credit_card) => "credit_card",
-      accounts(:investment) => "brokerage",
-      accounts(:loan) => "mortgage",
-      accounts(:property) => "single_family_home",
-      accounts(:vehicle) => "sedan",
-      accounts(:crypto) => "exchange",
-      accounts(:other_asset) => "collectible",
-      accounts(:other_liability) => "personal_debt"
-    }
-
-    expected_subtypes.each { |account, subtype| account.accountable.update!(subtype: subtype) }
-
-    expected_subtypes.each do |account, subtype|
-      get "/api/v1/accounts/#{account.id}", headers: api_headers(@api_key)
-
-      assert_response :success
-      assert_equal subtype, JSON.parse(response.body)["subtype"]
-    end
-  end
-
   test "should not return other family's accounts" do
     get "/api/v1/accounts", params: {}, headers: api_headers(@other_family_api_key)
 

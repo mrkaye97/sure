@@ -42,7 +42,6 @@ fr:
     models:
       account: Compte
       account/credit: Carte de Crédit
-      account/crypto: Cryptomonnaie
       account/depository: Compte Bancaire
       account/investment: Investissement
       account/loan: Prêt

@@ -7,7 +7,6 @@ vi:
       balance_reconciliation:
         labels:
           adjustments: Điều chỉnh
-          buys: Mua vào
           change_in_brokerage_cash: Thay đổi tiền mặt môi giới
           change_in_holdings_market: Thay đổi danh mục (giá thị trường)
           change_in_holdings_trades: Thay đổi danh mục (mua/bán)
@@ -23,14 +22,12 @@ vi:
           net_principal_change: Thay đổi gốc thuần
           net_value_change: Thay đổi giá trị thuần
           payments: Thanh toán
-          sells: Bán ra
           start_balance: Số dư đầu
           start_principal: Gốc đầu
           start_value: Giá trị đầu
         tooltips:
           adjustments: Điều chỉnh thủ công hoặc điều chỉnh khác
           adjustments_asset: Điều chỉnh giá trị thủ công hoặc thẩm định
-          buys: Mua tiền mã hóa trong ngày
           change_in_brokerage_cash: Thay đổi tiền mặt thuần từ nạp/rút và giao dịch
           change_in_holdings_market: Thay đổi giá trị danh mục do biến động giá thị trường
           change_in_holdings_trades: Tác động đến danh mục từ mua bán chứng khoán
@@ -41,7 +38,6 @@ vi:
           end_value: Giá trị tính toán sau tất cả thay đổi
           final_balance: Số dư tài khoản cuối cùng trong ngày
           final_balance_credit: Số dư nợ cuối cùng trong ngày
-          final_balance_crypto: Giá trị danh mục tiền mã hóa cuối cùng trong ngày
           final_balance_investment: Giá trị danh mục đầu tư cuối cùng trong ngày
           final_principal: Số dư gốc cuối cùng trong ngày
           final_value: Giá trị tài sản cuối cùng trong ngày
@@ -50,10 +46,8 @@ vi:
           net_principal_change: Thanh toán gốc và khoản vay mới trong ngày
           net_value_change: Tất cả thay đổi giá trị bao gồm cải thiện và khấu hao
           payments: Thanh toán thẻ trong ngày
-          sells: Bán tiền mã hóa trong ngày
           start_balance: Số dư tài khoản đầu ngày
           start_balance_credit: Số dư nợ đầu ngày
-          start_balance_crypto: Giá trị danh mục tiền mã hóa đầu ngày
           start_balance_investment: Tổng giá trị danh mục đầu tư đầu ngày
           start_principal: Số dư gốc đầu ngày
           start_value: Giá trị tài sản đầu ngày

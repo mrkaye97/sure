@@ -26,7 +26,7 @@ en:
       classifier:
         apply: Apply
         lock_results: Lock the categories the classifier sets
-        lock_results_hint: Stops rules changing Bayes' picks, unless you click Apply on a rule. AI never changes Bayes' picks, locked or not.
+        lock_results_hint: "Stops rules changing Bayes' picks, unless you click Apply on a rule."
         rule: Categorize with the classifier
         rule_hint: The Category classifier rule, on and off with it in Rules. It categorizes uncategorized transactions in your rule order, after each sync; what it isn't sure about is left for an Auto-categorize rule.
         threshold: Threshold
@@ -79,7 +79,7 @@ en:
           other: "%{count} right answers"
       matcher:
         lock_similar_merchants: Lock the merchants the matcher sets
-        lock_similar_merchants_hint: Stops rules, AI and syncs changing them, unless you click Apply on a rule. Its own locks don't count as confirmed (Merchant matcher tuning).
+        lock_similar_merchants_hint: "Stops rules and syncs changing them, unless you click Apply on a rule. Its own locks don't count as confirmed (Merchant matcher tuning)."
         rule: Fill in missing merchants from near-duplicates
         rule_hint: "The Merchant matcher rule, on and off with it in Rules. In your rule order, a transaction without a merchant gets the one its near-duplicates, like \"NETFLIX.COM 8812\" and \"Netflix com\", all have. Transfers are left out."
         similar_threshold: Similarity
@@ -120,10 +120,10 @@ en:
         auto_tune: Auto-tune
         category_training: Category classifier tuning
         clear_locks: Clear Bayes locks
-        clear_locks_confirm_body: Unlocks the categories Bayes locked and the merchants the matcher locked that are still what they set, so rules and AI can change them again. The categories and merchants stay.
+        clear_locks_confirm_body: "Unlocks the categories Bayes locked and the merchants the matcher locked that are still what they set, so rules can change them again. The categories and merchants stay."
         clear_locks_confirm_button: Clear locks
         clear_locks_confirm_title: Clear Bayes locks?
-        description: The Bayes category classifier learns from your categorized transactions and categorizes new ones before any AI provider. Changes to these settings take effect from the next categorization run; transactions already categorized keep their categories.
+        description: "The Bayes category classifier learns from your categorized transactions and categorizes new ones. Changes to these settings take effect from the next categorization run; transactions already categorized keep their categories."
         matcher: Matcher
         matcher_description: Fills in missing merchants from near-duplicates, as the Merchant matcher rule (after each sync) and on Run. It changes the merchants stored.
         matcher_tuning: Merchant matcher tuning

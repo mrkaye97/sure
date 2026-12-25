@@ -865,21 +865,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", portfolio_path, count: 0
   end
 
-  # Portfolio is the only desktop-only entry, so every other item still
-  # reaches both bars: the mobile bar is the desktop rail without Portfolio,
-  # plus the mobile-only Assistant.
-  test "every other nav item still renders in both bars" do
-    get root_path
-    assert_response :success
-
-    desktop = css_select("ul li a").map { |link| link["href"] }
-    mobile = css_select("nav[data-viewport-target=bottomNav] a").map { |link| link["href"] }
-
-    assert_includes desktop, portfolio_path
-    assert_equal desktop - [ portfolio_path ], mobile - [ chats_path ]
-    assert_includes mobile, chats_path if @family.assistant_enabled?
-  end
-
   test "accounts grid links every countable investment account to its holdings tab and skips excluded shares" do
     other = users(:family_member)
     shared = @family.accounts.create!(name: "Shared brokerage", balance: 500, currency: "USD", accountable: Investment.new, owner: other)
@@ -893,22 +878,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_equal InvestmentStatement.new(@family, user: @user).investment_accounts.count, css_select("#portfolio-accounts a").size
     # The cards sit in a narrow grid cell, so they truncate and show focus.
     assert_select "#portfolio-accounts a.focus-ring p.truncate", minimum: 2
-  end
-
-  # Each card's logo falls back to its provider's, read through
-  # AccountProvider#provider, so the provider records are loaded with the
-  # accounts rather than once per card.
-  test "the accounts grid loads provider-linked accounts without a query per card" do
-    link_investment_account(0)
-    one = provider_queries { get portfolio_path }
-
-    link_investment_account(1)
-    link_investment_account(2)
-    three = provider_queries { get portfolio_path }
-
-    assert_response :success
-    assert_select "#portfolio-accounts a", minimum: 3
-    assert_equal one, three, "loading the linked accounts' providers grew with the number of cards"
   end
 
   # Two account lists, each read once: the current scope (the cards, the
@@ -1171,56 +1140,17 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
   PORTFOLIO_QUERY_CEILING = 78
 
-  test "the account filter narrows the page to one account and keeps it in the period and sort links" do
-    investment = accounts(:investment)
-
-    get portfolio_path(account_id: investment.id)
-
-    assert_response :success
-    assert_select "#portfolio-accounts a[href=?]", account_path(investment, tab: "holdings")
-    assert_select "#portfolio-accounts a[href=?]", account_path(accounts(:crypto), tab: "holdings"), count: 0
-
-    period_hrefs = css_select("a[role=menuitemradio][href*='period=']").map { |a| a["href"] }
-    assert period_hrefs.any?, "the period picker links are missing"
-    period_hrefs.each { |href| assert_equal investment.id, Rack::Utils.parse_query(URI(href).query)["account_id"] }
-
-    value_href = css_select("a[href*='sort=value']").first&.[]("href")
-    assert value_href, "the Value header link is missing"
-    assert_equal investment.id, Rack::Utils.parse_query(URI(value_href).query)["account_id"]
-  end
-
-  test "the account filter lists every account and links back to all of them" do
-    get portfolio_path(account_id: accounts(:investment).id)
-
-    assert_select "a[role=menuitemradio][href=?]", portfolio_path(account_id: accounts(:crypto).id)
-    assert_select "a[role=menuitemradio][href=?]", portfolio_path
-  end
-
   # A picked account still narrows the page once it is the only one left, so
   # the picker stays to undo it.
   test "the account filter stays while an account is picked, even when it is the only one left" do
     kept = accounts(:investment)
-    @family.accounts.visible.where(accountable_type: %w[Investment Crypto]).where.not(id: kept.id).find_each(&:disable!)
+    @family.accounts.visible.where(accountable_type: "Investment").where.not(id: kept.id).find_each(&:disable!)
 
     get portfolio_path
     assert_select "a[role=menuitemradio][href=?]", portfolio_path, count: 0
 
     get portfolio_path(account_id: kept.id)
     assert_select "a[role=menuitemradio][href=?]", portfolio_path
-  end
-
-  # The filter picks among the accounts the unfiltered page shows, so an id
-  # outside them is ignored rather than looked up.
-  test "the account filter ignores an account the page does not show" do
-    other_family_account = families(:empty).accounts.create!(name: "Elsewhere", balance: 100, currency: "USD", accountable: Investment.new)
-
-    [ accounts(:depository).id, other_family_account.id, "not-an-id" ].each do |account_id|
-      get portfolio_path(account_id: account_id)
-
-      assert_response :success
-      assert_select "#portfolio-accounts a[href=?]", account_path(accounts(:crypto), tab: "holdings")
-      assert_select "#portfolio-accounts", text: /Elsewhere/, count: 0
-    end
   end
 
   private
@@ -1230,14 +1160,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
     def disable_preview(user)
       user.update!(preferences: (user.preferences || {}).merge("preview_features_enabled" => false))
-    end
-
-    def link_investment_account(index)
-      account = @family.accounts.create!(name: "Linked brokerage #{index}", balance: 1_000, currency: "USD",
-                                         accountable: Investment.new, owner: @user)
-      provider = LunchflowAccount.create!(lunchflow_item: lunchflow_items(:one), account_id: "lf_portfolio_#{index}",
-                                          name: account.name, currency: "USD")
-      AccountProvider.create!(account: account, provider: provider)
     end
 
     # The KPI card labelled with portfolios.kpi_row.<label_key>: its first
@@ -1255,10 +1177,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
 
     def kpi_card_hint(label_key)
       kpi_card(label_key).css("p")[1]&.text&.squish
-    end
-
-    def provider_queries(&block)
-      capture_sql_queries(&block).count { |sql| sql.include?(%(FROM "lunchflow_accounts")) }
     end
 
     def statement_avg_cost(ticker)

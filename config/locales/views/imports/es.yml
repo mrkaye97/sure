@@ -328,23 +328,8 @@ es:
       category_icon: Icono de Lucide
       merchant_color: Color
       merchant_website: URL del sitio web
-    summary:
-      title: Resumen de la importación
-      subtitle: Qué ha pasado con cada transacción de este extracto en %{account}.
-      subtitle_no_account: Qué ha pasado con cada transacción de este extracto.
-      extracted: Encontradas en el extracto
-      already_recorded: Ya registradas
-      already_recorded_hint: Emparejadas con una transacción que esta cuenta ya tenía y marcadas como conciliadas.
-      imported: Importadas como nuevas
-      awaiting_review: Pendientes de importar
-      fully_reconciled:
-        one: 'No había nada que importar: la única transacción del extracto ya estaba registrada.'
-        other: 'No había nada que importar: las %{count} transacciones ya estaban registradas.'
-      statement_evidence_html: Conciliado con %{statement}.
-      close: Cerrar
     update:
       account_saved: Cuenta guardada.
-      account_locked: Esta importación ya se ha publicado, así que no se puede cambiar su cuenta. Reviértela primero si necesitas importarla en otro sitio.
       invalid_account: Cuenta no encontrada.
     publish:
       started: Tu importación ha comenzado en segundo plano.
@@ -405,7 +390,6 @@ es:
       category_import: Importación de categorías
       rule_import: Importación de reglas
       merchant_import: Importación de comercios
-      pdf_import: Importación PDF
       document_import: Importación de documentos
       sure_import: Importación de Sure
     steps:
@@ -442,7 +426,6 @@ es:
           category_import: Categoría
           rule_import: Regla
           merchant_import: Comercio
-          pdf_import: PDF
           document_import: Documento
           sure_import: Sure
         status:
@@ -477,8 +460,6 @@ es:
       import_qif: Importar desde Quicken (QIF)
       import_sure: Importar desde Sure
       import_sure_description: Archivo .ndjson de exportación completa
-      import_file: Importar documento
-      import_file_description: Análisis potenciado por IA para PDFs y subida con búsqueda para otros archivos compatibles
       requires_account: Importa cuentas primero para desbloquear esta opción.
       resume: Reanudar %{type}
       sources: Fuentes
@@ -488,17 +469,8 @@ es:
       invalid_file_type: Tipo de archivo no válido. Por favor, sube un archivo CSV.
       csv_uploaded: CSV subido correctamente.
       ndjson_uploaded: Archivo NDJSON subido correctamente.
-      pdf_too_large: El archivo PDF es demasiado grande. El tamaño máximo es %{max_size}MB.
-      pdf_processing: Tu PDF se está procesando. Recibirás un correo electrónico cuando el análisis haya finalizado.
-      invalid_pdf: El archivo subido no es un PDF válido.
       missing_upload: No hemos recibido tu archivo. Vuelve a subirlo.
-      duplicate_pdf_unavailable: Este PDF ya está almacenado como un extracto al que no tienes acceso.
-      document_too_large: El documento es demasiado grande. El tamaño máximo es %{max_size}MB.
-      invalid_document_file_type: Tipo de archivo de documento no válido para el almacén de vectores activo.
-      document_uploaded: Documento subido correctamente.
-      document_upload_failed: No hemos podido subir el documento al almacén de vectores. Por favor, inténtalo de nuevo.
       invalid_ndjson_file_type: Tipo o formato de archivo no válido. Sube un archivo de exportación .ndjson o .json válido.
-      document_provider_not_configured: No hay ningún almacén de vectores configurado para la subida de documentos.
     show:
       finalize_upload: Por favor, finaliza la subida de tu archivo.
       finalize_mappings: Por favor, finaliza tus mapeos antes de continuar.
@@ -556,58 +528,3 @@ es:
       custom_column_requires_inflow: Las importaciones de columnas personalizadas requieren que se seleccione una columna de entrada de fondos (inflow)
       interrupted: El proceso en segundo plano se interrumpió antes de terminar. Los datos importados se han revertido; puedes volver a intentarlo sin riesgo.
       presumed_lost: Marcada como fallida al darse por perdida la tarea en segundo plano. Los datos importados se han revertido; puedes volver a intentarlo sin riesgo.
-    document_types:
-      bank_statement: Extracto bancario
-      credit_card_statement: Extracto de tarjeta de crédito
-      investment_statement: Extracto de inversiones
-      financial_document: Documento financiero
-      contract: Contrato
-      other: Otro documento
-      unknown: Documento desconocido
-    pdf_import:
-      processing_title: Procesando tu PDF
-      processing_description: Estamos analizando tu documento mediante IA. Esto puede tardar un momento. Recibirás un correo electrónico cuando el análisis finalice.
-      check_status: Comprobar estado
-      back_to_dashboard: Volver al panel
-      failed_title: Error en el procesamiento
-      failed_description: No hemos podido procesar tu documento PDF. Por favor, inténtalo de nuevo o contacta con soporte.
-      try_again: Reintentar
-      delete_import: Eliminar importación
-      complete_title: Documento analizado
-      complete_description: Hemos analizado tu PDF y esto es lo que hemos encontrado.
-      document_type_label: Tipo de documento
-      source_statement: Extracto de origen
-      summary_label: Resumen
-      email_sent_notice: Se te ha enviado un correo electrónico con los siguientes pasos.
-      back_to_imports: Volver a importaciones
-      unknown_state_title: Estado desconocido
-      unknown_state_description: Esta importación se encuentra en un estado inesperado. Por favor, vuelve a importaciones.
-      processing_failed_with_message: '%{message}'
-      processing_failed_generic: 'Error en el procesamiento: %{error}'
-      errors:
-        provider_no_pdf_support: El proveedor de IA no admite el procesamiento de PDF
-      ready_for_review_title: Listo para revisar
-      ready_for_review_description: Hemos extraído %{count} transacciones de tu extracto. Revísalas y publícalas para añadirlas a tu cuenta.
-      transactions_extracted: Transacciones extraídas
-      transactions_extracted_count:
-        one: '%{count} transacción'
-        other: '%{count} transacciones'
-      select_account: Importar a la cuenta
-      select_account_placeholder: Selecciona una cuenta...
-      select_account_hint: Elige en qué cuenta importar estas transacciones.
-      no_accounts: No hay cuentas disponibles. Crea una cuenta primero.
-      create_account: Crear cuenta
-      save_account: Guardar
-      publish_transactions:
-        one: Publicar %{count} transacción
-        other: Publicar %{count} transacciones
-      review_transactions: Revisar transacciones
-      view_summary: Ver resumen de la importación
-      already_recorded_note:
-        one: "%{count} ya estaba en esta cuenta y se ha emparejado con el extracto."
-        other: "%{count} ya estaban en esta cuenta y se han emparejado con el extracto."
-      complete_fully_reconciled:
-        one: Todas las transacciones de este extracto ya estaban en tu cuenta. %{count} se ha emparejado y marcado como conciliada; no había nada que importar.
-        other: Todas las transacciones de este extracto ya estaban en tu cuenta. Las %{count} se han emparejado y marcado como conciliadas; no había nada que importar.
-      select_account_to_continue: Selecciona una cuenta arriba para continuar.
-      unknown_document_type: Desconocido

@@ -91,7 +91,6 @@ es:
       page_title: Reglas
       delete_all_rules: Eliminar todas las reglas
       new_rule: Nueva regla
-      ai_cost_warning: Las acciones de reglas con IA tienen un coste. Filtra de la forma más precisa posible para evitar costes innecesarios.
       rules_heading: Reglas
       order_hint: Las reglas se ejecutan de arriba abajo, incluidas las que están dentro de grupos. Cuando una regla asigna un campo a una transacción, las reglas de más abajo no cambian ese campo. Las etiquetas las añaden todas las reglas que coincidan. Arrastra reglas y grupos para cambiar el orden.
       new_group: Nuevo grupo
@@ -110,13 +109,6 @@ es:
       rules_above_notice:
         one: La regla activa que tiene encima se ejecuta antes, así que el resultado es el mismo que en la ejecución completa.
         other: Las %{count} reglas activas que tiene encima se ejecutan antes, así que el resultado es el mismo que en la ejecución completa.
-      ai_cost_title: Estimación de coste de IA
-      ai_cost_with_estimate_html: 'Se usará IA para categorizar %{count} transacción(es). Coste estimado: <span class="font-semibold">~%{cost} $</span>'
-      ai_cost_no_estimate_html: Se usará IA para categorizar %{count} transacción(es).
-      cost_unavailable_model: Estimación de coste no disponible para el modelo «%{model}».
-      cost_unavailable_no_provider: Estimación de coste no disponible (no hay ningún proveedor de LLM configurado).
-      cost_warning: Puedes incurrir en costes; consulta con el proveedor del modelo los precios más actualizados.
-      view_usage_history: Ver historial de uso
       confirm_changes: Confirmar cambios
     actions:
       to_label: a
@@ -149,13 +141,6 @@ es:
       confirm_message: Estás a punto de aplicar %{count} reglas que afectan a %{transactions} transacciones únicas. Por favor, confirma si deseas continuar.
       confirm_button: Confirmar y aplicar todas
       success: Todas las reglas han sido puestas en cola para su ejecución
-      ai_cost_title: Estimación de costes de IA
-      ai_cost_message: Esto utilizará IA para categorizar hasta %{transactions} transacciones.
-      estimated_cost: 'Coste estimado: ~$%{cost}'
-      cost_unavailable_model: Estimación de costes no disponible para el modelo "%{model}".
-      cost_unavailable_no_provider: Estimación de costes no disponible (no hay proveedor de LLM configurado).
-      cost_warning: Puedes incurrir en costes, consulta con el proveedor del modelo los precios más actualizados.
-      view_usage: Ver historial de uso
     recent_runs:
       title: Ejecuciones Recientes
       description: Ver el historial de ejecución de tus reglas incluyendo el estado de éxito/fallo y los conteos de transacciones.
@@ -177,12 +162,6 @@ es:
         pending: Pendiente
         success: Éxito
         failed: Fallido
-    clear_ai_cache:
-      button: Restablecer caché de IA
-      confirm_title: ¿Restablecer caché de IA?
-      confirm_body: ¿Estás seguro de que deseas restablecer la caché de IA? Esto permitirá que las reglas de IA vuelvan a procesar todas las transacciones. Esto puede incurrir en costes adicionales de API.
-      confirm_button: Restablecer caché
-      success: Se está limpiando la caché de IA. Esto puede tardar unos momentos.
     condition_filters:
       transaction_additional_detail:
         label: Detalles adicionales (clave=valor)

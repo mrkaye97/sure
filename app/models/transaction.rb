@@ -8,7 +8,7 @@ class Transaction < ApplicationRecord
   has_many :taggings, as: :taggable, dependent: :destroy
   has_many :tags, through: :taggings
 
-  # Enrichment rows recording automatic category assignments (AI, Bayes),
+  # Enrichment rows recording automatic category assignments (Bayes),
   # newest first; read by Transaction::CategoryProvenance.
   has_many :auto_category_enrichments,
     -> { where(attribute_name: "category_id", source: AUTO_CATEGORY_SOURCES).order(updated_at: :desc) },
@@ -74,13 +74,11 @@ class Transaction < ApplicationRecord
   }
 
   # No lock on the category, or only one an automatic categorizer set itself
-  # while the category is still its value: the AI, which locks every category
-  # it assigns, or Bayes with lock_results. A category the user changed since
-  # is theirs, lock and all, as in Enrichable#clear_ai_cache and
+  # while the category is still its value: Bayes with lock_results. A category
+  # the user changed since is theirs, lock and all, as in
   # Family#clear_bayes_locks!.
   scope :without_user_category_lock, -> {
     where("transactions.locked_attributes ->> 'category_id' IS NULL")
-      .or(category_from("ai"))
       .or(category_from("bayes", metadata: { locked_by_bayes: true }))
   }
 
@@ -99,14 +97,12 @@ class Transaction < ApplicationRecord
 
   # Drops the automatic categorizers' claim on these transactions' category,
   # so a lock on it counts as the user's even where it is the value they set:
-  # the AI's enrichment goes (Enrichable#clear_ai_cache treats those as a
-  # cache) and Bayes loses its lock flag, as in Family#clear_bayes_locks!.
+  # Bayes loses its lock flag, as in Family#clear_bayes_locks!.
   # Only a claim still current: one a later change superseded no longer
-  # claims anything and stays, as the AI history filter lists it.
+  # claims anything and stays, as the automatic category history filter lists it.
   def self.drop_automatic_category_claims!(ids)
     enrichments = DataEnrichment.where(enrichable_type: "Transaction", enrichable_id: ids, attribute_name: "category_id")
                                 .where("data_enrichments.metadata->>'superseded' IS DISTINCT FROM 'true'")
-    enrichments.where(source: "ai").delete_all
     enrichments.where(source: "bayes").drop_metadata_flag!("locked_by_bayes")
   end
 
@@ -187,7 +183,7 @@ class Transaction < ApplicationRecord
     cc_payment: "cc_payment", # A CC payment, excluded from budget analytics (CC payments offset the sum of expense transactions)
     loan_payment: "loan_payment", # A payment to a Loan account, treated as an expense in budgets
     one_time: "one_time", # A one-time expense/income, excluded from budget analytics
-    investment_contribution: "investment_contribution" # Transfer to investment/crypto account, treated as an expense in budgets
+    investment_contribution: "investment_contribution" # Transfer to investment account, treated as an expense in budgets
   }
 
   # All kinds where money moves between accounts (transfer? returns true).
@@ -234,7 +230,7 @@ class Transaction < ApplicationRecord
   REASSIGN_TOUCH_BATCH_SIZE = 5_000
 
   # DataEnrichment sources that represent automatic category assignment
-  AUTO_CATEGORY_SOURCES = %w[ai bayes].freeze
+  AUTO_CATEGORY_SOURCES = %w[bayes].freeze
 
   # Excludes enrichments (aliased de) whose value a later change superseded;
   # see #supersede_automatic_category_claims.
@@ -344,7 +340,7 @@ class Transaction < ApplicationRecord
   end
 
   # Transactions whose category is still the one an automatic source (e.g.
-  # "ai", "bayes") set.
+  # "bayes") set.
   scope :category_from, ->(*sources, since: nil, metadata: nil) { where(category_from_sql(*sources, since:, metadata:)) }
 
   def self.category_from_sql(*sources, **options)
@@ -372,7 +368,7 @@ class Transaction < ApplicationRecord
     sanitize_sql_array([ "#{sql})", { attribute: attribute, sources: sources.flatten.map(&:to_s), since: since, metadata: metadata&.to_json } ])
   end
 
-  # Marks the AI's and Bayes' category enrichments of the given transactions
+  # Marks Bayes' category enrichments of the given transactions
   # superseded: their category changed, so it is no longer the value they
   # recorded as theirs, even where it later equals it again. Callers hold the
   # transactions' row locks, so the enrichments are locked after them, as a
@@ -380,11 +376,6 @@ class Transaction < ApplicationRecord
   def self.supersede_automatic_category_claims!(transaction_ids)
     DataEnrichment.where(enrichable_type: name, enrichable_id: transaction_ids, attribute_name: "category_id", source: AUTO_CATEGORY_SOURCES)
                   .update_all(Arel.sql(%(metadata = COALESCE(metadata, '{}'::jsonb) || '{"superseded": true}'::jsonb)))
-  end
-
-  # Family-scoped query for Enrichable#clear_ai_cache
-  def self.family_scope(family)
-    joins(entry: :account).where(accounts: { family_id: family.id })
   end
 
   # Bulk category reassignment that still busts entry-keyed report caches.
@@ -536,7 +527,7 @@ class Transaction < ApplicationRecord
   end
 
   # Automatic-categorization provenance for the UI, or nil when no
-  # ai/bayes enrichment was ever recorded for this transaction.
+  # bayes enrichment was ever recorded for this transaction.
   def category_provenance
     # ||= alone would re-run the lookup every call for transactions with no
     # automatic categorization history (nil is not memoized by ||=).
@@ -950,10 +941,10 @@ class Transaction < ApplicationRecord
       FamilyMerchantAssociation.where(family: family, merchant: merchant).delete_all
     end
 
-    # The AI's or Bayes' category counts as theirs while it is still the value
+    # Bayes' category counts as its own while it is still the value
     # they recorded, which a category changed away and back again would
     # satisfy too. Any change marks their records superseded; the records stay
-    # as history (the "AI history" filter). A change the source makes itself
+    # as history (the automatic category "history" filter). A change the source makes itself
     # rewrites its record's metadata right after the save
     # (Enrichable#log_enrichment), so only someone else's change ends a claim.
     def supersede_automatic_category_claims

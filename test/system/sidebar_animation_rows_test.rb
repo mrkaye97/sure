@@ -49,7 +49,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "a cancelled or doubled sidebar drag does not leave the page marked" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_script(<<~JS)
@@ -94,7 +94,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "a resize from the keyboard or a double-click marks the page until it stops" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='keydown->sidebar-resize#keyLeft']"
+    handle = "[data-action~='keydown->sidebar-resize#key']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_async_script(<<~JS)
@@ -125,7 +125,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "a drag that loses the window's focus or its pointer capture ends" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_script(<<~JS)
@@ -208,7 +208,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
     page.execute_script(%(if (!document.querySelector("[name='csrf-token']")) { const m = document.createElement("meta"); m.name = "csrf-token"; m.content = "test"; document.head.append(m) }))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_async_script(<<~JS)
@@ -323,7 +323,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
     page.execute_script(%(if (!document.querySelector("[name='csrf-token']")) { const m = document.createElement("meta"); m.name = "csrf-token"; m.content = "test"; document.head.append(m) }))
-    handle = "[data-action~='keydown->sidebar-resize#keyLeft']"
+    handle = "[data-action~='keydown->sidebar-resize#key']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_async_script(<<~JS)
@@ -362,7 +362,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
     page.execute_script(%(if (!document.querySelector("[name='csrf-token']")) { const m = document.createElement("meta"); m.name = "csrf-token"; m.content = "test"; document.head.append(m) }))
-    handle = "[data-action~='keydown->sidebar-resize#keyLeft']"
+    handle = "[data-action~='keydown->sidebar-resize#key']"
     assert_selector handle, visible: :all
 
     marks = page.evaluate_async_script(<<~JS)
@@ -407,7 +407,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "a drag in progress when the controller disconnects ends" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     page.execute_script(<<~JS)
@@ -481,7 +481,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
 
     styles = page.evaluate_script(<<~JS)
       (() => {
-        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#startLeft']");
+        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#start']");
         handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 300, pointerId: 1 }));
         const rows = Array.from(document.querySelectorAll(#{row.to_json}));
         const open = rows.find((r) => r.querySelector("#{picker}[aria-expanded='true']"));
@@ -519,7 +519,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
 
     styles = page.evaluate_script(<<~JS)
       (() => {
-        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#startLeft']");
+        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#start']");
         handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 300, pointerId: 1 }));
         const rows = Array.from(document.querySelectorAll(#{row.to_json}));
         const open = rows.find((r) => r.querySelector("[data-activity-label-quick-edit-target='dropdown']:not(.hidden)"));
@@ -551,7 +551,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "another pointer's events neither move nor end a drag" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     result = page.evaluate_script(<<~JS)
@@ -589,7 +589,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   test "a drag's last width is laid out before the sidebar's transitions return" do
     page.driver.browser.manage.window.resize_to(1400, 1000)
     visit account_path(accounts(:depository))
-    handle = "[data-action~='pointerdown->sidebar-resize#startLeft']"
+    handle = "[data-action~='pointerdown->sidebar-resize#start']"
     assert_selector handle, visible: :all
 
     runs = page.evaluate_async_script(<<~JS)
@@ -615,7 +615,6 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
   # and can stay open as a drag starts: the divider keeps the focus. Its row
   # is not contained either, or the containment would clip the tooltip.
   test "a row with an open tooltip is not contained while a sidebar is dragged" do
-    users(:family_admin).update!(show_ai_sidebar: false)
     page.driver.browser.manage.window.resize_to(1400, 1000)
     outflow = create_transaction(name: "Payment to credit card", amount: 100)
     inflow = create_transaction(name: "Payment received", amount: -100, account: accounts(:credit_card))
@@ -629,7 +628,7 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
 
     styles = page.evaluate_script(<<~JS)
       (() => {
-        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#startLeft']");
+        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#start']");
         handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: 300, pointerId: 1 }));
         const rows = Array.from(document.querySelectorAll(#{row.to_json}));
         const open = rows.find((r) => r.querySelector("[role='tooltip']:not(.hidden)"));
@@ -647,52 +646,6 @@ class SidebarAnimationRowsTest < ApplicationSystemTestCase
     assert styles["marked"], "the drag did not mark the page"
     assert_equal "visible", styles["open"], "the row with an open tooltip was contained (clipping the tooltip) during the drag"
     assert_equal "auto", styles["other"], "the other rows stopped skipping layout during the drag"
-  ensure
-    page.execute_script("localStorage.clear()") rescue nil
-  end
-
-  # A click on a divider (no movement) changes nothing. Its position, read
-  # against the sidebars' current sizes, could otherwise clamp the width and
-  # save it: a left sidebar widened while the right one was closed shrank on
-  # a click once the right one was open.
-  test "a click on a divider leaves the sidebar's width as it was" do
-    users(:family_admin).update!(show_ai_sidebar: false)
-    page.driver.browser.manage.window.resize_to(1100, 900)
-    visit account_path(accounts(:depository))
-    page.execute_script(%(localStorage.setItem("sure.sidebarWidth.left", "480"); localStorage.setItem("sure.sidebarWidth.right", "240")))
-    visit account_path(accounts(:depository))
-    root = "[data-controller~='sidebar-resize']"
-    assert_equal "480px", page.evaluate_script(%(document.querySelector(#{root.to_json}).style.getPropertyValue("--left-sidebar-width")))
-
-    # The toggle saves the preference first; the test layout has no csrf meta tag.
-    page.execute_script(%(if (!document.querySelector("[name='csrf-token']")) { const m = document.createElement("meta"); m.name = "csrf-token"; m.content = "test"; document.head.append(m) }))
-    find("[data-action='app-layout#toggleRightSidebar']").click
-    page.document.synchronize(5) do
-      width = page.evaluate_script(%(Math.round(document.querySelector("[data-app-layout-target='rightSidebar']").getBoundingClientRect().width)))
-      raise Capybara::ExpectationNotMet, "the right sidebar is not open yet: #{width}" unless width == 240
-    end
-
-    result = page.evaluate_script(<<~JS)
-      (() => {
-        const handle = document.querySelector("[data-action~='pointerdown->sidebar-resize#startLeft']");
-        const sidebar = document.querySelector("[data-app-layout-target='leftSidebar']");
-        const x = sidebar.getBoundingClientRect().right;
-        const rendered = () => Math.round(sidebar.getBoundingClientRect().width);
-        const before = rendered();
-        handle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: x, pointerId: 1 }));
-        window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientX: x, pointerId: 1 }));
-        return {
-          before,
-          after: rendered(),
-          variable: document.querySelector(#{root.to_json}).style.getPropertyValue("--left-sidebar-width"),
-          stored: localStorage.getItem("sure.sidebarWidth.left"),
-        };
-      })()
-    JS
-
-    assert_equal "480px", result["variable"], "a click changed the sidebar's width: #{result.inspect}"
-    assert_equal "480", result["stored"], "a click saved a different width: #{result.inspect}"
-    assert_equal result["before"], result["after"], "a click changed the sidebar's rendered width: #{result.inspect}"
   ensure
     page.execute_script("localStorage.clear()") rescue nil
   end

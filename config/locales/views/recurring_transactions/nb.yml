@@ -60,8 +60,6 @@ nb:
       search_all_prompt: Finner du ikke det du leter etter?
       search_all_cta: Søk i alle transaksjonene dine
       pick_different: Start fra en annen transaksjon
-      smart_fill: Fyll ut med AI
-      smart_fill_applied: AI foreslo disse verdiene ut fra betalingshistorikken. Se over før du lagrer.
       covered_title: "Denne transaksjonen hører allerede til en regning"
       covered_body: "%{name} følger allerede denne betalingen, så en ny regning ville telt den to ganger."
       covered_open: "Åpne regningen"
@@ -76,9 +74,6 @@ nb:
       covered_income_suggested_body: "%{name} venter blant forslagene dine. Legg den til for å begynne å følge den, så denne innbetalingen ikke telles to ganger. Innbetalinger som samsvarer, kobles automatisk, og du kan koble denne fra inntekten."
       covered_income_confirm: "Legg til inntekt"
       covered_income_create_anyway: "Legg til en egen inntekt likevel"
-    smart_fills:
-      create:
-        failed: Kunne ikke analysere betalingshistorikken akkurat nå. Skjemaet beholdt transaksjonens egne verdier.
     pick_entry:
       title: Finn en transaksjon å starte fra
       income_title: Finn en innbetaling å starte fra
@@ -169,10 +164,6 @@ nb:
         one: Regningen er oppdatert, og betalingslenken ble kopiert til %{count} annen regning
         other: Regningen er oppdatert, og betalingslenken ble kopiert til %{count} andre regninger
       once_date_locked: "Denne betalingen er allerede registrert, så datoen kan ikke flyttes."
-    manage:
-      title: Regningene dine finner du på Regninger-siden
-      description: Legg til, rediger, sett på pause og betal alt derfra. Denne siden styrer gjenkjenningen.
-      cta: Åpne alle regninger
     settings:
       enable_label: Aktiver faste transaksjoner
       enable_description: Gjenkjenn mønstre i faste transaksjoner automatisk og vis kommende forventede transaksjoner.

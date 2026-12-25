@@ -4,20 +4,6 @@ require "test_helper"
 require Rails.root.join("db/migrate/20261024210000_add_cost_basis_carried_to_holdings")
 
 class AddCostBasisCarriedToHoldingsMigrationTest < ActiveSupport::TestCase
-  # A lock the import copied forward and one the user set at the same figure
-  # look identical, and after a buy the second is a new opening basis. Nothing
-  # stored tells them apart, so no existing row is marked.
-  test "the migration marks no existing lock as carried, even a same-figure lock after a buy" do
-    rows = provider_position([ [ 4, 42 ], [ 3, 42 ], [ 2, 42 ] ])
-    buy_after(rows.first)
-
-    flags, locks, costs = after_rerunning_the_migration { rows.map { |row| row.reload.then { |r| [ r.cost_basis_carried?, r.cost_basis_locked?, r.cost_basis.to_i ] } }.transpose }
-
-    assert_equal [ false, false, false ], flags
-    assert_equal [ true, true, true ], locks
-    assert_equal [ 42, 42, 42 ], costs
-  end
-
   private
 
     def provider_position(rows)

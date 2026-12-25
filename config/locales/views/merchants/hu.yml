@@ -23,11 +23,6 @@ hu:
       provider_title: Szolgáltatói kereskedők
       provider_empty: "Ehhez a(z) %{moniker}-hoz még nincs összekapcsolt szolgáltatói kereskedő"
       provider_read_only: A szolgáltatói kereskedők az összekapcsolt pénzintézeteidből szinkronizálódnak. Itt nem szerkeszthetők.
-      provider_info: Ezeket a kereskedőket a bankkapcsolataid vagy a mesterséges intelligencia automatikusan észlelte. Szerkesztheted őket saját verzió létrehozásához, vagy eltávolíthatod, hogy leválaszd a tranzakcióidról.
-      enhance_info:
-        one: "%{count} szolgáltatói kereskedőnél hiányzik a weboldal-információ. Fejleszd AI-jal a weboldalak felismeréséhez, logók megjelenítéséhez és az ismétlődő kereskedők egyesítéséhez."
-        other: "%{count} szolgáltatói kereskedőnél hiányzik a weboldal-információ. Fejleszd AI-jal a weboldalak felismeréséhez, logók megjelenítéséhez és az ismétlődő kereskedők egyesítéséhez."
-      enhance_button: Fejlesztés AI-jal
       unlinked_title: Nemrég leválasztva
       unlinked_info: Ezeket a kereskedőket nemrég távolítottad el a tranzakcióidból. 30 nap után eltűnnek erről a listáról, hacsak nem rendelik hozzá újra egy tranzakcióhoz.
       table:
@@ -65,9 +60,6 @@ hu:
       remove: Eltávolítás
       remove_confirm_title: Eltávolítod a kereskedőt?
       remove_confirm_body: Biztosan eltávolítod a(z) %{name} kereskedőt? Ez leválasztja az összes kapcsolódó tranzakciót erről a kereskedőről, de maga a kereskedő nem törlődik.
-    enhance:
-      success: A szolgáltatói kereskedők fejlesztése elindult. A kereskedők hamarosan frissülnek, és az ismétlődők egyesítésre kerülnek.
-      already_running: A fejlesztés már folyamatban van. Kérjük, várj, amíg befejeződik.
     update:
       success: Kereskedő sikeresen frissítve
       converted_success: Kereskedő sikeresen konvertálva és frissítve
