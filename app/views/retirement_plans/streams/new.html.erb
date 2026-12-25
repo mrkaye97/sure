@@ -1,6 +1,0 @@
-<%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: "Add spending or income") %>
-  <% dialog.with_body do %>
-    <%= render "retirement_plans/streams/form", stream: @stream %>
-  <% end %>
-<% end %>

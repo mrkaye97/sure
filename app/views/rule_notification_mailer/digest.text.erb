@@ -1,9 +1,0 @@
-<%= @transactions.size %> new <%= "transaction".pluralize(@transactions.size) %> matched your rule
-
-These transactions matched the rule "<%= @rule.name.presence || @rule.primary_condition_title %>":
-
-<% @transactions.each do |txn| %>
-- <%= txn.entry.date.strftime("%B %d, %Y") %> | <%= txn.entry.name %> | <%= txn.entry.account.name %> | <%= txn.entry.amount_money.format %>
-<% end %>
-
-View transactions: <%= @transactions_url %>

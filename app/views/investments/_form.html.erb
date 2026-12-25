@@ -1,9 +1,0 @@
-<%# locals: (account:, url:) %>
-
-<%= render "accounts/form", account: account, url: url do |form| %>
-  <%= form.fields_for :accountable do |investment_form| %>
-    <%= investment_form.select :subtype,
-                       grouped_options_for_select(Investment.subtypes_grouped_for_select(currency: Current.family.currency), account.accountable.subtype),
-                       { label: true, prompt: "Select investment type", include_blank: "None" } %>
-  <% end %>
-<% end %>

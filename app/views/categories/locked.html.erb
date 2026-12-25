@@ -1,6 +1,0 @@
-<%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: "New category") %>
-  <% dialog.with_body do %>
-    <%= render DS::Alert.new(message: "Category creation is locked. Imports and bank syncs can still add categories.", variant: :info) %>
-  <% end %>
-<% end %>

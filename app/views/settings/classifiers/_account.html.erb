@@ -1,4 +1,0 @@
-<%# locals: (settings:) %>
-<%= classifier_section_form do %>
-  <%= render "settings/classifiers/option", key: :account_field, settings: settings, label: "Include the account as one token", hint: "Which account a transaction is in counts as evidence. It never decides alone: a transaction needs a known word or merchant." %>
-<% end %>

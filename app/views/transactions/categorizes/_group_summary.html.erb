@@ -1,7 +1,0 @@
-<%= turbo_frame_tag "categorize_group_summary" do %>
-  <p class="text-sm text-secondary">
-    <%= pluralize(entries.size, "transaction") %>
-    &middot;
-    <span class="privacy-sensitive"><%= format_money(entries.sum { |e| e.amount_money.abs }) %></span>
-  </p>
-<% end %>
