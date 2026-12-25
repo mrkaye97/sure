@@ -120,7 +120,15 @@ class PlaidAccount::Investments::TransactionsProcessor
       )
     end
 
+    # A CD's principal coming back at maturity arrives as a plain cash deposit,
+    # which would count as income.
+    def cd_principal_payout?(transaction)
+      transaction["type"] == "cash" && transaction["name"].to_s.include?("REDEMPTION PAYOUT")
+    end
+
     def label_from_plaid_type(transaction)
+      return "Exchange" if cd_principal_payout?(transaction)
+
       plaid_type = transaction["type"]&.downcase
       subtype_label = PLAID_SUBTYPE_TO_LABEL.dig(plaid_type, transaction["subtype"]&.downcase)
       return subtype_label if subtype_label
