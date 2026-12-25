@@ -33,6 +33,4 @@ class Provider::SecurityClassificationFieldsTest < ActiveSupport::TestCase
     assert_equal "Technology", info.sector
     assert_equal "Consumer Electronics", info.industry
   end
-
-  private
 end

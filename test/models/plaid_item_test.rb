@@ -186,7 +186,7 @@ class PlaidItemTest < ActiveSupport::TestCase
 
   # The test env's null store runs the real check. Naming MemCacheStore there
   # autoloads it, and that raises LoadError without the dalli gem.
-  test "user sync skips provider refresh on an unshared cache without loading dalli" do
+  test "user sync skips provider refresh on a per-process cache without loading dalli" do
     assert_no_enqueued_jobs only: PlaidTransactionsRefreshJob do
       @plaid_item.request_transactions_refresh_later
     end

@@ -66,10 +66,4 @@ class CashFlowsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "2099-01-02", response.parsed_body.dig("period", "end_date")
   end
-
-  private
-    def api_key
-      ApiKey.create!(user: @user, name: "Graph Read", scopes: [ "read" ],
-        display_key: "test_ro_#{SecureRandom.hex(8)}", source: "mobile")
-    end
 end

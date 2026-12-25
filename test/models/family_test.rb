@@ -242,8 +242,6 @@ class FamilyTest < ActiveSupport::TestCase
     assert_equal Money::Currency.as_options.map(&:iso_code), family.reload.enabled_currency_codes
   end
 
-  # auto_share_existing_accounts_with -----------------------------------------
-
   # Preview access is per-user, but jobs that act on family-scoped data have no
   # Current.user. One opted-in member enables the family.
   test "preview_features_enabled? is true when any member has opted in" do

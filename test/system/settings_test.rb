@@ -238,29 +238,6 @@ class SettingsTest < ApplicationSystemTestCase
       assert_settings_do_not_scroll_sideways
     end
 
-    def pending_invitations_with_a_long_email
-      long = Invitation.create!(
-        family: @user.family, inviter: @user, role: "member",
-        email: "#{'a' * 48}@example.com"
-      )
-      [ invitations(:one), invitations(:two), long ]
-    end
-
-    def assert_invitation_row_fits(invitation, viewport_width)
-      row_right = find("##{dom_id(invitation)}").evaluate_script("this.getBoundingClientRect().right")
-      limit = [ row_right, viewport_width ].min
-      within("##{dom_id(invitation)}") do
-        # Found regardless of visibility, so a control clipped off the edge
-        # reports where it is rather than only that it can't be seen.
-        [ find("button[data-action='clipboard#copy']", visible: :all), find("form[action='#{invitation_path(invitation)}'] button", visible: :all) ].each do |control|
-          rect = control.evaluate_script("this.getBoundingClientRect().toJSON()")
-          assert rect["width"] > 0, "expected a control with width in #{invitation.email}'s row"
-          assert rect["right"] <= limit, "expected #{invitation.email}'s control inside its row and #{viewport_width}px, right edge at #{rect['right']}, limit #{limit}"
-          assert control.visible?, "expected #{invitation.email}'s control to be visible"
-        end
-      end
-    end
-
     def assert_same_line(a, b)
       ra = a.evaluate_script("this.getBoundingClientRect().toJSON()")
       rb = b.evaluate_script("this.getBoundingClientRect().toJSON()")

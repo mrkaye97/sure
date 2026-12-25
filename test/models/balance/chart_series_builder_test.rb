@@ -869,8 +869,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
 
   # The delta, not the level: on the dividend's date the value line rises by
   # the dividend and the market move, and the contributions line does not move.
-  # Goal#net_contributed_for's definition (balance minus net market flows)
-  # would count the dividend here, which is why it was not reused.
   test "a dividend moves the value line and leaves net contributions unchanged" do
     account = lay_contributions_example
     builder = contributions_builder(account)

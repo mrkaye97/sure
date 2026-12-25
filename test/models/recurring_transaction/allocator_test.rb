@@ -705,8 +705,7 @@ class RecurringTransaction::AllocatorTest < ActiveSupport::TestCase
     assert_equal "recurring_bill", transaction.data_enrichments.find_by(attribute_name: "category_id").source
   end
 
-  # The caller knows whether its user may annotate the transaction, so
-  # categorizing is something it asks for, never something it gets by default.
+  # Categorizing is something the caller asks for, never something it gets by default.
   test "allocate! does not categorize unless asked to" do
     bill_category!
     entry = entry_for(2000)

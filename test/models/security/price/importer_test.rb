@@ -158,10 +158,6 @@ class Security::Price::ImporterTest < ActiveSupport::TestCase
   end
 
   test "a date another provider recorded does not clamp the current provider" do
-    # Under the keyless substitute an unassigned security records Yahoo's
-    # first date. Once a key is added the same security resolves to Twelve
-    # Data, whose history may start earlier, so Yahoo's date must not stop
-    # the sync from asking for the earlier range.
     Security::Price.delete_all
 
     listing  = Date.parse("2020-01-03")

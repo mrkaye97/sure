@@ -185,7 +185,6 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
         password_confirmation: "Password123!",
         role: :member
       )
-      account_share = account.account_shares.create!(user: share_user)
       category = family.categories.create!(
         name: "#{label} Category",
         color: "#407706",
@@ -300,7 +299,6 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
       {
         account: account,
         transfer_account: transfer_account,
-        account_share: account_share,
         category: category,
         tag: tag,
         merchant: merchant,

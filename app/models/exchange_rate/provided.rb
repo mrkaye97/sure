@@ -215,8 +215,7 @@ module ExchangeRate::Provided
 
     # @return [Integer] The number of exchange rates synced
     def import_provider_rates(from:, to:, start_date:, end_date:, clear_cache: false)
-      name = provider_name
-      exchange_rate_provider = provider(name)
+      exchange_rate_provider = provider
       unless exchange_rate_provider.present?
         Rails.logger.warn("No provider configured for ExchangeRate.import_provider_rates")
         return 0
@@ -241,7 +240,7 @@ module ExchangeRate::Provided
       begin
         ExchangeRate::Importer.new(
           exchange_rate_provider: exchange_rate_provider,
-          provider_name: name,
+          provider_name: provider_name,
           from: from,
           to: to,
           start_date: start_date,
