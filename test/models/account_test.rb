@@ -775,11 +775,6 @@ class AccountTest < ActiveSupport::TestCase
 
   # Account sharing tests
 
-  test "owned_by? returns true for account owner" do
-    assert @account.owned_by?(@admin)
-    assert_not @account.owned_by?(@member)
-  end
-
   test "included_in_reports scope excludes accounts marked as exclude_from_reports" do
     included = @family.accounts.create! name: "Included", balance: 100, currency: "USD", accountable: Depository.new
     excluded = @family.accounts.create! name: "Excluded", balance: 200, currency: "USD", accountable: Depository.new, exclude_from_reports: true

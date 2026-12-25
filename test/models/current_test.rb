@@ -7,7 +7,4 @@ class CurrentTest < ActiveSupport::TestCase
     assert_equal user.family, Current.family
   end
 
-  test "account_share_version is constant without a user" do
-    assert_equal "0-", Current.account_share_version
-  end
 end

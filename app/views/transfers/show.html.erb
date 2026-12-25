@@ -37,7 +37,7 @@
               (the transaction list's "Match?" pill opens this) apart from another.
               DS::DetailRow wraps it rather than truncating, so it can be read in
               full on a phone too. %>
-          <% if @readable_account_ids.include?(@transfer.from_account&.id) %>
+          <% if @transfer.from_account %>
             <dl>
               <%= render DS::DetailRow.new(label: t(".transaction"), value: @transfer.outflow_transaction.entry.name, value_class: "font-medium") %>
             </dl>
@@ -72,7 +72,7 @@
             <dt class="text-secondary"><%= t(".date") %></dt>
             <dd class="font-medium"><%= l(@transfer.inflow_transaction.entry.date, format: :long) %></dd>
           </dl>
-          <% if @readable_account_ids.include?(@transfer.to_account&.id) %>
+          <% if @transfer.to_account %>
             <dl>
               <%= render DS::DetailRow.new(label: t(".transaction"), value: @transfer.inflow_transaction.entry.name, value_class: "font-medium") %>
             </dl>
