@@ -15,7 +15,6 @@ module EntryableResource
 
     before_action :set_entry, only: %i[show update destroy]
     before_action :assign_compact_row_context, only: :show
-
   end
 
   def show

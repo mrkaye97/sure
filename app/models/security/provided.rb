@@ -409,7 +409,6 @@ module Security::Provided
         )
       end
     end
-
   end
 
   def import_provider_prices(start_date:, end_date:, clear_cache: false)

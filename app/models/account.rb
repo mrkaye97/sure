@@ -278,7 +278,6 @@ class Account < ApplicationRecord
             raise reconciliation.error_message unless reconciliation.success?
           end
         end
-
       end
 
       # Skip initial sync for linked accounts - the provider sync will handle balance creation

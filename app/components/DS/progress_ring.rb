@@ -59,7 +59,7 @@ class DS::ProgressRing < DesignSystemComponent
     circumference * (1 - clamped_percent / 100.0)
   end
 
-  # Center label scales with the ring so 64px reads ~11px 
+  # Center label scales with the ring so 64px reads ~11px
   # and a 180px ring reads ~30px without a per-callsite font class.
   def percent_font_px
     (size * 0.17).round

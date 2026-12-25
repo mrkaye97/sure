@@ -347,7 +347,6 @@ Rails.application.routes.draw do
       get :logo_options, action: :new_logo_options
       patch :reorder
     end
-
   end
 
   # Convenience routes for polymorphic paths

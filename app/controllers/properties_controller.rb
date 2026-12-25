@@ -10,7 +10,6 @@ class PropertiesController < ApplicationController
   end
 
   def create
-
     @account = Current.family.accounts.create!(
       property_params.merge(
         balance: 0,
