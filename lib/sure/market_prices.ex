@@ -5,13 +5,17 @@ defmodule Sure.MarketPrices do
   the last known price for the others.
   """
 
-  alias Sure.Repo
+  alias Sure.{AccountHistory, Repo}
 
   require Logger
 
   @days_before_first_needed 7
   @days_before_asking_again_about_unknown_tickers 30
   @seconds_between_requests 0.5
+  @minutes_between_updates 60
+  # In New York. Funds publish their price hours after the market closes.
+  @market_opens "09:30"
+  @closing_prices_are_out "20:00"
 
   def update(today) do
     for security <- securities_to_update(today) do
@@ -60,6 +64,16 @@ defmodule Sure.MarketPrices do
         select security_id, min(date) as first_date,
                max(date) filter (where not carried_forward and not provisional) as last_quote_date
         from security_prices group by security_id
+      ),
+      clock as (
+        select ny.now,
+               ny.now::time between '#{@market_opens}' and '#{@closing_prices_are_out}'
+                 and extract(isodow from ny.now) < 6 as prices_are_moving,
+               last_day.date - greatest(extract(isodow from last_day.date)::int - 5, 0) as last_market_day
+        from (select now() at time zone 'America/New_York' as now) ny
+        cross join (
+          select (now() at time zone 'America/New_York' - time '#{@closing_prices_are_out}')::date as date
+        ) last_day
       )
       select s.id::text, s.ticker, n.needed_from,
              case
@@ -70,9 +84,22 @@ defmodule Sure.MarketPrices do
              end as fetch_from
       from needed n
       join securities s on s.id = n.security_id
+      cross join clock
       left join known k on k.security_id = s.id
       where (not s.offline or s.failed_fetch_at is null or s.failed_fetch_at < now() - $3::int * interval '1 day')
         and (n.needed_until = $1 or k.last_quote_date is null)
+        and (
+          s.prices_fetched_at is null
+          or s.prices_fetched_at < now() - interval '#{@minutes_between_updates} minutes'
+            and (
+              clock.prices_are_moving
+              or k.last_quote_date is null
+              or k.first_date > n.needed_from + $2::int and s.first_provider_price_on is null
+              or k.last_quote_date < clock.last_market_day
+              or s.prices_fetched_at at time zone 'UTC' at time zone 'America/New_York'
+                   < clock.last_market_day + time '#{@closing_prices_are_out}'
+            )
+        )
       order by s.ticker
       """,
       [today, @days_before_first_needed, @days_before_asking_again_about_unknown_tickers]
@@ -164,30 +191,45 @@ defmodule Sure.MarketPrices do
         ])
       end
 
-      Repo.query!(
-        """
-        insert into security_prices (security_id, date, price, currency, created_at, updated_at)
-        select $1::text::uuid, date, price, 'USD', now(), now()
-        from unnest($2::date[], $3::numeric[]) as row (date, price)
-        on conflict (security_id, date, currency) do update
-        set price = excluded.price, provisional = false, carried_forward = false, updated_at = now()
-        where security_prices.price <> excluded.price
-           or security_prices.provisional or security_prices.carried_forward
-        """,
-        [security.id, dates, prices]
-      )
-
-      for split <- quotes.splits do
-        Repo.query!(
+      changed_prices =
+        Repo.rows!(
           """
-          insert into security_splits (
-            security_id, ex_date, numerator, denominator, source, created_at, updated_at
-          )
-          values ($1::text::uuid, $2, $3, $4, 'yahoo_finance', now(), now())
-          on conflict (security_id, ex_date) do nothing
+          insert into security_prices (security_id, date, price, currency, created_at, updated_at)
+          select $1::text::uuid, date, price, 'USD', now(), now()
+          from unnest($2::date[], $3::numeric[]) as row (date, price)
+          on conflict (security_id, date, currency) do update
+          set price = excluded.price, provisional = false, carried_forward = false, updated_at = now()
+          where security_prices.price <> excluded.price
+             or security_prices.provisional or security_prices.carried_forward
+          returning date
           """,
-          [security.id, split.date, split.numerator, split.denominator]
+          [security.id, dates, prices]
         )
+
+      new_splits =
+        for split <- quotes.splits do
+          Repo.query!(
+            """
+            insert into security_splits (
+              security_id, ex_date, numerator, denominator, source, created_at, updated_at
+            )
+            values ($1::text::uuid, $2, $3, $4, 'yahoo_finance', now(), now())
+            on conflict (security_id, ex_date) do nothing
+            """,
+            [security.id, split.date, split.numerator, split.denominator]
+          ).num_rows
+        end
+
+      cond do
+        replace_all or Enum.sum(new_splits) > 0 ->
+          mark_accounts_as_changed(security.id, security.needed_from)
+
+        changed_prices != [] ->
+          first_date = changed_prices |> Enum.map(& &1.date) |> Enum.min(Date)
+          mark_accounts_as_changed(security.id, first_date)
+
+        true ->
+          :ok
       end
 
       # Remembers that there is nothing before this date, so it isn't asked for again.
@@ -196,6 +238,7 @@ defmodule Sure.MarketPrices do
         update securities
         set offline = false, offline_reason = null, failed_fetch_at = null,
             name = coalesce(name, $2),
+            prices_fetched_at = now(),
             first_provider_price_on = case when $3 then $4 else first_provider_price_on end,
             updated_at = now()
         where id = $1::text::uuid
@@ -210,6 +253,22 @@ defmodule Sure.MarketPrices do
 
       {:ok, nil}
     end)
+  end
+
+  defp mark_accounts_as_changed(security_id, date) do
+    for %{id: account_id} <-
+          Repo.rows!(
+            """
+            select account_id::text as id from holdings where security_id = $1::text::uuid
+            union
+            select e.account_id::text from trades tr
+            join entries e on e.entryable_id = tr.id and e.entryable_type = 'Trade'
+            where tr.security_id = $1::text::uuid
+            """,
+            [security_id]
+          ) do
+      AccountHistory.changed_on(account_id, date)
+    end
   end
 
   defp mark_unknown(security_id) do

@@ -5,7 +5,7 @@ defmodule Sure.BankTransactions do
   hand or from a file. Then that one is updated instead of adding another.
   """
 
-  alias Sure.{AutomaticFieldChanges, PlaidCategories, Repo, TransactionEditing}
+  alias Sure.{AccountHistory, AutomaticFieldChanges, PlaidCategories, Repo, TransactionEditing}
 
   @days_until_posted 8
   @days_around_scheduled 7
@@ -48,7 +48,7 @@ defmodule Sure.BankTransactions do
     case find_existing(account.id, incoming) do
       {:same_id, existing} ->
         if protected?(existing),
-          do: refresh_protected(existing, incoming),
+          do: refresh_protected(account, existing, incoming),
           else: update(account, existing, incoming)
 
       {:entered_by_hand, existing} ->
@@ -154,7 +154,7 @@ defmodule Sure.BankTransactions do
   defp matching(condition, account_id, params) do
     Repo.rows!(
       """
-      select e.id::text as entry_id, t.id::text as transaction_id, e.external_id, t.extra,
+      select e.id::text as entry_id, t.id::text as transaction_id, e.external_id, e.date, t.extra,
              e.excluded, e.user_modified, e.import_locked
       from entries e
       join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
@@ -169,10 +169,12 @@ defmodule Sure.BankTransactions do
 
   # Whether a transaction has posted is the bank's fact, so it changes even when a
   # person edited the transaction.
-  defp refresh_protected(%{excluded: false, import_locked: false} = existing, incoming),
-    do: set_extra(existing, extra(existing, incoming))
+  defp refresh_protected(account, %{excluded: false, import_locked: false} = existing, incoming) do
+    set_extra(existing, extra(existing, incoming))
+    AccountHistory.changed_on(account.id, existing.date)
+  end
 
-  defp refresh_protected(_existing, _incoming), do: :ok
+  defp refresh_protected(_account, _existing, _incoming), do: :ok
 
   defp set_external_id(existing, external_id) do
     Repo.query!(
@@ -207,6 +209,7 @@ defmodule Sure.BankTransactions do
         ]
       )
 
+    AccountHistory.changed_on(account.id, incoming.date)
     set_details(account, transaction_id, incoming)
   end
 
@@ -231,6 +234,12 @@ defmodule Sure.BankTransactions do
         Map.has_key?(existing.extra, "auto_claimed_pending_ids")
       ]
     )
+
+    Repo.query!("update transactions set rules_checked_at = null where id = $1::text::uuid", [
+      existing.transaction_id
+    ])
+
+    AccountHistory.changed_on(account.id, Enum.min([existing.date, incoming.date], Date))
 
     AutomaticFieldChanges.set_field("entries", "name", "text", "plaid", [
       {existing.transaction_id, incoming.name}
@@ -298,13 +307,14 @@ defmodule Sure.BankTransactions do
     entries =
       Repo.rows!(
         """
-        select id::text from entries
+        select id::text, date from entries
         where account_id = $1::text::uuid and source = 'plaid' and external_id = any($2::text[])
         """,
         [account_id, external_ids]
       )
 
     TransactionEditing.delete_with_transactions(Enum.map(entries, & &1.id))
+    Enum.each(entries, &AccountHistory.changed_on(account_id, &1.date))
   end
 
   defp name(transaction) do

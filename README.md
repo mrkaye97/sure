@@ -31,6 +31,11 @@ the banks for new transactions, gets holdings and prices, and updates balances,
 transfers, rules and bills. It runs again five minutes later, because banks take a
 moment to answer.
 
+A sync only works on what changed. Code that changes an entry, bank holding or price
+calls `Sure.AccountHistory.changed_on/2`, and only the days from then on are calculated
+again. Rules run on new and changed transactions, or on all of them after a rule
+changed.
+
 Syncing is off unless `SYNC_ENABLED=true` is set. Turn it on in one place only, and
 never next to a Rails app that still syncs. It needs `PLAID_CLIENT_ID` and
 `PLAID_SECRET`, and the encryption keys below.

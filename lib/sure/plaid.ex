@@ -9,18 +9,24 @@ defmodule Sure.Plaid do
   @doc """
   Everything a sync needs from one bank. Transactions are the changes since
   `cursor`. Investments and credit cards are nil when the bank doesn't have them.
+  Investments are `:unchanged` when Plaid hasn't asked the bank for them again since
+  `investments_updated_at`, the value a previous call returned.
   """
-  def fetch(access_token, cursor, today) do
+  def fetch(access_token, cursor, investments_updated_at, today) do
     with {:ok, %{"accounts" => accounts, "item" => item}} <-
            post("/accounts/get", %{access_token: access_token}),
          products = products(item),
          {:ok, transactions} <-
            fetch_if("transactions" in products, fn -> transactions(access_token, cursor) end),
+         has_investments = "investments" in products and has_account?(accounts, "investment"),
+         {:ok, latest_update} <-
+           fetch_if(has_investments, fn -> latest_investments_update(access_token) end),
          {:ok, investments} <-
-           fetch_if(
-             "investments" in products and has_account?(accounts, "investment"),
-             fn -> investments(access_token, today) end
-           ),
+           fetch_if(has_investments, fn ->
+             if latest_update != nil and latest_update == investments_updated_at,
+               do: {:ok, :unchanged},
+               else: investments(access_token, today)
+           end),
          {:ok, credit_cards} <-
            fetch_if("liabilities" in products and has_account?(accounts, "credit"), fn ->
              credit_cards(access_token)
@@ -30,6 +36,7 @@ defmodule Sure.Plaid do
          accounts: accounts,
          transactions: transactions,
          investments: investments,
+         investments_updated_at: latest_update,
          credit_cards: credit_cards,
          available_products: item["available_products"] || [],
          billed_products: item["billed_products"] || []
@@ -123,6 +130,12 @@ defmodule Sure.Plaid do
       else
         {:ok, Map.put(changes, :cursor, page["next_cursor"])}
       end
+    end
+  end
+
+  defp latest_investments_update(access_token) do
+    with {:ok, response} <- post("/item/get", %{access_token: access_token}) do
+      {:ok, get_in(response, ["status", "investments", "last_successful_update"])}
     end
   end
 

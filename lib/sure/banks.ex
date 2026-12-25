@@ -23,9 +23,11 @@ defmodule Sure.Banks do
 
   @doc "Gets the changes since the last sync and saves them."
   def sync(bank_id, today) do
-    %{access_token: access_token, next_cursor: cursor} = credentials(bank_id)
+    bank = credentials(bank_id)
+    cursor = bank.next_cursor
 
-    with {:ok, fetched} <- Plaid.fetch(access_token, cursor, today),
+    with {:ok, fetched} <-
+           Plaid.fetch(bank.access_token, cursor, bank.investments_updated_at, today),
          {:ok, _} <- BankImport.store(bank_id, cursor, fetched, today) do
       :ok
     else
@@ -65,14 +67,19 @@ defmodule Sure.Banks do
     end
   end
 
+  # Accounts can be added while reconnecting, so the next sync gets their investments
+  # even when Plaid reports no newer update.
   def mark_as_reconnected(bank_id) do
-    Repo.query!("update plaid_items set status = 'good' where id = $1::text::uuid", [bank_id])
+    Repo.query!(
+      "update plaid_items set status = 'good', investments_updated_at = null where id = $1::text::uuid",
+      [bank_id]
+    )
   end
 
   defp credentials(bank_id) do
     [bank] =
       Repo.rows!(
-        "select access_token, next_cursor from plaid_items where id = $1::text::uuid",
+        "select access_token, next_cursor, investments_updated_at from plaid_items where id = $1::text::uuid",
         [bank_id]
       )
 

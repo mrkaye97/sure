@@ -55,7 +55,10 @@ defmodule Sure.TransactionEditing do
         save(transaction, changes)
 
         if Map.has_key?(changes, :date) or Map.has_key?(changes, :amount) do
-          AccountHistory.recalculate_and_store(transaction.account_id, Today.date())
+          recalculate_history(
+            transaction.account_id,
+            Enum.min([transaction.date, changes[:date] || transaction.date], Date)
+          )
         end
 
         {:ok, get(entry_id)}
@@ -96,12 +99,17 @@ defmodule Sure.TransactionEditing do
 
       if deletable?(transaction) do
         delete_with_transactions([entry_id])
-        AccountHistory.recalculate_and_store(transaction.account_id, Today.date())
+        recalculate_history(transaction.account_id, transaction.date)
         {:ok, nil}
       else
         {:error, "This transaction can't be deleted."}
       end
     end)
+  end
+
+  defp recalculate_history(account_id, first_changed_date) do
+    AccountHistory.changed_on(account_id, first_changed_date)
+    AccountHistory.bring_up_to_date(account_id, Today.date())
   end
 
   @doc "For a transaction marked as a transfer whose other side isn't linked."
@@ -257,7 +265,7 @@ defmodule Sure.TransactionEditing do
     Repo.query!(
       """
       update transactions
-      set category_id = $2::text::uuid, kind = $3,
+      set category_id = $2::text::uuid, kind = $3, rules_checked_at = null,
           extra = case when $5 then extra - 'auto_excluded_stale_pending' else extra end,
           locked_attributes = coalesce(locked_attributes, '{}')
             || (select coalesce(jsonb_object_agg(field, now()), '{}') from unnest($4::text[]) as field),

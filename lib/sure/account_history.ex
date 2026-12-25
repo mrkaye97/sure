@@ -1,43 +1,149 @@
 defmodule Sure.AccountHistory do
-  @moduledoc "Recalculates all of an account's holdings and balances from its entries and prices."
+  @moduledoc """
+  An account's holdings and balances on every day, calculated from its entries and
+  prices. `accounts.history_valid_until` is the last day that is up to date. It's
+  null when nothing has been calculated yet.
+  """
 
   alias Sure.{BalanceCalculation, HoldingCalculation, Repo}
 
-  @doc "Recalculates the account and writes only the days that changed."
-  def recalculate_and_store(account_id, today) do
+  @doc "Call this in the same database transaction as any change to an entry or bank holding."
+  def changed_on(account_id, date) do
+    Repo.query!(
+      """
+      update accounts set history_valid_until = $2::date - 1
+      where id = $1::text::uuid and history_valid_until >= $2
+      """,
+      [account_id, date]
+    )
+  end
+
+  def bring_all_up_to_date(today) do
+    for %{id: id} <-
+          Repo.rows!(
+            "select id::text from accounts where history_valid_until is null or history_valid_until < $1",
+            [today]
+          ) do
+      bring_up_to_date(id, today)
+    end
+
+    :ok
+  end
+
+  def bring_up_to_date(account_id, today) do
     {:ok, _} =
       Repo.transact(fn ->
-        Repo.query!("select 1 from accounts where id = $1::text::uuid for update", [account_id])
-        %{holdings: holdings, balances: balances} = calculate(account_id, today)
-        store_holdings(account_id, holdings)
-        store_balances(account_id, balances)
-        store_current_balance_of_manual_account(account_id, List.last(balances))
+        [%{valid_until: valid_until}] =
+          Repo.rows!(
+            "select history_valid_until as valid_until from accounts where id = $1::text::uuid for update",
+            [account_id]
+          )
+
+        if valid_until == nil or Date.before?(valid_until, today) do
+          account = load_account(account_id, today)
+          known_day = valid_until && load_known_day(account, valid_until)
+          store(account_id, calculate_from(account, known_day, today), today)
+        end
+
         {:ok, nil}
       end)
 
     :ok
   end
 
-  def calculate(account_id, today) do
-    account = load_account(account_id, today)
-    trades = load_trades(account_id)
-    bank_holdings = load_bank_holdings(account_id)
+  # Quantities and the cash of linked accounts are calculated backwards from today,
+  # so a change can also affect the days before it. Then the known day no longer
+  # comes out as it was stored, and everything is calculated again.
+  defp calculate_from(account, nil, today), do: calculate(account, nil, today)
+
+  defp calculate_from(account, known_day, today) do
+    history = calculate(account, known_day, today)
+
+    if on_day(history, known_day.date) == on_day(known_day, known_day.date),
+      do: history,
+      else: calculate(account, nil, today)
+  end
+
+  defp on_day(%{holdings: holdings, balances: balances}, date) do
+    %{
+      quantities:
+        for(h <- holdings, h.date == date, into: %{}, do: {h.security_id, rounded(h.quantity)}),
+      balances: for(b <- balances, b.date == date, do: {rounded(b.balance), rounded(b.cash)})
+    }
+  end
+
+  defp rounded(decimal), do: decimal |> Decimal.round(4) |> Decimal.normalize()
+
+  # The bank's reports replace what was calculated, so a day with a report doesn't
+  # show whether the calculation still gives the same quantities.
+  defp load_known_day(account, valid_until) do
+    known_day =
+      Repo.rows!(
+        """
+        select date, end_balance as balance, end_cash_balance as cash
+        from balances b
+        where account_id = $1::text::uuid and date <= $2 and date > $3 and date >= $4
+          and not exists (
+            select 1 from holdings h
+            where h.account_id = b.account_id and h.date = b.date and h.account_provider_id is not null
+          )
+        order by date desc
+        limit 1
+        """,
+        [account.id, valid_until, account.first_entry_date, account.first_balance_date]
+      )
+
+    with [balance] <- known_day do
+      holdings =
+        Repo.rows!(
+          """
+          select security_id::text, date, qty as quantity
+          from holdings where account_id = $1::text::uuid and date = $2
+          """,
+          [account.id, balance.date]
+        )
+
+      %{date: balance.date, balances: [balance], holdings: holdings}
+    else
+      [] -> nil
+    end
+  end
+
+  defp calculate(account, known_day, today) do
+    history_start = Date.add(account.first_entry_date, -1)
+    first_date = if known_day, do: known_day.date, else: history_start
 
     holdings =
       HoldingCalculation.daily_holdings(
-        Date.add(account.first_entry_date, -1),
+        first_date,
         today,
-        trades,
-        bank_holdings,
-        load_market_prices(account_id),
+        load_trades(account.id),
+        load_bank_holdings(account.id),
+        load_market_prices(account.id, history_start, first_date),
         load_stock_splits()
       )
 
-    %{holdings: holdings, balances: daily_balances(account, holdings, today)}
+    %{
+      first_date: known_day && known_day.date,
+      holdings: holdings,
+      balances: daily_balances(account, known_day, holdings, today)
+    }
   end
 
-  defp daily_balances(account, holdings, today) do
-    cash_changes = load_cash_changes(account, today)
+  defp store(account_id, history, today) do
+    store_holdings(account_id, history.holdings, history.first_date)
+    store_balances(account_id, history.balances, history.first_date)
+    store_current_balance_of_manual_account(account_id, List.last(history.balances))
+
+    Repo.query!("update accounts set history_valid_until = $2 where id = $1::text::uuid", [
+      account_id,
+      today
+    ])
+  end
+
+  defp daily_balances(account, known_day, holdings, today) do
+    first_date = if known_day, do: known_day.date, else: account.first_balance_date
+    cash_changes = load_cash_changes(account, first_date, today)
     valuations = load_valuations(account.id, today)
     opening = Enum.find(valuations, &(&1.kind == "opening_anchor"))
     holdings_values = Enum.reduce(holdings, %{}, &add_to_holdings_value/2)
@@ -51,7 +157,7 @@ defmodule Sure.AccountHistory do
         for v <- valuations, v.kind == "reconciliation", into: %{}, do: {v.date, v.balance}
 
       BalanceCalculation.backward_from_current_balance(
-        account.first_balance_date,
+        first_date,
         current,
         opening,
         cash_changes,
@@ -59,10 +165,16 @@ defmodule Sure.AccountHistory do
         reconciliations
       )
     else
+      {starting_balance, cash_changes} =
+        case known_day do
+          %{balances: [%{balance: balance}]} -> {balance, Map.delete(cash_changes, first_date)}
+          nil -> {if(opening, do: opening.balance, else: Decimal.new(0)), cash_changes}
+        end
+
       BalanceCalculation.forward_from_opening_balance(
-        account.first_balance_date,
+        first_date,
         account.last_entry_date || today,
-        if(opening, do: opening.balance, else: Decimal.new(0)),
+        starting_balance,
         cash_changes,
         holdings_values,
         Map.new(valuations, &{&1.date, &1.balance})
@@ -74,7 +186,7 @@ defmodule Sure.AccountHistory do
     Map.update(values, holding.date, holding.amount, &Decimal.add(&1, holding.amount))
   end
 
-  defp store_holdings(account_id, holdings) do
+  defp store_holdings(account_id, holdings, first_date) do
     Repo.query!(
       """
       with calculated as (
@@ -86,6 +198,7 @@ defmodule Sure.AccountHistory do
         delete from holdings h
         where h.account_id = $1::text::uuid
           and h.account_provider_id is null
+          and ($8::date is null or h.date >= $8)
           and not exists (
             select 1 from calculated c where c.security_id = h.security_id and c.date = h.date
           )
@@ -118,14 +231,15 @@ defmodule Sure.AccountHistory do
         Enum.map(holdings, & &1.quantity),
         Enum.map(holdings, & &1.price),
         Enum.map(holdings, & &1.amount),
-        Enum.map(holdings, & &1.average_cost)
+        Enum.map(holdings, & &1.average_cost),
+        first_date
       ]
     )
   end
 
   # end_balance and end_cash_balance are generated from the start columns and the
   # day's movements. Nothing reads the movements, so they stay zero.
-  defp store_balances(account_id, balances) do
+  defp store_balances(account_id, balances, first_date) do
     Repo.query!(
       """
       with calculated as (
@@ -135,6 +249,7 @@ defmodule Sure.AccountHistory do
       removed as (
         delete from balances b
         where b.account_id = $1::text::uuid
+          and ($5::date is null or b.date >= $5)
           and not exists (select 1 from calculated c where c.date = b.date)
       )
       insert into balances (
@@ -162,7 +277,8 @@ defmodule Sure.AccountHistory do
         account_id,
         Enum.map(balances, & &1.date),
         Enum.map(balances, & &1.balance),
-        Enum.map(balances, & &1.cash)
+        Enum.map(balances, & &1.cash),
+        first_date
       ]
     )
   end
@@ -243,11 +359,10 @@ defmodule Sure.AccountHistory do
     )
   end
 
-  defp load_market_prices(account_id) do
+  # Includes the last price before `first_date`, for days without a price.
+  defp load_market_prices(account_id, history_start, first_date) do
     """
-    select security_id::text, date, price
-    from security_prices
-    where security_id in (
+    with held as (
       select tr.security_id
       from entries e
       join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
@@ -255,9 +370,21 @@ defmodule Sure.AccountHistory do
       union
       select security_id from holdings
       where account_id = $1::text::uuid and account_provider_id is not null
+    ),
+    needed as materialized (
+      select security_id,
+             coalesce(
+               (select max(date) from security_prices p
+                where p.security_id = held.security_id and p.date between $2 and $3),
+               $3
+             ) as first_date
+      from held
     )
+    select p.security_id::text, p.date, p.price
+    from needed
+    join security_prices p on p.security_id = needed.security_id and p.date >= needed.first_date
     """
-    |> Repo.rows!([account_id])
+    |> Repo.rows!([account_id, history_start, first_date])
     |> Map.new(&{{&1.security_id, &1.date}, &1.price})
   end
 
@@ -274,7 +401,7 @@ defmodule Sure.AccountHistory do
   # A charge spread over several months still left the account on one day, so the
   # original charge counts and its monthly parts don't. For other splits it's the
   # other way around.
-  defp load_cash_changes(account, today) do
+  defp load_cash_changes(account, first_date, today) do
     """
     select e.date,
            sum(e.amount) * case when $3::text = 'asset' then -1 else 1 end as change
@@ -282,7 +409,7 @@ defmodule Sure.AccountHistory do
     left join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
     where e.account_id = $1::text::uuid
       and e.entryable_type in ('Transaction', 'Trade')
-      and e.date <= $2
+      and e.date between $4 and $2
       and not #{pending_sql()}
       and (not exists (select 1 from entries part where part.parent_entry_id = e.id)
            or #{spread_over_dates_sql("e")})
@@ -292,7 +419,7 @@ defmodule Sure.AccountHistory do
       )
     group by e.date
     """
-    |> Repo.rows!([account.id, today, account.classification])
+    |> Repo.rows!([account.id, today, account.classification, first_date])
     |> Map.new(&{&1.date, &1.change})
   end
 

@@ -5,7 +5,7 @@ defmodule Sure.BankImport do
   leaves nothing half done and the next sync gets the same changes again.
   """
 
-  alias Sure.{BankInvestments, BankTransactions, Repo}
+  alias Sure.{AccountHistory, BankInvestments, BankTransactions, Repo}
 
   @account_tables %{
     "Depository" => "depositories",
@@ -60,9 +60,16 @@ defmodule Sure.BankImport do
       plaid_id = bank_account["account_id"]
 
       BankTransactions.store(account, changes_of(fetched.transactions, plaid_id))
-      investments = investments_of(fetched.investments, plaid_id)
-      %{cash: cash, date: date} = BankInvestments.store(account, bank_account, investments, today)
-      store_current_balance(account, balance(bank_account), cash, date)
+
+      # Without new holdings, a new balance can't be divided into cash and holdings.
+      unless account.type == "Investment" and fetched.investments == :unchanged do
+        investments = investments_of(fetched.investments, plaid_id)
+
+        %{cash: cash, date: date} =
+          BankInvestments.store(account, bank_account, investments, today)
+
+        store_current_balance(account, balance(bank_account), cash, date)
+      end
 
       store_credit_card(
         account,
@@ -201,7 +208,7 @@ defmodule Sure.BankImport do
     }
   end
 
-  defp investments_of(nil, _plaid_id), do: nil
+  defp investments_of(none, _plaid_id) when none in [nil, :unchanged], do: nil
 
   defp investments_of(investments, plaid_id) do
     %{
@@ -252,7 +259,7 @@ defmodule Sure.BankImport do
         update_account_balance(account, balance, cash)
 
       true ->
-        set_balance(latest.id, balance)
+        set_balance(account, latest.id, balance, date)
         update_account_balance(account, balance, cash)
     end
   end
@@ -268,19 +275,22 @@ defmodule Sure.BankImport do
       )
 
     case existing do
-      [%{id: id} | _] -> set_balance(id, balance)
+      [%{id: id} | _] -> set_balance(account, id, balance, date)
       [] -> insert_balance(account, "reconciliation", balance, date)
     end
   end
 
-  defp set_balance(entry_id, balance) do
-    Repo.query!(
-      """
-      update entries set amount = $2, updated_at = now()
-      where id = $1::text::uuid and amount <> $2::numeric(19,4)
-      """,
-      [entry_id, balance]
-    )
+  defp set_balance(account, entry_id, balance, date) do
+    %{num_rows: changed} =
+      Repo.query!(
+        """
+        update entries set amount = $2, updated_at = now()
+        where id = $1::text::uuid and amount <> $2::numeric(19,4)
+        """,
+        [entry_id, balance]
+      )
+
+    if changed > 0, do: AccountHistory.changed_on(account.id, date)
   end
 
   defp insert_balance(account, kind, balance, date) do
@@ -296,6 +306,8 @@ defmodule Sure.BankImport do
       """,
       [kind, account.id, balance_name(account.type, kind), date, balance]
     )
+
+    AccountHistory.changed_on(account.id, date)
   end
 
   defp balance_name("Investment", "current_anchor"), do: "Current account value"
@@ -367,14 +379,16 @@ defmodule Sure.BankImport do
       """
       update plaid_items
       set next_cursor = coalesce($2, next_cursor), status = 'good',
-          available_products = $3, billed_products = $4, updated_at = now()
+          available_products = $3, billed_products = $4,
+          investments_updated_at = $5, updated_at = now()
       where id = $1::text::uuid
       """,
       [
         bank_id,
         fetched.transactions && fetched.transactions.cursor,
         fetched.available_products,
-        fetched.billed_products
+        fetched.billed_products,
+        fetched.investments_updated_at
       ]
     )
   end

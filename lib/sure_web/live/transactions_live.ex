@@ -113,9 +113,21 @@ defmodule SureWeb.TransactionsLive do
         />
         <input type="date" name="from" value={@filters.from} aria-label="From" class="field" />
         <input type="date" name="to" value={@filters.to} aria-label="To" class="field" />
+        <.filter_select
+          name="sort"
+          label="Newest first"
+          selected={@filters.sort}
+          options={[
+            {"date_asc", "Oldest first"},
+            {"amount_desc", "Largest amount first"},
+            {"amount_asc", "Smallest amount first"},
+            {"name_asc", "Name (A–Z)"},
+            {"name_desc", "Name (Z–A)"}
+          ]}
+        />
         <.link
-          :if={@filters != %Filters{}}
-          patch={~p"/transactions"}
+          :if={@filters != %Filters{sort: @filters.sort}}
+          patch={transactions_path(%Filters{sort: @filters.sort})}
           class="text-muted hover:text-text"
         >Clear</.link>
       </form>

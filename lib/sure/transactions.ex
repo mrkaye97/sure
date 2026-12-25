@@ -2,10 +2,11 @@ defmodule Sure.Transactions do
   alias Sure.Repo
 
   defmodule Filters do
-    @moduledoc "A nil field doesn't filter."
-    defstruct [:search, :account_id, :category_id, :type, :from, :to]
+    @moduledoc "A nil field doesn't filter. Without a sort, the newest come first."
+    defstruct [:search, :account_id, :category_id, :type, :from, :to, :sort]
 
     @types ~w(expense income transfer)
+    @sorts ~w(date_asc amount_desc amount_asc name_asc name_desc)
 
     def from_params(params) do
       %__MODULE__{
@@ -14,7 +15,8 @@ defmodule Sure.Transactions do
         category_id: text(params["category_id"]),
         type: if(params["type"] in @types, do: params["type"]),
         from: date(params["from"]),
-        to: date(params["to"])
+        to: date(params["to"]),
+        sort: if(params["sort"] in @sorts, do: params["sort"])
       }
     end
 
@@ -74,12 +76,22 @@ defmodule Sure.Transactions do
              c.name as category_name, c.color as category_color,
              t.kind, coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending
       #{@matching_transactions}
-      order by e.date desc, e.created_at desc, e.id desc
+      order by #{order_sql(filters.sort)}
       limit $7 offset $8
       """,
       sql_params(filters) ++ [limit, offset]
     )
   end
+
+  @newest_first "e.date desc, e.created_at desc, e.id desc"
+
+  # Amounts are ordered by size, whether money went in or out.
+  defp order_sql(nil), do: @newest_first
+  defp order_sql("date_asc"), do: "e.date, e.created_at, e.id"
+  defp order_sql("amount_desc"), do: "abs(e.amount) desc, #{@newest_first}"
+  defp order_sql("amount_asc"), do: "abs(e.amount), #{@newest_first}"
+  defp order_sql("name_asc"), do: "lower(e.name), #{@newest_first}"
+  defp order_sql("name_desc"), do: "lower(e.name) desc, #{@newest_first}"
 
   @doc """
   The number of matches, and income and expenses among them. The amounts leave

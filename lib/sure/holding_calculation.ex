@@ -12,12 +12,13 @@ defmodule Sure.HoldingCalculation do
   @internal_movements ["Transfer", "Sweep In", "Sweep Out", "Exchange"]
 
   @doc """
-  Returns one holding per security and day.
+  Returns one holding per security and day, from `first_date` on.
 
   `trades` must be in the order they happened. `bank_holdings` must be ordered by
   date. `market_prices` maps `{security_id, date}` to a price in today's shares,
   the way price providers publish them. `splits` maps a security to its stock
-  splits: a 2-for-1 split has the numerator 2 and the denominator 1.
+  splits: a 2-for-1 split has the numerator 2 and the denominator 1. Trades, bank
+  holdings and prices from before `first_date` count towards the days after it.
   """
   def daily_holdings(first_date, today, trades, bank_holdings, market_prices, splits \\ %{}) do
     trades_by_security =
@@ -27,6 +28,7 @@ defmodule Sure.HoldingCalculation do
     bank_holdings_by_security = Enum.group_by(bank_holdings_in_todays_shares, & &1.security_id)
     latest_bank_holdings = latest_bank_holdings(bank_holdings_in_todays_shares)
 
+    market_prices_before = latest_prices_before(first_date, market_prices)
     security_ids = Enum.uniq(Map.keys(trades_by_security) ++ Map.keys(latest_bank_holdings))
 
     calculated =
@@ -38,16 +40,25 @@ defmodule Sure.HoldingCalculation do
           days = Date.range(first_date, today),
           prices = prices_by_date(security_trades, security_bank_holdings),
           price_on = &(market_prices[{security_id, &1}] || prices[&1]),
-          holding <- holdings_of_security(days, quantity_today, security_trades, price_on),
+          holding <-
+            holdings_of_security(
+              days,
+              quantity_today,
+              security_trades,
+              price_on,
+              price_before(first_date, prices, market_prices_before[security_id])
+            ),
           into: %{} do
         {{security_id, holding.date}, Map.put(holding, :security_id, security_id)}
       end
 
     reported =
-      Map.new(bank_holdings_in_todays_shares, fn holding ->
+      for holding <- bank_holdings_in_todays_shares,
+          not Date.before?(holding.date, first_date),
+          into: %{} do
         {{holding.security_id, holding.date},
          Map.take(holding, [:security_id, :date, :quantity, :price, :amount])}
-      end)
+      end
 
     calculated
     |> Map.merge(reported)
@@ -128,9 +139,31 @@ defmodule Sure.HoldingCalculation do
     Map.merge(bank_prices, trade_prices)
   end
 
+  defp latest_prices_before(first_date, market_prices) do
+    for {{security_id, date}, price} <- market_prices,
+        Date.before?(date, first_date),
+        reduce: %{} do
+      latest ->
+        Map.update(latest, security_id, {date, price}, &later_price(&1, {date, price}))
+    end
+  end
+
+  defp price_before(first_date, prices, market_price) do
+    latest =
+      for {date, price} <- prices, Date.before?(date, first_date), reduce: market_price do
+        nil -> {date, price}
+        latest -> later_price(latest, {date, price})
+      end
+
+    if latest, do: elem(latest, 1)
+  end
+
+  defp later_price({date, _} = price, {other_date, _} = other_price),
+    do: if(Date.after?(other_date, date), do: other_price, else: price)
+
   # Days before the first known price are left out. A day without a price uses the
   # last known one.
-  defp holdings_of_security(days, quantity_today, trades, price_on) do
+  defp holdings_of_security(days, quantity_today, trades, price_on, price_before) do
     traded_by_date = Enum.group_by(trades, & &1.date, & &1.quantity)
 
     {quantities_newest_first, _} =
@@ -141,7 +174,7 @@ defmodule Sure.HoldingCalculation do
     {holdings, _} =
       quantities_newest_first
       |> Enum.reverse()
-      |> Enum.flat_map_reduce(nil, fn {date, quantity}, last_price ->
+      |> Enum.flat_map_reduce(price_before, fn {date, quantity}, last_price ->
         case price_on.(date) || last_price do
           nil ->
             {[], nil}

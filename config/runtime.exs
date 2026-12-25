@@ -25,7 +25,7 @@ if System.get_env("SYNC_ENABLED") == "true" do
 
   config :sure, Oban,
     plugins: [
-      Oban.Plugins.Pruner,
+      {Oban.Plugins.Pruner, max_age: 7 * 24 * 60 * 60},
       {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(20)},
       {Oban.Plugins.Cron, crontab: [{"0 */6 * * *", Sure.Sync, args: %{ask_banks: true}}]}
     ]

@@ -16,7 +16,10 @@ config :sure, Sure.Repo, migration_source: "ecto_schema_migrations"
 config :sure, Oban,
   repo: Sure.Repo,
   queues: [sync: 1],
-  plugins: [Oban.Plugins.Pruner, {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(20)}]
+  plugins: [
+    {Oban.Plugins.Pruner, max_age: 7 * 24 * 60 * 60},
+    {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(20)}
+  ]
 
 config :sure, :market_prices, []
 

@@ -206,6 +206,17 @@ defmodule Sure.Rules do
     )
   end
 
+  @doc "A changed rule makes every transaction count as changed."
+  def run_on_changed_transactions do
+    changed =
+      Repo.rows!("""
+      select id::text from transactions
+      where rules_checked_at is null or rules_checked_at < (select max(updated_at) from rules)
+      """)
+
+    if changed == [], do: %{}, else: changed |> Enum.map(& &1.id) |> run()
+  end
+
   @doc """
   Runs all active rules, on the given transactions or on all of them. Returns how
   many changes each rule made, keyed by rule id.
@@ -240,6 +251,11 @@ defmodule Sure.Rules do
                 {{id, count + changed}, decided}
               end)
             end)
+
+          Repo.query!(
+            "update transactions set rules_checked_at = now() where $1::text[] is null or id = any($1::text[]::uuid[])",
+            [transaction_ids]
+          )
 
           {:ok, Map.new(changes)}
         end,

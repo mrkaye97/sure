@@ -199,7 +199,9 @@ defmodule Sure.CsvImport do
         update_existing(existing)
 
         if transaction_ids != [], do: Rules.run(transaction_ids)
-        AccountHistory.recalculate_and_store(account_id, Today.date())
+        first_date = transactions |> Enum.map(& &1.date) |> Enum.min(Date)
+        AccountHistory.changed_on(account_id, first_date)
+        AccountHistory.bring_up_to_date(account_id, Today.date())
         {:ok, import_id}
       end,
       timeout: :timer.minutes(2)
@@ -223,7 +225,7 @@ defmodule Sure.CsvImport do
       fn ->
         entries =
           Repo.rows!(
-            "select id::text, account_id::text from entries where import_id = $1::text::uuid and parent_entry_id is null",
+            "select id::text, account_id::text, date from entries where import_id = $1::text::uuid and parent_entry_id is null",
             [import_id]
           )
 
@@ -235,9 +237,8 @@ defmodule Sure.CsvImport do
 
         Repo.query!("delete from imports where id = $1::text::uuid", [import_id])
 
-        for account_id <- entries |> Enum.map(& &1.account_id) |> Enum.uniq() do
-          AccountHistory.recalculate_and_store(account_id, Today.date())
-        end
+        Enum.each(entries, &AccountHistory.changed_on(&1.account_id, &1.date))
+        AccountHistory.bring_all_up_to_date(Today.date())
 
         {:ok, nil}
       end,

@@ -1,7 +1,7 @@
 defmodule Sure.Sync do
   @moduledoc """
-  Gets new transactions, holdings and prices, then recalculates everything that
-  depends on them. Runs on a schedule and when someone asks for it.
+  Gets new transactions, holdings and prices, then recalculates what depends on
+  them. Runs on a schedule and when someone asks for it.
   """
 
   use Oban.Worker,
@@ -72,12 +72,9 @@ defmodule Sure.Sync do
 
     MarketPrices.update(today)
 
-    for %{id: id} <- Repo.rows!("select id::text from accounts") do
-      AccountHistory.recalculate_and_store(id, today)
-    end
-
+    AccountHistory.bring_all_up_to_date(today)
     {:ok, _} = Transfers.link_matching()
-    Rules.run()
+    Rules.run_on_changed_transactions()
     {:ok, _} = Bills.update(today)
     failures
   end

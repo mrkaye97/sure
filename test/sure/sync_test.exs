@@ -3,7 +3,7 @@ defmodule Sure.SyncTest do
 
   import ExUnit.CaptureLog
 
-  alias Sure.{RailsEncryption, Repo, Sync, Today}
+  alias Sure.{AccountHistory, RailsEncryption, Repo, Sync, Today}
 
   setup do
     Repo.query!("""
@@ -28,6 +28,7 @@ defmodule Sure.SyncTest do
   } do
     accounts = [
       account("checking", "depository", "checking", 1000),
+      account("savings", "depository", "savings", 50),
       account("card", "credit", "credit card", 90),
       account("broker", "investment", "brokerage", 550)
     ]
@@ -38,7 +39,8 @@ defmodule Sure.SyncTest do
       "added" => [
         pending,
         transaction("shop", "card", 70, today),
-        transaction("mistake", "card", 5, today),
+        transaction("mistake", "savings", 5, Date.add(today, -3)),
+        transaction("old", "savings", 11, Date.add(today, -10)),
         transaction("payment out", "checking", 300, today),
         transaction("payment in", "card", -300, Date.add(today, -1))
       ]
@@ -62,13 +64,19 @@ defmodule Sure.SyncTest do
 
     stub_plaid(accounts, "position 2", %{
       "added" => [
-        transaction("posted", "card", 24, today, %{"pending_transaction_id" => "pending"})
+        transaction("posted", "card", 24, today, %{"pending_transaction_id" => "pending"}),
+        transaction("late", "checking", 8, Date.add(today, -5))
       ],
       "modified" => [transaction("shop", "card", 70, today)],
-      "removed" => [%{"transaction_id" => "mistake", "account_id" => "card"}]
+      "removed" => [%{"transaction_id" => "mistake", "account_id" => "savings"}]
     })
 
     assert Sync.run() == []
+
+    saved_history = history()
+    Repo.query!("update accounts set history_valid_until = null")
+    AccountHistory.bring_all_up_to_date(today)
+    assert history() == saved_history
 
     saved = transactions()
     assert saved["shop"].name == "My name"
@@ -107,6 +115,13 @@ defmodule Sure.SyncTest do
           "/accounts/get" ->
             products = ["transactions", "investments"]
             %{"accounts" => accounts, "item" => %{"billed_products" => products}}
+
+          "/item/get" ->
+            %{
+              "status" => %{
+                "investments" => %{"last_successful_update" => "2026-01-01T00:00:00Z"}
+              }
+            }
 
           "/transactions/sync" ->
             assert conn.body_params["access_token"] == "secret token"
@@ -169,6 +184,15 @@ defmodule Sure.SyncTest do
       },
       fields
     )
+  end
+
+  defp history do
+    Repo.rows!(
+      "select account_id::text, date, end_balance, end_cash_balance from balances order by 1, 2"
+    ) ++
+      Repo.rows!(
+        "select account_id::text, security_id::text, date, qty, amount from holdings order by 1, 2, 3"
+      )
   end
 
   defp balances do
