@@ -1,14 +1,3 @@
-<% if @prefill_demo_credentials %>
-  <div class="mb-4">
-    <%= render DS::Alert.new(
-          variant: :info,
-          title: t(".demo_banner_title"),
-          message: t(".demo_banner_message"),
-          live: :polite
-        ) %>
-  </div>
-<% end %>
-
 <%= styled_form_with url: sessions_path, class: "space-y-4", data: { turbo: false } do |form| %>
   <%= form.email_field :email,
                        label: t(".email"),

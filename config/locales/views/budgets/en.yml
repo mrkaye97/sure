@@ -40,11 +40,6 @@ en:
       month_year: "%{month}"
     available_cash:
       heading: Cash on hand
-      subtitle: Beside the plan above, not part of it.
-      available: Available in cash
-      earmarked: Already earmarked for goals
-      free: Really free
-      goals_link: View goals
       currency_warning: "%{currencies} balances aren't included because no exchange rate to %{currency} is available yet."
     show:
       categories:

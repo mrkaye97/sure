@@ -2,35 +2,14 @@ module ExchangeRate::Provided
   extend ActiveSupport::Concern
 
   class_methods do
-    def provider(name = provider_name)
-      Provider::Registry.for_concept(:exchange_rates).get_provider(name.to_sym)
+    def provider
+      Provider::Registry.for_concept(:exchange_rates).get_provider(provider_name)
     end
 
-    # Like provider, but nil instead of an error when an unknown one is set
-    def configured_provider
-      provider
-    rescue Provider::Registry::Error
-      nil
-    end
-
-    # Name of the backend `provider` uses. The default, Twelve Data, needs an API key;
-    # without one, use keyless Frankfurter rather than no provider, which would import
-    # no rates at all. Pair metadata and sync diagnostics key on this name, so
-    # adding or removing the key is detected like any other provider change.
+    # Stored with each currency pair, so a change of provider is detected.
     def provider_name
-      configured = configured_provider_name
-      Provider::Registry.for_concept(:exchange_rates).get_provider(configured.to_sym) ? configured : "frankfurter"
+      "yahoo_finance"
     end
-
-    def configured_provider_name
-      Setting.exchange_rate_provider_from_env || Setting.exchange_rate_provider.presence || Setting::DEFAULT_EXCHANGE_RATE_PROVIDER
-    end
-
-    def fallback_provider?
-      provider_name != configured_provider_name
-    end
-
-    FALLBACK_DOWN_KEY = "exchange_rate:fallback_frankfurter_down"
 
     # Maximum number of days to look back for a cached rate before calling the provider.
     NEAREST_RATE_LOOKBACK_DAYS = 5
@@ -63,17 +42,7 @@ module ExchangeRate::Provided
       return nearest if nearest.present?
 
       fx_provider = provider
-      return nil unless fx_provider.present? # No provider configured (some self-hosted apps)
-
-      # Keyless fallback on a signed-in request (e.g. reports): one short try, then skip Frankfurter for a
-      # minute after a timeout or connection error (no HTTP response), so loops can't each wait. A lookup that
-      # got a response (an HTTP error, an invalid rate) skips nothing else. Jobs keep retries.
-      fail_fast = Current.session.present? && fallback_provider?
-      return nil if fail_fast && Rails.cache.read(FALLBACK_DOWN_KEY)
-      fx_provider = Provider::Frankfurter.new(timeout: 3, max_retries: 0) if fail_fast
-
       response = fx_provider.fetch_exchange_rate(from: from, to: to, date: date)
-      Rails.cache.write(FALLBACK_DOWN_KEY, true, expires_in: 1.minute) if fail_fast && !response.success? && response.error.failure_code == :unreachable
       rate = if response.success?
         ExchangeRatePair.record_direct_quote(from: from, to: to)
         response.data

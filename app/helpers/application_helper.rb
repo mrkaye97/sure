@@ -88,12 +88,8 @@ module ApplicationHelper
     item.merge(preview: true)
   end
 
-  # Budgets and Goals share one nav slot. Preview users get the "Plan" hub
-  # entry fronting both (it stays lit while browsing either subpage, since
-  # page_active? is a path-prefix match and /budgets · /goals don't share
-  # the /plan prefix). Everyone else gets exactly the pre-Plan Budgets
-  # entry — Goals was already hidden without the flag, so their nav is
-  # unchanged.
+  # Preview users get the "Plan" hub entry, which stays lit on the budget pages
+  # since /budgets doesn't share the /plan prefix. Everyone else gets Budgets.
   def plan_nav_item
     if preview_features_enabled?
       {
@@ -101,7 +97,7 @@ module ApplicationHelper
         path: plan_path,
         icon: "compass",
         icon_custom: false,
-        active: page_active?(plan_path) || page_active?(budgets_path) || page_active?(goals_path),
+        active: page_active?(plan_path) || page_active?(budgets_path),
         preview: true
       }
     else

@@ -3,7 +3,7 @@ class Provider::Registry
 
   Error = Class.new(StandardError)
 
-  CONCEPTS = %i[exchange_rates securities property_valuations]
+  CONCEPTS = %i[exchange_rates securities]
 
   validates :concept, inclusion: { in: CONCEPTS }
 
@@ -32,14 +32,6 @@ class Provider::Registry
         Provider::Stripe.new(secret_key:, webhook_secret:)
       end
 
-      def twelve_data
-        api_key = ENV["TWELVE_DATA_API_KEY"].presence || Setting.twelve_data_api_key
-
-        return nil unless api_key.present?
-
-        Provider::TwelveData.new(api_key)
-      end
-
       def plaid_us
         Provider::PlaidAdapter.ensure_configuration_loaded
         config = Rails.application.config.plaid
@@ -60,90 +52,6 @@ class Provider::Registry
 
       def yahoo_finance
         Provider::YahooFinance.new
-      end
-
-      def tiingo
-        api_key = ENV["TIINGO_API_KEY"].presence || Setting.tiingo_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Tiingo.new(api_key)
-      end
-
-      def eodhd
-        api_key = ENV["EODHD_API_KEY"].presence || Setting.eodhd_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Eodhd.new(api_key)
-      end
-
-      def alpha_vantage
-        api_key = ENV["ALPHA_VANTAGE_API_KEY"].presence || Setting.alpha_vantage_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::AlphaVantage.new(api_key)
-      end
-
-      def mansa
-        api_key = ENV["MANSA_API_KEY"].presence || Setting.mansa_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Mansa.new(api_key)
-      end
-
-      def mfapi
-        Provider::Mfapi.new
-      end
-
-      def moex_public
-        Provider::MoexPublic.new
-      end
-
-      def frankfurter
-        Provider::Frankfurter.new
-      end
-
-      def tinkoff_invest
-        api_key = ENV["TINKOFF_INVEST_API_KEY"].presence || Setting.tinkoff_invest_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::TinkoffInvest.new(api_key)
-      end
-
-      def rentcast
-        api_key = ENV["RENTCAST_API_KEY"].presence || Setting.rentcast_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Rentcast.new(api_key)
-      end
-
-      def realie
-        api_key = ENV["REALIE_API_KEY"].presence || Setting.realie_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Realie.new(api_key)
-      end
-
-      def chimnie
-        api_key = ENV["CHIMNIE_API_KEY"].presence || Setting.chimnie_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Chimnie.new(api_key)
-      end
-
-      def terrascoutx
-        api_key = ENV["TERRASCOUTX_API_KEY"].presence || Setting.terrascoutx_api_key # pipelock:ignore
-
-        return nil unless api_key.present?
-
-        Provider::Terrascoutx.new(api_key)
       end
   end
 
@@ -173,15 +81,6 @@ class Provider::Registry
     attr_reader :concept
 
     def available_providers
-      case concept
-      when :exchange_rates
-        %i[twelve_data yahoo_finance moex_public frankfurter]
-      when :securities
-        %i[twelve_data yahoo_finance tiingo eodhd alpha_vantage mfapi moex_public tinkoff_invest mansa]
-      when :property_valuations
-        %i[rentcast realie chimnie terrascoutx]
-      else
-        %i[plaid_us plaid_eu github]
-      end
+      %i[yahoo_finance]
     end
 end

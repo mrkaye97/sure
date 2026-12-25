@@ -5,7 +5,6 @@ class Setting < RailsSettings::Base
   cache_prefix { "v1" }
 
   # Third-party API keys
-  field :twelve_data_api_key, type: :string, default: ENV["TWELVE_DATA_API_KEY"]
   field :brand_fetch_client_id, type: :string, default: ENV["BRAND_FETCH_CLIENT_ID"]
   field :brand_fetch_high_res_logos, type: :boolean, default: ENV.fetch("BRAND_FETCH_HIGH_RES_LOGOS", "false") == "true"
 
@@ -56,38 +55,6 @@ class Setting < RailsSettings::Base
     "https://cdn.brandfetch.io/#{path}/icon/fallback/#{fallback}/w/#{w}/h/#{h}?c=#{brand_fetch_client_id}"
   end
 
-  # Provider selection
-  # A Proc default is read on every call, so a blank variable (VAR= in compose) means unset
-  DEFAULT_EXCHANGE_RATE_PROVIDER = "twelve_data"
-
-  # Registry names are lowercase, so " Frankfurter " in compose means frankfurter
-  def self.exchange_rate_provider_from_env
-    ENV["EXCHANGE_RATE_PROVIDER"].to_s.strip.downcase.presence
-  end
-
-  field :exchange_rate_provider, type: :string, default: -> { exchange_rate_provider_from_env || DEFAULT_EXCHANGE_RATE_PROVIDER }
-  DEFAULT_SECURITIES_PROVIDER = "twelve_data"
-
-  field :securities_provider, type: :string, default: -> { ENV["SECURITIES_PROVIDER"].presence || DEFAULT_SECURITIES_PROVIDER }
-
-  # Multi-provider: comma-separated list of enabled securities providers
-  field :securities_providers, type: :string, default: ENV.fetch("SECURITIES_PROVIDERS", "")
-
-  # New provider API keys (encrypted at rest — see EncryptedSettingFields below)
-  field :tiingo_api_key, type: :string, default: ENV["TIINGO_API_KEY"]
-  field :eodhd_api_key, type: :string, default: ENV["EODHD_API_KEY"]
-  field :alpha_vantage_api_key, type: :string, default: ENV["ALPHA_VANTAGE_API_KEY"]
-  field :tinkoff_invest_api_key, type: :string, default: ENV["TINKOFF_INVEST_API_KEY"]
-  # Mansa API (mansaapi.com) — African exchanges, including NGX (Nigeria),
-  # which none of the providers above cover. See Provider::Mansa.
-  field :mansa_api_key, type: :string, default: ENV["MANSA_API_KEY"]
-
-  # Property valuation (AVM) provider API keys
-  field :rentcast_api_key, type: :string, default: ENV["RENTCAST_API_KEY"]
-  field :realie_api_key, type: :string, default: ENV["REALIE_API_KEY"]
-  field :chimnie_api_key, type: :string, default: ENV["CHIMNIE_API_KEY"]
-  field :terrascoutx_api_key, type: :string, default: ENV["TERRASCOUTX_API_KEY"]
-
   # Instance-wide Plaid credentials; provider configuration handles ENV fallback.
   field :plaid_secret, type: :string
   field :plaid_eu_secret, type: :string
@@ -101,16 +68,6 @@ class Setting < RailsSettings::Base
   # encryption was enabled) the raw value is returned as-is.
   module EncryptedSettingFields
     ENCRYPTED_FIELDS = %i[
-      twelve_data_api_key
-      tiingo_api_key
-      eodhd_api_key
-      alpha_vantage_api_key
-      tinkoff_invest_api_key
-      mansa_api_key
-      rentcast_api_key
-      realie_api_key
-      chimnie_api_key
-      terrascoutx_api_key
       plaid_secret
       plaid_eu_secret
     ].freeze
@@ -189,16 +146,6 @@ class Setting < RailsSettings::Base
 
   class << self
     prepend EncryptedSettingFields
-  end
-
-  def self.enabled_securities_providers
-    plural = ENV["SECURITIES_PROVIDERS"].presence || securities_providers.presence
-    if plural.present?
-      plural.to_s.split(",").map(&:strip).reject(&:blank?)
-    else
-      # Backward compat: fall back to singular setting
-      [ ENV["SECURITIES_PROVIDER"].presence || securities_provider.presence ].compact
-    end
   end
 
   SYNCS_INCLUDE_PENDING_DEFAULT = ENV.fetch("PLAID_INCLUDE_PENDING", "1") == "1"
@@ -328,9 +275,6 @@ class Setting < RailsSettings::Base
   field :require_invite_for_signup, type: :boolean, default: false
   field :require_email_confirmation, type: :boolean, default: ENV.fetch("REQUIRE_EMAIL_CONFIRMATION", "true") == "true"
   field :invite_only_default_family_id, type: :string, default: nil
-  # Opt-in for self-hosted demo refresh. Managed hosting retains its scheduled behavior.
-  field :demo_family_refresh_enabled, type: :boolean, default: false
-  field :demo_family_refresh_family_id, type: :string, default: nil
 
   def self.validate_onboarding_state!(state)
     return if ONBOARDING_STATES.include?(state)

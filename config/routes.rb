@@ -49,7 +49,6 @@ Rails.application.routes.draw do
 
   resources :users, only: %i[update destroy] do
     delete :reset, on: :member
-    delete :reset_with_sample_data, on: :member
     patch :rule_prompt_settings, on: :member
     get :resend_confirmation_email, on: :member
   end
@@ -134,7 +133,7 @@ Rails.application.routes.draw do
     get :picker, on: :collection
   end
 
-  # Hub page fronting budgets + goals under a single "Plan" nav entry.
+  # Hub page fronting budgets + retirement under a single "Plan" nav entry.
   resource :plan, only: :show
 
   # The signed-in user's retirement plan. Singular: a user edits only their
@@ -155,29 +154,6 @@ Rails.application.routes.draw do
 
     resources :budget_categories, only: %i[index show update] do
       post :move, on: :collection
-    end
-  end
-
-  resources :goals do
-    member do
-      patch :pause
-      patch :resume
-      patch :complete
-      patch :archive
-      patch :unarchive
-      patch :reopen
-      # Two actions on one path rather than one action branching on the verb:
-      # HEAD routes like GET but `request.get?` is false for it, so a branch
-      # would send a HEAD request down the write path. A goal can be partly
-      # spent more than once, so the write is a POST, not a PATCH on the goal.
-      get :consume
-      post :consume, action: :record_consumption, as: nil
-    end
-
-    resources :pledges, only: %i[new create destroy], controller: "goal_pledges" do
-      member do
-        patch :renew
-      end
     end
   end
 
@@ -391,9 +367,6 @@ Rails.application.routes.draw do
 
       get :address
       patch :update_address
-
-      post :refresh_valuation
-      post :link_valuation
     end
   end
   resources :vehicles, only: %i[new create edit update]

@@ -19,7 +19,7 @@ class Budget < ApplicationRecord
   validates :start_date, :end_date, presence: true
   validates :start_date, :end_date, uniqueness: { scope: [ :family_id, :user_id ] }
 
-  monetize :available_cash, :earmarked_for_goals, :free_cash
+  monetize :available_cash
   monetize :budgeted_spending, :allocated_spending,
            :actual_spending, :available_to_spend, :available_to_allocate,
            :estimated_spending, :estimated_income, :actual_income, :remaining_expected_income,
@@ -230,10 +230,8 @@ class Budget < ApplicationRecord
   # DELIBERATELY OUTSIDE the allocation arithmetic. `budgeted_spending`,
   # `allocated_spending` and `available_to_allocate` keep their exact meaning:
   # they answer "what did I plan to spend, and how much of it have I
-  # distributed". These three answer a different question — "what do I actually
-  # have" — and mixing the two is how a budget stops being readable. A page
-  # showing "expected income 3,000" beside "really free 1,600" leaves the user
-  # unsure which number drives the split.
+  # distributed". This answers a different question — "what do I actually
+  # have" — and mixing the two is how a budget stops being readable.
   #
   # This is the whole of the compromise: the plan stays a forecast, and the
   # cash is shown beside it rather than folded into it.
@@ -260,41 +258,10 @@ class Budget < ApplicationRecord
     @available_cash ||= cash_accounts.sum { |account| convert_to_budget_currency(account.balance, account.currency) }
   end
 
-  # What goals have already spoken for, out of THE SAME accounts. Restricting
-  # to `cash_accounts` is the point: Goal::FUNDABLE_ACCOUNT_TYPES also includes
-  # Investment, and subtracting an earmark held on a brokerage account from a
-  # cash figure that never counted it would show a "really free" amount that is
-  # too low — or negative — with nothing on the page to explain why.
-  #
-  # Built from the shared pool rather than summing allocated_amount, because a
-  # whole-account link reserves no fixed slice and would otherwise count as
-  # zero while actually claiming the remainder.
-  def earmarked_for_goals
-    @earmarked_for_goals ||= begin
-      ids = cash_accounts.map(&:id)
-
-      if ids.empty?
-        0.to_d
-      else
-        # Converted per goal. `available_cash` converts each account balance
-        # into the budget currency, so summing backings in their own would
-        # subtract euros from dollars: a fully earmarked EUR 1,000 account in
-        # a USD budget would read 1,200 available, 1,000 earmarked and 200
-        # free, when none of it is free.
-        Goal.prepared_for(family, scope: family.goals.where.not(state: Goal::RELEASED_STATES))
-            .sum { |goal| goal.backing_within(ids, currency: currency) }
-      end
-    end
-  end
-
   # Currencies whose balances available_cash left out for want of a rate.
   def missing_cash_currencies
     available_cash
     @missing_cash_currencies ||= Set.new
-  end
-
-  def free_cash
-    [ available_cash - earmarked_for_goals, 0 ].max
   end
 
   def name
@@ -585,8 +552,7 @@ class Budget < ApplicationRecord
   end
 
   private
-    # Use the same known-subtotal policy as goal backing. A foreign balance
-    # without a rate is unavailable, never newly "free" cash at a 1:1 rate.
+    # A foreign balance without a rate is left out, never counted at a 1:1 rate.
     def convert_to_budget_currency(amount, from_currency)
       return amount.to_d if from_currency == currency || amount.to_d.zero?
 

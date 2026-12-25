@@ -29,12 +29,11 @@ class Security::Resolver
       symbol.strip.upcase
     end
 
-    # Only accept price_provider values that are known and currently enabled.
+    # Only accept price_provider values that are known.
     # Prevents tampered combobox values from persisting invalid provider names.
     def validated_price_provider(value)
       return nil if value.blank?
       return nil unless Security.valid_price_providers.include?(value.to_s)
-      return nil unless Setting.enabled_securities_providers.include?(value.to_s)
       value.to_s
     end
 

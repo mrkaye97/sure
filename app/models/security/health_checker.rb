@@ -53,12 +53,8 @@ class Security::HealthChecker
     Rails.logger.info("Running health check for #{security.ticker}")
 
     # Nothing to check — either no provider is assigned, or the assigned
-    # provider is currently disabled/unavailable (Setting.enabled_securities_providers).
-    # This is NOT a fetch failure: counting it as one would eventually overwrite
-    # a more specific offline_reason (e.g. "provider_disabled", set explicitly
-    # when an admin disables a provider) with the generic "health_check_failed",
-    # which then makes the bulk reactivation-on-re-enable in
-    # Settings::HostingsController#update stop finding this security.
+    # provider is unavailable. This is NOT a fetch failure, so it is not
+    # counted as one.
     return if provider.blank?
 
     if latest_provider_price
@@ -81,18 +77,8 @@ class Security::HealthChecker
       security.price_data_provider
     end
 
-    # Some providers (e.g., Alpha Vantage) have very low daily limits and no
-    # lightweight endpoint — each health check burns a full API call that
-    # fetches ~100 data points. Skip health checks for those providers to
-    # avoid exhausting their quota on monitoring alone.
-    def skip_health_check?
-      provider.present? && provider.respond_to?(:max_history_days) &&
-        provider.is_a?(Provider::AlphaVantage)
-    end
-
     def latest_provider_price
       return nil unless provider.present?
-      return true if skip_health_check? # treat as healthy — quota too precious
 
       response = provider.fetch_security_prices(
         symbol: security.ticker,

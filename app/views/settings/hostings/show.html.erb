@@ -10,38 +10,7 @@
 <% end %>
 <% if manages_instance_settings %>
   <%= settings_section title: t(".financial_data_providers") do %>
-    <div class="space-y-6">
-      <%= render "settings/hostings/provider_selection" %>
-      <% if @show_yahoo_finance_settings %>
-        <%= render "settings/hostings/yahoo_finance_settings" %>
-      <% end %>
-      <% if @show_twelve_data_settings %>
-        <%= render "settings/hostings/twelve_data_settings" %>
-      <% end %>
-      <% if @show_tiingo_settings %>
-        <%= render "settings/hostings/tiingo_settings" %>
-      <% end %>
-      <% if @show_eodhd_settings %>
-        <%= render "settings/hostings/eodhd_settings" %>
-      <% end %>
-      <% if @show_alpha_vantage_settings %>
-        <%= render "settings/hostings/alpha_vantage_settings" %>
-      <% end %>
-      <% if @show_tinkoff_invest_settings %>
-        <%= render "settings/hostings/tinkoff_invest_settings" %>
-      <% end %>
-      <% if @show_mansa_settings %>
-        <%= render "settings/hostings/mansa_settings" %>
-      <% end %>
-    </div>
-  <% end %>
-  <%= settings_section title: t(".property_valuation_providers") do %>
-    <div class="space-y-6">
-      <%= render "settings/hostings/rentcast_settings" %>
-      <%= render "settings/hostings/realie_settings" %>
-      <%= render "settings/hostings/chimnie_settings" %>
-      <%= render "settings/hostings/terrascoutx_settings" %>
-    </div>
+    <%= render "settings/hostings/yahoo_finance_settings" %>
   <% end %>
   <%= settings_section title: t(".sync_settings") do %>
     <%= render "settings/hostings/sync_settings" %>
@@ -50,11 +19,6 @@
 <% if Current.user.super_admin? %>
   <%= settings_section title: t(".invites") do %>
     <%= render "settings/hostings/invite_code_settings" %>
-  <% end %>
-<% end %>
-<% if Current.user.super_admin? %>
-  <%= settings_section title: t(".demo_refresh") do %>
-    <%= render "settings/hostings/demo_refresh_settings" %>
   <% end %>
 <% end %>
 <%= settings_section title: t(".danger_zone") do %>

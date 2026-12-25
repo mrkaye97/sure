@@ -3,51 +3,18 @@ module Security::Provided
 
   SecurityInfoMissingError = Class.new(StandardError)
 
-  # Needs no API key, so it can stand in for an enabled provider that can't be built
-  KEYLESS_FALLBACK_PROVIDER = "yahoo_finance"
-
   class_methods do
-    # Returns all enabled and configured securities providers. When the first
-    # enabled provider can't be built (e.g. no API key), the keyless Yahoo
-    # Finance provider takes its place, unless that is already enabled. Only
-    # the first position is substituted, so the substitute is the default for
-    # securities without an assigned provider.
     def providers
-      names = Setting.enabled_securities_providers
-      substitute = !names.include?(KEYLESS_FALLBACK_PROVIDER)
-      unbuilt = []
-
-      built = names.each_with_index.filter_map do |name, index|
-        provider = build_provider(name)
-        unbuilt << name unless provider
-        next provider if provider || !substitute || index.positive?
-
-        :substitute
-      end
-      return built unless built.first == :substitute
-
-      log_keyless_substitution(unbuilt)
-      built[0] = build_provider(KEYLESS_FALLBACK_PROVIDER)
-      built.compact
+      Provider::Registry.for_concept(:securities).providers
     end
 
-    # True when provider_instance is Yahoo standing in for providers that
-    # can't be built, rather than a Yahoo the user enabled.
-    def keyless_substitute?(provider_instance)
-      provider_key_for(provider_instance) == KEYLESS_FALLBACK_PROVIDER &&
-        !Setting.enabled_securities_providers.include?(KEYLESS_FALLBACK_PROVIDER)
-    end
-
-    # Backward compat: first enabled provider
     def provider
       providers.first
     end
 
-    # Get a specific provider by key name (e.g., "finnhub", "twelve_data")
-    # Returns nil if the provider is disabled in settings or not configured.
+    # Returns nil if the provider is unknown.
     def provider_for(name)
       return nil if name.blank?
-      return nil unless Setting.enabled_securities_providers.include?(name.to_s)
       Provider::Registry.for_concept(:securities).get_provider(name.to_sym)
     rescue Provider::Registry::Error
       nil
@@ -109,26 +76,17 @@ module Security::Provided
         end
 
         provider_key = provider_key_for(active_providers[idx])
-        # The keyless substitute's key is never stored, so a security found
-        # through it follows providers.first and moves to the configured
-        # provider once that can be built. Its ticker is stored without Yahoo's
-        # exchange suffix (SAP.DE becomes SAP on XETR), so that provider gets
-        # the symbol it expects; Yahoo re-adds the suffix from the MIC.
-        keyless_substitute = keyless_substitute?(active_providers[idx])
-        provider_key = nil if keyless_substitute
 
         provider_results.each do |ps|
-          ticker = keyless_substitute ? strip_yahoo_suffix(ps[:symbol], ps[:exchange_operating_mic]) : ps[:symbol]
-
           # Dedup key includes provider so the same ticker on the same exchange can
           # appear once per provider — the user picks which provider's price feed
           # they want and that choice is stored in price_provider.
-          dedup_key = "#{ticker}|#{ps[:exchange_operating_mic]}|#{provider_key}".upcase
+          dedup_key = "#{ps[:symbol]}|#{ps[:exchange_operating_mic]}|#{provider_key}".upcase
           next if seen_keys.include?(dedup_key)
           seen_keys.add(dedup_key)
 
           security = Security.new(
-            ticker: ticker,
+            ticker: ps[:symbol],
             name: ps[:name],
             logo_url: ps[:logo_url],
             exchange_operating_mic: ps[:exchange_operating_mic],
@@ -148,32 +106,12 @@ module Security::Provided
       rank_search_results(all_results, symbol, country_code).first(MAX_SEARCH_RESULTS)
     end
 
-    # The registry key of a provider instance, e.g. "twelve_data".
+    # The registry key of a provider instance, e.g. "yahoo_finance".
     def provider_key_for(provider_instance)
       provider_instance.class.name.demodulize.underscore
     end
 
     private
-      def build_provider(name)
-        Provider::Registry.for_concept(:securities).get_provider(name.to_sym)
-      rescue Provider::Registry::Error
-        nil
-      end
-
-      def strip_yahoo_suffix(symbol, exchange_operating_mic)
-        suffix = Provider::YahooFinance::EXCHANGE_CONFIG.dig(exchange_operating_mic, :yahoo_suffix)
-        suffix && symbol.end_with?(suffix) ? symbol.delete_suffix(suffix) : symbol
-      end
-
-      # Logs once per set of providers that can't be built, naming all of them.
-      def log_keyless_substitution(names)
-        @logged_keyless_substitutions ||= Concurrent::Set.new
-        listed = names.join(", ")
-        return unless @logged_keyless_substitutions.add?(listed)
-
-        Rails.logger.info("Securities provider #{listed} can't be built; using #{KEYLESS_FALLBACK_PROVIDER} in its place")
-      end
-
       # Fetches (or reads from cache) search results for a single provider.
       # Designed to run inside a Concurrent::Promises.future.
       def fetch_provider_results(prov, symbol, params)
@@ -248,10 +186,8 @@ module Security::Provided
 
   # Public method: resolves the provider for this specific security.
   # Uses the security's assigned price_provider if available and configured.
-  # Falls back to the first enabled provider only when no specific provider
-  # was ever assigned. When an assigned provider becomes unavailable, returns
-  # nil so the security is skipped rather than queried against an incompatible
-  # provider (e.g. MFAPI scheme codes sent to TwelveData).
+  # Falls back to the default provider only when no specific provider was ever
+  # assigned.
   def price_data_provider
     if price_provider.present?
       assigned = self.class.provider_for(price_provider)
@@ -259,16 +195,7 @@ module Security::Provided
       return nil # assigned provider is unavailable — don't silently fall back
     end
 
-    candidates = self.class.providers
-    default = candidates.first
-    return default unless default && self.class.keyless_substitute?(default)
-
-    # Yahoo is standing in for a provider with no key. It serves the shares,
-    # ETFs and funds that provider would have priced. A listing
-    # Yahoo can't resolve is skipped rather than priced as another one (BHP alone is the NYSE ADR).
-    return default if Provider::YahooFinance.venue_supported?(exchange_operating_mic, ticker: ticker)
-
-    nil
+    self.class.provider
   end
 
   # Returns the health status of this security's provider link.
@@ -483,44 +410,6 @@ module Security::Provided
       end
     end
 
-    # Brand logo, sourced independently of the price provider, so a security
-    # priced by a logo-less provider (e.g. MOEX/ISS) still gets a real logo.
-    # Runs after metadata so it never short-circuits website_url backfill.
-    import_brand_logo(clear_cache: clear_cache)
-  end
-
-  # Enriches the security with a brand logo from a dedicated logo provider
-  # (T-Invest), independent of which provider supplies prices. No-op when the
-  # logo is already set, or when no logo provider /
-  # token is configured. Runs every details import while the logo is missing.
-  def import_brand_logo(clear_cache: false)
-    return if logo_url.present? && !clear_cache
-
-    provider = brand_logo_provider
-    return unless provider
-
-    response = provider.fetch_security_info(symbol: ticker, exchange_operating_mic: exchange_operating_mic)
-    return unless response.success? && response.data.logo_url.present?
-
-    update(logo_url: response.data.logo_url)
-  rescue => e
-    DebugLogEntry.capture(
-      category: "security_metadata_fetch",
-      level: "warn",
-      message: "Brand logo fetch failed",
-      source: self.class.name,
-      provider: brand_logo_provider,
-      metadata: { security_id: self.id, ticker: ticker, provider_error: e.message }
-    )
-  end
-
-  # The provider consulted for brand logos regardless of price provider. Returns
-  # nil unless a T-Invest token is configured. Uses the class-level lookup so it
-  # doesn't depend on (or interfere with) per-instance Registry expectations.
-  def brand_logo_provider
-    Provider::Registry.get_provider(:tinkoff_invest)
-  rescue Provider::Registry::Error
-    nil
   end
 
   def import_provider_prices(start_date:, end_date:, clear_cache: false)

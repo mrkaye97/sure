@@ -158,14 +158,4 @@ namespace :securities do
     # also when the task stops partway, so committed merges are synced.
     Security::Merger.sync_accounts(account_ids)
   end
-
-  desc "Relabel Warsaw (XWAR/WAR) security_prices wrongly stored as USD to PLN. Args: dry_run (default true)"
-  task :backfill_warsaw_price_currency, [ :dry_run ] => :environment do |_t, args|
-    raw_dry = args[:dry_run].presence || ENV["DRY_RUN"].presence
-    dry_run = parse_dry_run_flag.call(raw_dry, default: true)
-
-    puts "Warsaw price currency backfill (dry_run: #{dry_run})..."
-    result = Security::WarsawPriceCurrencyBackfill.new(dry_run: dry_run, sync_accounts: !dry_run).call
-    puts result.to_h.to_json
-  end
 end
