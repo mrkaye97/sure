@@ -1,17 +1,43 @@
-# Sure
+# Sure, stripped down
 
-My personal finance app, written with Elixir and Phoenix LiveView. It replaces my
-Rails fork of [Sure](https://github.com/we-promise/sure), whose last version here is
-commit `a93a45265`. All database access is raw SQL.
+A barebones version of [Sure](https://github.com/we-promise/sure), the personal finance
+app, cut down to what I use and rewritten in Elixir and Phoenix LiveView for
+performance.
 
-Sure is itself a fork of [Maybe Finance](https://github.com/maybe-finance/maybe). This
-app is not affiliated with or endorsed by Maybe Finance Inc. or the Sure project.
-"Maybe" is a trademark of Maybe Finance Inc.
+It only supports:
+
+- **Plaid** for bank connections, plus CSV import
+- **English**
+- **US dollars**
+
+If you need anything else, use [Sure](https://github.com/we-promise/sure) itself.
+
+## What it does
+
+- Net worth, spending and income on one dashboard
+- Balance history for every account, and holdings for investment accounts
+- Transactions you can search, sort, split and categorize
+- Rules that rename and categorize transactions
+- Monthly budgets
+- Retirement planning
+
+## What I removed
+
+I took out the features I wasn't using, including:
+
+- Every bank, brokerage and crypto integration except Plaid
+- The AI assistant and insights
+- Other currencies and languages
+- Shared family accounts and single sign-on
+- Goals and recurring bills
+- Property and loan accounts
+
+The last Rails version in this repository is commit `a93a45265`.
 
 ## Development
 
-Postgres 18 runs in the `sure-postgres` container on port 5433, with a copy of
-the production database in `sure_dev`.
+All database access is raw SQL. Postgres 18 runs in the `sure-postgres` container on
+port 5433, with a copy of the production database in `sure_dev`.
 
 ```sh
 docker start sure-postgres
@@ -52,6 +78,9 @@ variables as the Rails app did:
   `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. These must be the original values,
   or signing in and syncing stop working.
 
-## License
+## License and credits
 
-[AGPLv3](LICENSE).
+[AGPLv3](LICENSE), like Sure, which is itself a fork of
+[Maybe Finance](https://github.com/maybe-finance/maybe). This app is not affiliated with
+or endorsed by Maybe Finance Inc. or the Sure project. "Maybe" is a trademark of Maybe
+Finance Inc.
