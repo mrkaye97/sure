@@ -127,12 +127,10 @@ defmodule Sure.Categories do
 
     Repo.query!("delete from budget_categories where category_id = $1::text::uuid", [id])
 
-    for table <- ["transactions", "recurring_transactions"] do
-      Repo.query!(
-        "update #{table} set category_id = $2::text::uuid, updated_at = now() where category_id = $1::text::uuid",
-        [id, replacement_id]
-      )
-    end
+    Repo.query!(
+      "update transactions set category_id = $2::text::uuid, updated_at = now() where category_id = $1::text::uuid",
+      [id, replacement_id]
+    )
 
     Repo.query!(
       """

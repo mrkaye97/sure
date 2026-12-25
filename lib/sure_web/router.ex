@@ -24,7 +24,6 @@ defmodule SureWeb.Router do
       live "/accounts/:id", AccountLive
       live "/transactions", TransactionsLive
       live "/budgets", BudgetsLive
-      live "/bills", BillsLive
       live "/retirement", RetirementLive
       live "/categories", CategoriesLive
       live "/rules", RulesLive

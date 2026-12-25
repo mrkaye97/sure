@@ -28,7 +28,7 @@ Then open http://localhost:4000 and sign in with your usual email and password.
 
 Every six hours, and when you press "Sync now" on the Banks page, `Sure.Sync` asks
 the banks for new transactions, gets holdings and prices, and updates balances,
-transfers, rules and bills. It runs again five minutes later, because banks take a
+transfers and rules. It runs again five minutes later, because banks take a
 moment to answer.
 
 A sync only works on what changed. Code that changes an entry, bank holding or price

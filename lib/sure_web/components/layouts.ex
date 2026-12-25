@@ -14,7 +14,6 @@ defmodule SureWeb.Layouts do
         <.nav_link to={~p"/"} current={@current_page == :dashboard}>Dashboard</.nav_link>
         <.nav_link to={~p"/transactions"} current={@current_page == :transactions}>Transactions</.nav_link>
         <.nav_link to={~p"/budgets"} current={@current_page == :budgets}>Budgets</.nav_link>
-        <.nav_link to={~p"/bills"} current={@current_page == :bills}>Bills</.nav_link>
         <.nav_link to={~p"/retirement"} current={@current_page == :retirement}>Retirement</.nav_link>
         <.nav_link to={~p"/categories"} current={@current_page == :categories}>Categories</.nav_link>
         <.nav_link to={~p"/rules"} current={@current_page == :rules}>Rules</.nav_link>

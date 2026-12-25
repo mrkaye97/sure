@@ -9,7 +9,7 @@ defmodule Sure.Sync do
     max_attempts: 1,
     unique: [period: :infinity, states: [:available, :scheduled, :executing]]
 
-  alias Sure.{AccountHistory, Banks, Bills, MarketPrices, Repo, Rules, Today, Transfers}
+  alias Sure.{AccountHistory, Banks, MarketPrices, Repo, Rules, Today, Transfers}
 
   require Logger
 
@@ -75,7 +75,6 @@ defmodule Sure.Sync do
     AccountHistory.bring_all_up_to_date(today)
     {:ok, _} = Transfers.link_matching()
     Rules.run_on_changed_transactions()
-    {:ok, _} = Bills.update(today)
     failures
   end
 
