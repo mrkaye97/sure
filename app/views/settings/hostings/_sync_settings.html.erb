@@ -1,4 +1,4 @@
-<% env_configured = ENV["SIMPLEFIN_INCLUDE_PENDING"].present? || ENV["PLAID_INCLUDE_PENDING"].present? %>
+<% env_configured = ENV["PLAID_INCLUDE_PENDING"].present? %>
 <% plaid_refresh_mode_env_configured = Setting.plaid_transactions_refresh_mode_env_value.present? %>
 <div class="space-y-4">
   <div class="flex items-center justify-between">

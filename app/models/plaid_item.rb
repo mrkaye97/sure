@@ -43,6 +43,21 @@ class PlaidItem < ApplicationRecord
       .uniq
   end
 
+  # The connection's institution, account counts and account names are only for
+  # a viewer who sees every linked account, admin or not. Before any account is
+  # linked, only an admin, who sets them up, sees them.
+  def whole_connection_visible?(visible_accounts)
+    accounts.any? ? visible_accounts.size == accounts.size : Current.user&.admin? == true
+  end
+
+  # The connection's own error can name any of its accounts, so a viewer who
+  # cannot see them all is only told that the sync failed.
+  def visible_sync_error(visible_accounts)
+    return sync_error if whole_connection_visible?(visible_accounts)
+
+    own_sync_error.present? ? I18n.t("provider_sync_summary.health.sync_failed") : sync_error_for(visible_accounts)
+  end
+
   def get_update_link_token(webhooks_url:, redirect_url:, account_selection_enabled: false)
     family.get_link_token(
       webhooks_url: webhooks_url,

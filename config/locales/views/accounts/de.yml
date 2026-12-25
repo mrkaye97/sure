@@ -3,7 +3,6 @@ de:
   accounts:
     account:
       edit: Bearbeiten
-      link_lunchflow: Mit Lunch Flow verknüpfen
       link_provider: Mit Provider verknüpfen
       unlink_provider: Von Provider trennen
       troubleshoot: Fehlerbehebung
@@ -13,7 +12,6 @@ de:
       remove_default: Standard aufheben
       default_label: Standard
       delete: Konto löschen
-      change_simplefin_account: SimpleFIN-Konto wechseln
       complete_setup: Setup abschließen
       exclude_from_reports: Aus allen Berichten ausschließen
       excluded_from_reports_indicator: Nicht in Berichten
@@ -65,9 +63,6 @@ de:
       new_account: Neues Konto
       sync: Alle synchronisieren
       cancel_sync: Sync abbrechen
-      financekit_accounts:
-        title: "Apple Wallet"
-        description: "Apple-Wallet-Verbindungen und ihre Synchronisierung verwaltest du in der Sure-App für iOS."
     sync_all:
       syncing: "Konten werden synchronisiert..."
     new:
@@ -76,7 +71,6 @@ de:
         connected_entry: Konto verknüpfen
         connected_entry_eu: EU-Konto verknüpfen
         link_with_provider: "Mit %{provider} verknüpfen"
-        lunchflow_entry: Lunch-Flow-Konto verknüpfen
         manual_entry: Kontostand manuell eingeben
         title: Wie möchtest du es hinzufügen
       title: Was möchtest du hinzufügen
@@ -213,7 +207,6 @@ de:
       warning_transactions_kept: Bestehende Buchungen und Salden bleiben erhalten
       warning_can_delete: Nach dem Trennen kannst du das Konto bei Bedarf löschen
       confirm_button: Bestätigen und trennen
-      warning_wallet_connection: "Alle Konten dieser Apple-Wallet-Verbindung werden getrennt. Ihre Transaktionen und Kontostände bleiben erhalten. Über die Sure-App für iOS kannst du sie mit einer neuen Wallet-Einrichtung wieder verbinden."
     unlink:
       success: "Konto erfolgreich getrennt. Es ist jetzt ein manuelles Konto."
       not_linked: "Konto ist mit keinem Provider verknüpft"

@@ -22,7 +22,7 @@ class ProviderConnectionStatus
 
       def association_includes_for(relation, provider)
         account_includes = [ :account_provider ]
-        account_includes << :account if %w[plaid simplefin].include?(provider[:key])
+        account_includes << :account if provider[:key] == "plaid"
         includes = [ { provider[:accounts] => account_includes } ]
         includes << provider[:linked_accounts] if provider[:linked_accounts]
         includes << :accounts if relation.klass.reflect_on_association(:accounts)
@@ -164,9 +164,6 @@ class ProviderConnectionStatus
     end
 
     def linked_account_ids
-      # Replacement devices retain the old device's lineage and provider link.
-      return [] if provider[:key] == "financekit" && item.status == "revoked"
-
       Array(provider_account_records).filter_map do |provider_account|
         id = linked_account_id(provider_account)
         id if accessible_account_ids.include?(id)
@@ -177,8 +174,8 @@ class ProviderConnectionStatus
       id = provider_account.account_provider&.account_id
       return id if id
 
-      # Older Plaid and SimpleFIN links live on accounts, not account_providers.
-      provider_account.account&.id if %w[plaid simplefin].include?(provider[:key])
+      # Older Plaid links live on accounts, not account_providers.
+      provider_account.account&.id if provider[:key] == "plaid"
     end
 
     def sync_payload
@@ -191,10 +188,6 @@ class ProviderConnectionStatus
     end
 
     def sync_status_summary
-      if provider[:key] == "financekit"
-        return item.last_imported_at ? "Wallet publisher imported" : "Waiting for Wallet publisher"
-      end
-
       stats = latest_completed_sync_stats
       counts = accounts_payload
       total = stats.fetch("total_accounts", counts[:total_count]).to_i

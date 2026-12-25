@@ -10,22 +10,17 @@ ca:
     appearance: Aparença
     appearances: Aparença
     bank_sync: Sincronització bancària
-    binance_items: Binance
-    brex_items: Brex
     budget_categories: Categories del pressupost
     budgets: Pressupostos
     categories: Categories
     categorize: Categoritza
     chats: Xats
-    coinbase_items: Coinbase
-    coinstats_items: CoinStats
     credit_cards: Targetes de crèdit
     cryptos: Cripto
     dashboard: Tauler
     debug: Depuració
     debugs: Depuració
     depositories: Comptes d'efectiu
-    enable_banking_items: Enable Banking
     exports: Exportacions
     family_exports: Exportacions
     family_merchants: Comerços
@@ -33,21 +28,16 @@ ca:
     holdings: Posicions
     home: Inici
     hostings: Self hosting
-    ibkr_items: Interactive Brokers
     impersonation_sessions: Suplantacions
     imports: Importacions
-    indexa_capital_items: Indexa Capital
     intro: Introducció
     investments: Inversions
     invitations: Invitacions
     invite_codes: Codis d'invitació
-    kraken_items: Kraken
     llm_usage: Ús d'LLM
     llm_usages: Ús d'LLM
     loans: Préstecs
-    lunchflow_items: Lunch Flow
     merchants: Comerços
-    mercury_items: Mercury
     messages: Missatges
     mfa: Autenticació de dos factors
     oidc_accounts: Comptes SSO
@@ -70,9 +60,6 @@ ca:
     security: Seguretat
     self_hosting: Self hosting
     sessions: Inici de sessió
-    simplefin_items: SimpleFIN
-    snaptrade_items: SnapTrade
-    sophtron_items: Sophtron
     splits: Divisió
     sso_identities: Connexions SSO
     sso_providers: Proveïdors SSO
@@ -88,7 +75,5 @@ ca:
     changelog: Novetats
     feedback: Comentaris
     mcp: Servidor MCP
-    monobank_items: Monobank
     plan: Pla
-    redbark_items: Redbark
     system_health: Estat del sistema

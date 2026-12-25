@@ -267,13 +267,7 @@ class Setting < RailsSettings::Base
     end
   end
 
-  # Sync settings - check both provider env vars for default
-  # Only defaults to true if neither provider explicitly disables pending
-  SYNCS_INCLUDE_PENDING_DEFAULT = begin
-    simplefin = ENV.fetch("SIMPLEFIN_INCLUDE_PENDING", "1") == "1"
-    plaid = ENV.fetch("PLAID_INCLUDE_PENDING", "1") == "1"
-    simplefin && plaid
-  end
+  SYNCS_INCLUDE_PENDING_DEFAULT = ENV.fetch("PLAID_INCLUDE_PENDING", "1") == "1"
   field :syncs_include_pending, type: :boolean, default: SYNCS_INCLUDE_PENDING_DEFAULT
   # Controls when Plaid's billable `/transactions/refresh` endpoint is called:
   # - "never": never call `/transactions/refresh` (rely solely on `/transactions/sync`, $0/call)

@@ -15,23 +15,9 @@ nb:
       expiration_date: Utløpsdato
       minimum_payment: Minimumsbetaling
       minimum_payment_placeholder: '100'
-      simplefin_balance_sign_auto: Automatisk
-      simplefin_balance_sign_credit: Tilgodehavende (banken skylder deg)
-      simplefin_balance_sign_debt: Gjeld (du skylder banken)
-      simplefin_balance_sign_description: Bruk en overstyring bare når SimpleFIN rapporterer et tvetydig fortegn. Automatisk fortsetter å bruke transaksjonshistorikken og saldoen fra leverandøren.
-      simplefin_balance_sign_label: Betydning av SimpleFIN-saldo
-      treat_balance_as_available_credit_description: Slå på hvis banken din rapporterer saldoen på dette kortet som gjenværende tilgjengelig kreditt i stedet for skyldig beløp. Gjelden beregnes da ut fra kredittgrensen banken din rapporterer, eller fra feltet Tilgjengelig kreditt hvis banken ikke oppgir en.
-      treat_balance_as_available_credit_label: Saldoen er tilgjengelig kreditt
-      treat_balance_as_available_credit_limit_note: "Hvis banken din ikke oppgir en grense, skriv inn kortets totale kredittgrense i feltet Tilgjengelig kreditt: gjelden beregnes ut fra den. Feltet Kredittgrense endrer ikke gjelden; det angir bare hvor mye av grensen som vises som brukt."
-      treat_balance_as_available_credit_lunchflow_limit_note: "Skriv inn kortets totale kredittgrense i feltet Tilgjengelig kreditt: gjelden beregnes ut fra den. Feltet Kredittgrense endrer ikke gjelden; det angir bare hvor mye av grensen som vises som brukt."
       due_day: "Forfallsdag for betaling"
       statement_close_day: "Kontoutskriften avsluttes"
       statement_cycle_description: "Dagen i måneden kontoutskriften avsluttes, og dagen betalingen forfaller. Når disse er satt, viser Oversikt-fanen hva forrige kontoutskrift kom på, og hva som bygger seg opp mot den neste. Et tilkoblet kort fyller inn dette automatisk og beholder det du har satt manuelt."
-      sophtron_balance_sign_auto: "Automatisk"
-      sophtron_balance_sign_credit: "Tilgodehavende (banken skylder deg)"
-      sophtron_balance_sign_debt: "Gjeld (du skylder banken)"
-      sophtron_balance_sign_description: "Bruk en overstyring bare når Sophtron rapporterer et tvetydig fortegn. Automatisk fortsetter å snu fortegnet på saldoer og transaksjoner for kredittkort. En overstyring retter også fortegnene på transaksjonene for dette kortet ved neste synkronisering."
-      sophtron_balance_sign_label: "Betydning av Sophtron-saldo"
     new:
       title: Angi kredittkortdetaljer
     due:
@@ -85,5 +71,3 @@ nb:
         no_cycle_description: "Angi dagen kontoutskriften avsluttes og dagen betalingen forfaller, så viser denne fanen hva forrige kontoutskrift kom på, og hva som bygger seg opp mot den neste. Et tilkoblet kort fyller vanligvis inn dette for deg."
         no_cycle_title: "Ingen kontoutskriftsperiode er satt"
         unknown: "Ukjent"
-    update:
-      sophtron_balance_sign_error: "Kunne ikke bruke Sophtron-saldobetydningen. Den forrige innstillingen ble beholdt. Prøv igjen."

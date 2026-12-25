@@ -26,20 +26,6 @@ pt-BR:
       minimum_payment_placeholder: '100'
       statement_close_day: Dia de fechamento da fatura
       statement_cycle_description: O dia do mês em que a fatura fecha e o dia em que o pagamento vence. Com eles definidos, a aba Visão geral mostra o valor da última fatura e o que está se acumulando para a próxima. Um cartão vinculado preenche esses dados automaticamente e mantém o que você definiu manualmente.
-      sophtron_balance_sign_auto: Automático
-      sophtron_balance_sign_credit: Crédito (o banco deve a você)
-      sophtron_balance_sign_debt: Dívida (você deve ao banco)
-      sophtron_balance_sign_description: Use uma substituição apenas quando o Sophtron informar um sinal ambíguo. O modo automático continua invertendo o sinal dos saldos e das transações do cartão de crédito. Uma substituição também corrige os sinais das transações deste cartão na próxima sincronização.
-      sophtron_balance_sign_label: Significado do saldo do Sophtron
-      simplefin_balance_sign_auto: Automático
-      simplefin_balance_sign_credit: Crédito (o banco deve a você)
-      simplefin_balance_sign_debt: Dívida (você deve ao banco)
-      simplefin_balance_sign_description: Use uma substituição apenas quando o SimpleFIN informar um sinal ambíguo. O modo automático continua usando o histórico de transações e o saldo do provedor.
-      simplefin_balance_sign_label: Significado do saldo do SimpleFIN
-      treat_balance_as_available_credit_description: Ative se o seu banco informar o saldo deste cartão como o limite disponível restante em vez do valor devido. A dívida passa a ser calculada a partir do limite de crédito informado pelo banco ou, se o banco não fornecer um, a partir do campo Crédito disponível.
-      treat_balance_as_available_credit_label: O saldo é o crédito disponível
-      treat_balance_as_available_credit_limit_note: "Se o seu banco não informar um limite, digite o limite total do cartão no campo Crédito disponível: a dívida é calculada a partir dele. O campo Limite de crédito não altera a dívida; ele só define quanto do limite aparece como usado."
-      treat_balance_as_available_credit_lunchflow_limit_note: "Digite o limite total do cartão no campo Crédito disponível: a dívida é calculada a partir dele. O campo Limite de crédito não altera a dívida; ele só define quanto do limite aparece como usado."
     tabs:
       overview:
         above_minimum: Esta fatura fechou em %{balance}, acima do mínimo de %{minimum}. Se você pagar só o mínimo, o restante continua no cartão com esta taxa de juros anual.
@@ -85,5 +71,3 @@ pt-BR:
         unknown: Desconhecido
     new:
       title: Inserir detalhes do cartão de crédito
-    update:
-      sophtron_balance_sign_error: Não foi possível aplicar o significado do saldo do Sophtron. Sua configuração anterior foi mantida. Tente novamente.

@@ -100,8 +100,6 @@ module Sure
     # Bound a FinanceKit batch upload before Rails reads and parses it; see
     # the class comment for why the controller's own size check is too late.
     # Ahead of Rack::MethodOverride, the first middleware that reads a body.
-    require_relative "../app/middleware/financekit_body_limit"
-    config.middleware.insert_before Rack::MethodOverride, FinancekitBodyLimit
 
     # Far-future caching for digest-stamped assets only. Outside
     # ActionDispatch::Static, which is absent when public_file_server is

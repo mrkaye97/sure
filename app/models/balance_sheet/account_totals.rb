@@ -35,7 +35,6 @@ class BalanceSheet::AccountTotals
                     :account_shares,
                     :accountable,
                     :plaid_account,
-                    :simplefin_account,
                     account_providers: :provider
                   )
         scope = scope.accessible_by(user) if user

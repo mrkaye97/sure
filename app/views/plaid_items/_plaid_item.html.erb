@@ -1,8 +1,8 @@
 <%# locals: (plaid_item:, visible_accounts:) %>
 
-<% whole_connection_visible = ProviderItem::CardComponent.whole_connection_visible?(plaid_item, visible_accounts) %>
+<% whole_connection_visible = plaid_item.whole_connection_visible?(visible_accounts) %>
 
-<% sync_error = ProviderItem::CardComponent.visible_sync_error(plaid_item, visible_accounts) %>
+<% sync_error = plaid_item.visible_sync_error(visible_accounts) %>
 
 <%= tag.div id: dom_id(plaid_item) do %>
   <%= render DS::Disclosure.new(variant: :card, open: true) do |disclosure| %>

@@ -5,10 +5,8 @@ nb:
       troubleshoot: Feilsøk
       complete_setup: Fullfør oppsett
       edit: Rediger
-      link_lunchflow: Koble til Lunch Flow
       link_provider: Koble til leverandør
       unlink_provider: Koble fra leverandør
-      change_simplefin_account: Bytt SimpleFIN-konto
       enable: Aktiver konto
       disable: Deaktiver konto
       exclude_from_reports: Utelat fra alle rapporter
@@ -63,9 +61,6 @@ nb:
       new_account: Ny konto
       sync: Synkroniser alle
       cancel_sync: Avbryt synkronisering
-      financekit_accounts:
-        title: "Apple Wallet"
-        description: "Administrer Apple Wallet-tilkoblinger og synkronisering i Sure-appen for iOS."
     new:
       import_accounts: Importer kontoer
       method_selector:
@@ -74,7 +69,6 @@ nb:
         link_with_provider: Koble til %{provider}
         manual_entry: Angi kontosaldo
         title: Hvordan vil du legge den til?
-        lunchflow_entry: Koble til Lunch Flow-konto
       title: Hva vil du legge til?
       container:
         select: Velg
@@ -221,7 +215,6 @@ nb:
       warning_transactions_kept: Alle eksisterende transaksjoner og saldoer beholdes
       warning_can_delete: Etter frakoblingen kan du slette kontoen om nødvendig
       confirm_button: Bekreft og koble fra
-      warning_wallet_connection: "Alle kontoene i denne Apple Wallet-tilkoblingen blir koblet fra. Transaksjonene og saldoene deres beholdes. Du kan koble til på nytt via Sure-appen for iOS med et nytt Wallet-oppsett."
     unlink:
       success: Kontoen er koblet fra. Den er nå en manuell konto.
       not_linked: Kontoen er ikke koblet til en leverandør

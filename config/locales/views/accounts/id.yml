@@ -10,10 +10,8 @@ id:
     account:
       complete_setup: Selesaikan penyiapan
       edit: Edit
-      link_lunchflow: Hubungkan dengan Lunch Flow
       link_provider: Hubungkan dengan penyedia
       unlink_provider: Putuskan tautan dari penyedia
-      change_simplefin_account: Ubah rekening SimpleFIN
       troubleshoot: Pemecahan masalah
       enable: Aktifkan rekening
       disable: Nonaktifkan rekening
@@ -66,9 +64,6 @@ id:
         fifo: "Masuk pertama, keluar pertama (FIFO)"
     index:
       accounts: Rekening
-      financekit_accounts:
-        title: Apple Wallet
-        description: Kelola koneksi dan sinkronisasi Apple Wallet di aplikasi iOS Sure.
       cancel_sync: Batalkan sinkronisasi
       manual_accounts:
         other_accounts: Rekening lainnya
@@ -88,7 +83,6 @@ id:
         connected_entry: Hubungkan rekening
         connected_entry_eu: Hubungkan rekening UE
         link_with_provider: "Hubungkan dengan %{provider}"
-        lunchflow_entry: Hubungkan rekening Lunch Flow
         manual_entry: Masukkan saldo rekening
         title: Bagaimana Anda ingin menambahkannya?
       title: Apa yang ingin Anda tambahkan?
@@ -221,7 +215,6 @@ id:
       title: Putuskan tautan rekening dari penyedia?
       description_html: "Anda akan memutuskan tautan <strong>%{account_name}</strong> dari <strong>%{provider_name}</strong>. Tindakan ini akan mengubahnya menjadi rekening manual."
       warning_title: Artinya bagi rekening Anda
-      warning_wallet_connection: Semua rekening dalam koneksi Apple Wallet ini akan diputuskan tautannya. Transaksi dan saldonya akan tetap disimpan. Anda dapat menghubungkannya kembali melalui aplikasi iOS Sure dengan penyiapan Wallet baru.
       warning_no_sync: Rekening tidak akan lagi disinkronkan secara otomatis dengan penyedia Anda
       warning_manual_updates: Anda perlu menambahkan transaksi dan memperbarui saldo secara manual
       warning_transactions_kept: Semua transaksi dan saldo yang ada akan tetap disimpan

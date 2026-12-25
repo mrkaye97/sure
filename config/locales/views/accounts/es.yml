@@ -17,10 +17,8 @@ es:
     account:
       complete_setup: Completar configuración
       edit: Editar
-      link_lunchflow: Vincular con Lunch Flow
       link_provider: Vincular con proveedor
       unlink_provider: Desvincular de proveedor
-      change_simplefin_account: Cambiar cuenta de SimpleFIN
       troubleshoot: Solucionar problemas
       enable: Activar cuenta
       disable: Desactivar cuenta
@@ -98,9 +96,6 @@ es:
       enable_category_matcher_hint: Si está activado, la categoría que sugiere el proveedor se aplica a las transacciones importadas. Desactívalo para dejar las transacciones nuevas sin categoría.
     index:
       accounts: Cuentas
-      financekit_accounts:
-        title: Apple Wallet
-        description: Gestiona las conexiones de Apple Wallet y su sincronización en la app de Sure para iOS.
       cancel_sync: Cancelar sincronización
       manual_accounts:
         other_accounts: Otras cuentas
@@ -120,7 +115,6 @@ es:
         connected_entry: Vincular cuenta
         connected_entry_eu: Vincular cuenta de la UE
         link_with_provider: Vincular con %{provider}
-        lunchflow_entry: Vincular cuenta de Lunch Flow
         manual_entry: Introducir saldo de la cuenta
         title: ¿Cómo te gustaría añadirla?
       title: ¿Qué te gustaría añadir?
@@ -249,7 +243,6 @@ es:
       title: ¿Desvincular cuenta del proveedor?
       description_html: Estás a punto de desvincular <strong>%{account_name}</strong> de <strong>%{provider_name}</strong>. Esto la convertirá en una cuenta manual.
       warning_title: Qué significa esto
-      warning_wallet_connection: Se desvincularán todas las cuentas de esta conexión de Apple Wallet. Sus transacciones y saldos se conservarán. Puedes volver a conectarlas desde la app de Sure para iOS con una nueva configuración de Wallet.
       warning_no_sync: La cuenta dejará de sincronizarse automáticamente con tu proveedor
       warning_manual_updates: Deberás añadir transacciones y actualizar saldos manualmente
       warning_transactions_kept: Se conservarán todas las transacciones y saldos existentes
