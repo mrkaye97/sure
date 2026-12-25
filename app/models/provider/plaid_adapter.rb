@@ -25,7 +25,7 @@ class Provider::PlaidAdapter < Provider::Base
 
   # Define which account types this provider supports (US region)
   def self.supported_account_types
-    %w[Depository CreditCard Loan Investment]
+    %w[Depository CreditCard Investment]
   end
 
   # Returns connection configurations for this provider

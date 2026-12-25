@@ -43,17 +43,6 @@ module PlaidAccount::TypeMappable
         "credit card" => "credit_card"
       }
     },
-    loan: {
-      accountable: Loan,
-      subtype_mapping: {
-        "mortgage" => "mortgage",
-        "student" => "student",
-        "auto" => "auto",
-        "business" => "business",
-        "home equity" => "home_equity",
-        "line of credit" => "line_of_credit"
-      }
-    },
     investment: {
       accountable: Investment,
       subtype_mapping: {
@@ -75,10 +64,6 @@ module PlaidAccount::TypeMappable
         "ugma" => "ugma",
         "utma" => "utma"
       }
-    },
-    other: {
-      accountable: OtherAsset,
-      subtype_mapping: {}
     }
   }
 end

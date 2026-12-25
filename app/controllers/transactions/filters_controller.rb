@@ -1,6 +1,6 @@
 class Transactions::FiltersController < ApplicationController
   # Renders the transactions search filter menu, lazy-loaded into the filter
-  # popover so the index doesn't pay for the account/category/merchant/tag
+  # popover so the index doesn't pay for the account/category/merchant
   # lists on every request while the popover is closed.
   def show
     @q = search_params
@@ -14,8 +14,8 @@ class Transactions::FiltersController < ApplicationController
                 :start_date, :end_date, :search, :amount,
                 :amount_operator, :active_accounts_only, :budget_id,
                 accounts: [], account_ids: [],
-                categories: [], merchants: [], types: [], tags: [], status: [], ai_status: [],
-                attachment_status: [], reconcile_status: []
+                categories: [], merchants: [], types: [], status: [], ai_status: [],
+                reconcile_status: []
               )
               .to_h
               .compact_blank
@@ -25,11 +25,6 @@ class Transactions::FiltersController < ApplicationController
       if cleaned_params[:ai_status]
         cleaned_params[:ai_status] &= Transaction::Search::AI_STATUSES
         cleaned_params.delete(:ai_status) if cleaned_params[:ai_status].empty?
-      end
-
-      if cleaned_params[:attachment_status]
-        cleaned_params[:attachment_status] &= Transaction::Search::ATTACHMENT_STATUSES
-        cleaned_params.delete(:attachment_status) if cleaned_params[:attachment_status].empty?
       end
 
       cleaned_params

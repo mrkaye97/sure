@@ -4,7 +4,7 @@ class Transfer < ApplicationRecord
 
   has_many :fee_transactions, class_name: "Transaction", dependent: :destroy
 
-  attr_accessor :source_fee_amount, :destination_fee_amount, :tag_ids
+  attr_accessor :source_fee_amount, :destination_fee_amount
 
   enum :status, { pending: "pending", confirmed: "confirmed" }
 
@@ -24,9 +24,6 @@ class Transfer < ApplicationRecord
   # order confirm! and Entry#unsplit! take them in, so an unlink and a confirm
   # or unsplit do not deadlock each other.
   before_destroy :lock_row, prepend: true
-  # A principal-only loan replays a linked payment as principal and an unlinked
-  # one as a full instalment, so its balance changes when the link goes.
-  after_destroy_commit :sync_principal_only_loan_legs_later
 
   # Raised by with_edit_lock when the transfer was deleted before its row lock
   # was taken, as when Auto Match displaces a pending guess.
@@ -39,15 +36,13 @@ class Transfer < ApplicationRecord
     end
 
     # The outflow leg's kind for a transfer into this account. Transfer::Creator,
-    # Family::DataImporter, auto-matching, rules and manual matches all call
+    # auto-matching, rules and manual matches all call
     # it (the inflow leg is always funds_movement, see kind_for_leg).
     # from_account: an investment destination only counts as a
     # contribution when the source isn't itself an investment account,
     # otherwise it's a plain funds movement.
     def kind_for_account(account, from_account: nil)
-      if account.loan?
-        "loan_payment"
-      elsif account.credit_card?
+      if account.credit_card?
         "cc_payment"
       elsif account.investment?
         if from_account&.investment?
@@ -55,8 +50,6 @@ class Transfer < ApplicationRecord
         else
           "investment_contribution"
         end
-      elsif account.liability?
-        "cc_payment"
       else
         "funds_movement"
       end
@@ -104,24 +97,6 @@ class Transfer < ApplicationRecord
     to_account&.liability?
   end
 
-  def loan_payment?
-    outflow_transaction&.kind == "loan_payment"
-  end
-
-  def liability_payment?
-    outflow_transaction&.kind == "cc_payment"
-  end
-
-  def regular_transfer?
-    outflow_transaction&.kind == "funds_movement"
-  end
-
-  def transfer_type
-    return "loan_payment" if loan_payment?
-    return "liability_payment" if liability_payment?
-    "transfer"
-  end
-
   # The kind a leg carries while this transfer exists: the outflow by the
   # destination account (unless the user chose whether it is an investment
   # contribution), the inflow always funds_movement.
@@ -134,8 +109,7 @@ class Transfer < ApplicationRecord
 
   # A transfer into an investment account counts as an investment
   # contribution (a budgeted expense) by default. A user can make it a plain
-  # transfer instead, e.g. when a brokerage account only converts
-  # money into another currency.
+  # transfer instead.
   def investment_contribution_switchable?
     confirmed? && contribution_by_default?
   end
@@ -265,10 +239,6 @@ class Transfer < ApplicationRecord
     fee_transactions.each { |t| t.entry&.sync_account_later }
   end
 
-  def principal_only_loan_transfer?
-    [ from_account, to_account ].compact.any? { |account| principal_only_loan?(account) }
-  end
-
   def to_account
     inflow_transaction&.entry&.account
   end
@@ -332,21 +302,6 @@ class Transfer < ApplicationRecord
         rescue NoMethodError
           next
         end
-      end
-    end
-
-    def principal_only_loan?(account)
-      account.loan? && account.loan.amortizable? && account.loan.principal_only_transfers?
-    end
-
-    # Only the loan's balance depends on the link. Skips a leg whose entry went
-    # with this transfer.
-    def sync_principal_only_loan_legs_later
-      [ inflow_transaction, outflow_transaction ].each do |transaction|
-        entry = transaction&.entry
-        next unless entry && Entry.exists?(entry.id) && principal_only_loan?(entry.account)
-
-        entry.sync_account_later
       end
     end
 

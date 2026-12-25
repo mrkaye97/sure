@@ -10,7 +10,6 @@ class DS::CompactRow < DesignSystemComponent
   #     <% row.with_primary { ... } %>
   #     <% row.with_notes { ... } %>
   #     <% row.with_category { ... } %>
-  #     <% row.with_labels { ... } %>
   #     <% row.with_amount { ... } %>
   #     <% row.with_balance { format_money(running_balance) } %>
   #   <% end %>
@@ -21,7 +20,7 @@ class DS::CompactRow < DesignSystemComponent
   # them — both are built from the exact same column widths.
   # Place the table inside an @container/compact-table wrapper. Below 48rem
   # of available table width, rows use their mobile content and amount only;
-  # the optional Notes and Labels cells additionally wait for 64rem (@5xl).
+  # the optional Notes cell additionally waits for 64rem (@5xl).
   #
   #   <%= render DS::CompactRow.new(header: true, show_date: true) do |row| %>
   #     <% row.with_date { "Date label" } %>
@@ -33,7 +32,6 @@ class DS::CompactRow < DesignSystemComponent
   renders_one :primary
   renders_one :notes
   renders_one :category
-  renders_one :labels
   renders_one :amount
   renders_one :balance
 
@@ -107,10 +105,6 @@ class DS::CompactRow < DesignSystemComponent
         <% else %>
           <span class="text-secondary opacity-40 text-sm">—</span>
         <% end %>
-      </div>
-
-      <div role="<%= cell_role %>" class="hidden @5xl/compact-table:flex w-30 shrink-0 min-w-0 items-center whitespace-nowrap" data-tag-fit-bounds="1">
-        <%= labels %>
       </div>
 
       <div role="<%= cell_role %>" class="w-30 shrink-0 flex items-center justify-end gap-2 tabular-nums">

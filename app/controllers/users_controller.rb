@@ -67,16 +67,10 @@ class UsersController < ApplicationController
   private
     def handle_redirect(notice)
       case user_params[:redirect_to]
-      when "onboarding_preferences"
-        redirect_to preferences_onboarding_path
       when "home"
         redirect_to root_path
       when "preferences"
         redirect_to settings_preferences_path, notice: notice
-      when "tools", "goals"
-        redirect_to tools_onboarding_path
-      when "trial"
-        redirect_to trial_onboarding_path
       when "appearance"
         redirect_to settings_appearance_path, notice: notice
       when "back"
@@ -100,19 +94,17 @@ class UsersController < ApplicationController
     end
 
     def user_params
-      family_attrs = [ :name, :currency, :country, :date_format, :timezone, :month_start_day, :id ]
+      family_attrs = [ :name, :country, :date_format, :timezone, :month_start_day, :id ]
       if Current.user.admin?
         family_attrs.push(:investment_contributions_as_spending, :manual_reconciliation) # Needed for updating existing family
         family_attrs.push(:moniker)
-        family_attrs << { enabled_currencies: [] }
       end
 
       params.require(:user).permit(
-        :first_name, :last_name, :email, :profile_image, :redirect_to, :delete_profile_image, :onboarded_at,
-        :show_sidebar, :default_period, :default_account_order, :theme, :set_onboarding_preferences_at, :set_onboarding_goals_at,
+        :first_name, :last_name, :email, :profile_image, :redirect_to, :delete_profile_image,
+        :show_sidebar, :default_period, :default_account_order, :theme,
         :rule_prompts_disabled, :show_balance_updates,
-        family_attributes: family_attrs,
-        goals: []
+        family_attributes: family_attrs
       )
     end
 
@@ -125,12 +117,10 @@ class UsersController < ApplicationController
       return false if family_attrs.blank?
 
       moniker_changed = family_attrs[:moniker].present? && family_attrs[:moniker] != Current.family.moniker
-      enabled_currencies_changed = family_attrs.key?(:enabled_currencies)
       investment_contributions_as_spending_changed = family_attrs.key?(:investment_contributions_as_spending)
       manual_reconciliation_changed = family_attrs.key?(:manual_reconciliation)
 
-      moniker_changed || enabled_currencies_changed ||
-        investment_contributions_as_spending_changed || manual_reconciliation_changed
+      moniker_changed || investment_contributions_as_spending_changed || manual_reconciliation_changed
     end
 
     def ensure_admin

@@ -18,7 +18,7 @@
       <% end %>
 
       <%# Print Report Button %>
-        <%= link_to print_reports_path(period_type: @period_type, start_date: @start_date, end_date: @end_date, **reports_filter_params),
+        <%= link_to print_reports_path(period_type: @period_type, start_date: @start_date, end_date: @end_date),
                   target: "_blank",
                   rel: "noopener",
                   aria: { label: "Print Report" },
@@ -38,45 +38,12 @@
                class: "whitespace-nowrap") %>
         <% end %>
       <% end %>
-
-      <% if @tags.any? %>
-        <%= render layout: "pages/dashboard/filter_popover", locals: {
-              button_text: @filter_tags.empty? ? "All tags" : pluralize(@filter_tags.size, "tag"),
-              search_label: "Search tags",
-              apply_text: "Apply",
-              hidden_fields: {
-                period_type: @period_type,
-                start_date: @start_date,
-                end_date: @end_date,
-                trend_category_ids: @category_selection.selected_values.presence,
-                trend_granularity: trend_granularity_param
-              }.compact,
-              url: reports_path,
-              form_data: { turbo_action: "advance" }
-            } do %>
-          <% @tags.each do |tag| %>
-            <%= render layout: "pages/dashboard/filter_popover_option", locals: {
-                  name: "filter_tag_ids[]",
-                  value: tag.id,
-                  checked: @filter_tags.include?(tag),
-                  filter_name: tag.name
-                } do %>
-              <%= render "tags/badge", tag: tag %>
-            <% end %>
-          <% end %>
-        <% end %>
-      <% end %>
     </div>
 
     <%# Custom Date Range Picker (only shown when custom is selected) %>
     <% if @period_type == :custom %>
       <%= form_with url: reports_path, method: :get, data: { controller: "auto-submit-form" }, class: "flex items-center gap-3 bg-surface-inset p-3 rounded-lg" do |f| %>
         <%= f.hidden_field :period_type, value: :custom %>
-        <% reports_filter_params.each do |key, values| %>
-          <% Array(values).each do |value| %>
-            <%= hidden_field_tag "#{key}[]", value, id: nil %>
-          <% end %>
-        <% end %>
         <% @category_selection.selected_values.each do |value| %>
           <%= hidden_field_tag "trend_category_ids[]", value, id: nil %>
         <% end %>

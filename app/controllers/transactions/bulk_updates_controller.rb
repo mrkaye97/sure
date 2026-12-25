@@ -37,7 +37,7 @@ class Transactions::BulkUpdatesController < ApplicationController
 
     changed_ids = []
     updated = Current.family.entries.where(id: entry_ids).includes(:entryable)
-                     .bulk_update!(scoped_params, update_tags: scoped_params.key?(:tag_ids)) { |entry| changed_ids << entry.entryable_id }
+                     .bulk_update!(scoped_params) { |entry| changed_ids << entry.entryable_id }
 
     Rule.apply_immediately_later(Current.family, changed_ids)
 
@@ -62,10 +62,10 @@ class Transactions::BulkUpdatesController < ApplicationController
   private
     def bulk_update_params
       params.require(:bulk_update)
-            .permit(:date, :notes, :name, :category_id, :merchant_id, :reconciled_status, entry_ids: [], tag_ids: [])
+            .permit(:date, :notes, :name, :category_id, :merchant_id, :reconciled_status, entry_ids: [])
     end
 
-    # Resolve category, merchant and tag IDs through the current family so IDs
+    # Resolve category and merchant IDs through the current family so IDs
     # belonging to another family are dropped instead of being attached.
     def family_scoped_bulk_update_params
       scoped = bulk_update_params.to_h.symbolize_keys
@@ -76,19 +76,6 @@ class Transactions::BulkUpdatesController < ApplicationController
 
       if scoped[:merchant_id].present?
         scoped[:merchant_id] = Current.family.available_merchants_for(Current.user).where(id: scoped[:merchant_id]).pick(:id)
-      end
-
-      if scoped.key?(:tag_ids)
-        tag_ids = Array.wrap(scoped[:tag_ids]).reject(&:blank?)
-        resolved = tag_ids.any? ? Current.family.tags.where(id: tag_ids).pluck(:id) : []
-
-        # Tags were requested but none belong to this family: leave the entries'
-        # tags alone instead of wiping them. An explicit empty list still clears.
-        if tag_ids.any? && resolved.empty?
-          scoped.delete(:tag_ids)
-        else
-          scoped[:tag_ids] = resolved
-        end
       end
 
       scoped

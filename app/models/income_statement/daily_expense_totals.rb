@@ -1,9 +1,8 @@
-# Per-day expense totals (in the family's currency) for a period, used by the
+# Per-day expense totals for a period, used by the
 # dashboard's cumulative spending chart. Shares its scoping SQL with the
 # other IncomeStatement query classes via
 # IncomeStatement::ScopedTransactionsQuery (visible, posted, budget-included
-# transactions in report-included accounts, converted at the day's exchange
-# rate) so the series always agrees with the totals shown elsewhere on the
+# transactions in report-included accounts) so the series always agrees with the totals shown elsewhere on the
 # dashboard.
 class IncomeStatement::DailyExpenseTotals
   include IncomeStatement::ScopedTransactionsQuery
@@ -54,7 +53,7 @@ class IncomeStatement::DailyExpenseTotals
             ae.date as day,
             #{category_column_sql("at.category_id as category_id")}
             #{classification_sql("at")} as classification,
-            ABS(COALESCE(SUM(#{converted_amount_sql("at")}), 0)) as total
+            ABS(SUM(#{signed_amount_sql("at")})) as total
           FROM (#{@transactions_scope.to_sql}) at
           #{entries_join_sql("at")}
           #{accounts_join_sql}

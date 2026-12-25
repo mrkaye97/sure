@@ -23,8 +23,7 @@
                 label: "Date",
                 max: Date.current %>
           <%= f.money_field :amount,
-                label: "Account value on date",
-                disable_currency: true %>
+                label: "Account value on date" %>
           <div class="flex justify-end">
             <%= render DS::Button.new(
               text: "Update value",

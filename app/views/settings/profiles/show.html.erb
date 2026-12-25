@@ -47,7 +47,7 @@
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div class="w-full md:w-2/3">
           <h3 class="font-medium text-primary">Reset account</h3>
-          <p class="text-secondary text-sm">Resetting your account will delete all your accounts, categories, merchants, tags, and other data, but keep your user account intact.</p>
+          <p class="text-secondary text-sm">Resetting your account will delete all your accounts, categories, merchants, and other data, but keep your user account intact.</p>
         </div>
 
         <%= render DS::Button.new(
@@ -57,7 +57,7 @@
           method: :delete,
           confirm: CustomConfirm.new(
             title: "Reset account?",
-            body: "Are you sure you want to reset your account? This will delete all your accounts, categories, merchants, tags, and other data. This action cannot be undone.",
+            body: "Are you sure you want to reset your account? This will delete all your accounts, categories, merchants, and other data. This action cannot be undone.",
             btn_text: "Reset account",
             destructive: true,
             high_severity: true

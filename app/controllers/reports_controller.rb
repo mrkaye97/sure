@@ -1,12 +1,12 @@
 class ReportsController < ApplicationController
   include Periodable
 
-  SIGN_AGNOSTIC_EXPENSE_KINDS = %w[loan_payment investment_contribution].freeze
+  SIGN_AGNOSTIC_EXPENSE_KINDS = %w[investment_contribution].freeze
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
-  REPORT_BODY_CACHE_VERSION = 8
+  REPORT_BODY_CACHE_VERSION = 9
   # Every parameter the body is built from, as a background rebuild repeats
-  # it and as part of the cache key: the period, the tag and entry filters,
+  # it and as part of the cache key: the period, the entry filters,
   # the breakdown's sort and the trend chart's selection.
   REPORT_BODY_PARAMS = %i[
     period_type start_date end_date sort_by sort_direction filter_category_id filter_account_id
@@ -14,8 +14,6 @@ class ReportsController < ApplicationController
   ].freeze
   # The views warmed after each sync, as their URLs carry them.
   WARMED_PERIOD_TYPES = %i[monthly quarterly ytd last_6_months all_time].freeze
-
-  helper_method :filter_tags
 
   # The report body is served from PageCache: at once when a build exists, even
   # one from before the latest data (it is rebuilt in the background then), and
@@ -53,8 +51,7 @@ class ReportsController < ApplicationController
 
   # Builds and caches the report body for `user` outside a request, so a
   # background job can have it ready before anyone opens Reports. `query` is
-  # what the page's URL would carry (period_type, start_date, end_date,
-  # filter_tag_ids). Returns whether it had to build the body: one already
+  # what the page's URL would carry (period_type, start_date, end_date). Returns whether it had to build the body: one already
   # built from the current data is left alone.
   def self.warm_body_cache(user:, query: {})
     controller = new
@@ -156,9 +153,6 @@ class ReportsController < ApplicationController
       @period = Period.custom(start_date: @start_date, end_date: @end_date)
       @previous_period = build_previous_period
 
-      @tags = Current.family.tags.alphabetically
-      @filter_tags = filter_tags
-
       # Trend chart selection. It scopes the chart only, not the report totals.
       # The page header draws it too, so it is read before the body is served.
       @category_selection = category_selection
@@ -202,8 +196,7 @@ class ReportsController < ApplicationController
       @has_accounts = accessible_accounts.any?
     end
 
-    # The report's figures, rendered: the exchange rate notes, the summary and
-    # each section's content. Section order, which are collapsed and the
+    # The report's figures, rendered: the summary and each section's content. Section order, which are collapsed and the
     # section frames are drawn when the page is served, so arranging the page
     # never invalidates it.
     def render_report_body
@@ -211,7 +204,6 @@ class ReportsController < ApplicationController
       html = ->(partial, locals) { render_to_string(partial: partial, locals: locals, formats: [ :html ]) }
 
       {
-        notes: html.call("shared/exchange_rate_notes", { family: Current.family }),
         has_transactions: Current.family.transactions.any?,
         summary: html.call("reports/summary_dashboard", { metrics: @summary_metrics, period_type: @period_type }),
         sections: build_reports_sections.map do |section|
@@ -232,9 +224,7 @@ class ReportsController < ApplicationController
     end
 
     def report_query
-      query = params.permit(*REPORT_BODY_PARAMS, filter_tag_ids: [], trend_category_ids: []).to_h.symbolize_keys
-      query[:filter_tag_ids] = filter_tags.map(&:id).sort if filter_tags.any?
-      query.except!(:filter_tag_ids) if filter_tags.none?
+      query = params.permit(*REPORT_BODY_PARAMS, trend_category_ids: []).to_h.symbolize_keys
       query[:trend_category_ids] = Array(query[:trend_category_ids]).sort if query[:trend_category_ids].present?
       query.except!(:trend_category_ids) if query[:trend_category_ids].blank?
       # The page opens on this month when no period is given; naming it keeps one
@@ -296,17 +286,14 @@ class ReportsController < ApplicationController
     end
 
     # Everything the body is drawn from: the family's data (a completed sync,
-    # any entry, category, tag or tagging, account or budget change), exchange
-    # rates, the dates the period resolves to and today's date. A build from a
+    # any entry, category, account or budget change), the dates the period resolves to and today's date. A build from a
     # different version is served stale and rebuilt.
     def report_body_version
       family = Current.family
       Digest::SHA256.hexdigest([
         family.build_cache_key("reports_body", invalidate_on_data_updates: true),
         family.entries_version,
-        family.tags_version,
         family.holdings_version,
-        ExchangeRate.updated_at_version,
         family.budgets.maximum(:updated_at)&.to_f,
         BudgetCategory.joins(:budget).where(budgets: { family_id: family.id }).maximum(:updated_at)&.to_f,
         accessible_accounts.map(&:updated_at).max&.to_f,
@@ -377,8 +364,7 @@ class ReportsController < ApplicationController
             transactions: @transactions,
             period_type: @period_type,
             start_date: @start_date,
-            end_date: @end_date,
-            filter_tags: filter_tags
+            end_date: @end_date
           },
           visible: @has_accounts,
           collapsible: true
@@ -504,7 +490,7 @@ class ReportsController < ApplicationController
     end
 
     def net_income_and_expenses(period)
-      months = @income_statement.net_amounts_by_month(period, tag_ids: filter_tags.map(&:id)).values
+      months = @income_statement.net_amounts_by_month(period).values
       [ months.sum(&:income), months.sum(&:expenses) ].map { |amount| Money.new(amount, Current.family.currency) }
     end
 
@@ -541,7 +527,7 @@ class ReportsController < ApplicationController
     def build_trends_data(income_statement:)
       first_month = @start_date.beginning_of_month
       amounts_by_month = income_statement.net_amounts_by_month(
-        Period.custom(start_date: first_month, end_date: @end_date), tag_ids: filter_tags.map(&:id)
+        Period.custom(start_date: first_month, end_date: @end_date)
       )
 
       trends = []
@@ -566,30 +552,8 @@ class ReportsController < ApplicationController
       trends
     end
 
-    # An entry's amount in family currency at the rate the summary totals use:
-    # ExchangeRate.rate_sql, the stored rate nearest the entry's date, however
-    # old, as IncomeStatement::ScopedTransactionsQuery reads it. Nil when there
-    # is none, so the entry is left out, as the summary leaves it out, rather
-    # than counted at 1. No provider is called.
-    def report_amount_converter(family_currency)
-      rates = {}
-      rate_query = "SELECT #{ExchangeRate.rate_sql(from: ':from', to: ':to', on: 'CAST(:on AS date)')}"
-      lambda do |entry|
-        amount = entry.amount.abs
-        next amount if entry.currency == family_currency
-
-        key = [ entry.date, entry.currency ]
-        unless rates.key?(key)
-          sql = ExchangeRate.sanitize_sql_array([ rate_query, { from: entry.currency, to: family_currency, on: entry.date } ])
-          value = ExchangeRate.connection.select_value(sql)
-          rates[key] = value && BigDecimal(value.to_s)
-        end
-        rates[key] && amount * rates[key]
-      end
-    end
-
     # The period's reportable transactions with every Reports filter applied
-    # (finance account scoping, tax-advantaged exclusion, tags, ...).
+    # (finance account scoping, tax-advantaged exclusion, ...).
     def report_transactions_scope(excluded_kinds:)
       transactions = Transaction
         .joins(:entry)
@@ -612,7 +576,7 @@ class ReportsController < ApplicationController
     # the income statement.
     def build_biggest_expenses(limit)
       family_currency = Current.family.currency
-      # Loan payments and investment contributions are expenses whatever their
+      # Investment contributions are expenses whatever their
       # sign (some importers store them negative), as in the income statement.
       # Pending and future-dated rows are left out, as the income statement
       # leaves them out of spending.
@@ -624,16 +588,9 @@ class ReportsController < ApplicationController
         "CASE WHEN transactions.kind IN (?) THEN ABS(entries.amount) ELSE entries.amount END DESC", SIGN_AGNOSTIC_EXPENSE_KINDS
       ]))
 
-      # The overall top `limit` is always among the top `limit` in the family
-      # currency plus the foreign-currency rows, so only those get loaded.
-      candidates = expenses.where(entries: { currency: family_currency }).order(expense_amount_sql).limit(limit).to_a +
-        expenses.where.not(entries: { currency: family_currency }).to_a
-
-      convert = report_amount_converter(family_currency)
-      candidates.filter_map do |transaction|
-        amount = convert.call(transaction.entry)
-        { transaction: transaction, entry: transaction.entry, amount: Money.new(amount, family_currency) } if amount
-      end.sort_by { |expense| -expense[:amount].amount }.first(limit)
+      expenses.order(expense_amount_sql).limit(limit).map do |transaction|
+        { transaction: transaction, entry: transaction.entry, amount: Money.new(transaction.entry.amount.abs, Current.family.currency) }
+      end
     end
 
     def build_transactions_breakdown
@@ -702,15 +659,11 @@ class ReportsController < ApplicationController
       end
 
       # Helper to process an entry (transaction or trade)
-      convert = report_amount_converter(family_currency)
       process_entry = ->(category, entry, is_trade) do
         # No money moved (e.g. a 0.00 card authorisation): neither income nor expense
         next if entry.amount.zero?
 
-        converted_amount = convert.call(entry)
-        next if converted_amount.nil?
-
-        net_amount = entry.amount.positive? ? -converted_amount : converted_amount
+        net_amount = -entry.amount
 
         if category.nil?
           # Uncategorized or Other Investments (for trades)
@@ -797,8 +750,7 @@ class ReportsController < ApplicationController
         @income_statement,
         period: @period,
         selection: category_selection,
-        granularity: trend_granularity,
-        tag_ids: filter_tags.map(&:id)
+        granularity: trend_granularity
       )
     end
 
@@ -870,92 +822,18 @@ class ReportsController < ApplicationController
 
       trades_by_treatment = sell_trades.group_by { |t| t.entry.account.tax_treatment || :taxable }
 
-      # Unwrap helper: Trend#value / realized_gain_loss#value are Money objects,
-      # and this codebase's Money keeps the source currency through `*` and
-      # through `Money.new(money, _)`. Unwrapping to BigDecimal first keeps sums
-      # and the final Money.new(..., currency) correctly labeled in family currency.
-      to_numeric = ->(value) { value.is_a?(Money) ? value.amount : value }
-
-      # Unrealized gains mark holdings to market, so convert at today's FX.
-      # Both conversions return nil when there is no rate, since converting
-      # at 1 would report a ¥1,000,000 gain as $1,000,000. A figure that
-      # cannot be converted is left out of the total and counted, so the card
-      # can say the total is partial.
-      foreign_holding_currencies = current_holdings.map(&:currency).compact.uniq.reject { |c| c == currency }
-      holding_rates = ExchangeRate.rates_for(foreign_holding_currencies, to: currency, date: Date.current)
-      convert_current = ->(amount, from) {
-        numeric = to_numeric.call(amount)
-        next numeric if from == currency
-
-        rate = holding_rates[from]
-        rate && numeric * rate
-      }
-
-      # Realized gains are locked at trade time, so convert each at its own
-      # entry-date FX. Mirrors InvestmentStatement::Totals, which also uses
-      # entry-date rates for contributions/withdrawals on this same card.
-      # A realised figure arrives in the currency the POSITION is held in, not
-      # the one the disposal was priced in: Trade#realized_gain_loss converts
-      # the proceeds into the basis's currency before subtracting, so that the
-      # two sides are comparable. All three sets are needed -- the accounts',
-      # which is what a gain usually carries, the trades' own, and the
-      # holdings', for a position carried in a third currency.
-      foreign_trade_currencies = (
-        sell_trades.map(&:currency) +
-        sell_trades.map { |t| t.entry.account.currency } +
-        sell_trades.map(&:preloaded_basis_currency)
-      ).compact.uniq.reject { |c| c == currency }
-      rates_by_trade_date = sell_trades.map { |t| t.entry.date }.uniq.each_with_object({}) do |date, memo|
-        memo[date] = ExchangeRate.rates_for(foreign_trade_currencies, to: currency, date: date)
-      end
-      convert_trade = ->(amount, from, date) {
-        numeric = to_numeric.call(amount)
-        next numeric if from == currency
-
-        rate = rates_by_trade_date.dig(date, from)
-        rate && numeric * rate
-      }
-
       # Build metrics per treatment
       %i[taxable tax_deferred tax_exempt tax_advantaged].each_with_object({}) do |treatment, hash|
         holdings = holdings_by_treatment[treatment] || []
         trades = trades_by_treatment[treatment] || []
 
-        # Sum unrealized gains from holdings (only those with known cost basis
-        # and a rate into family currency)
-        unconverted = 0
-        unrealized_by_holding = {}
-        unrealized = holdings.sum do |h|
-          trend = h.trend
-          next 0 unless trend
+        # Only holdings with a known cost basis have a gain.
+        unrealized_by_holding = holdings.filter_map { |h| [ h.id, h.trend.value ] if h.trend }.to_h
 
-          converted = convert_current.call(trend.value, h.currency)
-          unconverted += 1 if converted.nil?
-          unrealized_by_holding[h.id] = Money.new(converted, currency) if converted
-          converted || 0
-        end
+        realized_by_trade = trades.filter_map { |t| [ t.id, t.realized_gain_loss.value ] if t.realized_gain_loss }.to_h
 
-        # Sum realized gains from sell trades, each converted from the currency
-        # its own figure carries.
-        realized_by_trade = trades.each_with_object({}) do |t, memo|
-          gain = t.realized_gain_loss
-          if gain.nil?
-            # A sale with no rate between its own two currencies is left out
-            # too, and counted; one with no cost basis never had a figure.
-            unconverted += 1 if t.realized_gain_unconvertible?
-            next
-          end
-
-          converted = convert_trade.call(gain.value, gain.value.currency.iso_code, t.entry.date)
-          if converted.nil?
-            unconverted += 1
-            next
-          end
-
-          memo[t.id] = Money.new(converted, currency)
-        end
-
-        realized = realized_by_trade.values.sum(Money.new(0, currency)).amount
+        unrealized = unrealized_by_holding.values.sum(Money.new(0, currency))
+        realized = realized_by_trade.values.sum(Money.new(0, currency))
 
         # Only include treatment groups that have some activity
         next if holdings.empty? && trades.empty?
@@ -963,18 +841,11 @@ class ReportsController < ApplicationController
         hash[treatment] = {
           holdings: holdings,
           sell_trades: trades,
-          unrealized_gain: Money.new(unrealized, currency),
-          realized_gain: Money.new(realized, currency),
-          # Per-trade figures in family currency, so the lines under the card
-          # and the card's own total are the same arithmetic. The partial used
-          # to re-label `gain.value` as family currency without converting it.
+          unrealized_gain: unrealized,
+          realized_gain: realized,
           realized_gain_by_trade: realized_by_trade,
-          # The same for each holding's unrealised gain; one with no rate has
-          # no entry, and its line says so.
           unrealized_gain_by_holding: unrealized_by_holding,
-          # Holdings and sells left out of the totals for want of a rate.
-          unconverted_count: unconverted,
-          total_gain: Money.new(unrealized + realized, currency)
+          total_gain: unrealized + realized
         }
       end
     end
@@ -1042,21 +913,7 @@ class ReportsController < ApplicationController
     end
 
     def apply_transaction_filters(scope)
-      scope = apply_entry_filters(scope)
-
-      scope = scope.with_any_tag(filter_tags.map(&:id)) if filter_tags.any?
-
-      scope
-    end
-
-    def filter_tag_ids
-      @filter_tag_ids ||= params[:filter_tag_ids].is_a?(Array) ? params[:filter_tag_ids].grep(String).compact_blank : []
-    end
-
-    # The family's tags among filter_tag_ids. Ids that match none of them
-    # (another family's tag, a deleted one) are ignored.
-    def filter_tags
-      @filter_tags ||= filter_tag_ids.any? ? Current.family.tags.where(id: filter_tag_ids).alphabetically.to_a : []
+      apply_entry_filters(scope)
     end
 
     def exclude_tax_advantaged_accounts(scope)
@@ -1081,9 +938,6 @@ class ReportsController < ApplicationController
         # Trades have no category, so a category filter leaves them out.
         scope = scope.model == Trade ? scope.none : scope.where(category_id: all_category_ids)
       end
-
-      # Trades carry no tags, so a tag filter leaves them out.
-      scope = scope.none if scope.model == Trade && filter_tags.any?
 
       # Filter by account
       if params[:filter_account_id].present?
@@ -1142,8 +996,6 @@ class ReportsController < ApplicationController
 
       # Group by category, type, and month
       breakdown = {}
-      family_currency = Current.family.currency
-      convert = report_amount_converter(family_currency)
 
       # Process transactions
       transactions.each do |transaction|
@@ -1154,15 +1006,11 @@ class ReportsController < ApplicationController
         category_name = transaction.category&.name || "Uncategorized"
         month_key = entry.date.beginning_of_month
 
-        # Convert to family currency, leaving out what has no rate
-        converted_amount = convert.call(entry)
-        next if converted_amount.nil?
-
         key = [ category_name, type ]
         breakdown[key] ||= { category: category_name, type: type, months: {}, total: 0 }
         breakdown[key][:months][month_key] ||= 0
-        breakdown[key][:months][month_key] += converted_amount
-        breakdown[key][:total] += converted_amount
+        breakdown[key][:months][month_key] += entry.amount.abs
+        breakdown[key][:total] += entry.amount.abs
       end
 
       # Convert to array and sort by type and total (descending)

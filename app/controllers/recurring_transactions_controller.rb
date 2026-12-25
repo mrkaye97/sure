@@ -377,7 +377,7 @@ class RecurringTransactionsController < ApplicationController
 
     def new_recurring_transaction_params
       params.require(:recurring_transaction).permit(
-        :name, :amount, :currency, :account_id, :first_due_on, :frequency_preset,
+        :name, :amount, :account_id, :first_due_on, :frequency_preset,
         :frequency_interval, :frequency_interval_unit,
         :payment_url, :autopay, :notes, :bank_reference, :reference_only, :is_income, :category_id
       )
@@ -425,10 +425,6 @@ class RecurringTransactionsController < ApplicationController
     # first_due_on stays create-only. It seeds the schedule and does nothing on
     # a persisted series, so offering it would be a field that silently fails.
     # The day a bill falls due is edited through the frequency picker.
-    #
-    # Currency deliberately does not follow the account: it shapes the schedule
-    # and is tied to existing allocations, and the allocator already converts
-    # cross-currency payments.
     def apply_editable_identity
       attrs = params.require(:recurring_transaction)
 

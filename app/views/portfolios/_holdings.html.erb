@@ -63,7 +63,7 @@
 
   <% table.with_column(header.call("Value", "value"), numeric: true, aria_sort: holdings_aria_sort("value", **sorting)) do |row| %>
     <%= tag.div class: "privacy-sensitive", data: { portfolio_value: true } do %>
-      <%= render "shared/holding_value", amount: row.amount, unvalued_positions: row.unvalued_positions %>
+      <%= format_money(row.amount) %>
     <% end %>
   <% end %>
 
@@ -83,9 +83,7 @@
       <%= render "shared/trend_figure", trend: row.unrealized %>
     <% else %>
       <p class="text-secondary">—</p>
-      <% if row.amount.nil? %>
-        <p class="text-xs text-secondary">no exchange rate</p>
-      <% elsif row.positions.none?(&:avg_cost) %>
+      <% if row.positions.none?(&:avg_cost) %>
         <p class="text-xs text-secondary">no cost basis</p>
       <% end %>
     <% end %>

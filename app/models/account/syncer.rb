@@ -46,7 +46,7 @@ class Account::Syncer
       Balance::Materializer.new(account, strategy: strategy, window_start_date: window_start_date).materialize_balances
     end
 
-    # Syncs all the exchange rates + security prices this account needs to display historical chart data
+    # Syncs all the security prices this account needs to display historical chart data
     #
     # This is a *supplemental* sync.  The daily market data sync should have already populated
     # a majority or all of this data, so this is often a no-op.

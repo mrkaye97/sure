@@ -12,8 +12,3 @@ account:
   family: dylan_family
   type: AccountImport
   status: pending
-
-sure:
-  family: dylan_family
-  type: SureImport
-  status: pending

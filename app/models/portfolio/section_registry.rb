@@ -138,30 +138,17 @@ class Portfolio::SectionRegistry
     def kpis
       @kpis ||= begin
         {
-          value: (statement.portfolio_value_money unless value_unavailable?),
-          value_unconvertible: statement.portfolio_value_unconvertible_count,
-          day_change: (statement.day_change unless value_unavailable?),
+          value: statement.portfolio_value_money,
+          day_change: statement.day_change,
           day_change_coverage: statement.day_change_coverage,
-          unrealized: (statement.unrealized_gains_trend unless value_unavailable?),
+          unrealized: statement.unrealized_gains_trend,
           unrealized_missing_cost_basis: statement.unrealized_missing_cost_basis_count,
-          unrealized_unconvertible: statement.unrealized_unconvertible_count,
           period_return: statement.period_return_trend(period: period),
-          period_return_unconvertible: statement.period_return_unconvertible_count(period: period),
           period_return_unpriced: statement.period_return_unpriced_count(period: period),
-          net_contributions: (statement.net_contributions(period: period) unless value_unavailable?),
-          income: (statement.totals(period: period).total_income unless value_unavailable?)
+          net_contributions: statement.net_contributions(period: period),
+          income: statement.totals(period: period).total_income
         }
       end
-    end
-
-    # True when no investment account converts into the family currency.
-    # Every figure built from converted balances is then a zero that reads as
-    # a real one, so the KPI cards based on these accounts
-    # show "not enough data" instead.
-    def value_unavailable?
-      return @value_unavailable if defined?(@value_unavailable)
-
-      @value_unavailable = statement.portfolio_value_unconvertible_count == statement.investment_accounts.size
     end
 
     # One Portfolio::Performance for the request, so the six figures below and
@@ -172,7 +159,7 @@ class Portfolio::SectionRegistry
     end
 
     # The six return figures, read here so the partial only formats. Each may
-    # be nil -- a missing rate, fewer than two balance days, or no
+    # be nil -- fewer than two balance days, or no
     # money-weighted return for a valuation-only scope -- and nil is passed
     # through rather than defaulted, because a zero return and no return are
     # different statements.
@@ -260,7 +247,7 @@ class Portfolio::SectionRegistry
         order = user&.account_order || AccountOrder.default
         accounts = order.sort(statement.investment_accounts.to_a,
                               manual_order: user&.manual_account_order || {},
-                              balance: statement.method(:family_balance))
+                              balance: :balance.to_proc)
         ActiveRecord::Associations::Preloader.new(records: accounts, associations: CARD_PRELOADS).call
         accounts
       end

@@ -1,5 +1,5 @@
 # Nested params as the [name, value] pairs of hidden fields that submit them
-# again, e.g. { q: { tags: ["a"] } } as [["q[tags][]", "a"]].
+# again, e.g. { q: { categories: ["a"] } } as [["q[categories][]", "a"]].
 module UI::Account::HiddenParamFields
   private
     def flatten_params(value, prefix = nil)

@@ -167,7 +167,6 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
     trend = Trend.new(current: Money.new(110, "USD"), previous: Money.new(100, "USD"))
     totals = @statement.totals(period: period)
     @statement.expects(:period_return_trend).with(period: period).returns(trend)
-    @statement.expects(:period_return_unconvertible_count).with(period: period).returns(2)
     @statement.expects(:period_return_unpriced_count).with(period: period).returns(1)
     # net_contributions reads totals for the same period, hence at least once.
     @statement.expects(:totals).with(period: period).at_least_once.returns(totals)
@@ -176,7 +175,6 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
     kpis = sections["kpis"][:locals][:kpis]
 
     assert_same trend, kpis[:period_return]
-    assert_equal 2, kpis[:period_return_unconvertible]
     assert_equal 1, kpis[:period_return_unpriced]
     assert_equal totals.total_income, kpis[:income]
     assert_equal @statement.net_contributions(period: period), kpis[:net_contributions]
@@ -188,8 +186,8 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
     kpis = registry.sections.find { |s| s[:key] == "kpis" }[:locals][:kpis]
 
     assert_equal @statement.portfolio_value_money, kpis[:value]
-    assert_equal %i[value value_unconvertible day_change day_change_coverage unrealized unrealized_missing_cost_basis
-                    unrealized_unconvertible period_return period_return_unconvertible period_return_unpriced
+    assert_equal %i[value day_change day_change_coverage unrealized unrealized_missing_cost_basis
+                    period_return period_return_unpriced
                     net_contributions income], kpis.keys
   end
 
@@ -263,15 +261,13 @@ class Portfolio::SectionRegistryTest < ActiveSupport::TestCase
   end
 
   # The cards follow the viewing user's sidebar order, whichever they chose:
-  # names through NameSortKey, balances in the family's currency (Æble's 140
-  # EUR is 280 USD, so it sorts above Bravo's 250), manual positions first
-  # and the rest after them by name.
+  # names through NameSortKey, manual positions first and the rest after
+  # them by name.
   test "the account cards follow the user's account order" do
-    ExchangeRate.stubs(:rates_for).returns({ "EUR" => 2 })
-    balances = { "Zulu brokerage" => [ 300, "USD" ], "Æble brokerage" => [ 140, "EUR" ],
-                 "Bravo brokerage" => [ 250, "USD" ], "écu brokerage" => [ 50, "USD" ] }
-    created = balances.to_h do |name, (balance, currency)|
-      [ name, @family.accounts.create!(name: name, balance: balance, currency: currency, accountable: Investment.new, owner: @user) ]
+    balances = { "Zulu brokerage" => 300, "Æble brokerage" => 280,
+                 "Bravo brokerage" => 250, "écu brokerage" => 50 }
+    created = balances.to_h do |name, balance|
+      [ name, @family.accounts.create!(name: name, balance: balance, currency: "USD", accountable: Investment.new, owner: @user) ]
     end
     @user.update_manual_account_order("investment", [ created["Zulu brokerage"].id, created["écu brokerage"].id ])
 

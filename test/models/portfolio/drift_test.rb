@@ -134,42 +134,6 @@ class Portfolio::DriftTest < ActiveSupport::TestCase
     assert_nil drift(equity: 60, fixed_income: 40).unclassified
   end
 
-  # A position with no rate converts to 0 and drops out of allocation_by, so
-  # drift over what is left would call its class underweight.
-  test "a holding in a currency with no stored rate is named and no rows are returned" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    hold equity: 60_000, fixed_income: 40_000
-    hold_foreign "ZAR", equity: 10_000
-
-    result = drift(equity: 60, fixed_income: 40)
-
-    assert_equal [ "ZAR" ], result.missing_currencies
-    assert_empty result.rows
-  end
-
-  test "with the rate stored, the same holding counts in its class" do
-    hold equity: 60_000, fixed_income: 40_000
-    hold_foreign "ZAR", equity: 10_000
-    ExchangeRate.create!(from_currency: "ZAR", to_currency: "USD", date: Date.current, rate: 0.5)
-
-    result = drift(equity: 60, fixed_income: 40)
-
-    assert_empty result.missing_currencies
-    assert_equal 61.9, result.rows.find { |r| r.bucket == "equity" }.actual, "65,000 of 105,000"
-  end
-
-  # An empty account in a currency with no rate leaves nothing out.
-  test "an empty account in a currency with no rate does not stop drift" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    hold equity: 60_000, fixed_income: 40_000
-    create_account("ZAR", 0)
-
-    result = drift(equity: 60, fixed_income: 40)
-
-    assert_empty result.missing_currencies
-    assert_equal %w[equity fixed_income], result.rows.map(&:bucket).sort
-  end
-
   # No targets is not invalid targets: the rows are the held classes, each at
   # a 0% target, and the page decides whether to show them.
   test "with no targets set, each held class is a row at a 0% target" do
@@ -215,24 +179,6 @@ class Portfolio::DriftTest < ActiveSupport::TestCase
     assert_empty Portfolio::Drift.new(@statement, Portfolio::AllocationTargets.new(weights: { equity: 60, fixed_income: 40 }, band: "wide")).rows
   end
 
-  # Family#currencies_without_exchange_rate counts every currency a past entry
-  # used, so reading it would blank drift for good over one sold position.
-  test "a currency only a sold position used, with no rate, does not stop drift" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    account = hold equity: 60_000, fixed_income: 40_000
-    account.entries.create!(
-      name: "Sell", date: 30.days.ago.to_date, amount: -1_000, currency: "EUR",
-      entryable: Trade.new(security: security_in(:equity), qty: -10, price: 100, currency: "EUR",
-                           investment_activity_label: "Sell")
-    )
-    assert_includes @family.currencies_without_exchange_rate, "EUR", "precondition: the family method names EUR"
-
-    result = drift(equity: 60, fixed_income: 40)
-
-    assert_empty result.missing_currencies
-    assert_equal %w[equity fixed_income], result.rows.map(&:bucket).sort
-  end
-
   private
     def drift(**weights)
       Portfolio::Drift.new(@statement, targets(**weights))
@@ -247,12 +193,6 @@ class Portfolio::DriftTest < ActiveSupport::TestCase
     def hold(cash: 0, **amounts)
       account = create_account("USD", amounts.values.sum + cash)
       amounts.each { |asset_class, amount| create_holding(account, asset_class, amount, "USD") }
-      account
-    end
-
-    def hold_foreign(currency, **amounts)
-      account = create_account(currency, amounts.values.sum)
-      amounts.each { |asset_class, amount| create_holding(account, asset_class, amount, currency) }
       account
     end
 

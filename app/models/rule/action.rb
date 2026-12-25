@@ -66,38 +66,8 @@ class Rule::Action < ApplicationRecord
   # next run as delivered.
   attr_accessor :keep_notification_baseline
 
-  # Accepts an Array (e.g. from a multi-select tag input) and stores it as a
-  # comma-separated string in the existing `value` column, so multi-value
-  # actions don't require a schema change. A single scalar value round-trips
-  # unchanged, which keeps existing single-value rows backward compatible.
-  def value=(val)
-    if val.is_a?(Array)
-      val = val.reject do |item|
-        next false if item.is_a?(String) && !item.valid_encoding?
-
-        item.blank?
-      end.join(",")
-    end
-    super(val)
-  end
-
-  # Encodes a list of tag (or other) names as a single comma-separated string
-  # for the portable `value`/CSV-import representation, CSV-quoting any name
-  # that itself contains a comma (e.g. "Food, Dining") so it round-trips as
-  # one name instead of being split into two on import.
-  def self.encode_multi_value_names(names)
-    CSV.generate_line(names, row_sep: "")
-  end
-
-  # Inverse of .encode_multi_value_names. Also accepts a plain unquoted
-  # comma-separated string (the format used before quoting was introduced),
-  # which CSV parses the same way as long as no name contains a comma.
-  def self.decode_multi_value_names(str)
-    CSV.parse_line(str.to_s) || []
-  end
-
   def apply(resource_scope, ignore_attribute_locks: false, rule_run: nil)
-    executor.execute(resource_scope, value: execution_value, ignore_attribute_locks: ignore_attribute_locks, rule_run: rule_run) || 0
+    executor.execute(resource_scope, value: value, ignore_attribute_locks: ignore_attribute_locks, rule_run: rule_run) || 0
   end
 
   def options
@@ -133,7 +103,7 @@ class Rule::Action < ApplicationRecord
     return "" if cached_options.blank?
 
     labels_by_id = cached_options.to_h { |label, id| [ id.to_s, label ] }
-    Array(execution_value).filter_map { |v| labels_by_id[v] }.join(", ")
+    labels_by_id[value].to_s
   end
 
   def executor
@@ -151,10 +121,6 @@ class Rule::Action < ApplicationRecord
       errors.add(:value, :invalid)
     end
 
-    def execution_value
-      executor.type == "multi_select" ? value.to_s.split(",") : value
-    end
-
     def build_split_value
       rows = split_rows.respond_to?(:values) ? split_rows.values : Array(split_rows)
       splits = rows.map do |row|
@@ -163,8 +129,7 @@ class Rule::Action < ApplicationRecord
           name: row[:name],
           share: row[:share],
           category_id: row[:category_id].presence,
-          merchant_id: row[:merchant_id].presence,
-          tag_ids: Array(row[:tag_ids]).reject(&:blank?)
+          merchant_id: row[:merchant_id].presence
         }
       end
 

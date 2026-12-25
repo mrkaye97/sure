@@ -7,7 +7,7 @@
           <%= render DS::Link.new(text: "Add spending", variant: "secondary", size: "sm",
                                   icon: "plus", href: helpers.new_retirement_plan_stream_path, frame: :modal) %>
         </div>
-      <% elsif missing_input != :spending_unconverted %>
+      <% else %>
         <div class="mt-3">
           <%= render DS::Link.new(text: "Settings", variant: "secondary", size: "sm",
                                   icon: "settings-2", href: helpers.edit_retirement_plan_path, frame: :modal) %>

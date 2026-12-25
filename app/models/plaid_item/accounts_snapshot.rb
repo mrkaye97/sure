@@ -7,6 +7,9 @@ class PlaidItem::AccountsSnapshot
     @plaid_provider = plaid_provider
   end
 
+  # Plaid account types Sure has no account type for.
+  IGNORED_PLAID_ACCOUNT_TYPES = %w[loan other].freeze
+
   # Plaid reports no balance at all for some payment-only accounts, such as
   # limited purpose or bill pay accounts that the user can't deselect in Link.
   # PlaidAccount requires a balance and there is nothing to show for them, so
@@ -18,6 +21,8 @@ class PlaidItem::AccountsSnapshot
       imported = plaid_item.plaid_accounts.pluck(:plaid_id)
 
       plaid_provider.get_item_accounts(plaid_item.access_token).accounts.select do |account|
+        next false if IGNORED_PLAID_ACCOUNT_TYPES.include?(account.type)
+        next false if in_another_currency?(account)
         next true if imported.include?(account.account_id)
         next true if account.balances&.current.present? || account.balances&.available.present?
 
@@ -45,9 +50,25 @@ class PlaidItem::AccountsSnapshot
     attr_reader :plaid_item, :plaid_provider
 
     TransactionsData = Data.define(:added, :modified, :removed)
-    LiabilitiesData = Data.define(:credit, :mortgage, :student)
+    LiabilitiesData = Data.define(:credit)
     InvestmentsData = Data.define(:transactions, :holdings, :securities)
     AccountData = Data.define(:account_data, :transactions_data, :investments_data, :liabilities_data)
+
+    def in_another_currency?(account)
+      currency = account.balances&.iso_currency_code
+      return false if currency.nil? || currency == "USD"
+
+      DebugLogEntry.capture(
+        category: "provider_sync",
+        level: "warn",
+        message: "Plaid account skipped: only USD accounts are supported",
+        source: self.class.name,
+        provider_key: "plaid",
+        family: plaid_item.family,
+        metadata: { plaid_item_id: plaid_item.id, plaid_account_id: account.account_id, currency: currency }
+      )
+      true
+    end
 
     def account_scoped_transactions_data(account_id)
       return nil unless transactions_data
@@ -80,9 +101,7 @@ class PlaidItem::AccountsSnapshot
       return nil unless liabilities_data
 
       LiabilitiesData.new(
-        credit: liabilities_data.credit&.find { |c| c.account_id == account_id },
-        mortgage: liabilities_data.mortgage&.find { |m| m.account_id == account_id },
-        student: liabilities_data.student&.find { |s| s.account_id == account_id }
+        credit: liabilities_data.credit&.find { |c| c.account_id == account_id }
       )
     end
 
@@ -124,8 +143,7 @@ class PlaidItem::AccountsSnapshot
         # Liabilities covers both, so match on the type rather than allow-listing
         # a single subtype -- otherwise a PayPal Credit account leaves
         # `liabilities` in billed_products (i.e. billed) but never fetched.
-        a.type == "credit" ||
-        a.type == "loan" && (a.subtype == "mortgage" || a.subtype == "student")
+        a.type == "credit"
       end
     end
 

@@ -59,7 +59,7 @@
           <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : "—" %>
         <% end %>
         <% table.with_column("Value", numeric: true, class: "font-medium privacy-sensitive") do |holding| %>
-          <%= render "shared/holding_value", amount: holding.amount, unvalued_positions: holding.unvalued_positions %>
+          <%= format_money(holding.amount) %>
           <p class="@md:hidden text-xs">
             <span class="sr-only">Return</span>
             <% if holding.trend %>

@@ -8,16 +8,10 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
 
   def reconciliation_items
     case account.accountable_type
-    when "Depository", "OtherAsset", "OtherLiability"
-      default_items
     when "CreditCard"
       credit_card_items
     when "Investment"
       investment_items
-    when "Loan"
-      loan_items
-    when "Property", "Vehicle"
-      asset_items
     else
       default_items
     end
@@ -73,46 +67,12 @@ class UI::Account::BalanceReconciliation < ApplicationComponent
       items
     end
 
-    def loan_items
-      items = [
-        { label: "Start principal", value: balance.start_balance_money, tooltip: "The principal balance at the beginning of this day", style: :start },
-        { label: "Net principal change", value: net_non_cash_flow, tooltip: "Principal payments and new borrowing during the day", style: :flow }
-      ]
-
-      if has_adjustments?
-        items << { label: "End principal", value: end_balance_before_adjustments, tooltip: "The calculated principal after all transactions", style: :subtotal }
-        items << { label: "Adjustments", value: balance.non_cash_adjustments_money, tooltip: "Manual reconciliations or other adjustments", style: :adjustment }
-      end
-
-      items << { label: "Final principal", value: balance.end_balance_money, tooltip: "The final principal balance for the day", style: :final }
-      items
-    end
-
-    def asset_items
-      items = [
-        { label: "Start value", value: balance.start_balance_money, tooltip: "The asset value at the beginning of this day", style: :start },
-        { label: "Net value change", value: net_total_flow, tooltip: "All value changes including improvements and depreciation", style: :flow }
-      ]
-
-      if has_adjustments?
-        items << { label: "End value", value: end_balance_before_adjustments, tooltip: "The calculated value after all changes", style: :subtotal }
-        items << { label: "Adjustments", value: total_adjustments, tooltip: "Manual value adjustments or appraisals", style: :adjustment }
-      end
-
-      items << { label: "Final value", value: balance.end_balance_money, tooltip: "The final asset value for the day", style: :final }
-      items
-    end
-
     def net_cash_flow
       balance.cash_inflows_money - balance.cash_outflows_money
     end
 
     def net_non_cash_flow
       balance.non_cash_inflows_money - balance.non_cash_outflows_money
-    end
-
-    def net_total_flow
-      net_cash_flow + net_non_cash_flow + balance.net_market_flows_money
     end
 
     def total_adjustments

@@ -1,7 +1,7 @@
 module Accountable
   extend ActiveSupport::Concern
 
-  TYPES = %w[Depository Investment Property Vehicle OtherAsset CreditCard Loan OtherLiability]
+  TYPES = %w[Depository Investment CreditCard]
 
   # Define empty hash to ensure all accountables have this defined
   SUBTYPES = {}.freeze
@@ -63,23 +63,9 @@ module Accountable
       name == "Depository" ? "Cash" : name.titleize.pluralize
     end
 
-    # Sums the balances of all active accounts of this type, converting foreign currencies to the family's currency.
-    # @return [BigDecimal] total balance in the family's currency
+    # Sums the balances of all active accounts of this type.
     def balance_money(family)
-      accounts = family.accounts.active.where(accountable_type: self.name).to_a
-
-      foreign_currencies = accounts.filter_map { |a| a.currency if a.currency != family.currency }
-      rates = ExchangeRate.rates_for(foreign_currencies, to: family.currency, date: Date.current)
-
-      accounts.sum(BigDecimal(0)) { |account|
-        if account.currency == family.currency
-          account.balance
-        else
-          # No rate at all: left out, not counted at 1.
-          rate = rates[account.currency]
-          rate ? account.balance * rate : 0
-        end
-      }
+      family.accounts.active.where(accountable_type: name).sum(:balance)
     end
   end
 

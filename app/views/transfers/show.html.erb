@@ -110,7 +110,7 @@
                 class: "flex items-center justify-between gap-4 py-1" do |f| %>
             <div class="space-y-1">
               <p class="text-sm text-primary">Investment contribution</p>
-              <p class="text-xs text-secondary">Count this transfer as spending in budgets and reports. Turn it off when the brokerage account only converts the money into another currency.</p>
+              <p class="text-xs text-secondary">Count this transfer as spending in budgets and reports.</p>
             </div>
             <%= f.toggle :investment_contribution, data: { auto_submit_form_target: "auto" } %>
           <% end %>
@@ -118,13 +118,6 @@
         <%= styled_form_with model: @transfer,
                 data: { controller: "auto-submit-form" }, class: "space-y-2" do |f| %>
           <%= compact_row_context_fields %>
-          <%= render DS::TagSelect.new(
-                form: f,
-                tags: @tags,
-                selected_ids: @transfer.outflow_transaction.tag_ids,
-                auto_submit: true,
-                update_url: tags_transfer_path(@transfer)
-              ) %>
           <%= f.text_area :notes,
                     label: "Notes",
                     placeholder: "Add a note to this transfer",

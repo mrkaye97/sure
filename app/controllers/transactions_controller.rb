@@ -3,7 +3,6 @@ class TransactionsController < ApplicationController
   include FilterClearable
 
   before_action :set_entry_for_unlock, only: :unlock
-  before_action :set_entry_for_tags, only: :update_tags
   before_action :store_params!, only: :index
 
   helper_method :new_transaction_idempotency_key, :offer_create_rule?
@@ -35,7 +34,7 @@ class TransactionsController < ApplicationController
                        .merge(Entry.reverse_chronological)
                        .includes(
                          { entry: :account },
-                         :category, { merchant: { logo_attachment: :blob } }, :tags,
+                         :category, { merchant: { logo_attachment: :blob } },
                          # Union of #2643 counterpart UI + category-menu N+1:
                          # - outflow rows need inflow_transaction (to_account) for both
                          #   counterpart display and Transfer#categorizable?/#payment?
@@ -167,7 +166,6 @@ class TransactionsController < ApplicationController
       @entry.sync_account_later
       @entry.lock_saved_attributes!
       @entry.mark_user_modified!
-      @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
       @entry.apply_immediate_rules_later
 
       respond_with_created_entry(@entry)
@@ -208,7 +206,6 @@ class TransactionsController < ApplicationController
 
       @entry.lock_saved_attributes!
       @entry.mark_user_modified!
-      @entry.transaction.lock_attr!(:tag_ids) if @entry.transaction.tags.any?
       @entry.sync_account_later if sync_needed
       @entry.apply_immediate_rules_later(changed_from: rule_input)
 
@@ -293,55 +290,6 @@ class TransactionsController < ApplicationController
       assign_compact_row_context
       assign_mark_recurring_state
       render :show, status: :unprocessable_entity
-    end
-  end
-
-  def update_tags
-    rule_input = @entry.rule_input_snapshot
-
-    # The transaction-row tag picker toggles one tag at a time; the drawer's
-    # multiselect sends the full set, plus the set it last saved so only its
-    # own changes apply and tags a rule added meanwhile stay.
-    if params[:toggle_tag_id].present?
-      @toggled_tag = Current.family.tags.find(params[:toggle_tag_id])
-      @entry.transaction.toggle_tag!(@toggled_tag)
-    elsif params.key?(:previous_tag_ids)
-      previous_ids = Array(params[:previous_tag_ids]).reject(&:blank?)
-      @entry.transaction.merge_tag_changes!(tag_ids_param, previous_ids, available_tags: Current.family.tags)
-    else
-      @entry.transaction.replace_tags!(tag_ids_param, available_tags: Current.family.tags)
-    end
-
-    @entry.lock_saved_attributes!
-    @entry.mark_user_modified!
-    @entry.transaction.lock_attr!(:tag_ids)
-    @entry.apply_immediate_rules_later(changed_from: rule_input)
-
-    respond_to do |format|
-      # JSON stays first so Accept: */* callers keep the original response.
-      format.json { render json: { tag_ids: @entry.transaction.tag_ids } }
-      # Without Turbo the row picker's button_to posts as plain HTML.
-      format.html { redirect_back_or_to transaction_path(@entry) }
-      format.turbo_stream do
-        transaction = @entry.transaction
-        streams = %i[desktop mobile].map do |variant|
-          turbo_stream.replace(
-            dom_id(transaction, "tag_summary_#{variant}"),
-            partial: "tags/summary",
-            locals: { transaction: transaction, variant: variant }
-          )
-        end
-        if @toggled_tag
-          # autofocus hands keyboard focus back to the re-rendered option,
-          # which Turbo focuses after the stream renders.
-          streams << turbo_stream.replace(
-            "#{dom_id(@entry, :tag_option)}_#{@toggled_tag.id}",
-            partial: "tag/dropdowns/row",
-            locals: { tag: @toggled_tag, entry: @entry, selected: transaction.tag_ids.include?(@toggled_tag.id), autofocus: true }
-          )
-        end
-        render turbo_stream: streams
-      end
     end
   end
 
@@ -582,30 +530,6 @@ class TransactionsController < ApplicationController
     end
   end
 
-  def exchange_rate
-    account = Current.family.accounts.find(params[:account_id])
-    currency_from = params[:currency]
-    date = params[:date]&.to_date || Date.current
-
-    if account.currency == currency_from
-      render json: { same_currency: true, rate: 1.0 }
-    else
-      rate_obj = ExchangeRate.find_or_fetch_rate(
-        from: currency_from,
-        to: account.currency,
-        date: date
-      )
-
-      if rate_obj.nil?
-        return render json: { error: "Exchange rate not found" }, status: :not_found
-      end
-
-      rate_value = rate_obj.is_a?(Numeric) ? rate_obj : rate_obj.rate
-
-      render json: { rate: rate_value.to_f, account_currency: account.currency }
-    end
-  end
-
   def name_suggestions
     transactions = Current.family.transactions.merge(Account.accessible_by(Current.user)).where.not(entries: { name: "Unknown transaction" })
     query = params[:q].to_s.strip
@@ -692,7 +616,6 @@ class TransactionsController < ApplicationController
         category_id: duplicate_source.entryable.category_id,
         merchant_id: duplicate_source.entryable.merchant_id
       )
-      @entry.entryable.tag_ids = duplicate_source.entryable.tag_ids
     end
 
     def set_entry_for_unlock
@@ -715,8 +638,8 @@ class TransactionsController < ApplicationController
 
     def entry_params
       entry_params = params.require(:entry).permit(
-        :name, :date, :amount, :currency, :excluded, :notes, :nature, :entryable_type,
-        entryable_attributes: [ :id, :category_id, :merchant_id, :kind, :investment_activity_label, :exchange_rate, { tag_ids: [] } ]
+        :name, :date, :amount, :excluded, :notes, :nature, :entryable_type,
+        entryable_attributes: [ :id, :category_id, :merchant_id, :kind, :investment_activity_label ]
       )
 
       nature = entry_params.delete(:nature)
@@ -776,14 +699,6 @@ class TransactionsController < ApplicationController
       end
     end
 
-    def tag_ids_param
-      Array(params[:tag_ids]).reject(&:blank?)
-    end
-
-    def set_entry_for_tags
-      set_entry
-    end
-
     # Entry#set_default_name may have already filled in a category/merchant
     # -derived name during this failed validation attempt. A blank
     # submission must still render blank -- otherwise the generated text
@@ -795,10 +710,7 @@ class TransactionsController < ApplicationController
     end
 
     def set_new_transaction_form_options
-      accessible_accounts_scope = accessible_accounts
-
-      @account_currencies = accessible_accounts_scope.pluck(:id, :currency).to_h
-      @manual_accounts = accessible_accounts_scope
+      @manual_accounts = accessible_accounts
         .manual
         .active
         .alphabetically
@@ -806,7 +718,6 @@ class TransactionsController < ApplicationController
         .to_a
       @categories = Current.family.categories.alphabetically_by_hierarchy.to_a
       @merchants = Current.family.available_merchants_for(Current.user).with_attached_logo.alphabetically.to_a
-      @tags = Current.family.tags.alphabetically.to_a
     end
 
     # Autocomplete suggestions for the name field, only queried when the
@@ -830,11 +741,11 @@ class TransactionsController < ApplicationController
     def permitted_entry_params
       permitted = entry_params
 
-      # A split part's amount, currency and kind belong to the split; the editor
+      # A split part's amount and kind belong to the split; the editor
       # disables them, and a change would make the parts stop adding up to the
       # parent or turn a transfer leg back into a plain transaction.
       if @entry.split_child?
-        permitted = permitted.except(:amount, :currency)
+        permitted = permitted.except(:amount)
         permitted[:entryable_attributes] = permitted[:entryable_attributes].except(:kind) if permitted[:entryable_attributes]
       end
 
@@ -848,15 +759,15 @@ class TransactionsController < ApplicationController
     end
 
     # Permitted search filters from the q param, with blank values and
-    # unsupported ai_status / attachment_status values dropped.
+    # unsupported ai_status values dropped.
     def search_params
       cleaned_params = params.fetch(:q, {})
               .permit(
                 :start_date, :end_date, :search, :amount,
                 :amount_operator, :active_accounts_only, :budget_id, :reported,
                 accounts: [], account_ids: [],
-                categories: [], merchants: [], types: [], tags: [], status: [], ai_status: [],
-                attachment_status: [], reconcile_status: []
+                categories: [], merchants: [], types: [], status: [], ai_status: [],
+                reconcile_status: []
               )
               .to_h
               .compact_blank
@@ -867,11 +778,6 @@ class TransactionsController < ApplicationController
       if cleaned_params[:ai_status]
         cleaned_params[:ai_status] &= Transaction::Search::AI_STATUSES
         cleaned_params.delete(:ai_status) if cleaned_params[:ai_status].empty?
-      end
-
-      if cleaned_params[:attachment_status]
-        cleaned_params[:attachment_status] &= Transaction::Search::ATTACHMENT_STATUSES
-        cleaned_params.delete(:attachment_status) if cleaned_params[:attachment_status].empty?
       end
 
       cleaned_params

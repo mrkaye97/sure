@@ -18,7 +18,6 @@ class RecurringAllocationsController < ApplicationController
 
     redirect_with notice: "Payment applied"
   rescue RecurringTransaction::Allocator::OverAllocationError,
-         RecurringTransaction::Allocator::MissingRateError,
          ActiveRecord::RecordInvalid,
          ActiveRecord::RecordNotUnique,
          ArgumentError => e
@@ -106,7 +105,6 @@ class RecurringAllocationsController < ApplicationController
       when RecurringTransaction::Allocator::EntryExhaustedError then "That transaction's full amount is already applied to other payments due"
       when RecurringTransaction::Allocator::SplitCounterpartAllocatedError then "That transaction is split, and the original charge or one of its parts is already applied to a bill"
       when RecurringTransaction::Allocator::OverAllocationError then "That would allocate more than the transaction's amount"
-      when RecurringTransaction::Allocator::MissingRateError then "No exchange rate available; enter the amount explicitly"
       else "The payment could not be recorded"
       end
     end

@@ -3,10 +3,8 @@
   <% dialog.with_body do %>
     <%= render "form",
                entry: @entry,
-               account_currencies: @account_currencies,
                manual_accounts: @manual_accounts,
                categories: @categories,
-               merchants: @merchants,
-               tags: @tags %>
+               merchants: @merchants %>
   <% end %>
 <% end %>

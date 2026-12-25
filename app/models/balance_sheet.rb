@@ -59,7 +59,7 @@ class BalanceSheet
 
   def net_cash(accounts)
     total = accounts.sum do |row|
-      row.classification == "asset" ? row.converted_balance : -row.converted_balance
+      row.classification == "asset" ? row.balance : -row.balance
     end
     Money.new(total, currency)
   end

@@ -6,18 +6,15 @@ module SettingsHelper
     { name: -> { "Preferences" }, path: :settings_preferences_path },
     { name: -> { "Appearance" }, path: :settings_appearance_path },
     { name: -> { "Profile Info" }, path: :settings_profile_path },
-    { name: -> { "Payment" }, path: :settings_payment_path, condition: :not_self_hosted? },
     # Transactions section
     { name: -> { "Categories" }, path: :categories_path },
-    { name: -> { "Tags" }, path: :tags_path },
     { name: -> { "Rules" }, path: :rules_path },
     { name: -> { "Merchants" }, path: :family_merchants_path },
     { name: -> { "Recurring" }, path: :recurring_transactions_path },
     # Advanced section
     { name: -> { "Classifier" }, path: :settings_classifier_path, condition: :admin_user? },
     { name: -> { "Self-Hosting" }, path: :settings_hosting_path, condition: :self_hosted_and_admin? },
-    { name: -> { "Imports" }, path: :imports_path, condition: :admin_user? },
-    { name: -> { "Exports" }, path: :family_exports_path, condition: :admin_user? }
+    { name: -> { "Imports" }, path: :imports_path, condition: :admin_user? }
   ]
 
   def adjacent_setting(current_path, offset)
@@ -102,13 +99,13 @@ module SettingsHelper
     when :rate_limited
       {
         title: "Yahoo Finance rate limit reached.",
-        message: "No action is required. Sure will avoid additional health checks for 30 minutes. Price and exchange-rate operations continue independently.",
+        message: "No action is required. Sure will avoid additional health checks for 30 minutes. Price updates continue independently.",
         variant: :warning
       }
     when :unavailable
       {
         title: "Other requests may still work.",
-        message: "Check the affected quote, price or exchange rate separately.",
+        message: "Check the affected quote or price separately.",
         variant: :warning
       }
     end
@@ -162,10 +159,6 @@ module SettingsHelper
       end
 
       base.merge(last_synced_at: last_synced_at)
-    end
-
-    def not_self_hosted?
-      !self_hosted?
     end
 
     def setting_name(setting)

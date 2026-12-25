@@ -5,7 +5,7 @@ class Transfer::Creator
   # than a genuine double-submit. See #find_existing_transfer.
   StaleIdempotencyKeyError = Class.new(StandardError)
 
-  def initialize(family:, source_account_id:, destination_account_id:, date:, amount:, exchange_rate: nil, source_fee_amount: nil, destination_fee_amount: nil, tag_ids: nil, idempotency_key: nil)
+  def initialize(family:, source_account_id:, destination_account_id:, date:, amount:, source_fee_amount: nil, destination_fee_amount: nil, idempotency_key: nil)
     @family = family
     @source_account = family.accounts.find(source_account_id) # early throw if not found
     @destination_account = family.accounts.find(destination_account_id) # early throw if not found
@@ -13,16 +13,7 @@ class Transfer::Creator
     @amount = amount.to_d
     @source_fee_amount = source_fee_amount.to_d
     @destination_fee_amount = destination_fee_amount.to_d
-    @tag_ids = Array(tag_ids).reject(&:blank?)
     @idempotency_key = idempotency_key
-
-    if exchange_rate.present?
-      rate_value = exchange_rate.to_d
-      raise ArgumentError, "exchange_rate must be greater than 0" unless rate_value > 0
-      @exchange_rate = rate_value
-    else
-      @exchange_rate = nil
-    end
   end
 
   def create
@@ -60,7 +51,6 @@ class Transfer::Creator
         transfer.fee_transactions << build_destination_fee_transaction
       end
       transfer.save!
-      apply_tags!(transfer) if tag_ids.any?
     end
 
     transfer.sync_account_later
@@ -88,7 +78,7 @@ class Transfer::Creator
   end
 
   private
-    attr_reader :family, :source_account, :destination_account, :date, :amount, :exchange_rate, :source_fee_amount, :destination_fee_amount, :tag_ids, :idempotency_key
+    attr_reader :family, :source_account, :destination_account, :date, :amount, :source_fee_amount, :destination_fee_amount, :idempotency_key
 
     # Scoped to source_account + idempotency_key so it only ever finds a
     # transfer this same key could plausibly refer to, but the key alone
@@ -106,18 +96,9 @@ class Transfer::Creator
     end
 
     # Compares against every persisted effect of #create, not just accounts
-    # and date/amount - a retry with the same key but a different
-    # exchange_rate or fee would otherwise be reported as "success" while
-    # silently keeping the old inflow amount and fee entries.
-    #
-    # inflow_converted_amount re-applies the current request's exchange_rate
-    # (or re-fetches the rate for the same date, which is cached/stable) to
-    # compare against what's actually persisted, rather than trying to
-    # recover the original request's exchange_rate from stored state (it
-    # isn't persisted anywhere - only its effect on the inflow amount is).
-    # A rate that's no longer available on retry means this isn't a
-    # same-request retry either, so treat that as a mismatch too and let the
-    # normal create path surface the real Money::ConversionError.
+    # and date/amount - a retry with the same key but a different fee would
+    # otherwise be reported as "success" while silently keeping the old fee
+    # entries.
     def matches_request?(transfer)
       outflow_entry = transfer.outflow_transaction.entry
       inflow_entry = transfer.inflow_transaction.entry
@@ -126,11 +107,9 @@ class Transfer::Creator
         inflow_entry.account_id == destination_account.id &&
         outflow_entry.date == date &&
         outflow_entry.amount == amount &&
-        inflow_entry.amount == inflow_converted_amount * -1 &&
+        inflow_entry.amount == -amount.abs &&
         transfer.derived_source_fee_amount == source_fee_amount &&
         transfer.derived_destination_fee_amount == destination_fee_amount
-    rescue Money::ConversionError
-      false
     end
 
     # Every leg gets a role-specific suffix except the outflow (find_existing_transfer
@@ -148,15 +127,6 @@ class Transfer::Creator
 
       key = leg == :outflow ? idempotency_key : "#{idempotency_key}-#{leg}"
       { idempotency_key: key }
-    end
-
-    def apply_tags!(transfer)
-      resolved_ids = family.tags.where(id: tag_ids).pluck(:id)
-      return if resolved_ids.empty?
-
-      [ transfer.outflow_transaction, transfer.inflow_transaction ].each do |transaction|
-        transaction.tag_ids = resolved_ids
-      end
     end
 
     def outflow_transaction
@@ -184,12 +154,10 @@ class Transfer::Creator
     def inflow_transaction
       name = "#{name_prefix} from #{source_account.name}"
 
-      net_inflow = inflow_converted_amount
-
       Transaction.new(
         kind: "funds_movement",
         entry: destination_account.entries.build(
-          amount: net_inflow * -1,
+          amount: -amount.abs,
           currency: destination_account.currency,
           date: date,
           name: name,
@@ -231,15 +199,6 @@ class Transfer::Creator
 
     def find_or_create_fees_category(family)
       family.categories.find_or_create_by!(name: "Fees")
-    end
-
-    def inflow_converted_amount
-      Money.new(amount.abs, source_account.currency)
-           .exchange_to(
-             destination_account.currency,
-             date: date,
-             custom_rate: exchange_rate
-           ).amount
     end
 
     def outflow_transaction_kind

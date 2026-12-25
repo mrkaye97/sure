@@ -45,7 +45,7 @@ class RecurringTransaction
         # id is checked by the model's category_belongs_to_family validation.
         category_id: is_income ? nil : attrs[:category_id].presence,
         account: account,
-        currency: chosen_currency || account&.currency || family.currency,
+        currency: account&.currency || family.currency,
         payment_url: attrs[:payment_url],
         autopay: ActiveModel::Type::Boolean.new.cast(attrs[:autopay]) || false,
         notes: attrs[:notes],
@@ -157,17 +157,5 @@ class RecurringTransaction
         scope.exists?(name: recurring.name, merchant_id: nil)
       end
     end
-
-    private
-      # A currency picked on the form wins, the way a transaction's does: a USD
-      # subscription charged to a EUR card is a USD bill. With none, the bill
-      # takes its account's currency. A code the app doesn't know is ignored
-      # rather than saved, since formatting it would raise later.
-      def chosen_currency
-        code = attrs[:currency].to_s.strip.presence
-        Money::Currency.new(code).iso_code if code
-      rescue Money::Currency::UnknownCurrencyError
-        nil
-      end
   end
 end

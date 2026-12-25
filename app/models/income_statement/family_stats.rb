@@ -53,7 +53,7 @@ class IncomeStatement::FamilyStats
           SELECT
             date_trunc(:interval, ae.date) as period,
             #{classification_sql("t")} as classification,
-            SUM(#{converted_amount_sql("t")}) as total
+            SUM(#{signed_amount_sql("t")}) as total
           FROM transactions t
           #{entries_join_sql("t")}
           #{accounts_join_sql}

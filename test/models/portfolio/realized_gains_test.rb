@@ -51,7 +51,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
 
     assert_empty realized.buckets
     assert_equal 0, realized.trade_count
-    assert_empty realized.excluded_trades,
+    assert_equal 0, realized.excluded_trade_count,
                  "a movement that realised nothing is not a disposal this class failed to measure"
   end
 
@@ -64,76 +64,6 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     assert_equal BigDecimal(100), realized.net
   end
 
-  # A realised gain is fixed on the day of the sale. Today's rate is
-  # deliberately different: if it were used the figure would be 300, not 150.
-  test "a foreign currency gain converts at its own trade date" do
-    account = create_account(currency: "EUR")
-    holding_snapshot account: account, date: @march, cost_basis: 100
-    sell_trade account: account, date: @march, qty: 2, price: 150
-    set_rate from: "EUR", to: "USD", date: @march, rate: 1.5
-    set_rate from: "EUR", to: "USD", date: Date.current, rate: 3.0
-
-    gains = build_gains(account)
-
-    assert_equal BigDecimal(150), gains.net, "100 EUR of gain at the trade date's 1.5, not today's 3.0"
-    assert_empty gains.excluded_trades
-  end
-
-  # A sale on a day with no stored rate (a weekend, or before that day's rates
-  # sync) converts at the nearest earlier rate, as ExchangeRate.find_or_fetch_rate
-  # reuses one. The older of the two earlier rates would read 200, not 150.
-  test "a gain on a day with no rate converts at the nearest earlier one" do
-    account = create_account(currency: "EUR")
-    holding_snapshot account: account, date: @march, cost_basis: 100
-    sell_trade account: account, date: @march, qty: 2, price: 150
-    set_rate from: "EUR", to: "USD", date: @march - 3, rate: 2.0
-    set_rate from: "EUR", to: "USD", date: @march - 1, rate: 1.5
-
-    gains = build_gains(account)
-
-    assert_equal BigDecimal(150), gains.net, "100 EUR of gain at the previous day's 1.5"
-    assert_empty gains.excluded_trades
-  end
-
-  # The lookback stops where find_or_fetch_rate's does, so both sides of it:
-  # a rate exactly that many days before the sale converts, one a day older
-  # does not.
-  test "the nearest earlier rate is used only within the lookback window" do
-    lookback = ExchangeRate::Provided::NEAREST_RATE_LOOKBACK_DAYS
-    inside = create_account(currency: "EUR")
-    holding_snapshot account: inside, date: @march, cost_basis: 100
-    sell_trade account: inside, date: @march, qty: 2, price: 150
-    set_rate from: "EUR", to: "USD", date: @march - lookback, rate: 1.5
-
-    assert_equal BigDecimal(150), build_gains(inside).net
-
-    outside = create_account(currency: "GBP")
-    holding_snapshot account: outside, date: @march, cost_basis: 100
-    sell_trade account: outside, date: @march, qty: 2, price: 150
-    set_rate from: "GBP", to: "USD", date: @march - lookback - 1, rate: 1.5
-
-    gains = build_gains(outside)
-
-    assert_empty gains.buckets, "a rate older than the lookback is not carried forward"
-    assert_equal({ missing_exchange_rate: 1 }, gains.excluded_trades)
-  end
-
-  # No parity fallback, and no borrowing from the future: a gain with no rate on
-  # or before its sale date is reported, never counted at 1:1 (which would read
-  # 100) or at a later day's rate.
-  test "a gain with no exchange rate on or before its trade date is excluded and counted" do
-    account = create_account(currency: "EUR")
-    holding_snapshot account: account, date: @march, cost_basis: 100
-    sell_trade account: account, date: @march, qty: 2, price: 150
-    set_rate from: "EUR", to: "USD", date: @march + 1, rate: 1.5
-
-    gains = build_gains(account)
-
-    assert_empty gains.buckets, "the next day's rate is not carried back"
-    assert_equal({ missing_exchange_rate: 1 }, gains.excluded_trades)
-    assert_equal 1, gains.excluded_trade_count
-  end
-
   # Folding this case to 0 drags a total toward zero with nothing to say so.
   test "a sale with no determinable cost basis is excluded and counted" do
     holding_snapshot account: @account, date: @march, cost_basis: nil
@@ -141,7 +71,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
 
     assert_empty realized.buckets
     assert_equal BigDecimal(0), realized.net
-    assert_equal({ gain_unknown: 1 }, realized.excluded_trades)
+    assert_equal 1, realized.excluded_trade_count
   end
 
   # A period whose every disposal was unmeasurable has no buckets, and that is
@@ -156,7 +86,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
 
   test "a portfolio with no disposals at all reports nothing" do
     assert_not realized.any?
-    assert_empty realized.excluded_trades
+    assert_equal 0, realized.excluded_trade_count
   end
 
   # `losses` is a positive magnitude and `net` carries the sign.
@@ -185,42 +115,6 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     assert_equal BigDecimal(40), bucket.losses
     assert_equal BigDecimal(60), bucket.net
     assert_equal 2, bucket.trade_count
-  end
-
-  # Trade#realized_gain_loss converts the proceeds into the basis currency
-  # before subtracting. A USD account holding a EUR-priced security: 300 EUR
-  # of proceeds at 1.5 is 450 USD, less 200 USD of basis, so 250 USD.
-  test "a disposal priced in another currency is measured in its basis currency" do
-    holding_snapshot account: @account, date: @march, cost_basis: 100
-    sell_trade account: @account, date: @march, qty: 2, price: 150, currency: "EUR"
-    set_rate from: "EUR", to: "USD", date: @march, rate: 1.5
-
-    assert_equal BigDecimal(250), realized.net
-  end
-
-  # Without a rate for the proceeds, Trade#realized_gain_loss gives no figure,
-  # and that is reported rather than counted.
-  test "a disposal whose proceeds cannot be converted into its basis is excluded" do
-    holding_snapshot account: @account, date: @march, cost_basis: 100
-    sell_trade account: @account, date: @march, qty: 2, price: 150, currency: "EUR"
-
-    assert_empty realized.buckets
-    assert_equal({ gain_unknown: 1 }, realized.excluded_trades)
-  end
-
-  # The gain is carried in the HOLDING's currency, not the trade's, so that
-  # is the currency converted from. A GBP-priced sale against a EUR basis in a
-  # USD family: 300 GBP at 1.2 is 360 EUR, less 200 EUR of basis, so 160 EUR,
-  # which at 1.5 is 240 USD. Converting from the trade's GBP at 2.0 would
-  # give 320.
-  test "a gain converts from the currency its basis is carried in" do
-    holding_snapshot account: @account, date: @march, cost_basis: 100, currency: "EUR"
-    sell_trade account: @account, date: @march, qty: 2, price: 150, currency: "GBP"
-    set_rate from: "GBP", to: "EUR", date: @march, rate: 1.2
-    set_rate from: "EUR", to: "USD", date: @march, rate: 1.5
-    set_rate from: "GBP", to: "USD", date: @march, rate: 2.0
-
-    assert_equal BigDecimal(240), realized.net
   end
 
   # Without the preload, each disposal looks up its own holding. Asserting
@@ -281,57 +175,6 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     assert_equal few, many, "2 disposals and 6 with a stored basis must cost the same number of queries"
   end
 
-  # The test above prices every disposal in the account's currency, which
-  # never needs a rate. A foreign-priced disposal converts its proceeds into
-  # the basis currency, and without Trade.preload_exchange_rates that is one
-  # rate lookup per disposal. The dates differ so each needs its own rate.
-  test "the query count does not grow with foreign-priced disposals" do
-    seed_disposals(2, currency: "EUR")
-    few = capture_sql_queries { measure_fully(realized) }.size
-
-    seed_disposals(4, currency: "EUR")
-    many = capture_sql_queries { measure_fully(realized) }.size
-
-    assert_equal 6, realized.trade_count, "every disposal must be measured, or this proves nothing"
-    assert_equal few, many, "2 foreign disposals and 6 must cost the same number of queries"
-  end
-
-  # A date with no rate is an answer the preload holds, and the gain stays
-  # unknown, so these disposals cost no lookup each either.
-  test "the query count does not grow with disposals that have no rate" do
-    seed_disposals(2, currency: "EUR", rate: nil)
-    few = capture_sql_queries { measure_fully(realized) }.size
-
-    seed_disposals(4, currency: "EUR", rate: nil)
-    many = capture_sql_queries { measure_fully(realized) }.size
-
-    assert_equal 0, realized.trade_count, "an unmeasurable disposal must not count, or this proves nothing"
-    assert_equal few, many, "2 disposals with no rate and 6 must cost the same number of queries"
-  end
-
-  # Each foreign gain finds its rate in one query, whichever day before the
-  # sale that rate is on.
-  test "the query count does not grow with gains converted at an earlier day's rate" do
-    account = create_account(currency: "EUR")
-    seed = lambda do |count|
-      count.times do
-        security = create_security
-        date = @march + (@seeded_foreign = (@seeded_foreign || 0) + 1) * 7
-        holding_snapshot account: account, date: @march, cost_basis: 100, security: security
-        sell_trade account: account, date: date, qty: 1, price: 150, security: security
-        set_rate from: "EUR", to: "USD", date: date - 2, rate: 1.5
-      end
-    end
-
-    seed.call(2)
-    few = capture_sql_queries { measure_fully(build_gains(account)) }.size
-    seed.call(4)
-    many = capture_sql_queries { measure_fully(build_gains(account)) }.size
-
-    assert_equal 6, build_gains(account).trade_count, "every gain must convert, or this proves nothing"
-    assert_equal few, many, "2 gains and 6 must cost the same number of queries"
-  end
-
   # Under fifo each sale's basis is what it took from each lot, which
   # Trade#realized_gain_loss looks up per sale unless the set is preloaded.
   test "the query count does not grow with fifo disposals" do
@@ -380,7 +223,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
 
     gains = realized
     assert_equal 0, gains.trade_count
-    assert_equal({ gain_unknown: 1 }, gains.excluded_trades)
+    assert_equal 1, gains.excluded_trade_count
   end
 
   # A sale is measured against its security's latest snapshot on or before
@@ -405,7 +248,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     sell_trade account: @account, date: @april, qty: 2, price: 150
 
     gains = Portfolio::RealizedGains.new(
-      accounts: [ @account ], period: @period, currency: "USD", active_until_dates: { @account.id => @march }
+      accounts: [ @account ], period: @period, active_until_dates: { @account.id => @march }
     )
 
     assert_equal BigDecimal(50), gains.net, "the March sale counts and the April one does not"
@@ -420,7 +263,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     sell_trade account: @account, date: @april, qty: 2, price: 150
 
     gains = Portfolio::RealizedGains.new(
-      accounts: [ @account ], period: @period, currency: "USD", active_until_dates: { @account.id => @march.iso8601 }
+      accounts: [ @account ], period: @period, active_until_dates: { @account.id => @march.iso8601 }
     )
 
     assert_equal BigDecimal(50), gains.net, "the March sale counts and the April one does not"
@@ -436,7 +279,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
 
     assert_equal [ Date.new(2026, 4, 1) ], realized.buckets.map(&:month)
     assert_equal BigDecimal(30), realized.net
-    assert_empty realized.excluded_trades, "an excluded entry is not a disposal this class failed to measure"
+    assert_equal 0, realized.excluded_trade_count, "an excluded entry is not a disposal this class failed to measure"
   end
 
   # A provider-synced holding often carries no cost_basis; its average cost
@@ -448,7 +291,7 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     sell_trade account: @account, date: @march, qty: 2, price: 150
 
     assert_equal BigDecimal(100), realized.net
-    assert_empty realized.excluded_trades
+    assert_equal 0, realized.excluded_trade_count
   end
 
   test "a disposal outside the period does not count" do
@@ -473,26 +316,24 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
     end
 
     def build_gains(account)
-      Portfolio::RealizedGains.new(accounts: [ account ], period: @period, currency: "USD")
+      Portfolio::RealizedGains.new(accounts: [ account ], period: @period)
     end
 
     # Reads every derived figure, so the capture covers the whole query path.
     def measure_fully(gains)
       gains.buckets
-      gains.excluded_trades
+      gains.excluded_trade_count
       gains.net
     end
 
-    # n securities, each with a stored basis and one sale. A foreign `currency`
-    # prices each sale on its own day, with that day's rate into the account's.
-    def seed_disposals(count, currency: nil, rate: 1.5)
+    # n securities, each with a stored basis and one sale.
+    def seed_disposals(count)
       @seeded ||= 0
       count.times do
         security = create_security
         date = @march + (@seeded += 1)
         holding_snapshot account: @account, date: @march, cost_basis: 100, security: security
-        sell_trade account: @account, date: date, qty: 1, price: 150, security: security, currency: currency
-        set_rate from: currency, to: @account.currency, date: date, rate: rate if currency && rate
+        sell_trade account: @account, date: date, qty: 1, price: 150, security: security
       end
     end
 
@@ -556,9 +397,5 @@ class Portfolio::RealizedGainsTest < ActiveSupport::TestCase
         security: security || security_under_test, date: date, qty: 5, price: 150,
         amount: BigDecimal(750), currency: currency || account.currency, cost_basis: cost_basis
       )
-    end
-
-    def set_rate(from:, to:, date:, rate:)
-      ExchangeRate.create!(from_currency: from, to_currency: to, date: date, rate: rate)
     end
 end

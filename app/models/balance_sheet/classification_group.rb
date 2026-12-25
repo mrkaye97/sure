@@ -26,7 +26,7 @@ class BalanceSheet::ClassificationGroup
   end
 
   def total
-    self.class.counted_accounts(accounts).sum(&:converted_balance)
+    self.class.counted_accounts(accounts).sum(&:balance)
   end
 
   def syncing?

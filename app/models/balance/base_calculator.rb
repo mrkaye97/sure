@@ -47,60 +47,20 @@ class Balance::BaseCalculator
       @sync_cache ||= Balance::SyncCache.new(account)
     end
 
-    def loan_principal_change(date)
-      loan_principal_payments&.change_for(date)
-    end
-
-    # The balance change a loan's payment actually makes when interest is
-    # taken out first. A sync is background work with no `Current.user`, so the
-    # family rollup is the right preview check: one opted-in member enables the
-    # recalculated balance for the shared account. The guide reserves the
-    # per-user check for UI.
-    def loan_principal_payments
-      return @loan_principal_payments if defined?(@loan_principal_payments)
-
-      @loan_principal_payments = if loan_ledger_replayable? && account.family.preview_features_enabled?
-        sync_cache.loan_principal_payments(account.loan)
-      end
-    end
-
-    # Whether the loan's ledger is one the principal replay walks from its
-    # origination, whether or not the preview is on right now.
-    def loan_ledger_replayable?
-      return @loan_ledger_replayable if defined?(@loan_ledger_replayable)
-
-      @loan_ledger_replayable = account.loan? && Loan::PrincipalPayments.applies_to?(account.loan)
-    end
-
     def holdings_value_for_date(date)
       sync_cache.get_holdings_value(date)
     end
 
-    # Cash taken from a total is the total less that day's holdings, so a
-    # holding valued at 1:1 there skews the cash too, and every day carried on
-    # from it, until the next total resets it (see #build_balance).
     def derive_cash_balance_on_date_from_total(total_balance:, date:)
-      @cash_at_parity = account.balance_type == :investment && sync_cache.holdings_valued_at_parity?(date)
-
       if account.balance_type == :investment
         total_balance - holdings_value_for_date(date)
-      elsif account.balance_type == :cash
-        total_balance
       else
-        0
+        total_balance
       end
     end
 
     def cash_adjustments_for_date(start_cash, end_cash, net_cash_flows)
-      return 0 unless account.balance_type != :non_cash
-
       end_cash - start_cash - net_cash_flows
-    end
-
-    def non_cash_adjustments_for_date(start_non_cash, end_non_cash, non_cash_flows)
-      return 0 unless account.balance_type == :non_cash
-
-      end_non_cash - start_non_cash - non_cash_flows
     end
 
     # Keeps asset/liability flow sign conventions centralized for persisted balances.
@@ -126,11 +86,6 @@ class Balance::BaseCalculator
     def flows_for_date(date)
       entries = sync_cache.get_entries(date)
 
-      cash_inflows = 0
-      cash_outflows = 0
-      non_cash_inflows = 0
-      non_cash_outflows = 0
-
       txn_inflow_sum = entries.select { |e| e.amount < 0 && e.transaction? }.sum(&:amount)
       txn_outflow_sum = entries.select { |e| e.amount >= 0 && e.transaction? }.sum(&:amount)
 
@@ -146,47 +101,23 @@ class Balance::BaseCalculator
       income_inflow_sum = income_trades.select { |e| e.amount < 0 }.sum(&:amount)
       income_outflow_sum = income_trades.select { |e| e.amount >= 0 }.sum(&:amount)
 
-      if account.balance_type == :non_cash && account.accountable_type == "Loan"
-        if (change = loan_principal_change(date))
-          non_cash_inflows = change.principal_paid
-          non_cash_outflows = change.principal_added
-        else
-          non_cash_inflows = txn_inflow_sum.abs
-          non_cash_outflows = txn_outflow_sum
-        end
-      elsif account.balance_type != :non_cash
-        cash_inflows = txn_inflow_sum.abs + trade_cash_inflow_sum.abs + income_inflow_sum.abs
-        cash_outflows = txn_outflow_sum + trade_cash_outflow_sum + income_outflow_sum
-
-        # Trades are inverse (a "buy" is outflow of cash, but "inflow" of non-cash, aka "holdings")
-        non_cash_outflows = trade_cash_inflow_sum.abs
-        non_cash_inflows = trade_cash_outflow_sum
-      end
-
+      # Trades are inverse (a "buy" is outflow of cash, but "inflow" of non-cash, aka "holdings")
       {
-        cash_inflows: cash_inflows,
-        cash_outflows: cash_outflows,
-        non_cash_inflows: non_cash_inflows,
-        non_cash_outflows: non_cash_outflows
+        cash_inflows: txn_inflow_sum.abs + trade_cash_inflow_sum.abs + income_inflow_sum.abs,
+        cash_outflows: txn_outflow_sum + trade_cash_outflow_sum + income_outflow_sum,
+        non_cash_inflows: trade_cash_outflow_sum,
+        non_cash_outflows: trade_cash_inflow_sum.abs
       }
     end
 
     def derive_cash_balance(cash_balance, date)
       entries = sync_cache.get_entries(date)
 
-      if account.balance_type == :non_cash
-        0
-      else
-        cash_balance + signed_entry_flows(entries)
-      end
+      cash_balance + signed_entry_flows(entries)
     end
 
     def derive_non_cash_balance(non_cash_balance, date, direction: :forward)
-      entries = sync_cache.get_entries(date)
-      # Loans are a special case (loan payment reducing principal, which is non-cash)
-      if account.balance_type == :non_cash && account.accountable_type == "Loan"
-        non_cash_balance + signed_entry_flows(entries)
-      elsif account.balance_type == :investment
+      if account.balance_type == :investment
         # For reverse calculations, we need the previous day's holdings
         target_date = direction == :forward ? date : date.prev_day
         holdings_value_for_date(target_date)
@@ -215,8 +146,7 @@ class Balance::BaseCalculator
         cash_adjustments: args[:cash_adjustments] || 0,
         non_cash_adjustments: args[:non_cash_adjustments] || 0,
         net_market_flows: args[:net_market_flows] || 0,
-        flows_factor: flows_factor,
-        holdings_valued_at_parity: account.balance_type == :investment && (sync_cache.holdings_valued_at_parity?(date) || @cash_at_parity == true)
+        flows_factor: flows_factor
       )
     end
 end

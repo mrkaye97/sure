@@ -2,8 +2,6 @@
 Rails.application.config.to_prepare do
   module ActiveStorageAttachmentAuthorization
     extend ActiveSupport::Concern
-    # STI subclasses (SureImport, ...) are stored under their base class, "Import".
-    PROTECTED_RECORD_TYPES = %w[Transaction FamilyExport Import].freeze
 
     included do
       include Authentication
@@ -17,62 +15,7 @@ Rails.application.config.to_prepare do
         return if is_a?(ActiveStorage::DirectUploadsController)
         return unless authorized_blob
 
-        attachments = authorized_attachments
-        raise ActiveRecord::RecordNotFound if attachments.empty?
-        # Archived exports belong to no family; ArchivedExportsController releases them by download token only.
-        raise ActiveRecord::RecordNotFound if attachments.any? { |attachment| attachment.record_type == "ArchivedExport" }
-        # Family exports hold the whole family's data; FamilyExportsController releases them to family admins only.
-        raise ActiveRecord::RecordNotFound if attachments.any? { |attachment| attachment.record_type == "FamilyExport" && !family_admin_export?(attachment) }
-
-        protected_attachments = attachments.select { |attachment| attachment.record_type.in?(PROTECTED_RECORD_TYPES) }
-        return if protected_attachments.empty?
-        return if protected_attachments.all? { |attachment| protected_attachment_authorized?(attachment) }
-
-        raise ActiveRecord::RecordNotFound
-      end
-
-      def protected_attachment_authorized?(attachment)
-        case attachment.record_type
-        when "Transaction"
-          transaction_attachment_authorized?(attachment)
-        when "FamilyExport"
-          family_export_attachment_authorized?(attachment)
-        when "Import"
-          import_attachment_authorized?(attachment)
-        else
-          false
-        end
-      end
-
-      # Mirrors TransactionAttachmentsController#set_transaction: the account must be shared with the user.
-      def transaction_attachment_authorized?(attachment)
-        transaction = attachment.record
-        return false if transaction.nil?
-
-        account = transaction.entry.account
-        account.family_id == Current.family&.id
-      rescue ActiveRecord::RecordNotFound, NoMethodError
-        false
-      end
-
-      # Mirrors FamilyExportsController, which limits exports to family admins.
-      def family_export_attachment_authorized?(attachment)
-        export = attachment.record
-        return false if export.nil?
-
-        export.family_id == Current.family&.id && Current.user.admin?
-      rescue ActiveRecord::RecordNotFound, NoMethodError
-        false
-      end
-
-      # Mirrors ImportsController#set_import.
-      def import_attachment_authorized?(attachment)
-        import = attachment.record
-        return false if import.nil?
-
-        import.family_id == Current.family&.id
-      rescue ActiveRecord::RecordNotFound, NoMethodError
-        false
+        raise ActiveRecord::RecordNotFound if authorized_attachments.empty?
       end
 
       def authorized_attachments
@@ -125,15 +68,6 @@ Rails.application.config.to_prepare do
         record.is_a?(ActiveStorage::VariantRecord) ? record.blob : record
       rescue ActiveRecord::RecordNotFound
         nil
-      end
-
-      def family_admin_export?(attachment)
-        export = attachment.record
-        return false if export.nil?
-
-        export.family_id == Current.family&.id && Current.user.admin?
-      rescue ActiveRecord::RecordNotFound, NoMethodError
-        false
       end
 
       def new_session_url

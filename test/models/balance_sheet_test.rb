@@ -11,7 +11,7 @@ class BalanceSheetTest < ActiveSupport::TestCase
     assert_equal 0, BalanceSheet.new(@family).assets.total
 
     create_account(balance: 1000, accountable: Depository.new)
-    create_account(balance: 5000, accountable: OtherAsset.new)
+    create_account(balance: 5000, accountable: Investment.new)
     create_account(balance: 10000, accountable: CreditCard.new) # ignored
 
     assert_equal 1000 + 5000, BalanceSheet.new(@family).assets.total
@@ -21,7 +21,7 @@ class BalanceSheetTest < ActiveSupport::TestCase
     assert_equal 0, BalanceSheet.new(@family).liabilities.total
 
     create_account(balance: 1000, accountable: CreditCard.new)
-    create_account(balance: 5000, accountable: OtherLiability.new)
+    create_account(balance: 5000, accountable: CreditCard.new)
     create_account(balance: 10000, accountable: Depository.new) # ignored
 
     assert_equal 1000 + 5000, BalanceSheet.new(@family).liabilities.total
@@ -36,31 +36,12 @@ class BalanceSheetTest < ActiveSupport::TestCase
     assert_equal 50000 - 1000, BalanceSheet.new(@family).net_worth
   end
 
-  # Counted at 1, ¥1,000,000 added $1,000,000 to net worth (#3640).
-  test "an account in a currency with no rate at all is left out of totals" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    create_account(balance: 50000, accountable: Depository.new)
-    create_account(balance: 1_000_000, currency: "JPY", accountable: Depository.new)
-
-    assert_equal 50000, BalanceSheet.new(@family).net_worth
-    assert_equal 50000, BalanceSheet.new(@family).assets.total
-  end
-
-  test "an account converts at the latest stored rate however old" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    ExchangeRate.create!(from_currency: "JPY", to_currency: "USD", date: 60.days.ago.to_date, rate: 0.007)
-    create_account(balance: 50000, accountable: Depository.new)
-    create_account(balance: 1_000_000, currency: "JPY", accountable: Depository.new)
-
-    assert_equal 57000, BalanceSheet.new(@family).net_worth
-  end
-
   test "disabled accounts do not affect totals" do
     create_account(balance: 1000, accountable: CreditCard.new)
     create_account(balance: 10000, accountable: Depository.new)
 
-    other_liability = create_account(balance: 5000, accountable: OtherLiability.new)
-    other_liability.disable!
+    disabled_card = create_account(balance: 5000, accountable: CreditCard.new)
+    disabled_card.disable!
 
     assert_equal 10000 - 1000, BalanceSheet.new(@family).net_worth
     assert_equal 10000, BalanceSheet.new(@family).assets.total
@@ -168,29 +149,24 @@ class BalanceSheetTest < ActiveSupport::TestCase
     create_account(balance: 1000, accountable: Depository.new)
     create_account(balance: 2000, accountable: Depository.new)
     create_account(balance: 3000, accountable: Investment.new)
-    create_account(balance: 5000, accountable: OtherAsset.new)
     create_account(balance: 10000, accountable: CreditCard.new) # ignored
 
     asset_groups = BalanceSheet.new(@family).assets.account_groups
 
-    assert_equal 3, asset_groups.size
+    assert_equal 2, asset_groups.size
     assert_equal 1000 + 2000, asset_groups.find { |ag| ag.name == Depository.display_name }.total
     assert_equal 3000, asset_groups.find { |ag| ag.name == Investment.display_name }.total
-    assert_equal 5000, asset_groups.find { |ag| ag.name == OtherAsset.display_name }.total
   end
 
   test "calculates liability group totals" do
     create_account(balance: 1000, accountable: CreditCard.new)
     create_account(balance: 2000, accountable: CreditCard.new)
-    create_account(balance: 3000, accountable: OtherLiability.new)
-    create_account(balance: 5000, accountable: OtherLiability.new)
     create_account(balance: 10000, accountable: Depository.new) # ignored
 
     liability_groups = BalanceSheet.new(@family).liabilities.account_groups
 
-    assert_equal 2, liability_groups.size
+    assert_equal 1, liability_groups.size
     assert_equal 1000 + 2000, liability_groups.find { |ag| ag.name == CreditCard.display_name }.total
-    assert_equal 3000 + 5000, liability_groups.find { |ag| ag.name == OtherLiability.display_name }.total
   end
 
   test "sorts accounts alphabetically ignoring case" do
@@ -230,34 +206,6 @@ class BalanceSheetTest < ActiveSupport::TestCase
     names = BalanceSheet.new(@family, user: user).assets.account_groups.first.accounts.map(&:name)
 
     assert_equal %w[Empty Small], names
-  end
-
-  test "sorts accounts by balance converted to the family currency" do
-    user = users(:empty)
-    user.update!(default_account_order: "balance_desc")
-    ExchangeRate.stubs(:rates_for).returns({ "EUR" => 2 })
-    create_account(name: "Dollars", balance: 150, currency: "USD", accountable: Depository.new, owner: user)
-    create_account(name: "Euros", balance: 100, currency: "EUR", accountable: Depository.new, owner: user)
-
-    names = BalanceSheet.new(@family, user: user).assets.account_groups.first.accounts.map(&:name)
-
-    assert_equal %w[Euros Dollars], names
-  end
-
-  test "sorts by balance across family-currency and fractionally converted accounts" do
-    user = users(:empty)
-    ExchangeRate.stubs(:rates_for).returns({ "EUR" => BigDecimal("1.55") })
-    create_account(name: "Low", balance: 150, currency: "USD", accountable: Depository.new, owner: user)
-    create_account(name: "Euros", balance: 100, currency: "EUR", accountable: Depository.new, owner: user)
-    create_account(name: "High", balance: 160, currency: "USD", accountable: Depository.new, owner: user)
-
-    user.update!(default_account_order: "balance_asc")
-    names = BalanceSheet.new(@family, user: user).assets.account_groups.first.accounts.map(&:name)
-    assert_equal %w[Low Euros High], names
-
-    user.update!(default_account_order: "balance_desc")
-    names = BalanceSheet.new(@family, user: user).assets.account_groups.first.accounts.map(&:name)
-    assert_equal %w[High Euros Low], names
   end
 
   test "breaks balance and name ties by id so the order stays fixed" do
@@ -303,14 +251,14 @@ class BalanceSheetTest < ActiveSupport::TestCase
     create_account(name: "Unset", balance: 200, accountable: Depository.new(subtype: ""))
     cd = create_account(name: "CD", balance: 9000, accountable: Depository.new(subtype: "cd"))
     create_account(name: "Card", balance: 500, accountable: CreditCard.new)
-    loan = create_account(name: "Loan", balance: 100_000, accountable: Loan.new)
+    brokerage = create_account(name: "Brokerage", balance: 100_000, accountable: Investment.new)
 
     balance_sheet = BalanceSheet.new(@family)
     default_accounts = balance_sheet.net_cash_accounts
     assert_equal %w[Checking Unset Card], default_accounts.map(&:name)
     assert_equal Money.new(2700, "USD"), balance_sheet.net_cash(default_accounts)
 
-    chosen_accounts = balance_sheet.net_cash_accounts(account_ids: [ checking.id, cd.id, loan.id ])
+    chosen_accounts = balance_sheet.net_cash_accounts(account_ids: [ checking.id, cd.id, brokerage.id ])
     assert_equal %w[CD Checking], chosen_accounts.map(&:name)
     assert_equal Money.new(12_000, "USD"), balance_sheet.net_cash(chosen_accounts)
     assert_empty balance_sheet.net_cash_accounts(account_ids: [])

@@ -40,12 +40,7 @@ class Import < ApplicationRecord
   MAX_CSV_SIZE = 10.megabytes
   ALLOWED_CSV_MIME_TYPES = %w[text/csv text/plain application/vnd.ms-excel application/csv].freeze
 
-  DOCUMENT_TYPES = %w[bank_statement credit_card_statement investment_statement financial_document contract other].freeze
-
-  TYPES = %w[TransactionImport TradeImport AccountImport MintImport ActualImport YnabImport MonarchImport CategoryImport RuleImport MerchantImport QifImport SureImport].freeze
-  # Imports that write family-wide configuration (categories, tags, rules,
-  # merchants), which guests may view but not change.
-  FAMILY_CONFIG_TYPES = %w[CategoryImport MerchantImport RuleImport SureImport MonarchImport].freeze
+  TYPES = %w[TransactionImport TradeImport AccountImport].freeze
   SIGNAGE_CONVENTIONS = %w[inflows_positive inflows_negative]
   SEPARATORS = [ [ "Comma (,)", "," ], [ "Semicolon (;)", ";" ] ].freeze
 
@@ -79,9 +74,6 @@ class Import < ApplicationRecord
 
   belongs_to :family
   belongs_to :account, optional: true
-  belongs_to :import_session, optional: true
-  # A tool's derived import keeps its source so a retry returns the same draft.
-  belongs_to :source_import, class_name: "Import", optional: true
 
   before_validation :set_default_number_format
   before_validation :ensure_utf8_encoding
@@ -89,10 +81,8 @@ class Import < ApplicationRecord
   before_save :strip_null_bytes_from_raw_file_str
   # A claim's kind lasts only as long as the claim: every write that leaves `importing` ends it.
   before_save { self.claim = nil unless importing? }
-  normalizes :client_chunk_id, with: ->(value) { value.strip.presence }
 
   scope :ordered, -> { order(created_at: :desc) }
-  scope :ordered_by_sequence, -> { order(:sequence, :created_at) }
   enum :status, {
     pending: "pending",
     complete: "complete",
@@ -108,15 +98,9 @@ class Import < ApplicationRecord
   validates :col_sep, inclusion: { in: SEPARATORS.map(&:last) }
   validates :signage_convention, inclusion: { in: SIGNAGE_CONVENTIONS }, allow_nil: true
   validates :number_format, presence: true, inclusion: { in: NUMBER_FORMATS.keys }
-  validates :sequence, numericality: { only_integer: true, greater_than: 0 }, allow_nil: true
-  validates :client_chunk_id, length: { maximum: 255 }, allow_blank: true
-  validates :checksum, length: { is: 64 }, allow_blank: true
   validate :custom_column_import_requires_identifier
   validates :rows_to_skip, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate :account_belongs_to_family
-  validate :import_session_belongs_to_family
-  validate :session_chunk_metadata
-  validate :session_payloads_are_json_objects
   validate :rows_to_skip_within_file_bounds
 
   has_many :rows, dependent: :destroy
@@ -132,11 +116,9 @@ class Import < ApplicationRecord
     # the commit and the status write, so the truthful terminal state is
     # complete (re-enabling retry there would double-import types without row
     # dedup, e.g. TradeImport). Reverts that died the same way go to
-    # revert_failed so the revert can be retried. Session-owned chunks are
-    # excluded — ImportSession.clean reconciles those within the session flow.
+    # revert_failed so the revert can be retried.
     def clean
       where(status: [ :importing, :reverting ])
-        .where(import_session_id: nil)
         .where("updated_at < ?", STUCK_AFTER.ago)
         .includes(:family)
         .find_each do |import|
@@ -283,12 +265,6 @@ class Import < ApplicationRecord
     raise EnqueueFailedError, "Import job could not be enqueued"
   end
 
-  # Whether publishing would change existing records even when the dry run
-  # counts nothing new. Subclasses that do this override it.
-  def changes_existing_records?
-    false
-  end
-
   # Whether import! already committed rows for this import. Distinguishes a
   # job that died mid-import (single transaction → rolled back, nothing
   # attached) from one that died after the data landed but before the status
@@ -429,8 +405,7 @@ class Import < ApplicationRecord
   def dry_run
     mappings = {
       transactions: rows_count,
-      categories: Import::CategoryMapping.for_import(self).creational.count,
-      tags: Import::TagMapping.for_import(self).creational.count
+      categories: Import::CategoryMapping.for_import(self).creational.count
     }
 
     mappings.merge(
@@ -444,14 +419,6 @@ class Import < ApplicationRecord
     []
   end
 
-  # Returns false for import types that don't need CSV column mapping (e.g., SureImport).
-  # Override in subclasses that handle data extraction differently.
-  def requires_csv_workflow?
-    true
-  end
-
-  # Subclasses that require CSV workflow must override this.
-  # Non-CSV imports (e.g., SureImport) can return [].
   def column_keys
     raise NotImplementedError, "Subclass must implement column_keys"
   end
@@ -469,10 +436,9 @@ class Import < ApplicationRecord
         exchange_operating_mic: csv_value(row, exchange_operating_mic_col_label, "exchange_operating_mic").to_s,
         price: sanitize_number(csv_value(row, price_col_label, "price")).to_s,
         amount: sanitize_number(csv_value(row, amount_col_label, *csv_fallback_headers(:amount, "amount", "balance")), parentheses_negative: amount_type_strategy != "custom_column").to_s,
-        currency: (csv_value(row, currency_col_label, "currency") || default_currency).to_s,
+        currency: (csv_value(row, currency_col_label, "currency") || default_currency).to_s.strip.upcase,
         name: (csv_value(row, name_col_label, "name") || default_row_name).to_s,
         category: csv_value(row, category_col_label, "category").to_s,
-        tags: csv_value(row, tags_col_label, "tags").to_s,
         entity_type: csv_value(row, entity_type_col_label, *csv_fallback_headers(:entity_type, "entity_type", "account_type", "type")).to_s,
         notes: csv_value(row, notes_col_label, "notes").to_s
       }
@@ -549,34 +515,16 @@ class Import < ApplicationRecord
     complete? || revert_failed?
   end
 
-  # Whether the wizard's upload and configuration steps are closed even to
-  # someone who may edit the import. Subclasses that need this override it.
-  def configuration_locked?
-    false
-  end
-
-  def family_config?
-    FAMILY_CONFIG_TYPES.include?(type)
-  end
-
-  # Guests may view family configuration but not change it, so they may only
-  # edit an import that doesn't write family configuration and isn't being
-  # (or already) published.
+  # Guests may only edit an import that isn't being (or already) published.
   def editable_by?(user)
     return true unless user&.guest?
 
-    (pending? || failed?) && !family_config?
+    pending? || failed?
   end
 
-  # Whether publishing would add new categories or tags to the family.
-  def creates_categories_or_tags?
-    mappings.creational.where(type: %w[Import::CategoryMapping Import::TagMapping]).where.not(key: [ nil, "" ]).exists?
-  end
-
-  # Existing family accounts the import resolves on its own at publish time
-  # (e.g. by name). Subclasses that do this override it.
-  def preexisting_target_account_ids
-    []
+  # Whether publishing would add new categories to the family.
+  def creates_categories?
+    mappings.categories.creational.where.not(key: [ nil, "" ]).exists?
   end
 
   def has_unassigned_account?
@@ -585,10 +533,6 @@ class Import < ApplicationRecord
 
   def requires_account?
     family.accounts.empty? && has_unassigned_account?
-  end
-
-  # Hook for subclasses that recognise a known file format on upload
-  def preset_for_uploaded_csv
   end
 
   # Used to optionally pre-fill the configuration for the current import
@@ -607,51 +551,13 @@ class Import < ApplicationRecord
   def template_attributes(import_template)
     import_template.attributes.slice(
       "date_col_label", "amount_col_label", "name_col_label",
-      "category_col_label", "tags_col_label", "account_col_label",
+      "category_col_label", "account_col_label",
       "qty_col_label", "ticker_col_label", "price_col_label",
       "entity_type_col_label", "notes_col_label", "currency_col_label",
       "date_format", "signage_convention", "number_format",
       "exchange_operating_mic_col_label",
       "rows_to_skip"
     )
-  end
-
-  # Returns date formats that can successfully parse the file's date samples,
-  # filtered to dates within reasonable_date_range.
-  # Result: array of { label:, format:, preview: } hashes.
-  # Subclasses should override #raw_date_samples to provide date strings.
-  def valid_date_formats_with_preview
-    first_sample = raw_date_samples.find(&:present?)
-    return [] if first_sample.blank?
-
-    date_format_options.filter_map do |label, fmt|
-      parsed = try_parse_date_sample(first_sample, format: fmt)
-      next unless parsed
-      next unless self.class.reasonable_date_range.cover?(Date.parse(parsed))
-
-      { label: label, format: fmt, preview: parsed }
-    end
-  end
-
-  # [label, strptime format] pairs offered by #valid_date_formats_with_preview.
-  # Subclasses can override to offer formats only their file type uses.
-  def date_format_options
-    Family::DATE_FORMATS
-  end
-
-  # Returns raw date strings from the import file for format detection/preview.
-  # Subclasses should override to extract dates from their specific format.
-  def raw_date_samples
-    []
-  end
-
-  # Attempts to parse a raw date sample with the given strptime format.
-  # Returns ISO 8601 date string or nil. Subclasses can override for
-  # format-specific normalization (e.g. QIF apostrophe dates).
-  def try_parse_date_sample(sample, format:)
-    Date.strptime(sample, format).iso8601
-  rescue Date::Error, ArgumentError
-    nil
   end
 
   def max_row_count
@@ -665,20 +571,6 @@ class Import < ApplicationRecord
       with_lock do
         update!(status: previous_status, reread_token: nil) if importing? && reread_token == token
       end
-    end
-
-    # Commit signal for import types whose records hang off the family rather
-    # than the import itself (Category/Merchant/Rule imports create no entries
-    # or accounts, so the base data_committed? can't see them). import! runs as
-    # a single find-or-create-by-name transaction, so once every named row has
-    # a matching family record the data committed — or every name already
-    # existed, leaving the family in the same end state. Either way the
-    # truthful terminal status is complete, not a retryable failed. Rows with
-    # blank names carry no stable key, so a file with only blank names yields
-    # no signal and stays retryable (the conservative side of the reaper).
-    def committed_by_named_records?(scope)
-      names = rows.pluck(:name).filter_map { |value| value.to_s.strip.presence }.uniq
-      names.any? && (names - scope.where(name: names).pluck(:name)).empty?
     end
 
     def row_count_exceeded?
@@ -777,7 +669,7 @@ class Import < ApplicationRecord
     # @return [String] a normalized number like "1234.56", or "" if invalid
     # parentheses_negative: read accounting notation, "(1,234.56)", as a negative
     # amount. Only pass it for a column that is itself the signed value; magnitude
-    # columns (custom-column type strategy, YNAB Inflow/Outflow) stay unsigned.
+    # columns (custom-column type strategy) stay unsigned.
     def sanitize_number(value, parentheses_negative: false)
       return "" if value.nil?
 
@@ -934,25 +826,6 @@ class Import < ApplicationRecord
       return if account.family_id == family_id
 
       errors.add(:account, "must belong to your family")
-    end
-
-    def import_session_belongs_to_family
-      return if import_session.nil?
-      return if import_session.family_id == family_id
-
-      errors.add(:import_session, "must belong to your family")
-    end
-
-    def session_chunk_metadata
-      return if import_session.nil?
-
-      errors.add(:sequence, "must be present for import session chunks") if sequence.blank?
-      errors.add(:checksum, "must be present for import session chunks") if checksum.blank?
-    end
-
-    def session_payloads_are_json_objects
-      errors.add(:summary, "must be an object") unless summary.is_a?(Hash)
-      errors.add(:error_details, "must be an object") unless error_details.is_a?(Hash)
     end
 
     def rows_to_skip_within_file_bounds

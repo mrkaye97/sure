@@ -212,7 +212,7 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
     lay_flat_balances cash_by_date: { @mar => 30, @mar + 5 => 99 }
 
     returns = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id ], currency: @family.currency, period: period,
+      account_ids: [ @account.id ], period: period,
       active_until_dates: { @account.id => @mar + 1 }
     )
 
@@ -252,40 +252,6 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
     assert by_security.any?
   end
 
-  # The same conversion the bars use: the previous day's rate. The rate on
-  # the payment day and every later day is different, so converting at either
-  # reads 20 rather than 15.
-  test "a foreign currency dividend is converted exactly as the daily rows convert it" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    income_trade account: eur, date: @mar, amount: 10, security: @aapl
-    (@mar - 1..@last_day).each do |date|
-      lay_balance account: eur, date: date, opening: 1_000 + (date > @mar ? 10 : 0),
-                  closing: 1_000 + (date >= @mar ? 10 : 0), cash_flow: date == @mar ? 10 : 0
-      set_rate from: "EUR", to: "USD", date: date, rate: date == @mar - 1 ? 1.5 : 2.0
-    end
-
-    returns = Portfolio::DailyReturns.new(account_ids: [ eur.id ], currency: "USD", period: period)
-    by_security = Portfolio::IncomeBySecurity.new(amounts: returns.income_by_security, total: Portfolio::Income.new(returns).total)
-
-    assert_equal BigDecimal(15), by_security.amount_for(@aapl.id)
-    assert_equal BigDecimal(15), by_security.total
-  end
-
-  # A money amount in a currency with no rate cannot be converted and is
-  # dropped by the daily rows (rate_missing? reports it). Attribution must drop
-  # it the same way, or the table would hold a row the total does not.
-  test "a dividend that cannot be converted is left out of both the total and the table" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    income_trade account: eur, date: @mar, amount: 10, security: @aapl
-    lay_balance account: eur, date: @mar - 1, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @mar, opening: 1_000, closing: 1_010, cash_flow: 10
-
-    returns = Portfolio::DailyReturns.new(account_ids: [ eur.id ], currency: "USD", period: period)
-
-    assert_equal BigDecimal(0), Portfolio::Income.new(returns).total
-    assert_empty returns.income_by_security
-  end
-
   # Transfer validates each leg as unique, but only the pair is a unique index,
   # so insert_all or two racing matchers can make one transaction a leg of two
   # transfers. Attribution sums over the classifier's joins as the daily rows
@@ -308,16 +274,13 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
     assert_equal BigDecimal(30), income_by_security.total
   end
 
-  # Attribution reads the entries the daily rows read, converted the way they
-  # convert them. The rows now take an excluded entry (the balance still
-  # applied it) and convert a foreign entry into the account's currency on its
-  # own date at its own rate first, so attribution must too, or the table
-  # stops adding up to the total above it.
-  test "an excluded dividend and one carrying its own rate partition the daily rows' total" do
+  # Attribution reads the entries the daily rows read. The rows take an
+  # excluded entry (the balance still applied it), so attribution must too, or
+  # the table stops adding up to the total above it.
+  test "an excluded dividend still partitions the daily rows' total" do
     excluded = income_trade(account: @account, date: @mar, amount: 30, security: @aapl)
     excluded.update!(excluded: true)
-    foreign = income_trade(account: @account, date: @mar + 1, amount: 10, security: @msft, currency: "EUR")
-    foreign.entryable.update!(exchange_rate: 1.25)
+    income_trade(account: @account, date: @mar + 1, amount: 12.5, security: @msft)
     lay_flat_balances cash_by_date: { @mar => 30, @mar + 1 => 12.5 }
 
     returns = daily_returns_over_period
@@ -361,12 +324,11 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
   # the two queries agreeing. This one derives each side on its own: the total
   # from the daily rows' income, the attributed part from income_by_security,
   # and the unattributed part from the fixture -- the one dividend that names
-  # no security. Change the income expression, its rate or its windowing in
+  # no security. Change the income expression or its windowing in
   # one query and not the other, and the partition stops adding up.
   #
-  # Every shape at once, in two currencies: 30 + 12.5 + 7 attributed in USD,
-  # 10 EUR attributed at the previous day's 1.5 (15), 5 unattributed, and a fee
-  # on a security that is neither.
+  # Every shape at once: 30 + 12.5 + 7 attributed, 5 unattributed, and a fee
+  # that is neither.
   test "attributed and unattributed income partition the daily rows' total" do
     income_trade account: @account, date: @mar, amount: 30, security: @aapl
     income_transaction account: @account, date: @mar + 1, amount: 12.5, extra: { "security_id" => @aapl.id }
@@ -375,20 +337,12 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
     fee_entry account: @account, date: @mar + 4, amount: 4
     lay_flat_balances cash_by_date: { @mar => 30, @mar + 1 => 12.5, @mar + 2 => 7, @mar + 3 => 5, @mar + 4 => -4 }
 
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    income_trade account: eur, date: @mar, amount: 10, security: @msft
-    (@mar - 1..@last_day).each do |date|
-      lay_balance account: eur, date: date, opening: 1_000 + (date > @mar ? 10 : 0),
-                  closing: 1_000 + (date >= @mar ? 10 : 0), cash_flow: date == @mar ? 10 : 0
-      set_rate from: "EUR", to: "USD", date: date, rate: date == @mar - 1 ? 1.5 : 2.0
-    end
-
-    returns = Portfolio::DailyReturns.new(account_ids: [ @account.id, eur.id ], currency: "USD", period: period)
+    returns = Portfolio::DailyReturns.new(account_ids: [ @account.id ], period: period)
     rows_total = returns.rows.sum(BigDecimal(0), &:income)
     attributed = returns.income_by_security.values.sum(BigDecimal(0))
     unattributed = BigDecimal(5)
 
-    assert_equal BigDecimal("69.5"), rows_total, "the fixture's own arithmetic"
+    assert_equal BigDecimal("54.5"), rows_total, "the fixture's own arithmetic"
     assert_equal rows_total, attributed + unattributed,
                  "the two reads of the same entries must partition the same total"
 
@@ -403,11 +357,11 @@ class Portfolio::IncomeBySecurityTest < ActiveSupport::TestCase
     end
 
     def daily_returns_over_period
-      Portfolio::DailyReturns.new(account_ids: [ @account.id ], currency: @family.currency, period: period)
+      Portfolio::DailyReturns.new(account_ids: [ @account.id ], period: period)
     end
 
     def income_by_security
-      returns = Portfolio::DailyReturns.new(account_ids: [ @account.id ], currency: @family.currency, period: period)
+      returns = Portfolio::DailyReturns.new(account_ids: [ @account.id ], period: period)
 
       Portfolio::IncomeBySecurity.new(amounts: returns.income_by_security, total: Portfolio::Income.new(returns).total)
     end

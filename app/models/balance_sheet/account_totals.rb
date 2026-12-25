@@ -16,7 +16,7 @@ class BalanceSheet::AccountTotals
   private
     attr_reader :family, :user, :sync_status_monitor
 
-    AccountRow = Data.define(:account, :converted_balance, :is_syncing, :exclude_from_reports) do
+    AccountRow = Data.define(:account, :is_syncing, :exclude_from_reports) do
       def syncing? = is_syncing
       # Whether this account is excluded from financial reports, dashboards,
       # and exports.
@@ -36,12 +36,11 @@ class BalanceSheet::AccountTotals
               )
     end
 
-    # Wraps each account in an AccountRow with its converted balance and sync status.
+    # Wraps each account in an AccountRow with its sync status.
     def account_rows
       @account_rows ||= accounts.map do |account|
         AccountRow.new(
           account: account,
-          converted_balance: converted_balance_for(account),
           is_syncing: sync_status_monitor.account_syncing?(account),
           exclude_from_reports: account.exclude_from_reports?
         )
@@ -70,26 +69,5 @@ class BalanceSheet::AccountTotals
           records
         end
       end
-    end
-
-    # Batch-fetches today's exchange rates for all foreign currencies present in accounts.
-    # @return [Hash{String => Numeric}] currency code to rate mapping
-    def exchange_rates
-      @exchange_rates ||= begin
-        foreign_currencies = accounts.filter_map { |a| a.currency if a.currency != family.currency }
-        ExchangeRate.rates_for(foreign_currencies, to: family.currency, date: Date.current)
-      end
-    end
-
-    # Converts an account's balance to the family's currency using pre-fetched exchange rates.
-    # An account in a currency with no rate at all converts to 0, so it is
-    # left out of every total rather than counted at 1; its row still
-    # shows its own balance, and the page says the currency is missing.
-    # @return [BigDecimal] balance in the family's currency
-    def converted_balance_for(account)
-      return account.balance if account.currency == family.currency
-
-      rate = exchange_rates[account.currency]
-      rate ? account.balance * rate : BigDecimal(0)
     end
 end

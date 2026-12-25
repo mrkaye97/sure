@@ -4,10 +4,7 @@ class Family::FinancialDataReset
   CONFIRMATION_PHRASE = "RESET FINANCIAL DATA"
 
   COUNT_KEYS = %i[
-    family_exports
     imports
-    import_sessions
-    import_source_mappings
     import_rows
     import_mappings
     accounts
@@ -29,8 +26,6 @@ class Family::FinancialDataReset
     budgets
     budget_categories
     categories
-    tags
-    taggings
     merchants
     family_merchant_associations
     provider_items
@@ -108,18 +103,14 @@ class Family::FinancialDataReset
       delete_active_storage_attachments!
       scope(:transfers).destroy_all
       scope(:rejected_transfers).destroy_all
-      scope(:import_source_mappings).destroy_all
       scope(:import_mappings).destroy_all
       scope(:import_rows).destroy_all
       scope(:rule_runs).destroy_all
       scope(:rule_actions).destroy_all
       scope(:rule_conditions).destroy_all
       scope(:budget_categories).destroy_all
-      scope(:taggings).destroy_all
       scope(:family_merchant_associations).delete_all
-      scope(:family_exports).destroy_all
       scope(:imports).destroy_all
-      scope(:import_sessions).destroy_all
       scope(:entries).destroy_all
       scope(:holdings).destroy_all
       scope(:balances).destroy_all
@@ -129,7 +120,6 @@ class Family::FinancialDataReset
       scope(:rule_groups).destroy_all
       scope(:budgets).destroy_all
       scope(:categories).destroy_all
-      scope(:tags).destroy_all
       scope(:merchants).destroy_all
       delete_provider_items!
       scope(:accounts).destroy_all
@@ -221,7 +211,6 @@ class Family::FinancialDataReset
         account_scope = Account.where(family_id: family.id)
         account_ids = account_scope.select(:id)
         import_scope = Import.where(family_id: family.id)
-        import_session_scope = ImportSession.where(family_id: family.id)
         import_ids = import_scope.select(:id)
         rule_scope = Rule.where(family_id: family.id)
         rule_ids = rule_scope.select(:id)
@@ -229,13 +218,9 @@ class Family::FinancialDataReset
         budget_ids = budget_scope.select(:id)
         transaction_scope = Transaction.joins(:entry).where(entries: { account_id: account_ids })
         transaction_ids = transaction_scope.select(:id)
-        tag_scope = Tag.where(family_id: family.id)
 
         {
-          family_exports: FamilyExport.where(family_id: family.id),
           imports: import_scope,
-          import_sessions: import_session_scope,
-          import_source_mappings: ImportSourceMapping.where(family_id: family.id),
           import_rows: Import::Row.where(import_id: import_ids),
           import_mappings: Import::Mapping.where(import_id: import_ids),
           accounts: account_scope,
@@ -259,8 +244,6 @@ class Family::FinancialDataReset
           budgets: budget_scope,
           budget_categories: BudgetCategory.where(budget_id: budget_ids),
           categories: Category.where(family_id: family.id),
-          tags: tag_scope,
-          taggings: Tagging.where(tag_id: tag_scope.select(:id)),
           merchants: FamilyMerchant.where(family_id: family.id),
           family_merchant_associations: FamilyMerchantAssociation.where(family_id: family.id),
           syncs: Sync.for_family(family)
@@ -278,10 +261,7 @@ class Family::FinancialDataReset
 
     def active_storage_attachment_scopes
       scopes = [
-        attachment_scope(Account, account_ids),
-        attachment_scope(FamilyExport, scope(:family_exports).select(:id)),
-        attachment_scope(Import, scope(:imports).select(:id)),
-        attachment_scope(Transaction, scope(:transactions).select(:id))
+        attachment_scope(Account, account_ids)
       ]
 
       provider_item_associations.filter_map do |association|

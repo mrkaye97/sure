@@ -1,14 +1,13 @@
 module TransactionsHelper
   def transaction_transfer_subtitle(entry)
     transaction = entry.entryable
-    label = transaction.loan_payment? ? "Loan Payment" : "Transfer"
     accounts = entry.account.name
     if transaction.transfer.present?
       outflow = transaction.transfer_as_outflow.present?
       counterpart = outflow ? transaction.transfer.to_account : transaction.transfer.from_account
       accounts = "#{accounts} #{outflow ? '→' : '←'} #{counterpart.name}" if counterpart && @accessible_account_ids&.include?(counterpart.id)
     end
-    "#{label} • #{accounts}"
+    "Transfer • #{accounts}"
   end
 
   # @param exclude [Array<String>] filter keys to leave out (e.g. the account
@@ -26,10 +25,8 @@ module TransactionsHelper
       { key: "status_filter", label: "Status", icon: "clock" },
       { key: "amount_filter", label: "Amount", icon: "hash" },
       { key: "category_filter", label: "Category", icon: "shapes" },
-      { key: "tag_filter", label: "Tag", icon: "tags" },
       { key: "merchant_filter", label: "Merchant", icon: "store" },
-      { key: "ai_filter", label: "Automatic", icon: "sparkles" },
-      { key: "attachment_filter", label: "Attachment", icon: "paperclip" }
+      { key: "ai_filter", label: "Automatic", icon: "sparkles" }
     ]
 
     if manual_reconciliation_filter_available?
@@ -121,7 +118,6 @@ module TransactionsHelper
     app/views/transactions/_transaction_category.html.erb
     app/views/transactions/_transfer_match.html.erb
     app/views/categories/_*.html.erb
-    app/views/tags/_*.html.erb
     app/views/investment_activity/_*.html.erb
     app/helpers/transactions_helper.rb
     app/helpers/categories_helper.rb
@@ -136,7 +132,7 @@ module TransactionsHelper
   # row shows or branches on is part of the key, so any change renders the
   # row fresh:
   #
-  # - the records it reads (entry, transaction, tags, merchant, transfer and
+  # - the records it reads (entry, transaction, merchant, transfer and
   #   its other leg, whose kind and category an inflow row depends on, the
   #   security a brokerage activity shows a logo for)
   # - the displayed attributes of the accounts and categories it shows, and
@@ -189,7 +185,6 @@ module TransactionsHelper
       account_key.(entry.account),
       category_key.(transaction.category),
       transaction.merchant&.cache_key_with_version,
-      transaction.tags.map(&:cache_key_with_version).sort,
       transfer&.cache_key_with_version,
       other_leg&.cache_key_with_version,
       account_key.(counterpart),
@@ -221,7 +216,7 @@ module TransactionsHelper
   # A matched transfer cannot be bulk edited like a normal entry: its date,
   # category and merchant belong to the pair or to the outflow leg. The
   # checkbox is offered only where manual reconciliation is available, and
-  # Edit then exposes the safe fields (name, notes, tags, reconciliation).
+  # Edit then exposes the safe fields (name, notes, reconciliation).
   def bulk_reconcilable_transfer?(entry)
     transaction = entry.entryable
 
@@ -393,25 +388,20 @@ module TransactionsHelper
 
   # Options for the convert-to-trade security picker: label, id and the data
   # its price check reads. That check compares against the price the
-  # transaction implies, so only a positive quote converted to `currency`
-  # carries data-price-cents. Without a rate the quote is still shown, under its own
-  # currency. The securities share one rate lookup per quote currency and day.
-  def convert_to_trade_security_options(securities, currency)
-    rates = {}
+  # transaction implies, so only a positive quote carries data-price-cents.
+  def convert_to_trade_security_options(securities)
     securities.map do |security|
-      price = security.current_price_in(currency, rates: rates)
-      shown_price = price || security.current_price
+      price = security.current_price
       label = security.ticker.to_s.dup
-      label << " (#{format_money(shown_price)})" if shown_price
+      label << " (#{format_money(price)})" if price
       label << " - #{security.name.truncate(25)}" if security.name.present?
-      # Fractional cents are kept: a converted quote can be worth less than a
-      # cent (1 JPY in USD), and a zero would make the check divide by zero.
+      # Fractional cents are kept: a quote can be worth less than a cent, and a zero would make the check divide by zero.
       price_cents = price_cents_for_check(price)
       [ label, security.id, { "data-price-cents" => price_cents, "data-ticker" => security.ticker } ]
     end
   end
 
-  # @param price [Money, nil] a quote in the transaction's currency
+  # @param price [Money, nil] a quote
   # @return [Integer, Float, nil] the quote in cents, whole cents as an integer
   def price_cents_for_check(price)
     return unless price&.amount&.positive?

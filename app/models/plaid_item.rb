@@ -142,12 +142,9 @@ class PlaidItem < ApplicationRecord
   # Reads the fetched data and updates internal domain objects
   # Generally, this should only be called within a "sync", but can be called
   # manually to "re-sync" the already fetched data
-  #
-  # `as_of` is captured once and passed down, so every account in one sync
-  # dates a rate change the same way, as RedbarkItem#process_accounts does.
-  def process_accounts(as_of: Date.current)
+  def process_accounts
     plaid_accounts.each do |plaid_account|
-      PlaidAccount::Processor.new(plaid_account, as_of: as_of).process
+      PlaidAccount::Processor.new(plaid_account).process
     end
   end
 
@@ -239,7 +236,7 @@ class PlaidItem < ApplicationRecord
     #
     # That third array matters because it is how we request `transactions` for
     # liability accounts: Provider::Plaid#get_primary_product returns "liabilities"
-    # for CreditCard/Loan, so `transactions` can only arrive as an additionally
+    # for CreditCard, so `transactions` can only arrive as an additionally
     # consented product. Omitting it made supports_product?("transactions") false
     # for every Plaid-linked credit card, so PlaidItem::AccountsSnapshot skipped
     # the transactions fetch entirely and those accounts imported balances and

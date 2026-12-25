@@ -1,4 +1,4 @@
-<%# locals: (index:, categories:, merchants:, tags:, name: nil, amount: nil, category_id: nil, merchant_id: nil, tag_ids: [], removable: true) %>
+<%# locals: (index:, categories:, merchants:, name: nil, amount: nil, category_id: nil, merchant_id: nil, removable: true) %>
 
 <%# Styled builder fields and DS pickers, the same controls as the transaction form. %>
 <div class="p-3 rounded-lg border border-secondary bg-container space-y-2" data-split-transaction-target="row">
@@ -34,7 +34,7 @@
       <% end %>
     </div>
 
-    <%# Category and merchant share a row and tags get their own, like in the rule form, so the
+    <%# Category and merchant share a row, like in the rule form, so the
         category badge has room for real category names. %>
     <div class="grid grid-cols-1 md:grid-cols-2 items-start gap-2">
       <div class="category-select-container min-w-0">
@@ -54,16 +54,6 @@
               selected_id: merchant_id,
               label: "Merchant",
               include_blank: "(transaction's merchant)"
-            ) %>
-      </div>
-
-      <div class="min-w-0 md:col-span-2">
-        <%= render DS::TagSelect.new(
-              form: row,
-              tags: tags,
-              selected_ids: Array(tag_ids),
-              label: "Tags",
-              compact: true
             ) %>
       </div>
     </div>

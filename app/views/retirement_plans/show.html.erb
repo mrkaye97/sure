@@ -11,12 +11,6 @@
                             icon: "settings-2", href: edit_retirement_plan_path, frame: :modal) %>
   </header>
 
-  <% @unconverted.each do |kind, count| %>
-    <%= tag.div data: { unconverted: kind } do %>
-      <%= render DS::Alert.new(variant: :warning, message: "#{pluralize(count, kind.to_s == "streams" ? "spending or income line" : "account")} #{count == 1 ? "is left out of the plan because it has" : "are left out of the plan because they have"} no exchange rate for today.") %>
-    <% end %>
-  <% end %>
-
   <%= render DS::Card.new do %>
     <%= render RetirementPlans::PlannerComponent.new(
       plan: @retirement_plan, simulation: @simulation, solution: @solution,
@@ -66,7 +60,7 @@
         <% end %>
       <% end %>
     <% else %>
-      <p class="text-sm text-secondary">Nothing added yet. Your living costs and loan repayments are added the first time you save your settings.</p>
+      <p class="text-sm text-secondary">Nothing added yet. Your living costs are added the first time you save your settings.</p>
     <% end %>
   <% end %>
 </div>

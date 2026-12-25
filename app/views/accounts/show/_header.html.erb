@@ -1,4 +1,4 @@
-<%# locals: (account:, title:, subtitle: nil, reconciliation_indicator: nil) %>
+<%# locals: (account:, title:, reconciliation_indicator: nil) %>
 
 <header class="space-y-4">
   <div class="flex items-center gap-4">
@@ -22,9 +22,6 @@
                 ) %>
             <% end %>
           </div>
-          <% if subtitle.present? %>
-            <p class="text-sm text-secondary"><%= subtitle %></p>
-          <% end %>
         </div>
       </div>
     </div>

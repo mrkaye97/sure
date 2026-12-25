@@ -6,12 +6,11 @@
 # Formatting only: every figure comes from the RetirementPlan::Projection the
 # caller builds with its own `as_of`.
 class RetirementPlans::SummaryComponent < ViewComponent::Base
-  attr_reader :projection, :currency, :unconverted_count
+  attr_reader :projection, :currency
 
-  def initialize(projection:, currency:, unconverted_count: 0)
+  def initialize(projection:, currency:)
     @projection = projection
     @currency = currency
-    @unconverted_count = unconverted_count
   end
 
   def fi_number?

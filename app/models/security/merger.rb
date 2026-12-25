@@ -1,6 +1,6 @@
 # Folds one security row into another that stands for the same instrument and
 # deletes it, moving everything that references it: holdings, trades, lots,
-# prices, splits, tags and constituents, and a
+# prices, splits and constituents, and a
 # classification a person asserted. Rows the target already has for the same
 # key win, except holdings, where the most recently written row for an
 # (account, date, currency) is kept, and splits, where a manual row outranks a
@@ -81,7 +81,6 @@ class Security::Merger
         move_lots!(now)
         move_unless_target_has(Security::Price, :date, :currency)
         Security::Split.move!(from: from, to: into)
-        move_taggings!
         kept = classification_from(source, target).merge(move_constituents!(source, target, now))
         source.reload.destroy!
         # After the source is gone, and without validating: another row of
@@ -190,11 +189,5 @@ class Security::Merger
       return {} unless Security::Constituent.where(security_id: source.id).update_all(security_id: target.id, updated_at: now).positive?
 
       { constituents_fetched_at: source.constituents_fetched_at, constituents_fetched_from: source.constituents_fetched_from, constituents_replaced_at: now }
-    end
-
-    def move_taggings!
-      taggings = Tagging.where(taggable_type: "Security", taggable_id: from.id)
-      taggings.where(tag_id: Tagging.where(taggable_type: "Security", taggable_id: into.id).select(:tag_id)).delete_all
-      taggings.update_all(taggable_id: into.id, updated_at: Time.current)
     end
 end

@@ -68,7 +68,7 @@
           <% if trade.qty.positive? && trade.security.current_price.present? %>
             <div class="flex items-center justify-between text-sm">
               <dt class="text-secondary">Current Market Price</dt>
-              <dd class="text-primary privacy-sensitive"><%= current_price_with_quote(trade.security, trade.currency) %></dd>
+              <dd class="text-primary privacy-sensitive"><%= format_money(trade.security.current_price) %></dd>
             </div>
           <% end %>
 

@@ -27,16 +27,6 @@
         account balance
       <% elsif account.credit_card? %>
         credit card balance
-      <% elsif account.loan? %>
-        loan balance
-      <% elsif account.property? %>
-        property value
-      <% elsif account.vehicle? %>
-        vehicle value
-      <% elsif account.other_asset? %>
-        asset value
-      <% elsif account.other_liability? %>
-        liability balance
       <% else %>
         balance
       <% end %>

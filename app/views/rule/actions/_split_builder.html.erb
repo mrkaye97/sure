@@ -6,7 +6,6 @@
   split_executor = action.rule.registry.get_executor!("split_transaction")
   categories = split_executor.category_options
   merchants = split_executor.merchant_options
-  tags = split_executor.tag_records
 %>
 
 <div class="flex flex-col gap-2 w-full min-w-0"
@@ -18,7 +17,7 @@
 
   <div data-rule--split-action-target="rowsContainer" class="flex flex-col gap-1.5">
     <% config["splits"].each_with_index do |split, idx| %>
-      <%= render "rule/actions/split_row", form: form, idx: idx, split: split, categories: categories, merchants: merchants, tags: tags %>
+      <%= render "rule/actions/split_row", form: form, idx: idx, split: split, categories: categories, merchants: merchants %>
     <% end %>
   </div>
 
@@ -41,6 +40,6 @@
         occurrence of "IDX_PLACEHOLDER" with the new action's index — including inside the
         substring "ROW_IDX_PLACEHOLDER", which corrupted this row placeholder into a
         non-numeric key that Rails silently strips from split_rows params. %>
-    <%= render "rule/actions/split_row", form: form, idx: "SPLIT_ROW_PLACEHOLDER", split: { "type" => "percentage" }, categories: categories, merchants: merchants, tags: tags %>
+    <%= render "rule/actions/split_row", form: form, idx: "SPLIT_ROW_PLACEHOLDER", split: { "type" => "percentage" }, categories: categories, merchants: merchants %>
   </template>
 </div>

@@ -7,8 +7,7 @@
 #
 # Only account logos are kept this way. A cached response is served without
 # reaching the server, so the authorization in active_storage_authorization.rb
-# would not run again for it; files whose access is checked (attachments,
-# exports) keep Rails' revalidate-every-time policy.
+# would not run again for it; other files keep Rails' revalidate-every-time policy.
 Rails.application.config.to_prepare do
   module ActiveStorageDiskCaching
     extend ActiveSupport::Concern

@@ -1,4 +1,4 @@
-<%# locals: (transactions:, period_type:, start_date:, end_date:, filter_tags:) %>
+<%# locals: (transactions:, period_type:, start_date:, end_date:) %>
 <div>
   <%
     # Params every link back to this report keeps.
@@ -7,8 +7,7 @@
       start_date: start_date,
       end_date: end_date,
       sort_by: params[:sort_by],
-      sort_direction: params[:sort_direction],
-      filter_tag_ids: filter_tags.map(&:id).presence
+      sort_direction: params[:sort_direction]
     }.compact
   %>
 
@@ -32,7 +31,7 @@
 
       rows = transactions.flat_map do |group|
         [ group.merge(level: :category), *group[:subcategories].map { |subcategory| subcategory.merge(level: :subcategory) } ]
-      end.map { |item| item.merge(href: breakdown_transactions_path(item, start_date, end_date, tags: filter_tags)) }
+      end.map { |item| item.merge(href: breakdown_transactions_path(item, start_date, end_date)) }
 
       sorted_by_amount = params[:sort_by] == "amount"
       next_sort_direction = sorted_by_amount && params[:sort_direction] == "desc" ? "asc" : "desc"

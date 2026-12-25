@@ -107,22 +107,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     series.returns.each { |date, r| assert_in_delta 0.0, r.to_f, 0.000001, "#{date} is no return" }
   end
 
-  # The account does not move in its own currency; the rate does.
-  # Because returns are quoted in the family's currency, that is a real 10% day
-  # for this family, and it must appear as one.
-  test "exchange rate movement alone produces a return" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.1
-
-    returns = daily_returns(account_ids: [ eur.id ]).returns.map(&:last)
-
-    assert_in_delta 0.10, returns.last.to_f, 0.000001,
-                    "a rate move with a flat local balance is still a return to this family"
-  end
-
   # A full withdrawal leaves V_open + F == 0. Dividing by it raises;
   # allowing a negative denominator through is worse, because it silently
   # reverses the sign of the day's return.
@@ -157,21 +141,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert second.suppressed, "a negative denominator must be suppressed"
     assert_equal BigDecimal("0"), daily_returns.returns.last.last,
                  "a suppressed day contributes nothing, not a reversed return"
-  end
-
-  # `InvestmentStatement#period_return_trend` converts a missing
-  # rate at parity (COALESCE(rate, 1)), which turns 1,000 EUR into 1,000 USD
-  # without saying so. A missing pair has to be visible.
-  test "a currency pair with no rate is flagged rather than converted at parity" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-    # No ExchangeRate rows exist for EUR -> USD at all.
-
-    returns = daily_returns(account_ids: [ eur.id ])
-
-    assert returns.rate_missing?, "a pair with no rate anywhere must be flagged"
-    refute_equal BigDecimal("1000"), returns.rows.first.value_close,
-                 "a missing rate must not silently produce the parity-converted figure"
   end
 
   test "a buy is internal and does not enter the external flow" do
@@ -254,7 +223,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { @account.id => @day_one }
     )
@@ -280,7 +248,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { @account.id => @day_one }
     )
@@ -318,7 +285,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id, leaving.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: day_three),
       active_until_dates: { leaving.id => @day_two }
     )
@@ -453,39 +419,12 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id, late.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { late.id => @day_one }
     )
 
     assert_in_delta 0.0, returns.returns.to_h.fetch(@day_two).to_f, 0.000001
     assert_equal BigDecimal("0"), returns.rows.last.composition_flow
-  end
-
-  # An arrival is treated as any start-of-day flow: it is converted at the
-  # PREVIOUS day's rate, and that day's rate move on it is a real currency gain.
-  #
-  #   rates EUR->USD: day one 1.0, day two 1.2
-  #   day two: value_open 1,000 USD, arrival 500 EUR x 1.0 = 500 USD
-  #            value_close 1,000 + 500 x 1.2 = 1,600 USD
-  #   r = 1,600 / (1,000 + 500) - 1 = 0.066667
-  #   fx_effect 500 x (1.2 - 1.0) = 100, unexplained 0
-  test "a foreign currency arrival converts at the previous day's rate and reconciles" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 500, closing: 500
-
-    returns = daily_returns(account_ids: [ @account.id, eur.id ])
-    arrival_day = returns.rows.last
-
-    assert_in_delta 0.066667, returns.returns.to_h.fetch(@day_two).to_f, 0.000001,
-                    "only the rate move on the arrived capital is a return"
-    assert_equal BigDecimal("500"), arrival_day.composition_flow
-    assert_in_delta 100.0, arrival_day.fx_effect.to_f, 0.000001
-    assert_equal BigDecimal("0"), arrival_day.unexplained
   end
 
   # Not an arrival: an account whose first balance row is the period's first
@@ -664,18 +603,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_in_delta 0.02, returns.returns.to_h.fetch(@day_two).to_f, 0.000001
   end
 
-  # The positions an arrival brings are what the net contributions line adds,
-  # so a missing rate for them leaves that line short, as one for its opening
-  # cash does.
-  test "an arrival's first priced positions with no rate make contributions incomplete" do
-    arriving = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500
-
-    assert daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
   # A buy does not make an arrival's first row a return. It opens holding 500
   # units it did not buy that day, buys 1 at 100 and closes at 110: 501 x 110
   # = 55,110, booked as 55,010 of market. The 500 units held at the open, at
@@ -721,20 +648,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_in_delta 0.0, returns.returns.to_h.fetch(@day_two).to_f, 0.000001
   end
 
-  # A position moved in from another selected account, priced in a currency
-  # with no rate into the account's: its units cannot be valued, so neither can
-  # what the row held at its open, and the arrival may carry the moved units.
-  test "an internal journal on an arrival's first row with no rate makes contributions incomplete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 500, closing: 500, start_non_cash: 500
-    lay_balance account: @account, date: @day_two, opening: 500, closing: 0, market_flow: -500, start_non_cash: 500
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500
-    security_journal account: @account, date: @day_two, qty: -5, price: 100, currency: "EUR"
-    security_journal account: arriving, date: @day_two, qty: 5, price: 100, currency: "EUR"
-
-    assert daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
   # A sale of a whole opening position leaves no holdings row to price the
   # sold units from, so they are valued at the trade's own price: 10 held at
   # the open, all 10 sold at 100. The balance books the 1,000 of proceeds as
@@ -752,20 +665,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_equal BigDecimal("1000"), arrival_day.composition_flow
     assert_equal BigDecimal("0"), arrival_day.market
     assert_in_delta 0.0, returns.returns.to_h.fetch(@day_two).to_f, 0.000001
-  end
-
-  # A bought unit priced in a currency with no rate into the account's: what
-  # the row held at its open is unknown, so the day's figures are short too.
-  test "a traded unit with no rate on an arrival's first row marks the day's rate missing" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    buy_trade account: arriving, date: @day_two, qty: 1, price: 100
-    arriving.holdings.create!(security: security_under_test, date: @day_two, qty: 501, price: 110,
-                              amount: 55_110, currency: "EUR")
-    lay_balance account: arriving, date: @day_two, opening: 100, closing: 55_110, market_flow: 55_010, bought: 100
-
-    assert daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.rate_missing
   end
 
   # A buy with no holdings row that day is in neither the close's holdings
@@ -787,30 +686,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     assert_equal BigDecimal("55100"), arrival_day.composition_flow
     assert_equal BigDecimal("-100"), arrival_day.market
-  end
-
-  # A buy with no holdings row is not read for the opening, so its missing
-  # rate leaves the opening known.
-  test "a buy with no holdings row and no rate on an arrival's first row leaves contributions complete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    buy_trade account: arriving, date: @day_two, qty: 1, price: 100, currency: "EUR"
-    lay_balance account: arriving, date: @day_two, opening: 100, closing: 100
-
-    refute daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
-  # The sold units of a position with no holdings row are valued in the
-  # trade's own currency; with no rate from it, the opening is unknown.
-  test "a sale with no holdings row and no rate on an arrival's first row makes contributions incomplete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    sell_trade account: arriving, date: @day_two, qty: 10, price: 100, currency: "EUR"
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 1_000, market_flow: 1_000, sold: 1_000
-
-    assert daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
   end
 
   # A position bought and sold on the first row with no holdings row left:
@@ -881,65 +756,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     assert_equal BigDecimal("2000"), arrival_day.composition_flow
     assert_equal BigDecimal("-1000"), arrival_day.market
-  end
-
-  # A round trip that nets to nothing opens no units, so a missing rate for its
-  # sale leaves the opening known.
-  test "a round trip with no holdings row and no rate on an arrival's first row leaves contributions complete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    buy_trade account: arriving, date: @day_two, qty: 10, price: 100, currency: "EUR"
-    sell_trade account: arriving, date: @day_two, qty: 10, price: 110, currency: "EUR"
-    lay_balance account: arriving, date: @day_two, opening: 1_000, closing: 1_000
-
-    refute daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
-  # The positions a first row opened holding are valued from its holdings, so
-  # a sync that valued them at 1:1 leaves the contribution they make unknown.
-  test "an arrival's opening valued at parity makes contributions incomplete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500,
-                holdings_valued_at_parity: true
-
-    assert daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
-  test "an arrival's opening valued at its rate leaves contributions complete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500
-
-    refute daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
-  end
-
-  # Parity on another account's row is that account's rate, not the opening's.
-  test "parity on an account that is not opening leaves an opening's contributions complete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000, holdings_valued_at_parity: true
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500
-
-    row = daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last
-
-    assert row.rate_missing
-    refute row.contribution_rate_missing
-  end
-
-  # A journal priced at zero moves nothing at any rate, so a missing rate for
-  # its units leaves what the row opened holding known.
-  test "a zero-priced journal on an arrival's first row with no rate leaves the opening complete" do
-    arriving = create_portfolio_account(family: @family)
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: arriving, date: @day_two, opening: 0, closing: 500, market_flow: 500
-    security_journal account: arriving, date: @day_two, qty: 5, price: 0, currency: "EUR"
-
-    refute daily_returns(account_ids: [ @account.id, arriving.id ]).rows.last.contribution_rate_missing
   end
 
   # 10 held at an arrival's open: 5 sold at 110 and 5 journalled to a
@@ -1073,17 +889,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_in_delta 0.0, returns.returns.to_h.fetch(@day_two).to_f, 0.000001
   end
 
-  # On the period's first day the positions open the period (value_open),
-  # which is where the net contributions line starts, so a missing rate for
-  # them leaves that line short there too.
-  test "positions held at a first row's open on the period's first day with no rate make contributions incomplete" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 0, closing: 500, market_flow: 500
-    lay_balance account: eur, date: @day_two, opening: 500, closing: 500, start_non_cash: 500
-
-    assert daily_returns(account_ids: [ eur.id ]).rows.first.contribution_rate_missing
-  end
-
   # Regression for the other half of the same rule. The composition signal was
   # a COUNT of in-window accounts, which falls when ANY account passes its
   # cut-off -- including one that never held anything. A broker connected, never
@@ -1100,7 +905,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id, never_funded.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { never_funded.id => @day_one }
     )
@@ -1111,175 +915,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
                "an account that held nothing took nothing with it when it closed"
     assert_in_delta 0.10, returns.returns.to_h.fetch(@day_two).to_f, 0.000001,
                     "the performing account's day survives the other one's cut-off"
-  end
-
-  # Regression: an empty foreign-currency account contributes nothing to any
-  # figure, so it must not blank the portfolio. The flag was previously raised
-  # for any in-scope account whose currency lacked a rate, whether or not it
-  # held a balance, so adding an unsynced account suppressed every ratio for
-  # every other account too.
-  test "an unsynced foreign account holding no balance does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    empty_gbp = create_portfolio_account(family: @family, currency: "GBP")
-
-    returns = daily_returns(account_ids: [ @account.id, empty_gbp.id ])
-
-    refute returns.rate_missing?, "an account with no balances cannot be missing a conversion"
-    assert_in_delta 0.10, returns.returns.last.last.to_f, 0.000001
-  end
-
-  # The same rule one step on: an account that HAS balance rows, every one of
-  # them zero, holds nothing either. A zero opening anchor written for an
-  # account the user has added but not funded is exactly this, and a zero
-  # converts to zero at any rate, so there is no conversion to be missing.
-  test "a foreign account whose balance rows are all zero does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    zero_gbp = create_portfolio_account(family: @family, currency: "GBP")
-    lay_balance account: zero_gbp, date: @day_one, opening: 0, closing: 0
-    lay_balance account: zero_gbp, date: @day_two, opening: 0, closing: 0
-
-    returns = daily_returns(account_ids: [ @account.id, zero_gbp.id ])
-
-    refute returns.rate_missing?, "a balance of zero needs no rate to be converted"
-    assert_in_delta 0.10, returns.returns.last.last.to_f, 0.000001
-  end
-
-  # The control, and the half of the check the closing balance cannot see:
-  # an account that OPENED the period holding 50 and withdrew all of it ends
-  # every day at zero, yet value_open reads its 50 on the first day and needs
-  # the rate to convert it. So the check is about the amounts, not the rows.
-  test "a foreign account that opened the period holding a balance still flags a missing rate" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    lay_balance account: gbp, date: @day_one, opening: 50, closing: 0, cash_flow: -50
-    lay_balance account: gbp, date: @day_two, opening: 0, closing: 0
-
-    assert daily_returns(account_ids: [ gbp.id ]).rate_missing?,
-           "an opening balance of 50 GBP has to be converted"
-  end
-
-  # The carried-forward half of the same check. A row from before the period
-  # opens the period at its END balance, so its historical start_balance is
-  # never converted. An account that withdrew everything before the period
-  # holds nothing in it and needs no rate.
-  test "a carried forward row that closed to zero does not flag a missing rate" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    lay_balance account: gbp, date: @day_one - 1.day, opening: 50, closing: 0, cash_flow: -50
-
-    returns = daily_returns(account_ids: [ gbp.id ])
-
-    refute returns.rate_missing?, "a closing balance of zero needs no rate"
-    assert_equal BigDecimal("0"), returns.rows.first.value_open
-  end
-
-  # A day can open and close at zero while its components cancel: a market
-  # move against a withdrawal, or an adjustment against a deposit. None of
-  # them converts without a rate, so they drop out of the drivers, and the day
-  # still has to say it was short of one.
-  test "a zero balance day with offsetting components flags a missing rate" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    lay_balance account: gbp, date: @day_one, opening: 0, closing: 0
-    lay_balance account: gbp, date: @day_two, opening: 0, closing: 0, market_flow: 100, cash_flow: -100
-
-    assert daily_returns(account_ids: [ gbp.id ]).rate_missing?,
-           "a market move of 100 GBP has to be converted, whatever the balance closed at"
-
-    adjusted = create_portfolio_account(family: @family, currency: "GBP")
-    lay_balance account: adjusted, date: @day_one, opening: 0, closing: 0
-    lay_balance account: adjusted, date: @day_two, opening: 0, closing: 0, cash_flow: 100, revaluation: -100
-
-    assert daily_returns(account_ids: [ adjusted.id ]).rate_missing?,
-           "so does an adjustment, with no market move beside it"
-  end
-
-  # Balance::SyncCache drops an entry it cannot convert, but the holdings
-  # calculator still applies a trade's units, so an unconvertible buy leaves
-  # the units in the balance with no cash paid for them, and the day reads as
-  # a market gain of the whole purchase. An internal entry is no flow, yet its
-  # missing rate breaks the day all the same. A pending one was never applied,
-  # so it is not short of anything.
-  test "an internal trade the balance could not convert flags a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 10_000, closing: 10_000
-    lay_balance account: @account, date: @day_two, opening: 10_000, closing: 10_000
-    @account.entries.create!(
-      name: "Pending", date: @day_two, amount: 40, currency: "EUR",
-      entryable: Transaction.new(kind: "standard", extra: { "plaid" => { "pending" => true } })
-    )
-
-    buy_trade account: @account, date: @day_one, qty: 10, price: 50
-
-    refute daily_returns.rate_missing?, "a convertible buy, and a pending entry in the same currency, are not flagged"
-
-    buy_trade account: @account, date: @day_two, qty: 100, price: 50, currency: "EUR"
-
-    assert daily_returns.rate_missing?
-  end
-
-  # A sync that valued a holding at 1:1 for want of a rate marks the balance.
-  # The account and the family are both USD, so the account-level check has
-  # nothing to convert. The value stays wrong until a sync recomputes it, so
-  # a rate stored since does not clear the day.
-  test "a balance built from a holding valued at 1:1 flags its own day only" do
-    day_three = @day_two + 1.day
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000, holdings_valued_at_parity: true
-    lay_balance account: @account, date: day_three, opening: 1_000, closing: 1_000
-
-    rows = daily_returns(end_date: day_three).rows
-
-    assert_equal [ false, true, false ], rows.map(&:rate_missing)
-
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    assert_equal [ false, true, false ], daily_returns(end_date: day_three).rows.map(&:rate_missing),
-                 "the stored value is still the 1:1 one"
-  end
-
-  # The period's first day opens at the previous day's close, from a row
-  # before the period; later days open at the previous row's close, which
-  # flagged its own day already.
-  test "a first day opening from a balance valued at 1:1 is flagged" do
-    lay_balance account: @account, date: @day_one - 1.day, opening: 1_000, closing: 1_000, holdings_valued_at_parity: true
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-
-    assert_equal [ true, false ], daily_returns.rows.map(&:rate_missing)
-
-    assert_equal [ false ], daily_returns(start_date: @day_two).rows.map(&:rate_missing),
-                 "a day opening from an ordinary row is not"
-  end
-
-  test "a balance valued at 1:1 carried forward over a gap flags every day it carries" do
-    lay_balance account: @account, date: @day_one - 1.day, opening: 1_000, closing: 1_000, holdings_valued_at_parity: true
-
-    assert_equal [ true, true ], daily_returns.rows.map(&:rate_missing)
-  end
-
-  # The value an account carries out of the scope is its cut-off row's close.
-  # Here that row is from before the period, so no row in the period carries
-  # the mark: the departure has to.
-  test "a departure valued from a balance at 1:1 is flagged" do
-    staying = create_portfolio_account(family: @family)
-    leaving = create_portfolio_account(family: @family)
-    [ @day_one - 1.day, @day_one, @day_two ].each { |date| lay_balance account: staying, date: date, opening: 1_000, closing: 1_000 }
-    lay_balance account: leaving, date: @day_one - 1.day, opening: 500, closing: 500, holdings_valued_at_parity: true
-
-    returns = Portfolio::DailyReturns.new(
-      account_ids: [ staying.id, leaving.id ], currency: @family.currency,
-      period: Period.custom(start_date: @day_one + 1.day, end_date: @day_two + 1.day),
-      active_until_dates: { leaving.id => @day_two }
-    )
-    lay_balance account: staying, date: @day_two + 1.day, opening: 1_000, closing: 1_000
-
-    assert_equal [ true, true ], returns.rows.map(&:rate_missing), "in scope on the first day, departing on the second"
-
-    lay_balance account: leaving, date: @day_two, opening: 500, closing: 500
-    fresh = Portfolio::DailyReturns.new(
-      account_ids: [ staying.id, leaving.id ], currency: @family.currency,
-      period: Period.custom(start_date: @day_one + 1.day, end_date: @day_two + 1.day),
-      active_until_dates: { leaving.id => @day_two }
-    )
-    assert_equal [ true, false ], fresh.rows.map(&:rate_missing), "a cut-off row of its own departs clean"
   end
 
   # Balance::SyncCache applies nothing dated after today, so a scheduled
@@ -1317,187 +952,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_equal BigDecimal("0"), rows.third.market
   end
 
-  # A missing rate on a flow. The account is in the family's currency and its balances
-  # convert, but the deposit was recorded in euros and no EUR rate exists.
-  # Converting it at parity would put 500 into the denominator as 500 dollars.
-  test "a foreign currency flow with no rate is flagged rather than converted at parity" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_500, cash_flow: 500
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    returns = daily_returns
-
-    assert returns.rate_missing?, "an unconvertible flow must be flagged"
-    refute_equal BigDecimal("500"), returns.rows.last.external_flow,
-                 "the flow must not be converted at parity"
-  end
-
-  # A foreign entry moves the balance by what Balance::SyncCache converted it
-  # to: the ACCOUNT's currency, on the entry's own date. The flow has to be that
-  # same amount, or the gap shows up as a return. Here a 500 EUR deposit lands
-  # in a USD account as 600 (the day's 1.2), and that 600 is the flow. Taken
-  # straight to the family currency at the previous day's 1.1 it read 550,
-  # and the other 50 became a phantom gain.
-  test "a foreign currency flow converts into the account's currency on its own date" do
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_600, cash_flow: 600
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    second = daily_returns.rows.last
-
-    assert_equal BigDecimal("600"), second.external_flow
-    assert_equal BigDecimal("0"), second.unexplained
-    assert_in_delta 0.0, daily_returns.returns.last.last.to_f, 0.000001
-  end
-
-  # The second leg: once in the account's currency, the flow joins the opening
-  # capital, which is valued at the previous day's rate, so it converts to the
-  # family currency at that rate. A GBP account takes a 500 EUR deposit as 400
-  # GBP (EUR->GBP 0.8 that day), and 400 GBP at the previous day's 1.25 is 500.
-  # Day two's own rate is 1.5, so a same-day conversion would read 600.
-  test "a converted flow then reaches the family currency at the previous day's rate" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    set_rate from: "EUR", to: "GBP", date: @day_two, rate: 0.8
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.25
-    set_rate from: "GBP", to: "USD", date: @day_two, rate: 1.5
-    lay_balance account: gbp, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: gbp, date: @day_two, opening: 1_000, closing: 1_400, cash_flow: 400
-    deposit account: gbp, date: @day_two, amount: 500, currency: "EUR"
-
-    second = daily_returns(account_ids: [ gbp.id ]).rows.last
-
-    assert_equal BigDecimal("500"), second.external_flow
-    assert_equal BigDecimal("0"), second.unexplained
-  end
-
-  # Balance::SyncCache converts an entry through ExchangeRate.find_or_fetch_rate:
-  # the entry's own date, else the nearest stored rate up to five days back,
-  # else the provider. Anything older, or only a later rate, and the entry is
-  # dropped from the balance. The flow has to be found the same way, or a
-  # deposit the balance never applied joins the denominator and the day reads
-  # as a loss of the whole deposit. Here the only EUR rate is six days old and
-  # there is no provider in test, so the balance did not move.
-  test "a foreign flow whose only rate is more than five days old is flagged, as the balance dropped it" do
-    set_rate from: "EUR", to: "USD", date: @day_two - 6.days, rate: 1.1
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    returns = daily_returns
-
-    assert returns.rate_missing?, "the balance could not convert the deposit, so neither can the flow"
-    assert_equal BigDecimal("0"), returns.rows.last.external_flow
-  end
-
-  # The other side of the window: five days back is still a rate to SyncCache,
-  # so the deposit moved the balance and is the flow.
-  test "a foreign flow converts at a rate up to five days old, as the balance did" do
-    set_rate from: "EUR", to: "USD", date: @day_two - 5.days, rate: 1.1
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_550, cash_flow: 550
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    returns = daily_returns
-
-    refute returns.rate_missing?
-    assert_equal BigDecimal("550"), returns.rows.last.external_flow
-    assert_equal BigDecimal("0"), returns.rows.last.unexplained
-  end
-
-  # SyncCache never carries a rate back, so a deposit dated before the pair's
-  # first stored rate was dropped from the balance too.
-  test "a foreign flow with only a later rate is flagged, as the balance cannot carry a rate back" do
-    set_rate from: "EUR", to: "USD", date: @day_two + 1.day, rate: 1.1
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    returns = daily_returns
-
-    assert returns.rate_missing?
-    assert_equal BigDecimal("0"), returns.rows.last.external_flow
-  end
-
-  # The rate arriving after the balance dropped the deposit: the flow finds it
-  # at once, so the balance has to be rebuilt with the deposit or the day reads
-  # as a loss of the whole flow. ExchangeRate::BalanceRefresh does that.
-  test "a rate stored after the balance dropped a foreign deposit leaves the day flat" do
-    @account.set_opening_anchor_balance(balance: 1_000, date: @day_one)
-    deposit account: @account, date: @day_two, amount: 100, currency: "EUR"
-    perform_enqueued_jobs # the anchor's own sync, before the rate exists
-    assert_equal BigDecimal("1000"), @account.balances.find_by!(date: @day_two).end_balance,
-                 "precondition: the balance dropped the deposit it had no rate for"
-
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.1
-    perform_enqueued_jobs do
-      ExchangeRate::BalanceRefresh.schedule([ { from: "EUR", to: "USD", date: @day_two, stored_at: Time.current } ])
-    end
-
-    second = daily_returns.rows.last
-
-    assert_equal BigDecimal("110"), second.external_flow
-    assert_equal second.change, second.external_flow, "the balance moved by the flow and nothing else"
-    assert_in_delta 0.0, daily_returns.returns.to_h.fetch(@day_two).to_f, 0.000001
-  end
-
-  # An entry can carry its own rate (extra["exchange_rate"]), which
-  # Balance::SyncCache prefers to the table's. The flow must use it too.
-  test "a flow carrying its own exchange rate converts at that rate" do
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_625, cash_flow: 625
-    entry = deposit(account: @account, date: @day_two, amount: 500, currency: "EUR")
-    entry.entryable.update!(exchange_rate: 1.25)
-
-    second = daily_returns.rows.last
-
-    assert_equal BigDecimal("625"), second.external_flow
-    assert_equal BigDecimal("0"), second.unexplained
-  end
-
-  # With a rate of its own, the entry converted in the balance even though the
-  # table has no pair for it, so there is nothing missing to flag.
-  test "a flow carrying its own rate with no stored pair does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_625, cash_flow: 625
-    entry = deposit(account: @account, date: @day_two, amount: 500, currency: "EUR")
-    entry.entryable.update!(exchange_rate: 1.25)
-
-    returns = daily_returns
-
-    refute returns.rate_missing?, "the entry's own rate is a rate"
-    assert_equal BigDecimal("625"), returns.rows.last.external_flow
-  end
-
-  # A zero amount converts to zero at any rate, so it cannot be short of one.
-  test "a zero amount flow in a currency with no rate does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    deposit account: @account, date: @day_two, amount: 0, currency: "EUR"
-
-    returns = daily_returns
-
-    refute returns.rate_missing?, "nothing needed converting"
-    assert_in_delta 0.10, returns.returns.last.last.to_f, 0.000001
-  end
-
-  # An account whose history predates the family's first stored rate converts
-  # at the earliest rate after it, rather than being flagged or taken at 1.
-  test "a balance before the first stored rate converts at the earliest rate after it" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    set_rate from: "EUR", to: "USD", date: @day_two + 5.days, rate: 1.2
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 1_000, closing: 1_000
-
-    returns = daily_returns(account_ids: [ eur.id ])
-
-    refute returns.rate_missing?, "a rate on file is a rate, however far ahead"
-    assert_equal BigDecimal("1200"), returns.rows.last.value_close
-  end
-
   # The balances stop at the cut-off date; the flows must stop with them, or a
   # deposit lands in the denominator of a day the account is no longer in.
   test "a flow after an account's cut off date is not counted" do
@@ -1506,7 +960,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     returns = Portfolio::DailyReturns.new(
       account_ids: [ @account.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { @account.id => @day_one }
     )
@@ -1583,7 +1036,7 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     ).create
 
     returns = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id, closed.id ], currency: @family.currency,
+      account_ids: [ @account.id, closed.id ],
       period: Period.custom(start_date: @day_one, end_date: day_three),
       active_until_dates: { closed.id => @day_two }
     )
@@ -1606,7 +1059,7 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     ).create
 
     returns = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id, closed.id ], currency: @family.currency,
+      account_ids: [ @account.id, closed.id ],
       period: Period.custom(start_date: @day_one, end_date: @day_two),
       active_until_dates: { closed.id => @day_two }
     )
@@ -1622,7 +1075,7 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
   test "the flow scope cannot be widened beyond the accounts in the series" do
     error = assert_raises(ArgumentError) do
       Portfolio::DailyReturns.new(
-        account_ids: [ @account.id ], currency: @family.currency,
+        account_ids: [ @account.id ],
         period: Period.custom(start_date: @day_one, end_date: @day_two),
         scope_account_ids: [ @account.id, create_portfolio_account(family: @family).id ]
       )
@@ -1634,13 +1087,13 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
   # liability the flows would carry the wrong sign against its balance and
   # nothing would flag it. Refused outright until a caller needs liabilities.
   test "a liability account in the series is refused" do
-    loan = @family.accounts.create!(name: "Mortgage", balance: 5_000, currency: "USD", accountable: Loan.new)
-    lay_balance account: loan, date: @day_one, opening: 5_000, closing: 5_000
+    card = @family.accounts.create!(name: "Card", balance: 5_000, currency: "USD", accountable: CreditCard.new)
+    lay_balance account: card, date: @day_one, opening: 5_000, closing: 5_000
     lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
 
-    assert_equal "liability", loan.reload.classification, "precondition: the Loan is a liability"
+    assert_equal "liability", card.reload.classification, "precondition: the card is a liability"
 
-    [ [ loan.id ], [ @account.id, loan.id ] ].each do |account_ids|
+    [ [ card.id ], [ @account.id, card.id ] ].each do |account_ids|
       error = assert_raises(ArgumentError) { daily_returns(account_ids: account_ids).rows }
       assert_match(/liabilit/, error.message)
     end
@@ -1649,23 +1102,11 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
   # income_by_security reads the entries with a query of its own rather than
   # through #rows, so the refusal has to hold there as well.
   test "income by security refuses a liability account too" do
-    loan = @family.accounts.create!(name: "Mortgage", balance: 5_000, currency: "USD", accountable: Loan.new)
+    card = @family.accounts.create!(name: "Card", balance: 5_000, currency: "USD", accountable: CreditCard.new)
 
-    error = assert_raises(ArgumentError) { daily_returns(account_ids: [ @account.id, loan.id ]).income_by_security }
+    error = assert_raises(ArgumentError) { daily_returns(account_ids: [ @account.id, card.id ]).income_by_security }
     assert_match(/liabilit/, error.message)
     assert_equal({}, daily_returns.income_by_security, "an asset-only series still answers")
-  end
-
-  # A bound value is quoted text. Spelling a fragment marker in one must not
-  # put the fragment's SQL inside that literal, where its own quotes end it.
-  test "a bound value that spells a fragment marker stays a literal" do
-    marker = "/* fragment flow_class_sql */"
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    ExchangeRate.create!(from_currency: "USD", to_currency: marker, date: @day_one, rate: 2)
-
-    rows = daily_returns(currency: marker, end_date: @day_one).rows
-
-    assert_equal BigDecimal("2000"), rows.last.value_close, "the rate lookup must see the value as written"
   end
 
   # A piece of the template with no bind must not reach sanitize_sql_array's
@@ -1733,7 +1174,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
   test "returns are empty without accounts" do
     returns = Portfolio::DailyReturns.new(
       account_ids: [],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_one, end_date: @day_two)
     )
 
@@ -2069,11 +1509,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     row = daily_returns.rows.last
     assert row.suppressed
-    # Suppressed because the position could not be valued -- NOT because a
-    # currency had no rate. Reporting both would give the reader two
-    # contradictory explanations and no figures.
-    assert_not row.rate_missing,
-               "an unpriced journal is a valuation gap, not a missing exchange rate"
   end
 
   # `trades.qty` is nullable in the schema; only Trade's presence validation
@@ -2107,51 +1542,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert_not second.suppressed
     assert_not second.unvalued_journal
     assert_equal BigDecimal("0"), second.external_flow
-  end
-
-  # Nor does it need a rate: it moves no units, so its holding's currency
-  # converts nothing, whether or not that currency has a pair, even when that
-  # holding carries a price.
-  test "a zero-quantity journal on a holding with no rate does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    security_journal(account: @account, date: @day_two, qty: 0, currency: "EUR", price: 10)
-
-    refute daily_returns.rate_missing?
-  end
-
-  # A journal is valued from its holding's price only when that price is
-  # positive. At a zero price it is carried, and settled at the first priced
-  # row's currency, so the zero-priced row's currency needs no rate.
-  test "a journal at a zero price on a holding with no rate does not flag a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    security_journal(account: @account, date: @day_two, qty: 5, currency: "EUR", price: 0)
-
-    refute daily_returns.rate_missing?
-  end
-
-  # A whole position journalled out of a holding the balance carried at a
-  # zero price left at nothing, in any currency, so its rate is not missing
-  # and the day is complete. Priced above zero, the same journal needs the
-  # rate it lacks.
-  test "an unpriced journal out of a zero priced holding needs no rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    prior = @account.holdings.create!(security: security_under_test, date: @day_one, qty: 5, price: 0,
-                                      amount: 0, currency: "EUR")
-    security_journal account: @account, date: @day_two, qty: -5, currency: "EUR", price: 0
-
-    returns = daily_returns
-    refute returns.rate_missing?
-    assert_not returns.rows.last.suppressed
-    assert_in_delta 0.10, returns.returns.last.last.to_f, 0.000001
-
-    prior.update!(price: 10, amount: 50)
-    returns = daily_returns
-
-    assert returns.rate_missing?, "a position carried at a price converts from EUR, which has no rate"
-    assert returns.rows.last.suppressed
   end
 
   # Carried, the same journal is still one that could not be valued. Its
@@ -2506,47 +1896,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert third.suppressed, "the arriving units are in market, so the day cannot be a return"
   end
 
-  # A zero-priced row can be stored in a currency other than the first priced
-  # row's. Reading only that currency, the carry found the earlier priced row,
-  # took nothing as repriced from zero, and the units held at nothing came back
-  # as a market gain. A zero-priced row in another currency leaves the carry
-  # incomplete instead.
-  test "a zero priced row in another currency suppresses the first priced day" do
-    day_three = @day_two + 1.day
-    holding_snapshot account: @account, date: @day_one, qty: 5, price: 10, cost_basis: 10
-    lay_balance account: @account, date: @day_one, opening: 1_050, closing: 1_050
-    lay_balance account: @account, date: @day_two, opening: 1_050, closing: 1_000, market_flow: -50
-    lay_balance account: @account, date: day_three, opening: 1_000, closing: 1_100, market_flow: 100
-    security_journal account: @account, date: @day_two, qty: 5, currency: "EUR", price: 0, holding_qty: 10
-    # The priced row gapfill can leave beside it on the same date.
-    @account.holdings.create!(security: security_under_test, date: @day_two, qty: 5, price: 10,
-                              amount: 50, currency: @account.currency)
-    @account.holdings.create!(security: security_under_test, date: day_three, qty: 10, price: 10,
-                              amount: 100, currency: @account.currency)
-
-    third = daily_returns(end_date: day_three).rows.last
-
-    assert third.suppressed, "the 5 units held at nothing on day two are not a return"
-  end
-
-  # The other side: when the zero-priced row in another currency holds only
-  # what the journal brought in, every repriced unit is a flow and the day is
-  # valued, not suppressed.
-  test "a journal whose zero priced row is in another currency is carried in full" do
-    day_three = @day_two + 1.day
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: day_three, opening: 1_000, closing: 1_050, market_flow: 50
-    security_journal account: @account, date: @day_two, qty: 5, currency: "EUR", price: 0
-    @account.holdings.create!(security: security_under_test, date: day_three, qty: 5, price: 10,
-                              amount: 50, currency: @account.currency)
-
-    third = daily_returns(end_date: day_three).rows.last
-
-    assert_not third.suppressed
-    assert_equal BigDecimal("50"), third.external_flow
-  end
-
   # Units journalled in from outside and journalled out again before any price
   # are gone; units arriving later from another selected account are not them.
   # Counting the first journal's gross quantity carried the internal arrival
@@ -2727,114 +2076,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert third.unvalued_journal
   end
 
-  # `holdings` is unique on (account_id, security_id, date, CURRENCY), so one
-  # security can carry several rows for one day and Balance::SyncCache sums them
-  # all. A journal join without the currency matched every row and valued the
-  # journal once per row -- two rows, twice the flow.
-  #
-  # The row matching the entry's own currency is the one used, since that is the
-  # unit the quantity is priced in.
-  test "a journal is valued once when the security has rows in several currencies" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_500, market_flow: 500
-    security_journal account: @account, date: @day_two, qty: 5, price: 100
-
-    # A second row for the same security and day, in another currency, which the
-    # schema allows and a provider reporting in the security's own currency
-    # produces.
-    @account.holdings.create!(
-      security: security_under_test, date: @day_two, qty: 5, price: 80,
-      amount: BigDecimal(400), currency: "EUR"
-    )
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.25
-
-    second = daily_returns.rows.last
-
-    assert_equal BigDecimal("500"), second.external_flow,
-                 "five units arrived once, however many currencies the position is recorded in"
-    assert_equal BigDecimal("1500"), second.denominator
-    assert_equal BigDecimal("0"), second.unexplained
-  end
-
-  # A position quoted in another currency converts from the HOLDING's
-  # currency into the account's at the holding's own date, as
-  # Balance::SyncCache values it: 5 x 100 x 1.2 moved the balance by 600, not
-  # by the previous day's 550.
-  test "a journal priced in a foreign currency converts at the holding's own date" do
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_600, market_flow: 600
-    security_journal account: @account, date: @day_two, qty: 5, price: 100, currency: "EUR"
-
-    second = daily_returns.rows.last
-
-    assert_equal BigDecimal("600"), second.external_flow
-    assert_equal BigDecimal("0"), second.market
-  end
-
-  # The entry is in the account's currency, so the entry-level rate check sees
-  # nothing wrong. The position is quoted in a currency with no rate, so the
-  # journal cannot be valued, and the day has to say which fact it lacks.
-  test "a journal priced in a currency with no rate is flagged as a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_500, market_flow: 500
-    security_journal account: @account, date: @day_two, qty: 5
-    @account.holdings.create!(
-      security: security_under_test, date: @day_two, qty: 5, price: 100, amount: 500, currency: "EUR"
-    )
-
-    returns = daily_returns
-
-    assert returns.rate_missing?, "a journal that could not be converted must be flagged"
-    assert returns.rows.last.suppressed
-  end
-
-  # The same rule on the day a carried journal lands. Its first priced row is
-  # quoted in a currency with no rate, so the carry converts to nothing and
-  # the arrival stays in `market` as a gain. On its own day such a journal
-  # suppresses the day; carried, it must too, not only flag the rate.
-  test "a carried journal priced in a currency with no rate suppresses its first priced day" do
-    day_three = @day_two + 1.day
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: day_three, opening: 1_000, closing: 1_050, market_flow: 50
-    security_journal account: @account, date: @day_two, qty: 5, price: 0, currency: "EUR"
-    @account.holdings.create!(security: security_under_test, date: day_three, qty: 5, price: 10,
-                              amount: 50, currency: "EUR")
-
-    returns = daily_returns(end_date: day_three)
-    third = returns.rows.last
-
-    assert third.rate_missing, "the carry could not be converted"
-    assert third.suppressed, "an arrival valued at nothing is not a return"
-    assert third.unvalued_journal
-    assert_equal BigDecimal("0"), returns.returns.last.last
-  end
-
-  # The other direction. A journal is valued from its holding, so the rate it
-  # needs is the HOLDING's. Its entry carries a zero amount in a currency that
-  # may have no rate at all, and that rate converts nothing: zero times any
-  # rate is zero. Here the position is priced in USD, the family's currency,
-  # so the journal is fully valued and nothing is missing.
-  test "a journal valued from a holding in a rated currency does not flag the entry currency's missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_500, market_flow: 500
-    security_journal account: @account, date: @day_two, qty: 5, currency: "EUR"
-    @account.holdings.create!(
-      security: security_under_test, date: @day_two, qty: 5, price: 100, amount: 500, currency: "USD"
-    )
-    # No EUR -> USD rate exists at all.
-
-    returns = daily_returns
-    second = returns.rows.last
-
-    assert_equal BigDecimal("500"), second.external_flow, "the journal is valued from its USD holding"
-    assert_not second.suppressed
-    assert_not returns.rate_missing?,
-               "the entry's own currency converts a zero amount, so its missing rate withholds nothing"
-  end
-
   # Only a Transfer is a journal. A Contribution labelled trade that records no
   # cash contributed nothing, and must not be revalued from the position.
   test "a contribution labelled trade with no cash amount is not valued as a journal" do
@@ -2936,7 +2177,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
 
     rows = Portfolio::DailyReturns.new(
       account_ids: [ @account.id ],
-      currency: @family.currency,
       period: Period.custom(start_date: @day_two, end_date: day_three)
     ).rows
 
@@ -2986,110 +2226,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert second.contribution_journal_unpriced, "a position arriving from outside is a contribution left unvalued"
   end
 
-  # A foreign dividend or fee with no rate is short of income or fees, not of
-  # contributions; a foreign deposit with no rate is short of contributions.
-  test "a foreign dividend or fee with no rate does not make contributions incomplete, a deposit does" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    income_trade account: @account, date: @day_two, amount: 50, currency: "EUR"
-    fee_entry account: @account, date: @day_two, amount: 5, currency: "EUR"
-
-    assert daily_returns.rows.last.rate_missing, "the dividend and the fee are still short of a rate"
-    assert_not daily_returns.rows.last.contribution_rate_missing
-
-    deposit account: @account, date: @day_two, amount: 500, currency: "EUR"
-
-    assert daily_returns.rows.last.contribution_rate_missing
-  end
-
-  # An account joining or leaving the scope moves the net contributions line
-  # by its value (composition_flow). With no rate that value converts to
-  # nothing, so the line is short of it on that day.
-  test "an arrival with no rate makes contributions incomplete" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 500, closing: 500
-
-    arrival_day = daily_returns(account_ids: [ @account.id, eur.id ]).rows.last
-
-    assert arrival_day.rate_missing
-    assert arrival_day.contribution_rate_missing, "the arriving value the line counts converted to nothing"
-  end
-
-  test "a departure with no rate makes contributions incomplete" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_one, opening: 500, closing: 500
-
-    departure_day = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id, eur.id ],
-      currency: @family.currency,
-      period: Period.custom(start_date: @day_one, end_date: @day_two),
-      active_until_dates: { eur.id => @day_one }
-    ).rows.last
-
-    assert departure_day.contribution_rate_missing, "the departing value the line counts converted to nothing"
-  end
-
-  # A departure reports two things apart: its cut-off row was valued at 1:1
-  # (the day's figures are unreliable) and its own currency had no rate (the
-  # composition_flow the contributions line adds converted to nothing).
-  test "a departure at 1:1 with no rate flags the day and the contributions line apart" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    cut_off = lay_balance account: eur, date: @day_one, opening: 500, closing: 500, holdings_valued_at_parity: true
-
-    departure_day = lambda do
-      Portfolio::DailyReturns.new(
-        account_ids: [ @account.id, eur.id ],
-        currency: @family.currency,
-        period: Period.custom(start_date: @day_one, end_date: @day_two),
-        active_until_dates: { eur.id => @day_one }
-      ).rows.last
-    end
-
-    flagged = departure_day.call
-    assert flagged.rate_missing, "the value carried out was built at 1:1"
-    assert flagged.contribution_rate_missing, "the value carried out converted to nothing"
-
-    cut_off.update_columns(holdings_valued_at_parity: false)
-    unflagged = departure_day.call
-    assert_not unflagged.rate_missing, "with no 1:1 mark nothing else flags the departure day"
-    assert unflagged.contribution_rate_missing, "the missing rate still leaves the line short"
-  end
-
-  # An empty account brings nothing in or out, so with no rate there is no
-  # value left unconverted and the line is complete.
-  test "an empty arrival with no rate leaves contributions complete" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 0, closing: 0
-
-    arrival_day = daily_returns(account_ids: [ @account.id, eur.id ]).rows.last
-
-    assert_not arrival_day.contribution_rate_missing, "an arriving balance of zero needs no rate"
-  end
-
-  test "an empty departure with no rate leaves contributions complete" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_one, opening: 0, closing: 0
-
-    departure_day = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id, eur.id ],
-      currency: @family.currency,
-      period: Period.custom(start_date: @day_one, end_date: @day_two),
-      active_until_dates: { eur.id => @day_one }
-    ).rows.last
-
-    assert_not departure_day.contribution_rate_missing, "a departing balance of zero needs no rate"
-  end
-
   # Nothing values what left: no price on the day and no earlier row.
   test "an unpriced journal out with no earlier holding row makes contributions incomplete" do
     lay_balance account: @account, date: @day_one, opening: 1_500, closing: 1_500
@@ -3099,20 +2235,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     second = daily_returns.rows.last
 
     assert second.contribution_journal_unpriced, "the withdrawal has no value to count"
-  end
-
-  # The earlier row prices what left in EUR, which has no rate, so the
-  # withdrawal still converts to nothing.
-  test "an unpriced partial journal out with no rate for its earlier price makes contributions incomplete" do
-    lay_balance account: @account, date: @day_one, opening: 1_500, closing: 1_500
-    lay_balance account: @account, date: @day_two, opening: 1_500, closing: 1_000, market_flow: -500
-    @account.holdings.create!(security: security_under_test, date: @day_one, qty: 5, price: 100,
-                              amount: 500, currency: "EUR")
-    security_journal account: @account, date: @day_two, qty: -3, currency: "EUR", price: 0, holding_qty: 2
-
-    second = daily_returns.rows.last
-
-    assert second.contribution_journal_unpriced, "the withdrawal's EUR value converts to nothing"
   end
 
   # A journal with no quantity is external (no counterpart can match it), so
@@ -3168,142 +2290,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     assert third.contribution_journal_unpriced, "the 5 units that arrived are missing from contributions"
   end
 
-  # A journal in from outside, carried to its first priced day, is the flow
-  # that day counts; with no rate there it is a contribution left unvalued.
-  test "a carried external journal with no rate makes contributions incomplete" do
-    day_three = @day_two + 1.day
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: day_three, opening: 1_000, closing: 1_050, market_flow: 50
-    security_journal account: @account, date: @day_two, qty: 5, price: 0, currency: "EUR"
-    @account.holdings.create!(security: security_under_test, date: day_three, qty: 5, price: 10,
-                              amount: 50, currency: "EUR")
-
-    third = daily_returns(end_date: day_three).rows.last
-
-    assert third.contribution_rate_missing
-  end
-
-  # Balance::SyncCache converts a holding into the ACCOUNT's currency at the
-  # holding's own date; the series then takes the account's currency to the
-  # family's at the previous day's rate. A journal has to take the same two
-  # steps, or it moves the denominator by a different amount than the
-  # position moved the balance. Here 5 EUR-quoted units at 100 reach a GBP
-  # account as 400 (EUR->GBP 0.8 that day), and 400 GBP at the previous day's
-  # 1.25 is 500 USD. EUR->USD straight across at the previous day's 1.1 read
-  # 550, and the other 50 sat in `market` as a loss.
-  test "a journalled foreign position converts through the account's currency" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    set_rate from: "EUR", to: "GBP", date: @day_two, rate: 0.8
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.25
-    set_rate from: "GBP", to: "USD", date: @day_two, rate: 1.5
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    lay_balance account: gbp, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: gbp, date: @day_two, opening: 1_000, closing: 1_400, market_flow: 400
-    security_journal account: gbp, date: @day_two, qty: 5, price: 100, currency: "EUR"
-
-    second = daily_returns(account_ids: [ gbp.id ]).rows.last
-
-    assert_equal BigDecimal("500"), second.external_flow
-    assert_equal BigDecimal("0"), second.market
-    assert_not second.rate_missing
-  end
-
-  # The balance carried the departing units at the previous row's price,
-  # converted at THAT row's date (EUR->GBP 0.9 on day zero), and the account
-  # currency then converts at the day before the journal like every other
-  # flow (GBP->USD 1.25 on day one), so the flow is 5 x 100 x 0.9 x 1.25 =
-  # 562.5. The journal day's own 0.8 would read 500, the prior row's
-  # GBP->USD 1.6 would read 720, and EUR->USD straight across 550.
-  test "an unpriced journal out of a foreign position converts the previous row through the account's currency" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    day_zero = @day_one - 1.day
-    set_rate from: "EUR", to: "GBP", date: day_zero, rate: 0.9
-    set_rate from: "EUR", to: "GBP", date: @day_two, rate: 0.8
-    set_rate from: "GBP", to: "USD", date: day_zero, rate: 1.6
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.25
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    gbp.holdings.create!(security: security_under_test, date: day_zero, qty: 5, price: 100, amount: 500, currency: "EUR")
-    lay_balance account: gbp, date: @day_one, opening: 1_450, closing: 1_450
-    lay_balance account: gbp, date: @day_two, opening: 1_450, closing: 1_000, market_flow: -450
-    security_journal account: gbp, date: @day_two, qty: -5, price: 0, currency: "EUR"
-
-    second = daily_returns(account_ids: [ gbp.id ]).rows.last
-
-    assert_equal BigDecimal("-562.5"), second.external_flow
-    assert_equal BigDecimal("0"), second.market
-    assert_not second.suppressed
-  end
-
-  # A carry is valued from its first priced row, so the same two steps run
-  # from that row's date: 5 x 100 x 0.8 (EUR->GBP on day three) x 1.25
-  # (GBP->USD on day two) = 500, where EUR->USD on day two read 550 and the
-  # day before the journal itself (GBP->USD 1.4 on day one) 560.
-  test "a carried foreign journal converts through the account's currency" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    day_three = @day_two + 1.day
-    set_rate from: "EUR", to: "GBP", date: day_three, rate: 0.8
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.4
-    set_rate from: "GBP", to: "USD", date: @day_two, rate: 1.25
-    set_rate from: "GBP", to: "USD", date: day_three, rate: 1.5
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.1
-    lay_balance account: gbp, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: gbp, date: @day_two, opening: 1_000, closing: 1_000
-    lay_balance account: gbp, date: day_three, opening: 1_000, closing: 1_400, market_flow: 400
-    security_journal account: gbp, date: @day_two, qty: 5, price: 0, currency: "EUR"
-    gbp.holdings.create!(security: security_under_test, date: day_three, qty: 5, price: 100, amount: 500, currency: "EUR")
-
-    third = daily_returns(account_ids: [ gbp.id ], end_date: day_three).rows.last
-
-    assert_equal BigDecimal("500"), third.external_flow
-    assert_equal BigDecimal("0"), third.market
-    assert_not third.suppressed
-  end
-
-  # A rate to the family's currency does not stand in for the one into the
-  # account's: with no EUR->GBP there is no first step, whatever EUR->USD says.
-  test "a journalled foreign position with no rate into the account's currency is flagged" do
-    gbp = create_portfolio_account(family: @family, currency: "GBP")
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.25
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    lay_balance account: gbp, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: gbp, date: @day_two, opening: 1_000, closing: 1_400, market_flow: 400
-    security_journal account: gbp, date: @day_two, qty: 5, price: 100, currency: "EUR"
-
-    second = daily_returns(account_ids: [ gbp.id ]).rows.last
-
-    assert second.rate_missing
-    assert second.contribution_rate_missing
-    assert second.suppressed
-  end
-
-  # A position moved between two selected accounts is no contribution, but
-  # with no rate into the accounts' currency the move cannot be valued at all,
-  # so the day is short of a rate like any other: rate_missing makes
-  # Performance withhold the time-weighted figures too, not only the
-  # money-weighted ones. Once the rate exists, nothing is flagged.
-  test "an internal journal with no rate into its account's currency flags a missing rate, not contributions" do
-    source = create_portfolio_account(family: @family, currency: "GBP")
-    destination = create_portfolio_account(family: @family, currency: "GBP")
-    set_rate from: "GBP", to: "USD", date: @day_one, rate: 1.25
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    [ source, destination ].each { |account| lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000 }
-    lay_balance account: source, date: @day_two, opening: 1_000, closing: 560, market_flow: -440
-    lay_balance account: destination, date: @day_two, opening: 1_000, closing: 1_440, market_flow: 440
-    security_journal account: source, date: @day_two, qty: -5, price: 100, currency: "EUR"
-    security_journal account: destination, date: @day_two, qty: 5, price: 100, currency: "EUR"
-    ids = [ source.id, destination.id ]
-
-    second = daily_returns(account_ids: ids).rows.last
-
-    assert second.rate_missing, "the move has no rate into the accounts' currency"
-    assert_not second.contribution_rate_missing, "an internal move contributes nothing"
-
-    set_rate from: "EUR", to: "GBP", date: @day_two, rate: 0.88
-
-    assert_not daily_returns(account_ids: ids).rows.last.rate_missing, "a convertible internal move is not flagged"
-  end
-
   # The journals' part of external_flow, on days that also carry cash flows,
   # a buy of the same security, income and a fee.
   test "net security transfers sums the journals and leaves every other entry out" do
@@ -3356,7 +2342,6 @@ class Portfolio::DailyReturnsTest < ActiveSupport::TestCase
     def daily_returns(account_ids: [ @account.id ], start_date: @day_one, end_date: @day_two, currency: @family.currency)
       Portfolio::DailyReturns.new(
         account_ids: account_ids,
-        currency: currency,
         period: Period.custom(start_date: start_date, end_date: end_date)
       )
     end

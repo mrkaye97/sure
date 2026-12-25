@@ -43,24 +43,6 @@ class Holding::PortfolioCacheTest < ActiveSupport::TestCase
     assert_equal [ sale.id, purchase.id ], cache.get_trades(date: 1.day.ago.to_date).map(&:id)
   end
 
-  # The mark is the last conversion's: a rate found on a later call for the
-  # same price clears it, and the default is unmarked.
-  test "a price converted after an earlier miss is no longer marked at 1:1" do
-    date = 1.day.ago.to_date
-    Security::Price.create!(security: @security, date: date, price: 100, currency: "EUR")
-    cache = Holding::PortfolioCache.new(@account)
-
-    ExchangeRate.stubs(:find_or_fetch_rate).returns(nil)
-    assert_equal 100, cache.get_price(@security.id, date).price
-    assert cache.price_at_parity?(@security.id, date)
-
-    ExchangeRate.stubs(:find_or_fetch_rate).returns(OpenStruct.new(rate: 1.1))
-    assert_equal 110, cache.get_price(@security.id, date).price
-    refute cache.price_at_parity?(@security.id, date)
-
-    assert_equal false, Holding::HoldingData.new(security_id: @security.id, date: date).price_at_parity
-  end
-
   test "gets price from DB if available" do
     db_price = 210
 
@@ -473,52 +455,7 @@ class Holding::PortfolioCacheTest < ActiveSupport::TestCase
     assert_equal 100, cache.get_price(security.id, Date.current).price
   end
 
-  test "converts historical prices using the requested date exchange rate" do
-    account = families(:empty).accounts.create!(
-      name: "CHF Brokerage",
-      balance: 10000,
-      currency: "CHF",
-      accountable: Investment.new
-    )
-    holding_date = 2.days.ago.to_date
-
-    ExchangeRate.create!(from_currency: "USD", to_currency: "CHF", date: holding_date, rate: 0.80)
-    ExchangeRate.create!(from_currency: "USD", to_currency: "CHF", date: Date.current, rate: 0.95)
-
-    Holding.create!(
-      security: @security,
-      account: account,
-      date: holding_date,
-      qty: 1,
-      price: 100,
-      amount: 100,
-      currency: "USD"
-    )
-
-    Security::Price.create!(
-      security: @security,
-      date: holding_date,
-      price: 100,
-      currency: "USD"
-    )
-
-    cache = Holding::PortfolioCache.new(account, use_holdings: true)
-    converted_price = cache.get_price(@security.id, holding_date)
-
-    assert_equal BigDecimal("80.0"), converted_price.price
-    assert_equal "CHF", converted_price.currency
-  end
-
   private
-    # A holding the provider reported, not one a sync calculated
-    def provider_holding(security, date:, price:, currency: "USD")
-      @provider_link ||= begin
-        item = @account.family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-        AccountProvider.create!(account: @account, provider: item.coinstats_accounts.create!(name: "Provider", currency: "USD"))
-      end
-      @account.holdings.create!(security: security, date: date, qty: 1, price: price, amount: price, currency: currency, account_provider: @provider_link)
-    end
-
     # Units moved in or out at no price, as a journal or a stock-plan deposit is
     # recorded, or under another label, as a split booked as a trade is
     def create_movement(security, qty:, date:, label: Trade::TRANSFER_LABEL)

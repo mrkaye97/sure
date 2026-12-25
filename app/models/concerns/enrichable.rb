@@ -35,13 +35,13 @@ module Enrichable
   # - Have changed value from the last saved value
   # Returns true if any attributes were actually changed, false otherwise
   def enrich_attributes(attrs, source:, metadata: {}, ignore_locks: false)
-    # Track current values before modification for virtual attributes (like tag_ids)
+    # Track current values before modification for virtual attributes
     current_values = {}
     enrichable_attrs = Array(attrs).reject do |attr_key, attr_value|
       if (locked?(attr_key) && !ignore_locks) || ignored_enrichable_attributes.include?(attr_key)
         true
       else
-        # For virtual attributes (like tag_ids), use the getter method
+        # For virtual attributes, use the getter method
         # For regular attributes, use self[attr_key]
         current_value = if respond_to?(attr_key.to_sym)
           send(attr_key.to_sym)
@@ -51,7 +51,7 @@ module Enrichable
 
         if current_value.is_a?(Array) && attr_value.is_a?(Array)
           current_values[attr_key] = current_value
-          same_enrichable_array?(attr_key, current_value, attr_value)
+          current_value.sort == attr_value.sort
         else
           current_values[attr_key] = current_value
           current_value == attr_value
@@ -75,8 +75,7 @@ module Enrichable
         self.send("#{attr}=", value)
       end
 
-      # A refused save leaves nothing behind: no provenance rows, and no join
-      # rows a virtual setter (tag_ids=) wrote before save ran. The block
+      # A refused save leaves nothing behind: no provenance rows. The block
       # swallows Rollback, so the method returns false and errors stay set.
       raise ActiveRecord::Rollback unless save
       saved = true
@@ -88,7 +87,7 @@ module Enrichable
         end
       end
 
-      # For virtual attributes (like tag_ids), previous_changes won't track them
+      # For virtual attributes, previous_changes won't track them
       # So we need to check if the value actually changed by comparing before/after
       if previous_changes.any?
         was_modified = true
@@ -104,7 +103,7 @@ module Enrichable
 
           old_value = current_values[attr]
           if old_value.is_a?(Array) && new_value.is_a?(Array) && current_value.is_a?(Array)
-            was_modified = true unless same_enrichable_array?(attr, old_value, current_value)
+            was_modified = true unless old_value.sort == current_value.sort
           elsif old_value != current_value
             was_modified = true
           end
@@ -113,7 +112,6 @@ module Enrichable
       end
     end
 
-    reset_collection_caches(enrichable_attrs.map(&:first)) unless saved
 
     # Return whether any attributes were actually saved
     was_modified
@@ -188,22 +186,6 @@ module Enrichable
   end
 
   private
-    # The rollback removes the join rows a collection setter such as tag_ids=
-    # inserted, but not the records it loaded into the association. Resetting
-    # makes the next read go to the database, so the instance stops reporting
-    # the refused ids as current. Errors and plain attributes are untouched.
-    def reset_collection_caches(attr_names)
-      attr_names.each do |attr_name|
-        reflection = self.class.reflect_on_all_associations.find do |r|
-          r.collection? && "#{r.name.to_s.singularize}_ids" == attr_name.to_s
-        end
-        next unless reflection
-
-        association(reflection.name).reset
-        association(reflection.through_reflection.name).reset if reflection.through_reflection?
-      end
-    end
-
     def log_enrichment(attribute_name:, attribute_value:, source:, metadata: {})
       de = DataEnrichment.find_or_create_by(
         enrichable: self,
@@ -218,20 +200,5 @@ module Enrichable
 
     def ignored_enrichable_attributes
       %w[id updated_at created_at]
-    end
-
-    # Whether two values of an array attribute hold the same: as sets where
-    # the model stores the attribute as one (enrichable_set), otherwise in any
-    # order.
-    def same_enrichable_array?(attr, a, b)
-      set = enrichable_set(attr, a)
-      set ? set == enrichable_set(attr, b) : a.sort == b.sort
-    end
-
-    # A model whose setter stores an array attribute as a set (tag_ids=)
-    # overrides this to return the values as that set, comparable with ==;
-    # nil means the attribute is not one.
-    def enrichable_set(_attr, _values)
-      nil
     end
 end

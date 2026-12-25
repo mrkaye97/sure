@@ -8,7 +8,7 @@
         icon: "briefcase",
         label: "Value",
         money: kpis[:value],
-        hint: kpi_hint("As of #{as_of.strftime("%B %d, %Y")}", kpis[:value_unconvertible]) %>
+        hint: "As of #{as_of.strftime("%B %d, %Y")}" %>
 
   <%= render "portfolios/kpi_card",
         icon: "activity",
@@ -22,19 +22,17 @@
         label: "Unrealised P&L",
         money: nil,
         trend: kpis[:unrealized],
-        hint: kpi_unrealized_hint(kpis[:unrealized_missing_cost_basis], kpis[:unrealized_unconvertible]) %>
+        hint: kpi_unrealized_hint(kpis[:unrealized_missing_cost_basis]) %>
 
-  <%# An account whose currency has no rate to the family currency is left
-      out of this figure rather than converted at parity, and so is one whose
-      opening is unknown for an unpriced transfer out, so the hint says how
-      many were. A partial number that does not announce itself reads as a
+  <%# An account whose opening is unknown for an unpriced transfer out is
+      left out of this figure, so the hint says how many were. A partial number that does not announce itself reads as a
       whole one. %>
   <%= render "portfolios/kpi_card",
         icon: "bar-chart-2",
         label: "Period return",
         money: nil,
         trend: kpis[:period_return],
-        hint: kpi_hint(period.comparison_label, kpis[:period_return_unconvertible], kpis[:period_return_unpriced]) %>
+        hint: kpi_hint(period.comparison_label, kpis[:period_return_unpriced]) %>
 
   <%= render "portfolios/kpi_card",
         icon: "wallet",

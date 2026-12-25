@@ -43,12 +43,10 @@ module PortfoliosHelper
   end
 
   # A KPI card's hint. Ordinarily just `label`; when an account has been
-  # withheld for want of an exchange rate, or because units it transferred out
-  # had no price, it also says so, because a partial figure that does not
+  # withheld because units it transferred out had no price, it also says so, because a partial figure that does not
   # announce itself reads as a whole one.
-  def kpi_hint(label, unconvertible_count, unpriced_count = 0)
+  def kpi_hint(label, unpriced_count)
     parts = [ label ]
-    parts << (unconvertible_count == 1 ? "excludes 1 account with no exchange rate" : "excludes #{unconvertible_count} accounts with no exchange rate") unless unconvertible_count.to_i.zero?
     parts << (unpriced_count == 1 ? "excludes 1 account with an unpriced transfer out" : "excludes #{unpriced_count} accounts with an unpriced transfer out") unless unpriced_count.to_i.zero?
     parts.join(" · ")
   end
@@ -58,12 +56,9 @@ module PortfoliosHelper
     "#{covered} of #{total} positions" if covered < total
   end
 
-  # The unrealised P&L card's hint, only when a position is left out of it:
-  # for want of a cost basis, or of an exchange rate.
-  def kpi_unrealized_hint(missing_cost_basis_count, unconvertible_count = 0)
-    parts = []
-    parts << (missing_cost_basis_count == 1 ? "excludes 1 position with no cost basis" : "excludes #{missing_cost_basis_count} positions with no cost basis") if missing_cost_basis_count.positive?
-    parts << (unconvertible_count == 1 ? "excludes 1 position with no exchange rate" : "excludes #{unconvertible_count} positions with no exchange rate") if unconvertible_count.positive?
-    parts.join(" · ").presence
+  # The unrealised P&L card's hint, only when a position is left out of it
+  # for want of a cost basis.
+  def kpi_unrealized_hint(missing_cost_basis_count)
+    (missing_cost_basis_count == 1 ? "excludes 1 position with no cost basis" : "excludes #{missing_cost_basis_count} positions with no cost basis") if missing_cost_basis_count.positive?
   end
 end

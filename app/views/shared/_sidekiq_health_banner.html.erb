@@ -2,7 +2,7 @@
 <%#
   Rendered only to super admins from the global layout (`_htmldoc.html.erb`).
   Regular family members can't act on a Sidekiq outage and would just see a
-  vague warning, so we don't show them anything — the background jobs page
+  vague warning, so we don't show them anything — the Sidekiq page
   this links to is super-admin gated too.
 %>
 
@@ -26,7 +26,8 @@
       <%= render DS::Link.new(
         text: "View background jobs",
         variant: "ghost",
-        href: settings_background_jobs_path,
+        href: sidekiq_web_path,
+        data: { turbo: false },
         icon: "arrow-right"
       ) %>
     </div>

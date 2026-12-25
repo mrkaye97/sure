@@ -1,8 +1,5 @@
 # The performance metric surface for a set of accounts over a period.
 #
-# A value object in the shape of Loan::SimulationResult: constructed
-# with its boundaries, computes once, answers questions.
-#
 # CACHING. The key comes from Family#build_cache_key with
 # `invalidate_on_data_updates: true`, which folds in `latest_sync_completed_at`.
 # `entries_cache_version` -- the key the rest of InvestmentStatement uses -- is
@@ -10,15 +7,10 @@
 # and a daily price sync changes holdings and therefore balances while touching
 # no entry at all. Returns cached on it would stay stale until the user next
 # edited a transaction.
-#
-# The family currency is in the key too. Every figure is converted into it,
-# so a family that changes currency must not be served figures in the previous
-# one. Family#build_cache_key already includes it; it is named here as well so
-# this key does not rely on that.
 class Portfolio::Performance
   # Bumped whenever the meaning of a cached figure changes, so warm caches stop
   # serving the old interpretation under the same name.
-  CACHE_VERSION = "v19".freeze
+  CACHE_VERSION = "v20".freeze
 
   # The balance rows are calendar daily, so the series includes weekends and
   # holidays as structural zeros. Annualising that by the trading-day convention
@@ -69,7 +61,7 @@ class Portfolio::Performance
   end
 
   # Chained daily returns, as a BigDecimal fraction (0.21 == 21%).
-  # nil when there is nothing to report or a rate is missing.
+  # nil when there is nothing to report.
   def time_weighted_return
     metrics[:twr]
   end
@@ -149,7 +141,7 @@ class Portfolio::Performance
   # key to correct it.
   def income
     @income ||= Rails.cache.fetch("#{cache_key}_income") do
-      ActiveRecord::Base.uncached { income_metrics(build_daily_returns) }
+      ActiveRecord::Base.uncached { Portfolio::Income.new(build_daily_returns).to_h }
     end
   end
 
@@ -162,13 +154,6 @@ class Portfolio::Performance
   # change in value, and the UI must not call them time-weighted.
   def flows_known?
     metrics[:flows_known]
-  end
-
-  # True when a currency pair had no rate anywhere in the period, in which
-  # case every return figure is nil and the UI must say why rather than showing
-  # a parity-converted number.
-  def rate_missing?
-    metrics[:rate_missing]
   end
 
   # Days that contribute no return: a zero or negative denominator, or a
@@ -211,12 +196,12 @@ class Portfolio::Performance
   # broken hash.
   #
   # Taken once per instance, so every figure one instance reports comes from
-  # one snapshot: a sync or a rate landing mid-instance moves the key for the
+  # one snapshot: a sync landing mid-instance moves the key for the
   # next instance, not for half of this one's entries.
   def cache_key
     @cache_key ||= family.build_cache_key(
       [
-        "portfolio_performance", CACHE_VERSION, user&.id, family.currency,
+        "portfolio_performance", CACHE_VERSION, user&.id,
         Digest::SHA256.hexdigest(
           [
             account_ids.sort.join(","),
@@ -224,9 +209,6 @@ class Portfolio::Performance
           ].join("|")
         ),
         period.start_date, period.end_date,
-        # A rate stored or corrected changes every converted figure, and the
-        # rate importers touch no family timestamp.
-        ExchangeRate.updated_at_version,
         balances_version
       ].compact.join("_"),
       invalidate_on_data_updates: true
@@ -261,7 +243,7 @@ class Portfolio::Performance
 
     # The series an entry stored under `key` is computed from, built for that
     # key. Rows read through #daily_returns before the key was taken can
-    # predate it -- a sync or a rate stored in between -- and would otherwise
+    # predate it -- a sync in between -- and would otherwise
     # be cached under it and served to every later instance.
     def daily_returns_for(key)
       @daily_returns = nil unless @daily_returns_key == key
@@ -272,20 +254,13 @@ class Portfolio::Performance
     def compute
       rows = daily_returns.rows
       returns = daily_returns.returns
-      rate_missing = daily_returns.rate_missing?
-
       drivers = Portfolio::Drivers.new(daily_returns)
 
-      # A missing rate makes every ratio unsafe, so the figures are
-      # withheld. The drivers are still reported -- they are money, and the
-      # caller can see which part is unexplained -- but nothing is expressed as
-      # a percentage of a value we could not convert.
-      #
       # Applied to the whole scope: see #time_weighted_supported? and
       # #money_weighted_supported?.
-      withhold_time_weighted = rate_missing || !time_weighted_supported?
+      withhold_time_weighted = !time_weighted_supported?
       chained = withhold_time_weighted ? nil : chain(returns)
-      money_weighted_result = rate_missing || !money_weighted_supported?(rows) ? nil : money_weighted(rows)
+      money_weighted_result = money_weighted_supported?(rows) ? money_weighted(rows) : nil
       money_weighted_rate = money_weighted_result&.fetch(:rate)
 
       {
@@ -302,29 +277,17 @@ class Portfolio::Performance
         drivers: drivers.to_h,
         # The rule #money_weighted_supported? applies to each account.
         flows_known: return_scopes.values.all? { |scope| scope.balance_days.zero? || scope.supports_money_weighted_return? },
-        rate_missing: rate_missing,
         suppressed_dates: rows.select(&:suppressed).map(&:date),
         day_count: rows.size
       }
     end
 
-    # The income figures are money and are reported whatever happens, as the
-    # drivers are. The fee ratio is a percentage, so it is withheld on the same
-    # terms as the returns: with a rate missing, fees and value cover only the
-    # currencies that converted, and their ratio would read as the whole
-    # portfolio's.
     def build_daily_returns
       Portfolio::DailyReturns.new(
         account_ids: account_ids,
-        currency: family.currency,
         period: period,
         active_until_dates: active_until_dates
       )
-    end
-
-    def income_metrics(series)
-      income = Portfolio::Income.new(series).to_h
-      series.rate_missing? ? income.merge(fee_ratio: nil) : income
     end
 
     # One day's growth applied to a level, rounded to CHAIN_PRECISION

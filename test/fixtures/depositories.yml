@@ -1,2 +1,3 @@
 one: { }
 two: { subtype: checking }
+savings: { subtype: savings }

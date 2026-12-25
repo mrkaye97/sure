@@ -90,9 +90,7 @@ class AutoMatchesController < ApplicationController
     def cleanup_pending_auto_matches!
       family_transaction_ids = Current.family.transactions.select(:id)
       # Only clean up genuine auto-match suggestions -- both legs still
-      # kind == "standard". A pending transfer imported with a kind already
-      # set (Family::DataImporter) isn't an auto-match
-      # suggestion, so the toggle leaves it in place.
+      # kind == "standard".
       Transfer.pending
         .where(inflow_transaction_id: family_transaction_ids)
         .where(outflow_transaction_id: family_transaction_ids)

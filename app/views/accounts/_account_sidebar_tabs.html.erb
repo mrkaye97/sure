@@ -18,7 +18,7 @@
   <% if family.missing_data_provider? %>
     <div class="mb-3">
       <%= render DS::Alert.new(title: "Missing historical data", variant: :warning) do %>
-        <p class="text-secondary"><%= product_name %> uses third party providers to fetch historical exchange rates, security prices, and more. This data is required to calculate accurate historical account balances.</p>
+        <p class="text-secondary"><%= product_name %> uses third party providers to fetch historical security prices. This data is required to calculate accurate historical account balances.</p>
         <p><%= link_to "Configure your providers here.", settings_hosting_path, class: "underline font-medium" %></p>
       <% end %>
     </div>

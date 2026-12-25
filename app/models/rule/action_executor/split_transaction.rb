@@ -5,7 +5,7 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
   TYPES = [ "fixed", "percentage" ].freeze
   # entries.amount is decimal(19,4).
   AMOUNT_SCALE = 4
-  REFERENCE_ERRORS = { category: :split_category_invalid, merchant: :split_merchant_invalid, tag: :split_tags_invalid }.freeze
+  REFERENCE_ERRORS = { category: :split_category_invalid, merchant: :split_merchant_invalid }.freeze
   MIN_SPLITS = 2
   MAX_SPLITS = 20
   PERCENTAGE_TOTAL_TOLERANCE = 0.01
@@ -27,11 +27,6 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
 
   def merchant_options
     family.merchants.alphabetically.pluck(:name, :id)
-  end
-
-  # Records, not [name, id] pairs: DS::TagSelect renders each tag's color.
-  def tag_records
-    family.tags.alphabetically
   end
 
   def value_display(value)
@@ -147,7 +142,7 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
           total_percentage += share
         end
 
-        unknown = references.unknown(category_id: split["category_id"], merchant_id: split["merchant_id"], tag_ids: split["tag_ids"])
+        unknown = references.unknown(category_id: split["category_id"], merchant_id: split["merchant_id"])
         unknown.map(&:first).uniq.each do |kind|
           errors << [ REFERENCE_ERRORS.fetch(kind), { index: position } ]
         end
@@ -170,29 +165,6 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
       config
     end
 
-    # Rebuilds an imported split config against the importing family. Exports carry names
-    # ("category", "merchant", "tags", see Family::DataExporter#portable_split_value) because ids
-    # don't survive a move to another family. Each reference is resolved through the block,
-    # called as (kind, name:) for a name or (kind, id:) for a raw id, with kind :category,
-    # :merchant or :tag; it returns the local id, or nil to drop a stale or foreign id instead of
-    # failing the whole import on save. Unparseable values are returned as a string unchanged so
-    # Rule::Action's validation can report them.
-    def localize_value(value, &resolve)
-      raw = value.is_a?(Hash) || value.is_a?(Array) ? value.to_json : value.to_s
-      config = parse_config(raw)
-      return raw unless config
-
-      splits = config["splits"].map do |split|
-        split.except("category", "merchant", "tags").merge(
-          "category_id" => localize_reference(split, "category", :category, &resolve),
-          "merchant_id" => localize_reference(split, "merchant", :merchant, &resolve),
-          "tag_ids" => localize_tags(split, &resolve)
-        )
-      end
-
-      config.merge("splits" => splits).to_json
-    end
-
     # Digits a percentage share is rounded to: the currency's minor unit (0 for JPY, 3 for KWD),
     # capped at the 4 decimals entries.amount stores (crypto currencies list 8), so children that
     # sum to the parent in memory still do once saved. Unknown codes fall back to cents.
@@ -200,15 +172,6 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
       [ Money::Currency.new(currency).default_precision, AMOUNT_SCALE ].min
     rescue Money::Currency::UnknownCurrencyError
       2
-    end
-
-    # True when every text inside an imported split value (row names, category/merchant/tag names)
-    # can be stored. A JSON string hides NUL bytes as \u0000 escapes, so it is checked decoded.
-    def acceptable_text?(value)
-      decoded = value.is_a?(String) ? JSON.parse(value) : value
-      DatabaseTextValidator.acceptable?(decoded)
-    rescue JSON::ParserError
-      DatabaseTextValidator.acceptable?(value)
     end
 
     # True if the config has at least one percentage-type split. Pure-fixed configs need an
@@ -292,7 +255,7 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
         {
           name: split["name"],
           amount: amounts[index] * sign,
-          **references.scope(category_id: split["category_id"], merchant_id: split["merchant_id"], tag_ids: split["tag_ids"])
+          **references.scope(category_id: split["category_id"], merchant_id: split["merchant_id"])
         }
       end
     end
@@ -307,26 +270,6 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
         parsed
       rescue JSON::ParserError
         nil
-      end
-
-      def localize_reference(split, key, kind)
-        name = split[key].to_s.strip
-        return yield(kind, name: name) if name.present?
-
-        id = split["#{key}_id"].to_s.strip.downcase
-        yield(kind, id: id) if id.present?
-      end
-
-      # Tags may also come as one comma-separated string, like set_transaction_tags values.
-      def localize_tags(split)
-        ids = if split.key?("tags")
-          names = split["tags"].is_a?(String) ? Rule::Action.decode_multi_value_names(split["tags"]) : Array(split["tags"])
-          names.map { |name| name.to_s.strip }.reject(&:blank?).map { |name| yield(:tag, name: name) }
-        else
-          Array(split["tag_ids"]).map { |id| id.to_s.strip.downcase }.reject(&:blank?).map { |id| yield(:tag, id: id) }
-        end
-
-        ids.compact.uniq
       end
 
       # Non-finite values ("NaN", "Infinity") parse fine but can never be a real share, and NaN

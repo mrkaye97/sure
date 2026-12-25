@@ -42,10 +42,8 @@
                      amount: (-child.amount).to_f,
                      category_id: child.entryable.try(:category_id),
                      merchant_id: child.entryable.try(:merchant_id),
-                     tag_ids: child.entryable.try(:tag_ids) || [],
                      categories: @categories,
-                     merchants: @merchants,
-                     tags: @tags %>
+                     merchants: @merchants %>
         <% end %>
       </div>
 
@@ -53,8 +51,7 @@
         <%= render "splits/row",
                    index: "ROW_IDX_PLACEHOLDER",
                    categories: @categories,
-                   merchants: @merchants,
-                   tags: @tags %>
+                   merchants: @merchants %>
       </template>
 
       <%# Add split button %>

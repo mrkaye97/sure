@@ -65,7 +65,10 @@ class Entry < ApplicationRecord
   # status is ever renamed or added.
   RECONCILED_STATUS_CYCLE = reconciled_statuses.keys.freeze
 
-  validates :date, :name, :amount, :currency, presence: true
+  attribute :currency, default: "USD"
+
+  validates :date, :name, :amount, presence: true
+  validates :currency, inclusion: { in: [ "USD" ] }
   validates :date, uniqueness: { scope: [ :account_id, :entryable_type ] }, if: -> { valuation? }
   validates :date, comparison: { greater_than: -> { min_supported_date } }
   validates :external_id, uniqueness: { scope: [ :account_id, :source ] }, if: -> { external_id.present? && source.present? }
@@ -210,8 +213,7 @@ class Entry < ApplicationRecord
   # Uses Transaction::UNCATEGORIZED_EXCLUDED_KINDS rather than TRANSFER_KINDS so
   # the badge count and Quick Categorize wizard cover exactly what the
   # Transactions "Uncategorized" filter lists — notably the budget-tracked
-  # loan_payment / investment_contribution transfers the dashboard already
-  # counts, which were previously uncategorizable from any surface (#2592).
+  # investment_contribution transfers the dashboard already counts, which were previously uncategorizable from any surface (#2592).
   scope :uncategorized_transactions, -> {
     joins(:account)
       .joins("INNER JOIN transactions ON transactions.id = entries.entryable_id AND entries.entryable_type = 'Transaction'")
@@ -486,16 +488,13 @@ class Entry < ApplicationRecord
 
   # What rules can read from this transaction. Taken before an edit and passed
   # to apply_immediate_rules_later, so an edit that changed nothing (same
-  # values, or only fields the person may not change) runs no rules. Tags are
-  # read from the database, since toggle_tag! bypasses the loaded association,
-  # unless the caller already has them.
-  def rule_input_snapshot(tag_ids: nil)
+  # values, or only fields the person may not change) runs no rules.
+  def rule_input_snapshot
     return unless transaction?
 
     [
       attributes.except(*RULE_INPUT_IGNORED_COLUMNS),
-      entryable.attributes.except(*RULE_INPUT_IGNORED_COLUMNS),
-      (tag_ids || Tagging.where(taggable: entryable).pluck(:tag_id)).map(&:to_s).sort
+      entryable.attributes.except(*RULE_INPUT_IGNORED_COLUMNS)
     ]
   end
 
@@ -741,19 +740,18 @@ class Entry < ApplicationRecord
         amount: month == 12 ? amount - monthly_amount * 11 : monthly_amount,
         date: Date.new(date.year, month),
         category_id: entryable.category_id,
-        merchant_id: entryable.merchant_id,
-        tag_ids: entryable.tag_ids
+        merchant_id: entryable.merchant_id
       }
     end
   end
 
   # Splits this entry into child entries. Marks parent as excluded.
   #
-  # @param splits [Array<Hash>] array of { name:, amount:, notes:, category_id:, merchant_id:, tag_ids:, excluded: } hashes.
-  #   merchant_id and tag_ids are optional per split and fall back to the parent's merchant / no tags.
+  # @param splits [Array<Hash>] array of { name:, amount:, notes:, category_id:, merchant_id:, excluded: } hashes.
+  #   merchant_id is optional per split and falls back to the parent's merchant.
   #   An optional date: overrides the parent's date.
   # @param lock_attributes [Boolean] locks the category and merchant each split sets on its child, so
-  #   rules further down (or a later run) don't overwrite them. Tags are only ever added by rules.
+  #   rules further down (or a later run) don't overwrite them.
   # @return [Array<Entry>] the created child entries
   def split!(splits, lock_attributes: false)
     total = splits.sum { |s| s[:amount].to_d }
@@ -766,7 +764,6 @@ class Entry < ApplicationRecord
         child_transaction = Transaction.new(
           category_id: split_attrs[:category_id],
           merchant_id: split_attrs[:merchant_id].presence || entryable.try(:merchant_id),
-          tag_ids: split_attrs[:tag_ids] || [],
           kind: entryable.try(:kind),
           investment_activity_label: entryable.try(:investment_activity_label)
         )
@@ -887,22 +884,13 @@ class Entry < ApplicationRecord
     #
     # No authorization happens here: callers must scope the relation to entries
     # the user may change (e.g. Current.accessible_entries), and must resolve
-    # category, merchant and tag IDs through the family.
-    #
-    # Tags are handled separately from other entryable attributes because they use
-    # a join table (taggings) rather than a direct column. This means:
-    # - category_id: nil means "no category" (column value)
-    # - tag_ids: [] means "delete all taggings" (join table operation)
-    #
-    # To avoid accidentally clearing tags when only updating other fields,
-    # tags are only modified when explicitly requested via update_tags: true.
+    # category and merchant IDs through the family.
     #
     # With a block, yields each transaction entry whose values actually changed
     # (see Entry#rule_input_snapshot), e.g. to run immediate rules on them.
     #
     # @param bulk_update_params [Hash] The parameters to update
-    # @param update_tags [Boolean] Whether to update tags (default: false)
-    def bulk_update!(bulk_update_params, update_tags: false)
+    def bulk_update!(bulk_update_params)
       bulk_attributes = {
         date: bulk_update_params[:date],
         notes: bulk_update_params[:notes],
@@ -914,10 +902,7 @@ class Entry < ApplicationRecord
         }.compact_blank
       }.compact_blank
 
-      tag_ids = Array.wrap(bulk_update_params[:tag_ids]).reject(&:blank?)
-      has_updates = bulk_attributes.present? || update_tags
-
-      return 0 unless has_updates
+      return 0 if bulk_attributes.blank?
 
       updated_count = 0
 
@@ -954,19 +939,9 @@ class Entry < ApplicationRecord
             Set.new
           end
 
-        # Tags before the edit for all entries in one query, not one per entry.
-        tag_ids_before = if block_given?
-          Tagging.where(taggable_type: "Transaction", taggable_id: locked_entries.map(&:entryable_id))
-                 .pluck(:taggable_id, :tag_id)
-                 .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
-        end
-
         locked_entries.each do |entry|
           changed = false
-          if block_given?
-            tags_before = tag_ids_before.fetch(entry.entryable_id, [])
-            before = entry.rule_input_snapshot(tag_ids: tags_before)
-          end
+          before = entry.rule_input_snapshot if block_given?
           # Whether this row's changes should lock saved attributes / mark
           # user-modified. Reconciling is a verification action, not an
           # edit — the single-row Entry#advance_reconciled_status! (used by
@@ -990,8 +965,7 @@ class Entry < ApplicationRecord
             # A matched transfer leg keeps its date, and only the outflow of a
             # categorizable transfer owns a category. Never apply a merchant
             # to a transfer. This also preserves the categorize wizard, which
-            # intentionally includes loan_payment and investment_contribution
-            # outflows.
+            # intentionally includes investment_contribution outflows.
             if transfer_leg_entry_ids.include?(entry.id)
               attrs.delete(:date)
 
@@ -1022,24 +996,12 @@ class Entry < ApplicationRecord
             end
           end
 
-          # Handle tags separately - only when explicitly requested
-          if update_tags && entry.transaction?
-            entry.transaction.tag_ids = tag_ids
-            entry.transaction.save!
-            entry.entryable.lock_attr!(:tag_ids) if entry.transaction.tags.any?
-            changed = true
-            lockable_change = true
-          end
-
           if changed
             if lockable_change
               entry.lock_saved_attributes!
               entry.mark_user_modified!
             end
-            if block_given?
-              tags_after = update_tags && entry.transaction? ? entry.transaction.tag_ids : tags_before
-              yield entry if before != entry.rule_input_snapshot(tag_ids: tags_after)
-            end
+            yield entry if block_given? && before != entry.rule_input_snapshot
             updated_count += 1
           end
         end

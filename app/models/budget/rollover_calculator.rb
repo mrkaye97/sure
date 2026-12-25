@@ -133,7 +133,6 @@ class Budget::RolloverCalculator
         digest_of(family.accounts.select(:id, :status, :exclude_from_reports)),
         family.tax_advantaged_account_ids.sort.join(","),
         family.entries_cache_version,
-        ExchangeRate.where(to_currency: family.currency).updated_at_version,
         family.updated_at.to_f
       ].join("|")
     end

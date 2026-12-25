@@ -2,11 +2,7 @@
   <%= render "imports/nav", import: @import %>
 <% end %>
 
-<% previous_path = case @import
-  when MonarchImport then import_configuration_path(@import)
-  else import_confirm_path(@import)
-end %>
-<%= content_for :previous_path, previous_path %>
+<%= content_for :previous_path, import_confirm_path(@import) %>
 
 <% if @import.importing? %>
   <%= render "imports/importing", import: @import %>

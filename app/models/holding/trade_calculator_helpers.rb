@@ -7,27 +7,23 @@ module Holding::TradeCalculatorHelpers
 
   private
     # The per-share figures the user locked on this account's holdings, by
-    # security and date, in the account's currency as the lot books count.
+    # security and date.
     # Each is the basis of the units held at the end of its date, up to the
     # quantity it was set for (nil: every unit held), so the calculators
     # restate the position there and roll later trades forward from it. Rows a
     # lock was only carried onto (cost_basis_carried) are not the user's
     # statement, so they are left out. The figure is the one the user stated
     # (cost_basis_locked_unit_cost), not the blend the lock row may show; a
-    # lock without one reads cost_basis. A figure with no rate for its day is
-    # left out too, rather than read as the account's currency.
+    # lock without one reads cost_basis.
     def manual_cost_bases
       @manual_cost_bases ||= begin
         stated = Arel.sql("COALESCE(holdings.cost_basis_locked_unit_cost, holdings.cost_basis)")
         scope = account.holdings.where(cost_basis_locked: true, cost_basis_carried: false)
           .where("COALESCE(holdings.cost_basis_locked_unit_cost, holdings.cost_basis) IS NOT NULL")
         scope = scope.where(security_id: @security_ids) if @security_ids
-        # Account-currency rows sort last, so on a date locked in two currencies they win.
-        scope.order(Arel.sql("holdings.currency = #{ActiveRecord::Base.connection.quote(account.currency)}"))
-          .pluck(:security_id, :date, stated, :currency, :cost_basis_locked_qty, :cost_basis_locked_at)
-          .each_with_object(Hash.new { |h, k| h[k] = {} }) do |(security_id, date, cost, currency, qty, locked_at), bases|
-            converted = currency == account.currency ? cost : manual_cost_in_account_currency(cost, currency, date)
-            bases[security_id][date] = ManualCostBasis.new(security_id:, date:, cost: converted, qty:, locked_at:) if converted
+        scope.pluck(:security_id, :date, stated, :cost_basis_locked_qty, :cost_basis_locked_at)
+          .each_with_object(Hash.new { |h, k| h[k] = {} }) do |(security_id, date, cost, qty, locked_at), bases|
+            bases[security_id][date] = ManualCostBasis.new(security_id:, date:, cost:, qty:, locked_at:)
           end
       end
     end
@@ -64,12 +60,6 @@ module Holding::TradeCalculatorHelpers
         .each_with_index.to_h { |entry, index| [ entry.id, index ] }
     end
 
-    def manual_cost_in_account_currency(cost, currency, date)
-      Money.new(cost, currency).exchange_to(account.currency, date: date).amount
-    rescue Money::ConversionError
-      nil
-    end
-
     # A book that keeps no lots (the tracker before lots) has none to give.
     def lots_from(books)
       books.filter_map { |security_id, book| [ security_id, book.ledger ] if book.respond_to?(:ledger) }.to_h
@@ -98,20 +88,6 @@ module Holding::TradeCalculatorHelpers
         .pluck(:source_entry_id, :manual_total_cost).to_h
     end
 
-    # Converts a trade's price into the account's currency at the rate of the
-    # day it was made, or nil when there is no rate for that day.
-    def converted_trade_price(trade, date:)
-      convert_to_account_currency(trade.price, trade, date: date)
-    end
-
-    # Same, for the fee the trade was charged.
-    def converted_trade_fee(trade, date:)
-      fee = trade.fee || 0
-      return fee if fee.zero?
-
-      convert_to_account_currency(fee, trade, date: date)
-    end
-
     # What the units actually cost, per unit.
     #
     # An acquisition fee is part of the cost of the position, so it belongs in
@@ -126,29 +102,9 @@ module Holding::TradeCalculatorHelpers
     # Trade#calculate_realized_gain_loss, which does not deduct it yet. A
     # disposal's price is returned unchanged rather than as a fee-adjusted figure
     # that nothing should use.
-    def effective_trade_price(trade, date:)
-      price = converted_trade_price(trade, date: date)
-      return price unless trade.qty&.positive?
+    def effective_trade_price(trade)
+      return trade.price unless trade.qty&.positive? && trade.fee.to_d.nonzero?
 
-      fee = converted_trade_fee(trade, date: date)
-      return nil if price.nil? || fee.nil?
-      return price if fee.zero?
-
-      price + (fee / trade.qty)
-    end
-
-    # The rate on the trade's own day: a basis is what was paid then, and must
-    # not drift with the exchange rate afterwards. A rate the trade carries
-    # itself (`extra["exchange_rate"]`, e.g. IBKR's fx_rate_to_base) comes
-    # first, as it does for the cash balance in Balance::SyncCache. No rate means
-    # the amount in the account's currency is unknown -- not the raw figure,
-    # which is what a rate of 1.0 would give -- the same answer
-    # Trade#calculate_realized_gain_loss gives.
-    def convert_to_account_currency(amount, trade, date:)
-      Money.new(amount, trade.currency)
-        .exchange_to(account.currency, date: date, custom_rate: trade.exchange_rate)
-        .amount
-    rescue Money::ConversionError
-      nil
+      trade.price + (trade.fee / trade.qty)
     end
 end

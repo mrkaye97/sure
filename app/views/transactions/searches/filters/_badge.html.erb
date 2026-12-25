@@ -45,10 +45,6 @@
     <div class="flex items-center gap-2 px-1">
       <p><%= Merchant.no_merchant_name %></p>
     </div>
-  <% elsif param_key == "tags" && param_value == Tag::UNTAGGED_FILTER_VALUE %>
-    <div class="flex items-center gap-2 px-1">
-      <p><%= Tag.untagged_name %></p>
-    </div>
   <% elsif param_key == "reconcile_status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon(reconcile_status_icon(param_value), size: "sm") %>
@@ -72,11 +68,6 @@
     <div class="flex items-center gap-2 px-1">
       <%= icon("map", size: "sm") %>
       <p>Budget: <%= @budget_filter&.name %></p>
-    </div>
-  <% elsif param_key == "attachment_status" %>
-    <div class="flex items-center gap-2 px-1">
-      <%= icon("paperclip", size: "sm") %>
-      <p><%= "#{param_value.humanize} attachment" %></p>
     </div>
   <% else %>
     <div class="flex items-center gap-2 px-1">

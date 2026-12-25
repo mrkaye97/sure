@@ -43,43 +43,24 @@ class InvestmentStatement
     return cash unless journals.exists?
 
     # An earlier journal can first acquire a price in this period. The daily
-    # returns query handles that carry, in-scope pairs, splits and dated FX.
-    flows = Portfolio::DailyReturns.new(account_ids: investment_account_ids, currency: family.currency, period: period)
+    # returns query handles that carry, in-scope pairs and splits.
+    flows = Portfolio::DailyReturns.new(account_ids: investment_account_ids, period: period)
     cash + Money.new(flows.net_security_transfers, family.currency)
   end
 
   # Total portfolio value across all investment accounts. A balance stored as
   # NULL counts as zero.
   def portfolio_value
-    investment_accounts.sum { |a| convert_to_family_currency(a.balance || 0, a.currency) }
+    investment_accounts.sum { |a| a.balance || 0 }
   end
 
   def portfolio_value_money
     Money.new(portfolio_value, family.currency)
   end
 
-  # How many investment accounts #portfolio_value leaves out because their
-  # currency has no rate into the family currency.
-  def portfolio_value_unconvertible_count
-    investment_accounts.to_a.count { |a| !convertible?(a.currency) }
-  end
-
-  # The currencies with no rate into the family currency in which the
-  # allocation drops value: those of the investment accounts with a positive
-  # balance or a positive current holding, and those of the positive
-  # holdings themselves. An empty or negative account with no holdings, or a
-  # closed position, drops nothing, so its currency is not named.
-  def unconvertible_currencies
-    positive_holdings = current_holdings.select { |h| h.amount.positive? }
-    holding_account_ids = positive_holdings.map(&:account_id).to_set
-    accounts = investment_accounts.select { |a| (a.balance || 0).positive? || holding_account_ids.include?(a.id) }
-    currencies = accounts.map(&:currency) + positive_holdings.map(&:currency)
-    currencies.compact.uniq.reject { |currency| convertible?(currency) }.sort
-  end
-
   # Total cash in investment accounts
   def cash_balance
-    investment_accounts.sum { |a| convert_to_family_currency(a.cash_balance, a.currency) }
+    investment_accounts.sum(&:cash_balance)
   end
 
   def cash_balance_money
@@ -95,9 +76,7 @@ class InvestmentStatement
     Money.new(holdings_value, family.currency)
   end
 
-  # All current holdings across investment accounts. Holdings are returned in
-  # their native currency; callers that aggregate across accounts must convert
-  # to family currency via convert_to_family_currency.
+  # All current holdings across investment accounts.
   #
   # Memoized: top_holdings, allocation, unrealized_gains, unrealized_gains_trend,
   # and day_change each call this, so an unmemoized version ran the same
@@ -122,15 +101,12 @@ class InvestmentStatement
   # family-currency value. Weight is a share of the valued portfolio,
   # cash included (see weight_denominator).
   # Presence is gated on holdings, not Account#balance, so a stale zero
-  # portfolio_value still surfaces real positions. A security held only in
-  # currencies with no rate to the family currency is listed last, with no
-  # amount, weight or trend; one held partly so is valued at its rated
-  # positions.
+  # portfolio_value still surfaces real positions.
   def top_holdings(limit: 5)
     rolled_up = holdings_rolled_up_by_security
     return [] if rolled_up.empty?
 
-    total = weight_denominator(rolled_up.sum { |_, value, _| value || 0 })
+    total = weight_denominator(rolled_up.sum { |_, value, _| value })
 
     # Rank/limit on value first; only then compute cost-basis trends for the
     # rows that will be rendered. The cost basis behind them is preloaded for
@@ -140,10 +116,9 @@ class InvestmentStatement
       .map do |security, value, holdings|
         HoldingAllocation.new(
           security: security,
-          amount: value && Money.new(value, family.currency),
+          amount: Money.new(value, family.currency),
           weight: weight_of(value, total),
-          trend: combined_holding_trend(priced_holdings(holdings)),
-          unvalued_positions: holdings.size - valued_holdings(holdings).size
+          trend: combined_holding_trend(priced_holdings(holdings))
         )
       end
   end
@@ -158,20 +133,16 @@ class InvestmentStatement
   # only. Not Account#cash_balance, which can be stale or default to the whole
   # balance; and not one residual across the portfolio, which would let one
   # account's margin net against another account's cash.
-  #
-  # A security with no valued position is listed with no amount or weight,
-  # though the allocation segments (#allocation_by) leave it out.
   def allocation
     rolled_up = holdings_rolled_up_by_security
-    total = weight_denominator(rolled_up.sum { |_, value, _| value || 0 })
+    total = weight_denominator(rolled_up.sum { |_, value, _| value })
 
     rows = rolled_up.map do |security, value, holdings|
       HoldingAllocation.new(
         security: security,
-        amount: value && Money.new(value, family.currency),
+        amount: Money.new(value, family.currency),
         weight: weight_of(value, total),
-        trend: combined_holding_trend(priced_holdings(holdings)),
-        unvalued_positions: holdings.size - valued_holdings(holdings).size
+        trend: combined_holding_trend(priced_holdings(holdings))
       )
     end
 
@@ -181,8 +152,7 @@ class InvestmentStatement
         security: nil,
         amount: Money.new(cash, family.currency),
         weight: weight_of(cash, total),
-        trend: nil,
-        unvalued_positions: 0
+        trend: nil
       )
     end
 
@@ -190,17 +160,15 @@ class InvestmentStatement
   end
 
   # Allocation of the portfolio grouped by a classification column of the
-  # security, by :account, :currency or :kind (cash, standard), or by
+  # security, by :account or :kind (cash, standard), or by
   # :security (the #allocation roll-up).
   # Every grouping measures the same portfolio: the holdings plus each
   # account's cash -- its balance less its holdings, positive only
   # (`positive_account_cash`) -- placed where the grouping says cash belongs.
   # So every grouping and every level of the drill-down sums to the same
   # total, and weights sum to 100 within rounding. Segments are sorted largest
-  # first. Amounts convert to the family currency at the latest rate. A
-  # position in a currency with no rate is left out, and so is the cash of an
-  # account that holds one (`positive_account_cash`).
-  ALLOCATION_GROUPINGS = %w[security asset_class asset_sub_class sector region account currency kind].freeze
+  # first.
+  ALLOCATION_GROUPINGS = %w[security asset_class asset_sub_class sector region account kind].freeze
 
   # The bucket a holding falls into when the column it is grouped by is empty.
   # It is a real segment, not a gap, so a portfolio of unclassified securities
@@ -214,7 +182,7 @@ class InvestmentStatement
   CASH_SUB_CLASS = "cash".freeze
 
   # One level down from a classification segment: asset class -> sub-class ->
-  # positions. Security, sector, region, account, currency and kind do not
+  # positions. Security, sector, region, account and kind do not
   # nest, so they return [].
   #
   # `parent` is the asset class the sub-class was reached through. A sub-class
@@ -234,7 +202,6 @@ class InvestmentStatement
   def allocation_by(by)
     case by.to_s
     when "account" then allocation_by_account
-    when "currency" then allocation_by_currency
     when "kind" then allocation_by_kind
     when "asset_class" then allocation_by_classification(:asset_class, cash_bucket: CASH_ASSET_CLASS)
     when "asset_sub_class" then allocation_by_classification(:asset_sub_class, cash_bucket: CASH_SUB_CLASS)
@@ -273,7 +240,7 @@ class InvestmentStatement
     rolled_up = holdings_rolled_up_by_security
     return [] if rolled_up.empty?
 
-    total = weight_denominator(rolled_up.sum { |_, value, _| value || 0 })
+    total = weight_denominator(rolled_up.sum { |_, value, _| value })
 
     rows = rolled_up.map do |security, value, positions|
       build_holdings_table_row(security, value, positions, total)
@@ -345,7 +312,7 @@ class InvestmentStatement
   def unrealized_gains
     holdings_with_avg_costs.sum do |holding|
       trend = holding.trend
-      trend ? convert_to_family_currency(trend.value, holding.currency) : 0
+      trend ? trend.value.amount : 0
     end
   end
 
@@ -368,17 +335,11 @@ class InvestmentStatement
     holdings = holdings_with_avg_costs
     return nil if holdings.empty?
 
-    # Only include holdings with known cost basis in the calculation, and a
-    # currency that converts: one without a rate would add zero to both legs.
-    holdings_with_cost_basis = holdings.select { |h| h.avg_cost && convertible?(h.currency) }
+    holdings_with_cost_basis = holdings.select(&:avg_cost)
     return nil if holdings_with_cost_basis.empty?
 
-    current = holdings_with_cost_basis.sum do |h|
-      convert_to_family_currency(h.amount, h.currency)
-    end
-    previous = holdings_with_cost_basis.sum do |h|
-      convert_to_family_currency(h.qty * h.avg_cost.amount, h.currency)
-    end
+    current = holdings_with_cost_basis.sum(&:amount)
+    previous = holdings_with_cost_basis.sum { |h| h.qty * h.avg_cost.amount }
 
     Trend.new(
       current: Money.new(current, family.currency),
@@ -392,36 +353,19 @@ class InvestmentStatement
     holdings_with_avg_costs.count { |holding| !holding.security.cash? && holding.avg_cost.nil? }
   end
 
-  # How many holdings with a cost basis #unrealized_gains_trend leaves out
-  # because their currency has no rate into the family currency.
-  def unrealized_unconvertible_count
-    holdings_with_avg_costs.count { |holding| holding.avg_cost && !convertible?(holding.currency) }
-  end
-
-  # How many investment accounts #period_return_trend leaves out of the
-  # period because a balance it reads has no rate into the family currency.
-  # Zero when everything converts, which is the ordinary case.
-  def period_return_unconvertible_count(period: Period.current_month)
-    period_return_unconvertible_account_ids(period).length
-  end
-
   # How many investment accounts #period_return_trend leaves out of the
   # period because what a first row opened holding is unknown: a journal out
-  # with nothing to price it that day. One already counted by
-  # #period_return_unconvertible_count is not counted again.
+  # with nothing to price it that day.
   def period_return_unpriced_count(period: Period.current_month)
-    (period_return_unpriced_journal_account_ids(period) - period_return_unconvertible_account_ids(period)).length
+    period_return_unpriced_journal_account_ids(period).length
   end
 
-  # An account with a balance in a currency that has no rate into the family
-  # currency is left out of both legs, so the start value and the flows cover
-  # the same accounts, and so is one whose opening is unknown.
-  # #period_return_unconvertible_count and #period_return_unpriced_count say
-  # how many were left out, so a caller can show the figure as partial.
+  # An account whose opening is unknown is left out of both legs, so the start
+  # value and the flows cover the same accounts. #period_return_unpriced_count
+  # says how many were left out, so a caller can show the figure as partial.
   def period_return_trend(period: Period.current_month)
     currency = family.currency
-    account_ids = investment_account_ids - period_return_unconvertible_account_ids(period) -
-                  period_return_unpriced_journal_account_ids(period)
+    account_ids = investment_account_ids - period_return_unpriced_journal_account_ids(period)
     return nil if account_ids.empty?
 
     # An account's first-ever row that opens with nothing in
@@ -431,24 +375,20 @@ class InvestmentStatement
     # sales moved (see openings_by_date in Portfolio::DailyReturns), priced as
     # #period_return_opening_trades_sql prices them.
     absolute_return = ActiveRecord::Base.connection.select_value(
-      splice_opening_trade_rate(ActiveRecord::Base.sanitize_sql_array([
+      ActiveRecord::Base.sanitize_sql_array([
         <<~SQL.squish,
           SELECT COALESCE(SUM(
             CASE WHEN opening.first_row
                  THEN COALESCE(traded.value, 0) - (b.non_cash_inflows - b.non_cash_outflows)
                  ELSE b.net_market_flows
-            END * #{ExchangeRate.rate_sql(from: "b.currency", to: ":currency", on: "b.date")}), 0)
+            END), 0)
           FROM balances b
           JOIN accounts a ON a.id = b.account_id
           CROSS JOIN LATERAL (
             SELECT #{period_return_first_row_sql} AS first_row
           ) opening
           LEFT JOIN (
-            SELECT ot.account_id, ot.date,
-                   SUM(ot.local_value * CASE WHEN ot.stored_rate IS NOT NULL
-                                             THEN ot.stored_rate
-                                             ELSE #{Portfolio::DailyReturns.entry_rate_lookup("ot.price_currency", "ot.date", to: "ot.account_currency")}
-                                        END) AS value
+            SELECT ot.account_id, ot.date, SUM(ot.value) AS value
             FROM (#{period_return_opening_trades_sql}) ot
             GROUP BY ot.account_id, ot.date
           ) traded ON traded.account_id = b.account_id AND traded.date = b.date
@@ -458,25 +398,22 @@ class InvestmentStatement
             AND b.date BETWEEN :start_date AND :end_date
         SQL
         {
-          currency: currency,
           account_ids: account_ids,
           family_id: family.id,
           start_date: period.date_range.begin,
           end_date: period.date_range.end
         }
-      ]))
+      ])
     ).to_d
 
     period_start = period.date_range.begin
 
     # Single query for all accounts' most recent pre-period balance (strict < to avoid
     # double-counting the first day's net_market_flows in both the denominator and absolute_return).
-    # FX conversion is done in SQL (matching absolute_return) so balance rows whose currency
-    # differs from the account's current currency (e.g. after a currency change) are still picked up.
     start_value = ActiveRecord::Base.connection.select_value(
       ActiveRecord::Base.sanitize_sql_array([
         <<~SQL.squish,
-          SELECT COALESCE(SUM(b.end_balance * #{ExchangeRate.rate_sql(from: "b.currency", to: ":currency", on: ":period_start")}), 0)
+          SELECT COALESCE(SUM(b.end_balance), 0)
           FROM accounts a
           INNER JOIN balances b ON b.account_id = a.id
           INNER JOIN (
@@ -490,7 +427,7 @@ class InvestmentStatement
             AND a.family_id = :family_id
             AND a.status IN ('draft', 'active')
         SQL
-        { account_ids: account_ids, period_start: period_start, family_id: family.id, currency: currency }
+        { account_ids: account_ids, period_start: period_start, family_id: family.id }
       ])
     ).to_d
 
@@ -531,7 +468,7 @@ class InvestmentStatement
   end
 
   # The snapshot before each current holding, keyed by the current holding's
-  # id: the latest row for the same account, security and currency dated
+  # id: the latest row for the same account and security dated
   # before the current row, which is what Holding#day_change compares
   # against. One query for every holding rather than one per holding, so a
   # page that lists every position does not issue a query per row. Memoized
@@ -541,9 +478,6 @@ class InvestmentStatement
       current_ids = current_holdings.map(&:id)
 
       if current_ids.any?
-        # Keyed by the current holding, not by account and security: a provider
-        # can report one security in two currencies, and each current row has
-        # its own previous snapshot in its own currency.
         Holding.find_by_sql([ <<~SQL.squish, { current_ids: current_ids } ]).index_by(&:current_holding_id)
           SELECT prior.*, current_holdings.id AS current_holding_id
           FROM holdings current_holdings
@@ -552,7 +486,6 @@ class InvestmentStatement
             FROM holdings
             WHERE holdings.account_id = current_holdings.account_id
               AND holdings.security_id = current_holdings.security_id
-              AND holdings.currency = current_holdings.currency
               AND holdings.date < current_holdings.date
             ORDER BY holdings.date DESC
             LIMIT 1
@@ -590,8 +523,8 @@ class InvestmentStatement
   end
 
   # [covered, total]: how many current holdings #day_change sums, against how
-  # many there are. A holding without an amount or a previous snapshot, or in
-  # a currency with no rate into the family currency, is left out of it.
+  # many there are. A holding without an amount or a previous snapshot
+  # is left out of it.
   def day_change_coverage
     [ day_change_legs.size, current_holdings.to_a.size ]
   end
@@ -648,7 +581,6 @@ class InvestmentStatement
     Portfolio::RealizedGains.new(
       accounts: historical_scope.accounts,
       period: period,
-      currency: family.currency,
       active_until_dates: historical_scope.active_until_dates
     )
   end
@@ -656,12 +588,6 @@ class InvestmentStatement
   # Investment accounts
   def investment_accounts
     @investment_accounts ||= account_scope ? all_investment_accounts.where(id: account_scope) : all_investment_accounts
-  end
-
-  # An account's balance in the family's currency, at today's rate, as the
-  # sidebar's balance order reads it; 0 when the currency has no rate.
-  def family_balance(account)
-    convert_to_family_currency(account.balance, account.currency)
   end
 
   private
@@ -738,10 +664,6 @@ class InvestmentStatement
     #   history start, which provider holdings' dates and securities
     #   decide, so deleting or remapping a holding can move the value and
     #   holdings-value charts' first date without a sync.
-    # - exchange rates (every kind): every series is converted to the family
-    #   currency, and the exchange-rate job stores or backfills a rate
-    #   without a sync or an account write, as the net worth series' keys
-    #   allow for.
     # - the history trim (every kind): it decides the series' first point, and
     #   nothing else in the key moves when only the trim does.
     # - the date format (every kind): a cached series holds its
@@ -761,8 +683,6 @@ class InvestmentStatement
         "start-#{series_history_start}-own-history-empty-before-user-activity",
         ("accounts-#{Digest::MD5.hexdigest(account_scope.join(","))}" if account_scope),
         user&.id,
-        ExchangeRate::CONVERSION_CACHE_VERSION,
-        ExchangeRate.updated_at_version,
         family.date_format,
         holdings_version,
         period.start_date,
@@ -786,70 +706,21 @@ class InvestmentStatement
       end
     end
 
-    # Today's rates for every currency present on the family's investment
-    # accounts and their holdings. Mirrors BalanceSheet::AccountTotals#exchange_rates.
-    def exchange_rates
-      @exchange_rates ||= begin
-        account_currencies = investment_accounts.map(&:currency)
-        holding_currencies = Holding.where(account_id: investment_account_ids).distinct.pluck(:currency)
-        foreign = (account_currencies + holding_currencies)
-                    .compact
-                    .uniq
-                    .reject { |c| c == family.currency }
-        ExchangeRate.rates_for(foreign, to: family.currency, date: Date.current)
-      end
-    end
-
-    # Unwrap Money first because this codebase's Money (lib/money.rb) ignores
-    # the currency arg of `Money.new` when the payload is already a Money, and
-    # `Money * numeric` preserves the source currency — so multiplying a
-    # foreign-currency Money by a rate would FX-scale the amount but keep the
-    # wrong currency label, corrupting downstream sums.
-    #
-    # A currency with no rate at all converts to 0: the amount is left out of
-    # every sum here rather than counted at 1. Both sides of a trend
-    # come from the same holding, so they drop out together.
-    def convert_to_family_currency(amount, from_currency)
-      return amount if amount.nil?
-      numeric = amount.is_a?(Money) ? amount.amount : amount
-      rate = family_rate(from_currency)
-      rate ? numeric * rate : 0
-    end
-
-    # The one test for whether a currency converts: 1 for the family currency,
-    # the latest stored rate otherwise, nil when there is none.
-    def family_rate(currency)
-      currency == family.currency ? 1 : exchange_rates[currency]
-    end
-
-    # Positions with a value in the family currency.
-    def valued_holdings(holdings)
-      holdings.select { |holding| family_rate(holding.currency) }
-    end
-
-    # Valued positions with a positive amount. A zero amount is more often a
-    # missing price than a worthless holding, so it is kept out of returns.
+    # Positions with a positive amount. A zero amount is more often a missing
+    # price than a worthless holding, so it is kept out of returns.
     def priced_holdings(holdings)
-      valued_holdings(holdings).select { |holding| holding.amount.positive? }
-    end
-
-    # Whether #convert_to_family_currency has a rate for `currency`, rather
-    # than counting it at zero.
-    def convertible?(currency)
-      !family_rate(currency).nil?
+      holdings.select { |holding| holding.amount.positive? }
     end
 
     # Each current holding's day change legs in family currency, for the
-    # holdings that have a previous snapshot and a currency that converts.
-    # Memoized.
+    # holdings that have a previous snapshot. Memoized.
     def day_change_legs
       @day_change_legs ||= current_holdings.to_a.filter_map do |h|
-        next nil unless convertible?(h.currency)
         t = holding_day_change(h)
         next nil unless t
         [
-          convert_to_family_currency(t.current.amount, h.currency),
-          convert_to_family_currency(t.previous.amount, h.currency)
+          t.current.amount,
+          t.previous.amount
         ]
       end
     end
@@ -869,7 +740,7 @@ class InvestmentStatement
     end
 
     # `security` is nil only for the cash row #allocation appends.
-    HoldingAllocation = Data.define(:security, :amount, :weight, :trend, :unvalued_positions) do
+    HoldingAllocation = Data.define(:security, :amount, :weight, :trend) do
       def cash? = security.nil?
       def ticker = cash? ? CASH_TICKER : security.ticker
       def name = cash? ? "Cash" : (security.name.presence || ticker)
@@ -887,8 +758,7 @@ class InvestmentStatement
     # The #allocation rows as segments, without the per-security trend a
     # segment does not carry. build_segments' total is the valued holdings
     # plus account_cash_total, which is weight_denominator, so each weight
-    # matches #allocation's. A security with no valued position has a nil
-    # value and no segment; #allocation still lists it.
+    # matches #allocation's.
     def allocation_by_security
       segments = holdings_rolled_up_by_security.map do |security, value, _holdings|
         [ security.id, security.name.presence || security.ticker, value ]
@@ -905,26 +775,14 @@ class InvestmentStatement
       build_segments(segments)
     end
 
-    # Value by the currency each holding is priced in, plus each account's
-    # cash (`positive_account_cash`) in the account's currency. Reads
-    # `allocatable_holdings` so a corrupt negative row cannot net against a good
-    # one here while the drill-down below drops it.
-    def allocation_by_currency
-      grouped = Hash.new(0)
-      allocatable_holdings.each { |holding| grouped[holding.currency] += convert_to_family_currency(holding.amount, holding.currency) }
-      positive_account_cash.each { |account, value| grouped[account.currency] += value }
-      build_segments(grouped.map { |currency, value| [ currency, currency, value ] })
-    end
-
     # Value by what kind of instrument each holding is -- cash or a
     # standard security -- from the security's own flags, with each account's
-    # cash (`positive_account_cash`) under cash. Reads `allocatable_holdings` for the
-    # same reason as `allocation_by_currency`.
+    # cash (`positive_account_cash`) under cash.
     def allocation_by_kind
       grouped = Hash.new(0)
       allocatable_holdings.each do |holding|
         kind = holding.security.cash? ? "cash" : "standard"
-        grouped[kind] += convert_to_family_currency(holding.amount, holding.currency)
+        grouped[kind] += holding.amount
       end
       grouped["cash"] += account_cash_total if account_cash_total.positive?
       build_segments(grouped.map { |kind, value| [ kind, kind, value ] })
@@ -943,7 +801,7 @@ class InvestmentStatement
       grouped = Hash.new(0)
 
       allocatable_holdings.each do |holding|
-        value = convert_to_family_currency(holding.amount, holding.currency)
+        value = holding.amount
         grouped[classification_bucket(holding.security, column, cash_bucket)] += value
       end
 
@@ -960,7 +818,7 @@ class InvestmentStatement
 
       holdings_classified_as(:asset_class, asset_class, CASH_ASSET_CLASS).each do |holding|
         bucket = classification_bucket(holding.security, :asset_sub_class, CASH_SUB_CLASS)
-        grouped[bucket] += convert_to_family_currency(holding.amount, holding.currency)
+        grouped[bucket] += holding.amount
       end
 
       grouped[CASH_SUB_CLASS] += account_cash_total if asset_class == CASH_ASSET_CLASS && account_cash_total.positive?
@@ -978,11 +836,11 @@ class InvestmentStatement
       cash_rows = account_cash_rows(bucket, cash_bucket, parent)
 
       # One row per security: `current_holdings` has a row per account, so a
-      # security held in several accounts, in any currencies, is summed here.
+      # security held in several accounts is summed here.
       grouped = Hash.new(0)
       names = {}
       holdings_classified_as(column, bucket, cash_bucket, parent: parent).each do |holding|
-        grouped[holding.security_id] += convert_to_family_currency(holding.amount, holding.currency)
+        grouped[holding.security_id] += holding.amount
         names[holding.security_id] ||= holding.security.name.presence || holding.security.ticker
       end
       build_segments(grouped.map { |id, value| [ id, names[id], value ] } + cash_rows)
@@ -1002,8 +860,7 @@ class InvestmentStatement
     end
 
     # Each investment account with cash, and that cash in the family currency.
-    # An account's cash is its balance less its allocatable holdings, each
-    # converted on its own and then subtracted, kept only where positive. Every
+    # An account's cash is its balance less its allocatable holdings, kept only where positive. Every
     # allocation grouping and level counts account cash through this one rule,
     # so a parent bucket and the positions below it cannot disagree about it,
     # and no grouping counts a balance another grouping drops.
@@ -1015,15 +872,9 @@ class InvestmentStatement
     # investment account's cash the same way, so on synced data the two agree.
     # Per account, so one account's margin cannot net against another's cash.
     #
-    # An account holding a position with no rate has no cash figure:
-    # its balance includes that position at a value that cannot be told apart
-    # from cash, so counting the residual would show the same money twice.
     def positive_account_cash
       @positive_account_cash ||= investment_accounts.filter_map do |account|
-        next if unvalued_account_ids.include?(account.id)
-
-        balance = convert_to_family_currency(account.balance.to_d, account.currency)
-        cash = balance - account_holdings_totals[account.id]
+        cash = account.balance.to_d - account_holdings_totals[account.id]
         [ account, cash ] if cash.positive?
       end
     end
@@ -1031,7 +882,7 @@ class InvestmentStatement
     # Each account's allocatable holdings in the family currency, by account id.
     def account_holdings_totals
       @account_holdings_totals ||= allocatable_holdings.each_with_object(Hash.new(0)) do |holding, totals|
-        totals[holding.account_id] += convert_to_family_currency(holding.amount, holding.currency)
+        totals[holding.account_id] += holding.amount
       end
     end
 
@@ -1039,21 +890,11 @@ class InvestmentStatement
       positive_account_cash.sum { |_, value| value }
     end
 
-    def unvalued_account_ids
-      @unvalued_account_ids ||= current_holdings
-        .select { |holding| holding.amount.positive? && !family_rate(holding.currency) }
-        .map(&:account_id).to_set
-    end
-
     # One rule for which bucket a holding falls in, shared by the grouping, the
     # drill-down and the filter, so the three cannot disagree.
     #
-    # A cash security is answered from `cash?` rather than from its columns. A
-    # non-primary-currency cash position is a real holding -- `Security.cash_for`
-    # creates one per currency -- and its `asset_class` may be nil. Reading the
-    # column alone would file the family's euros under Unclassified while the
-    # account's own euro cash balance sat under Liquidity: two answers for the
-    # same money on one chart.
+    # A cash security is answered from `cash?` rather than from its columns,
+    # because its `asset_class` may be nil.
     def classification_bucket(security, column, cash_bucket)
       return cash_bucket if security.cash? && cash_bucket.present?
 
@@ -1073,12 +914,11 @@ class InvestmentStatement
 
     # The allocation ladder's holdings, filtered row by row: a negative amount
     # is corrupt data (`Holding::Materializer` writes through `upsert_all`,
-    # skipping validation), and a position with no family-currency value has
-    # nothing to size a segment by. It is applied before anything sums, so a
+    # skipping validation). It is applied before anything sums, so a
     # level above cannot net a negative row that the bottom level then drops.
     def allocatable_holdings
       @allocatable_holdings ||= current_holdings.select do |holding|
-        convert_to_family_currency(holding.amount, holding.currency).positive?
+        holding.amount.positive?
       end
     end
 
@@ -1098,7 +938,7 @@ class InvestmentStatement
     # accounts that hold it, in family currency.
     HoldingsTableRow = Data.define(
       :security, :positions, :accounts_count, :qty, :avg_cost, :amount, :weight,
-      :unrealized, :day_change, :day_change_positions, :priced_positions, :missing_cost_basis, :unvalued_positions
+      :unrealized, :day_change, :day_change_positions, :priced_positions, :missing_cost_basis
     ) do
       def ticker = security.ticker
       # The Day change sums the priced positions (priced_holdings) with a
@@ -1113,7 +953,7 @@ class InvestmentStatement
     # the positions whose basis is known, and its weight against the caller's
     # `total` -- which is chosen by #weight_denominator, not here.
     def build_holdings_table_row(security, value, positions, total)
-      positions = positions.sort_by { |holding| [ -convert_to_family_currency(holding.amount, holding.currency), holding.id.to_s ] }
+      positions = positions.sort_by { |holding| [ -holding.amount, holding.id.to_s ] }
       qty = positions.sum(&:qty)
 
       # Same rule as combined_holding_trend: the return covers the positions
@@ -1125,13 +965,13 @@ class InvestmentStatement
       based = positions.select(&:avg_cost)
       missing_cost_basis = based.size < positions.size
       # The return covers the priced positions (priced_holdings) with a known
-      # cost; the rest are counted in unvalued_positions or have no price.
+      # cost; the rest have no price.
       known = priced_holdings(based)
 
       unrealized = nil
       if known.any?
-        cost = known.sum { |holding| convert_to_family_currency(holding.qty * holding.avg_cost.amount, holding.currency) }
-        known_value = known.sum { |holding| convert_to_family_currency(holding.amount, holding.currency) }
+        cost = known.sum { |holding| holding.qty * holding.avg_cost.amount }
+        known_value = known.sum { |holding| holding.amount }
         unrealized = Trend.new(current: Money.new(known_value, family.currency), previous: Money.new(cost, family.currency))
       end
 
@@ -1139,7 +979,7 @@ class InvestmentStatement
       day_changes = priced.filter_map do |holding|
         trend = holding_day_change(holding)
         next unless trend
-        [ convert_to_family_currency(trend.current.amount, holding.currency), convert_to_family_currency(trend.previous.amount, holding.currency) ]
+        [ trend.current.amount, trend.previous.amount ]
       end
       day_change = if day_changes.any?
         Trend.new(
@@ -1154,30 +994,23 @@ class InvestmentStatement
         accounts_count: positions.map(&:account_id).uniq.size,
         qty: qty,
         avg_cost: average_cost(based),
-        amount: value && Money.new(value, family.currency),
+        amount: Money.new(value, family.currency),
         weight: weight_of(value, total),
         unrealized: unrealized,
         day_change: day_change,
         day_change_positions: day_changes.size,
         priced_positions: priced.size,
-        missing_cost_basis: missing_cost_basis,
-        unvalued_positions: positions.size - valued_holdings(positions).size
+        missing_cost_basis: missing_cost_basis
       )
     end
 
     # The average cost per unit over every position with a known cost, so it
-    # reconciles with the row's quantity when no basis is missing: in the
-    # family currency when every one converts, otherwise in the positions'
-    # own currency when they share one, otherwise nil.
+    # reconciles with the row's quantity when no basis is missing.
     def average_cost(based)
       qty = based.sum(&:qty)
       return unless qty.positive?
 
-      if based.all? { |holding| family_rate(holding.currency) }
-        Money.new(based.sum { |holding| convert_to_family_currency(holding.qty * holding.avg_cost.amount, holding.currency) } / qty, family.currency)
-      elsif based.map(&:currency).uniq.one?
-        Money.new(based.sum { |holding| holding.qty * holding.avg_cost.amount } / qty, based.first.currency)
-      end
+      Money.new(based.sum { |holding| holding.qty * holding.avg_cost.amount } / qty, family.currency)
     end
 
     def sort_holdings_table_rows(rows, sort:, dir:)
@@ -1225,35 +1058,29 @@ class InvestmentStatement
 
     # Groups current holdings by security and sums family-currency value.
     # Returns [[security, value, holdings], ...] sorted by value descending.
-    # The value sums the positions whose currency has a rate to the family
-    # currency; a security with none is kept with a nil value, sorted last.
     # Callers that need return trends should call combined_holding_trend only
     # for rows they will render (e.g. after top_holdings applies its limit).
     # Shared by top_holdings and allocation so one security cannot report two
     # different percentages.
     #
-    # The denominator is the valued holdings total (positions with no rate
-    # count for nothing) plus the account cash every grouping files -- the
+    # The denominator is the holdings total plus the account cash every grouping files -- the
     # total each allocation grouping sums to -- rather
     # than portfolio_value: Account#balance can lag the holdings (a stale zero)
     # or fall below them (margin, an unsettled buy) and push a weight past
     # 100%. Account cash is positive only, so the denominator is never below
-    # the holdings. The weights are shares of the valued portfolio: it equals
-    # portfolio_value unless an account's balance is below its holdings, and
-    # falls below it when an account holds an unrated position, whose value
-    # and the account's cash are both left out.
+    # the holdings. It equals portfolio_value unless an account's balance is
+    # below its holdings.
     def weight_denominator(holdings_total)
       holdings_total + account_cash_total
     end
 
-    # nil for a position with no family-currency value, or when there is
-    # nothing to weigh it against.
+    # nil when there is nothing to weigh it against.
     def weight_of(value, total)
-      (value / total * 100).round(2) if value && total.positive?
+      (value / total * 100).round(2) if total.positive?
     end
 
     # Memoized: top_holdings, allocation and holdings_table_rows all start
-    # here, and the grouping and FX conversion need only run once per instance.
+    # here, and the grouping need only run once per instance.
     def holdings_rolled_up_by_security
       @holdings_rolled_up_by_security ||= holdings_with_avg_costs
         .group_by(&:security_id)
@@ -1262,19 +1089,16 @@ class InvestmentStatement
           # is DISTINCT ON (account_id, security_id), so one security held in two
           # accounts yields two rows; a negative row in one would otherwise net
           # against the good row in the other and understate the position.
-          # The sign is read natively, so a position with no rate or no value
-          # is kept.
           kept_holdings = holdings.reject { |holding| holding.amount.negative? }
           next if kept_holdings.empty?
 
           security = kept_holdings.first.security
-          valued = valued_holdings(kept_holdings)
-          value = valued.sum { |h| convert_to_family_currency(h.amount, h.currency) } if valued.any?
+          value = kept_holdings.sum(&:amount)
 
           # kept_holdings, not holdings, so the trend excludes the bad row too.
           [ security, value, kept_holdings ]
         end
-        .sort_by { |_, value, _| value ? [ 0, -value ] : [ 1, 0 ] }
+        .sort_by { |_, value, _| -value }
     end
 
     # Latest price date per held security on or before as_of, so a price
@@ -1316,8 +1140,8 @@ class InvestmentStatement
         trend = holding.trend
         next unless trend
 
-        currents << convert_to_family_currency(trend.current, holding.currency)
-        previouses << convert_to_family_currency(trend.previous, holding.currency)
+        currents << trend.current.amount
+        previouses << trend.previous.amount
       end
 
       return nil if currents.empty?
@@ -1332,55 +1156,6 @@ class InvestmentStatement
       @investment_account_ids ||= investment_accounts.pluck(:id)
     end
 
-    # Accounts with a balance #period_return_trend reads -- one in the period,
-    # or the last one before it -- in a currency with no rate into the family
-    # currency. ExchangeRate.rate_sql already leaves such a row out, but row
-    # by row: the two legs read different rows, so the start value could stay
-    # while the flows measured against it go, or the other way round.
-    def period_return_unconvertible_account_ids(period)
-      @period_return_unconvertible_account_ids ||= {}
-      @period_return_unconvertible_account_ids[period.date_range] ||= begin
-        rows = Balance
-          .where(account_id: investment_account_ids)
-          .where(<<~SQL.squish, start_date: period.date_range.begin, end_date: period.date_range.end)
-            balances.date BETWEEN :start_date AND :end_date
-            OR balances.date = (
-              SELECT MAX(b2.date) FROM balances b2
-              WHERE b2.account_id = balances.account_id AND b2.date < :start_date
-            )
-          SQL
-          .distinct
-          .pluck(:account_id, :currency)
-
-        missing = ExchangeRate.currencies_without_rate(rows.map(&:last), to: family.currency)
-        balance_ids = rows.select { |_, currency| missing.include?(currency) }.map(&:first)
-
-        (balance_ids + period_return_unconvertible_trade_account_ids(period)).uniq
-      end
-    end
-
-    # Accounts whose first-row traded units (#period_return_trend) are worth
-    # something and do not convert into the account's currency: a sale whose
-    # stored rate is not positive, or units with no stored rate and no table
-    # rate the balance could have used (Portfolio::DailyReturns.entry_rate_lookup).
-    def period_return_unconvertible_trade_account_ids(period)
-      ActiveRecord::Base.connection.select_values(
-        splice_opening_trade_rate(ActiveRecord::Base.sanitize_sql_array([
-          <<~SQL.squish,
-            SELECT DISTINCT ot.account_id
-            FROM (#{period_return_opening_trades_sql}) ot
-            WHERE ot.price_currency <> ot.account_currency
-              AND ot.local_value <> 0
-              AND CASE WHEN ot.stored_rate IS NOT NULL
-                       THEN ot.stored_rate <= 0
-                       ELSE #{Portfolio::DailyReturns.entry_rate_lookup("ot.price_currency", "ot.date", to: "ot.account_currency")} IS NULL
-                  END
-          SQL
-          { account_ids: investment_account_ids, start_date: period.date_range.begin, end_date: period.date_range.end }
-        ]))
-      )
-    end
-
     # Accounts whose first row journals units out with nothing to price them
     # that day (`unpriced_journal`, #period_return_opening_trades_sql):
     # those units count in what the day moved at no value, so what the row
@@ -1388,80 +1163,51 @@ class InvestmentStatement
     def period_return_unpriced_journal_account_ids(period)
       @period_return_unpriced_journal_account_ids ||= {}
       @period_return_unpriced_journal_account_ids[period.date_range] ||= ActiveRecord::Base.connection.select_values(
-        splice_opening_trade_rate(ActiveRecord::Base.sanitize_sql_array([
+        ActiveRecord::Base.sanitize_sql_array([
           <<~SQL.squish,
             SELECT DISTINCT ot.account_id
             FROM (#{period_return_opening_trades_sql}) ot
             WHERE ot.unpriced_journal
           SQL
           { account_ids: investment_account_ids, start_date: period.date_range.begin, end_date: period.date_range.end }
-        ]))
+        ])
       )
     end
 
-    OPENING_TRADE_RATE_MARKER = "/* opening_trade_stored_rate */".freeze
-
-    # The entry's stored rate, spliced after sanitize_sql_array (see
-    # Portfolio::DailyReturns.entry_custom_rate_sql).
-    def splice_opening_trade_rate(sql)
-      sql.sub(OPENING_TRADE_RATE_MARKER, Portfolio::DailyReturns.entry_custom_rate_sql("t.extra"))
-    end
-
-    # An account's first-ever row in its own currency, opening with nothing in
+    # An account's first-ever row, opening with nothing in
     # start_non_cash_balance, for `b` joined to its account `a`.
     def period_return_first_row_sql
       <<~SQL.squish
-        b.currency = a.currency
-          AND b.start_non_cash_balance = 0
+        b.start_non_cash_balance = 0
           AND NOT EXISTS (
             SELECT 1 FROM balances b0
             WHERE b0.account_id = b.account_id
-              AND b0.currency = a.currency
               AND b0.date < b.date
           )
       SQL
     end
 
     # The trades on each such row in the period, each with its units at the
-    # day's price in the currency that price is in: the holdings row the trade
-    # moved (the one in the trade's own currency when a security holds rows in
-    # several), or, for a sale of a security with no holdings row that day
+    # day's price: the holdings row's, or, for a sale of a security with no holdings row that day
     # (its sales emptied the position), its share of the units that day's
-    # trades in the security sold on net, at the sale's own price, converted
-    # from the entry's currency as Portfolio::DailyReturns and
-    # Balance::SyncCache convert the entry: at the rate the entry stores when
-    # it stores one (`stored_rate`; an account with one that is not positive
-    # is left out, see #period_return_unconvertible_trade_account_ids), else
-    # at the table's. A buy with no holdings row is not valued itself, only
+    # trades in the security sold on net, at the sale's own price. A buy with no holdings row is not valued itself, only
     # offsets that day's sales of the same security. `unpriced_journal` marks
     # a journal out with nothing to price it that day (no holdings row and no
     # price on the trade, or a row at 0), whose units are valued at nothing (see
     # #period_return_unpriced_journal_account_ids). Binds :account_ids,
-    # :start_date and :end_date; the caller splices the stored rate in with
-    # #splice_opening_trade_rate.
+    # :start_date and :end_date.
     def period_return_opening_trades_sql
       <<~SQL.squish
-        SELECT b.account_id, b.date, a.currency AS account_currency,
+        SELECT b.account_id, b.date,
                CASE WHEN h.price IS NOT NULL THEN t.qty * h.price
                     WHEN t.qty < 0 THEN t.qty * t.price * LEAST(unheld_day.net_qty, 0) / unheld_day.sold_qty
-               END AS local_value,
-               CASE WHEN h.price IS NOT NULL THEN h.currency ELSE COALESCE(e.currency, a.currency) END AS price_currency,
-               CASE WHEN h.price IS NULL AND COALESCE(e.currency, a.currency) <> a.currency
-                    THEN #{OPENING_TRADE_RATE_MARKER} END AS stored_rate,
+               END AS value,
                #{Portfolio::DailyReturns.unpriced_journal_out_sql(entry: "e", trade: "t", holding: "h", unheld_day: "unheld_day")} AS unpriced_journal
         FROM balances b
         JOIN accounts a ON a.id = b.account_id
         JOIN entries e ON e.account_id = b.account_id AND e.date = b.date AND e.entryable_type = 'Trade'
         JOIN trades t ON t.id = e.entryable_id
-        LEFT JOIN LATERAL (
-          SELECT h.price, h.currency
-          FROM holdings h
-          WHERE h.account_id = e.account_id
-            AND h.security_id = t.security_id
-            AND h.date = e.date
-          ORDER BY (h.currency = COALESCE(e.currency, a.currency)) DESC, h.currency
-          LIMIT 1
-        ) h ON TRUE
+        LEFT JOIN holdings h ON h.account_id = e.account_id AND h.security_id = t.security_id AND h.date = e.date
         LEFT JOIN LATERAL (
           SELECT SUM(dt.qty) AS net_qty, SUM(dt.qty) FILTER (WHERE dt.qty < 0) AS sold_qty
           FROM entries de
@@ -1493,18 +1239,16 @@ class InvestmentStatement
 
     def totals_query(account_ids:, date_range:)
       if account_ids.empty?
-        return Totals.new(family, account_ids: account_ids, date_range: date_range).call
+        return Totals.new(account_ids: account_ids, date_range: date_range).call
       end
 
       account_ids_hash = Digest::MD5.hexdigest(account_ids.sort.join(","))
 
       Rails.cache.fetch([
-        "investment_statement", "totals_query/v3", ExchangeRate::CONVERSION_CACHE_VERSION, family.id, user&.id, family.currency,
+        "investment_statement", "totals_query/v4", family.id, user&.id, family.currency,
         account_ids_hash, date_range.begin, date_range.end, family.entries_cache_version,
-        # A rate stored later can complete totals that left an amount out.
-        ExchangeRate.updated_at_version,
         transfers_version(account_ids)
-      ]) { Totals.new(family, account_ids: account_ids, date_range: date_range).call }
+      ]) { Totals.new(account_ids: account_ids, date_range: date_range).call }
     end
 
     # Contributions and withdrawals depend on which transactions a confirmed

@@ -94,7 +94,7 @@
             <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : "—" %>
           <% end %>
           <% table.with_column("Value", numeric: true, class: "font-medium text-primary privacy-sensitive") do |holding| %>
-            <%= render "shared/holding_value", amount: holding.amount, unvalued_positions: holding.unvalued_positions %>
+            <%= format_money(holding.amount) %>
           <% end %>
           <% table.with_column("Return", numeric: true) do |holding| %>
             <% if holding.trend %>
@@ -138,13 +138,6 @@
                   <span class="text-primary whitespace-nowrap privacy-sensitive"><%= format_money(data[:realized_gain]) %></span>
                 </div>
               </div>
-
-              <% if data[:unconverted_count].to_i > 0 %>
-                <p class="text-xs text-secondary flex items-center gap-1" data-testid="unconverted-gains-note">
-                  <%= icon("info", size: "sm") %>
-                  <%= pluralize(data[:unconverted_count], "gain") %> <%= data[:unconverted_count] == 1 ? "is" : "are" %> not included: no exchange rate to <%= Current.family.currency %>
-                </p>
-              <% end %>
 
               <% if treatment == :taxable && data[:realized_gain].amount > 0 %>
                 <p class="text-xs text-warning flex items-center gap-1">

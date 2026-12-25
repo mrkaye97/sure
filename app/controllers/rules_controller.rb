@@ -182,7 +182,7 @@ class RulesController < ApplicationController
         ],
         actions_attributes: [
           :id, :action_type, :value, :_destroy, { value: [] },
-          split_rows: [ :type, :name, :share, :category_id, :merchant_id, tag_ids: [] ]
+          split_rows: [ :type, :name, :share, :category_id, :merchant_id ]
         ]
       )
     end

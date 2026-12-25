@@ -110,7 +110,7 @@ class Provider::Plaid
           options: {
             include_original_description: true,
             # Only honored on an Item's first sync, for products initialized after Link
-            # (e.g. credit cards and loans); otherwise Plaid defaults to 90 days.
+            # (e.g. credit cards); otherwise Plaid defaults to 90 days.
             days_requested: MAX_HISTORY_DAYS
           }
         )
@@ -220,7 +220,7 @@ class Provider::Plaid
     end
 
     # The primary Plaid product to request for a given Sure account type.
-    # Investments map to the `investments` product, loans to `liabilities`,
+    # Investments map to the `investments` product,
     # everything else (including credit cards) to `transactions`.
     def get_primary_product(accountable_type)
       return "transactions" if eu?
@@ -228,8 +228,6 @@ class Provider::Plaid
       case accountable_type
       when "Investment"
         "investments"
-      when "Loan"
-        "liabilities"
       else
         "transactions"
       end
@@ -246,20 +244,15 @@ class Provider::Plaid
 
     # Additional Plaid products to consent to alongside the primary product.
     #
-    # Only liability links request the `liabilities` product: loans as the
-    # primary product, credit cards as an optional one. Plaid's Link filters out
+    # Only credit card links request the `liabilities` product, as an optional
+    # one. Plaid's Link filters out
     # any institution that does not support every requested product, so asking for
     # `liabilities` on e.g. an Investment link silently hides investment-only
     # brokerages like E*TRADE that don't offer it.
     def get_additional_consented_products(accountable_type)
       return [] if eu?
 
-      case get_primary_product(accountable_type)
-      when "liabilities"
-        SUPPORTED_PLAID_PRODUCTS - [ "liabilities" ]
-      else
-        SUPPORTED_PLAID_PRODUCTS - [ get_primary_product(accountable_type), "liabilities" ]
-      end
+      SUPPORTED_PLAID_PRODUCTS - [ get_primary_product(accountable_type), "liabilities" ]
     end
 
     def eu?

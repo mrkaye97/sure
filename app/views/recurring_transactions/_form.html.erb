@@ -27,14 +27,11 @@
           required: true %>
 
     <% if recurring_transaction.new_record? %>
-      <%# The money field every other form uses, currency picker included: a
-          new bill takes the currency picked here, like a transaction does. %>
       <%= f.money_field :amount,
             label: income ? "Amount per paycheck" : "Amount",
             input_class: "privacy-sensitive privacy-sensitive-interactive",
             value: recurring_transaction.amount&.abs,
-            default_currency: Current.family.currency,
-            step: RecurringTransaction.amount_step(recurring_transaction.currency.presence || Current.family.currency),
+            step: RecurringTransaction.amount_step(Current.family.currency),
             min: 0,
             required: true %>
       <%= f.date_field :first_due_on,
@@ -48,13 +45,10 @@
       <div class="space-y-2">
         <%# Income stores its amount negative; the field edits the magnitude
             and the update path re-applies the sign. %>
-        <%# The currency shows but stays put: it shapes the schedule and the
-            payments already matched to it. %>
         <%= f.money_field :amount,
               label: income ? "Amount per paycheck" : "Amount",
               input_class: "privacy-sensitive privacy-sensitive-interactive",
               value: recurring_transaction.amount&.abs,
-              disable_currency: true,
               step: RecurringTransaction.amount_step(recurring_transaction.currency),
               min: 0,
               required: true %>

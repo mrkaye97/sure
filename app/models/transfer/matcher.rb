@@ -34,11 +34,7 @@ class Transfer::Matcher
 
     filter = entry.amount.negative? ? { inflow_transaction_id: transaction.id } : { outflow_transaction_id: transaction.id }
 
-    rows = family.transfer_match_candidates(
-      date_window: date_window,
-      exchange_rate_tolerance: Family::AutoTransferMatchable.manual_match_exchange_rate_tolerance,
-      **filter
-    )
+    rows = family.transfer_match_candidates(date_window: date_window, **filter)
 
     split_child_ids = Entry.where(entryable_type: "Transaction", entryable_id: rows.map { |row| counterpart_id(row) })
       .where.not(parent_entry_id: nil)

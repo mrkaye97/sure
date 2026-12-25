@@ -2,7 +2,7 @@ require "set"
 require "timeout"
 
 class Provider::YahooFinance < Provider
-  include ExchangeRateConcept, SecurityConcept
+  include SecurityConcept
   extend SslConfigurable
 
   # Subclass so errors caught in this provider are raised as Provider::YahooFinance::Error
@@ -139,83 +139,6 @@ class Provider::YahooFinance < Provider
       )
 
       usage_data
-    end
-  end
-
-  # ================================
-  #          Exchange Rates
-  # ================================
-
-  def fetch_exchange_rate(from:, to:, date:)
-    with_provider_response do
-      # Return 1.0 if same currency
-      if from == to
-        Rate.new(date: date, from: from, to: to, rate: 1.0)
-      else
-        cache_key = "exchange_rate_#{from}_#{to}_#{date}"
-        if cached_result = get_cached_result(cache_key)
-          cached_result
-        else
-          # For a single date, we'll fetch a range and find the closest match
-          end_date = date
-          start_date = date - 10.days # Extended range for better coverage
-
-          rates_response = fetch_exchange_rates(
-            from: from,
-            to: to,
-            start_date: start_date,
-            end_date: end_date
-          )
-
-          unless rates_response.success?
-            error = rates_response.error
-            # Kept as is, so callers can tell the provider failing from the pair missing.
-            raise error if error.is_a?(RateLimitError) || error.is_a?(AuthenticationError)
-
-            raise Error, "Failed to fetch exchange rates: #{error.message}"
-          end
-
-          rates = rates_response.data
-          if rates.length == 1
-            rates.first
-          else
-            # Find the exact date or the closest previous date
-            target_rate = rates.find { |r| r.date == date } ||
-                         rates.select { |r| r.date <= date }.max_by(&:date)
-
-            raise Error, "No exchange rate found for #{from}/#{to} on or before #{date}" unless target_rate
-
-            cache_result(cache_key, target_rate)
-            target_rate
-          end
-        end
-      end
-    end
-  end
-
-  def fetch_exchange_rates(from:, to:, start_date:, end_date:)
-    with_provider_response do
-      validate_date_range!(start_date, end_date)
-      # Return 1.0 rates if same currency
-      if from == to
-        generate_same_currency_rates(from, to, start_date, end_date)
-      else
-        cache_key = "exchange_rates_#{from}_#{to}_#{start_date}_#{end_date}"
-        if cached_result = get_cached_result(cache_key)
-          cached_result
-        else
-          # Try both direct and inverse currency pairs
-          rates = fetch_currency_pair_data(from, to, start_date, end_date) ||
-                  fetch_inverse_currency_pair_data(from, to, start_date, end_date)
-
-          raise Error, "No chart data found for currency pair #{from}/#{to}" unless rates&.any?
-
-          cache_result(cache_key, rates)
-          rates
-        end
-      end
-    rescue JSON::ParserError => e
-      raise Error, "Invalid response format: #{e.message}"
     end
   end
 
@@ -387,6 +310,7 @@ class Provider::YahooFinance < Provider
       meta_exchange = chart_data.dig("meta", "exchangeName") || ""
       raw_currency = chart_data.dig("meta", "currency")
       raw_currency ||= default_currency_for_exchange(meta_exchange) || "USD"
+      raise Error, "#{symbol} is quoted in #{raw_currency}; only USD prices are supported" unless raw_currency == "USD"
 
       zone = exchange_zone(chart_data)
       prices = []
@@ -397,14 +321,11 @@ class Provider::YahooFinance < Provider
         date = zone.at(timestamp).to_date
         next unless dates.cover?(date)
 
-        # Normalize currency and price to handle minor units
-        normalized_currency, normalized_price = normalize_currency_and_price(raw_currency, close_price.to_f)
-
         prices << Price.new(
           symbol: symbol,
           date: date,
-          price: normalized_price,
-          currency: normalized_currency,
+          price: close_price.to_f,
+          currency: raw_currency,
           exchange_operating_mic: exchange_operating_mic
         )
       end
@@ -599,25 +520,6 @@ class Provider::YahooFinance < Provider
       "NEOE" => { yahoo_suffix: ".NE", default_currency: "CAD", share_class_separator: "-" }  # Cboe Canada (NEO)
     }.freeze
 
-    # Yahoo Finance sometimes returns currencies in minor units (pence, cents)
-    # This is not part of ISO 4217 but is a convention used by financial data providers
-    # Mapping of Yahoo Finance minor unit codes to standard currency codes and conversion multipliers
-    MINOR_CURRENCY_CONVERSIONS = {
-      "GBp" => { currency: "GBP", multiplier: 0.01 },  # British pence to pounds (eg. https://finance.yahoo.com/quote/IITU.L/)
-      "ZAc" => { currency: "ZAR", multiplier: 0.01 }   # South African cents to rand (eg. https://finance.yahoo.com/quote/JSE.JO)
-    }.freeze
-
-    # Normalizes Yahoo Finance currency codes and prices
-    # Returns [currency_code, price] with currency converted to standard ISO code
-    # and price converted from minor units to major units if applicable
-    def normalize_currency_and_price(currency, price)
-      if conversion = MINOR_CURRENCY_CONVERSIONS[currency]
-        [ conversion[:currency], price * conversion[:multiplier] ]
-      else
-        [ currency, price ]
-      end
-    end
-
     # Appends the Yahoo Finance symbol suffix for exchanges that require one
     # (e.g. XNSE → ".NS", XBOM → ".BO").  Already-suffixed symbols keep a
     # single suffix.  Where the exchange sets a share_class_separator, a dot
@@ -802,38 +704,6 @@ class Provider::YahooFinance < Provider
     #         Helper Methods
     # ================================
 
-    def generate_same_currency_rates(from, to, start_date, end_date)
-      (start_date..end_date).map do |date|
-        Rate.new(date: date, from: from, to: to, rate: 1.0)
-      end
-    end
-
-    def fetch_currency_pair_data(from, to, start_date, end_date)
-      symbol = "#{from}#{to}=X"
-      fetch_chart_data(symbol, start_date, end_date, currency: to) do |date, close_rate|
-        Rate.new(
-          date: date,
-          from: from,
-          to: to,
-          rate: close_rate.to_f
-        )
-      end
-    end
-
-    def fetch_inverse_currency_pair_data(from, to, start_date, end_date)
-      symbol = "#{to}#{from}=X"
-      rates = fetch_chart_data(symbol, start_date, end_date, currency: from) do |date, close_rate|
-        Rate.new(
-          date: date,
-          from: from,
-          to: to,
-          rate: (BigDecimal("1") / BigDecimal(close_rate.to_s)).round(12)
-        )
-      end
-
-      rates
-    end
-
     # Makes a single authenticated GET to /v8/finance/chart/:symbol.
     # If Yahoo returns a stale-crumb error (200 OK with Unauthorized body),
     # clears the crumb cache and retries once with fresh credentials.
@@ -891,74 +761,6 @@ class Provider::YahooFinance < Provider
     # bar's date is its date on the exchange's clock.
     def exchange_zone(chart_data)
       ActiveSupport::TimeZone[chart_data.dig("meta", "exchangeTimezoneName").to_s] || ActiveSupport::TimeZone["UTC"]
-    end
-
-    # `currency` is what the quote must be in. Yahoo leaves it blank on some
-    # scaled crosses: RUBGEL=X is GEL per 100 RUB, a 100x error once inverted.
-    def fetch_chart_data(symbol, start_date, end_date, currency:, &block)
-      dates = start_date.to_date..end_date.to_date
-
-      begin
-        throttle_request
-        data = fetch_authenticated_chart(symbol, {
-          **chart_period(dates),
-          "interval" => "1d",
-          "includeAdjustedClose" => true
-        })
-
-        # Check for Yahoo Finance errors
-        if data.dig("chart", "error")
-          return nil
-        end
-
-        chart_data = data.dig("chart", "result", 0)
-        return nil unless chart_data
-
-        quote_currency = chart_data.dig("meta", "currency")
-        unless quote_currency&.casecmp?(currency)
-          DebugLogEntry.capture(
-            category: "exchange_rates",
-            level: "warn",
-            message: "Yahoo Finance quote for #{symbol} is in #{quote_currency.presence || "no currency"}, not #{currency}; ignored",
-            source: self.class.name,
-            provider_key: "yahoo_finance",
-            metadata: { symbol: symbol, expected_currency: currency, quote_currency: quote_currency }
-          )
-          return nil
-        end
-
-        timestamps = chart_data.dig("timestamp") || []
-        quotes = chart_data.dig("indicators", "quote", 0) || {}
-        closes = quotes["close"] || []
-
-        zone = exchange_zone(chart_data)
-        results = []
-        timestamps.each_with_index do |timestamp, index|
-          close_value = closes[index]
-          next if close_value.nil? || close_value <= 0
-
-          date = zone.at(timestamp).to_date
-          next unless dates.cover?(date)
-
-          results << block.call(date, close_value)
-        end
-
-        results.sort_by(&:date)
-      rescue Faraday::Error, JSON::ParserError => e
-        Rails.logger.warn("#{self.class.name}: fetch_chart_data failed for #{symbol}: #{e.class}: #{e.message}")
-        DebugLogEntry.capture(
-          category: "provider_chart_fetch",
-          level: "warn",
-          message: "Yahoo Finance fetch_chart_data failed",
-          source: self.class.name,
-          provider_key: "yahoo_finance",
-          metadata: { symbol: symbol, exception_class: e.class.name, exception_message: e.message }
-        )
-        # Not a missing pair: the inverse symbol would only be limited too.
-        raise RateLimitError.new("Yahoo Finance rate limit exceeded", details: e.response&.dig(:body)) if e.is_a?(Faraday::TooManyRequestsError)
-
-        nil
-      end
     end
 
     def client

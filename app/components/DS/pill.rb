@@ -29,7 +29,7 @@ class DS::Pill < DesignSystemComponent
   #   (`text-xs` / `text-sm`). Reads as a status / category badge.
   #   Pair with semantic tones (`:success`, `:warning`, `:error`,
   #   `:info`, `:neutral`) for status badges; pair with visual tones
-  #   (`:violet`, `:indigo`, etc.) for category tags.
+  #   (`:violet`, `:indigo`, etc.) for categories.
   #
   # Other options:
   #
@@ -52,7 +52,7 @@ class DS::Pill < DesignSystemComponent
   # - Sure has full violet / indigo / fuchsia / amber / green / gray /
   #   red ramps in the design system; this component picks named tokens
   #   at render time. No raw hex — except `custom_color:`, which exists for
-  #   user-defined entities (categories, tags) whose hue is data, not design.
+  #   user-defined entities (categories) whose hue is data, not design.
   # - `truncate: true` lets the pill shrink inside a `min-w-0` parent and
   #   ellipsize its label instead of overflowing (dense table cells like the
   #   transaction row's category column). Default pills stay `shrink-0`.

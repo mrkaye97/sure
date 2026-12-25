@@ -98,7 +98,7 @@ class Account::RunningBalanceCalculator
           break if entry.date > max_date
 
           if entry.entryable_type == "Valuation"
-            running_total = converted_amount(entry, account)
+            running_total = entry.amount
           else
             running_total += signed_flow(account, entry)
           end
@@ -129,19 +129,6 @@ class Account::RunningBalanceCalculator
     # Mirrors Balance::ForwardCalculator#signed_entry_flows, applied per entry
     # rather than summed over a whole day.
     def signed_flow(account, entry)
-      amount = converted_amount(entry, account)
-      account.asset? ? -amount : amount
-    end
-
-    # Entries can be recorded in a currency other than the account's (see
-    # Balance::SyncCache#converted_entries) — convert before folding into the
-    # running total so it stays consistent with the account's own currency.
-    def converted_amount(entry, account)
-      return entry.amount if entry.currency == account.currency
-
-      custom_rate = entry.entryable.exchange_rate if entry.entryable.respond_to?(:exchange_rate)
-      entry.amount_money.exchange_to(account.currency, date: entry.date, custom_rate: custom_rate).amount
-    rescue Money::ConversionError
-      entry.amount
+      account.asset? ? -entry.amount : entry.amount
     end
 end

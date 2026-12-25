@@ -84,13 +84,6 @@ class Rack::Attack
     password_change_user.call(request) if password_change_request.call(request)
   end
 
-  # The background jobs console lives under /settings (so its polling GET
-  # isn't throttled), but its mutation is destructive and super-admin only —
-  # rate limit it independently.
-  throttle("background_jobs_console/ip", limit: 30, period: 1.minute) do |request|
-    request.ip if request.post? && request.path == "/settings/background_jobs/cancel"
-  end
-
   # Block requests that appear to be malicious
   blocklist("block malicious requests") do |request|
     # Block requests with suspicious user agents

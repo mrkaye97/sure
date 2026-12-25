@@ -85,8 +85,7 @@ class RecurringOccurrencesController < ApplicationController
     FALLBACK_SHOWN = 15
 
     # Hard filters both lists share: right account, sign, currency, a real
-    # transaction, not already allocated to THIS occurrence. Cross-currency
-    # attaches go through an explicit amount instead.
+    # transaction, not already allocated to THIS occurrence.
     #
     # The raw join is load-bearing: every `where(transactions: {...})` below is
     # only legal because it puts that table in the query.

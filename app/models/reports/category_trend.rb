@@ -5,19 +5,17 @@
 # spending. A bucket with more refunds than purchases plots below zero.
 #
 # Totals come from the user-scoped IncomeStatement, so pending transactions,
-# exclusions, transfers, tax-advantaged accounts and exchange rates follow the
-# rest of Reports. The selection and the report's tag filter scope only this
-# chart.
+# exclusions, transfers and tax-advantaged accounts follow the
+# rest of Reports. The selection scopes only this chart.
 class Reports::CategoryTrend
   GRANULARITIES = %w[month year].freeze
 
   attr_reader :granularity
 
-  def initialize(statement, period:, selection:, granularity:, tag_ids: nil)
+  def initialize(statement, period:, selection:, granularity:)
     @statement = statement
     @period = period
     @selection = selection
-    @tag_ids = tag_ids
     @granularity = GRANULARITIES.include?(granularity.to_s) ? granularity.to_s : "month"
   end
 
@@ -40,7 +38,7 @@ class Reports::CategoryTrend
   end
 
   private
-    attr_reader :statement, :period, :selection, :tag_ids
+    attr_reader :statement, :period, :selection
 
     def series_for(value)
       category = category_for(value)
@@ -76,7 +74,7 @@ class Reports::CategoryTrend
     # { category key => { bucket start => expense - income } } for the period.
     def net_by_key
       @net_by_key ||= bucket_starts.each_with_object({}) do |start, nets|
-        net = IncomeStatement::NetByCategory.new(statement, period: bucket_period(start), tag_ids: tag_ids).call
+        net = IncomeStatement::NetByCategory.new(statement, period: bucket_period(start)).call
         net.each do |key, entry|
           (nets[key] ||= {})[start] = entry[:net]
         end

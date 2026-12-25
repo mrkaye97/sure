@@ -20,8 +20,7 @@
       <div class="flex items-center gap-2">
         <%= credit_card_form.money_field :minimum_payment,
                                         label: "Minimum payment",
-                                        placeholder: "100",
-                                        default_currency: Current.family.currency %>
+                                        placeholder: "100" %>
 
         <%# With an intro rate saved, `apr` is the intro rate. The stored date
             decides the label, so a re-rendered form keeps it. %>

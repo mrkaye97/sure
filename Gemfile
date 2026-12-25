@@ -58,7 +58,6 @@ gem "tzinfo-data", platforms: %i[mswin mswin64 mingw x64_mingw jruby]
 gem "csv"
 gem "rchardet" # Character encoding detection
 gem "redcarpet"
-gem "stripe"
 gem "plaid"
 gem "httparty"
 gem "websocket-driver", "~> 0.9"

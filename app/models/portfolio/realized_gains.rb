@@ -4,7 +4,7 @@
 # This is not a return figure. A return answers "how did the money perform";
 # this answers "what was realised, and when".
 #
-# Four rules, each taken from code that already applies it:
+# Two rules, each taken from code that already applies it:
 #
 # 1. A transfer out is not a sale. Both carry a negative `qty`, so a bare
 #    `qty < 0` filter books the market value of a position the user moved
@@ -13,25 +13,8 @@
 #    is deliberately narrower than Transaction's: "Exchange" on a security can
 #    dispose of an appreciated asset, so it stays in.
 #
-# 2. A realised gain is fixed on the day of the sale, so it converts into the
-#    target currency at that day's rate (see below), never today's. Marking an
-#    old disposal to today's rate restates a figure the user may already have
-#    reported.
-#    The figure is the gain in the currency its cost is carried in (the
-#    holding's own, or under fifo the consumed lots'), converted at the sale
-#    date's rate: the foreign-exchange move on the cost while the position
-#    was held is not part of it, so it is not a home-currency cost basis gain
-#    and can differ from a tax figure computed that way.
-#
-# 3. A missing rate is not a rate of 1, nor a rate from any date.
-#    ExchangeRate.rates_for falls back to a stored rate at any distance,
-#    earlier or later, so a sale far from its nearest rate would still
-#    convert. Rates are read directly here, and a disposal that cannot be
-#    converted is reported in #excluded_trades.
-#
-# 4. A disposal with no measurable gain is not a zero gain.
-#    Trade#realized_gain_loss returns nil when the cost basis is unknown or
-#    the proceeds cannot be converted into the basis currency; folding that to
+# 2. A disposal with no measurable gain is not a zero gain.
+#    Trade#realized_gain_loss returns nil when the cost basis is unknown; folding that to
 #    0 drags a total toward zero with no sign that anything is missing. Those
 #    disposals are excluded and counted.
 #
@@ -42,14 +25,9 @@
 # of the lots the sale consumed; otherwise the holding's average cost at the
 # time of the sale. A fifo sale whose stored lots do not add up to its
 # position (HoldingLot.in_partition) has no readable record of what it
-# consumed, so its gain is unknown and it is excluded as gain_unknown, as the
+# consumed, so its gain is unknown and it is excluded, as the
 # Reports card leaves it out, rather than priced off the snapshot.
 #
-# A sale's rate is the one stored for its date, else the nearest earlier one
-# up to ExchangeRate::Provided::NEAREST_RATE_LOOKBACK_DAYS before it, the
-# window ExchangeRate.find_or_fetch_rate reuses a stored rate from. Never a
-# later day's, and never older than that window: a disposal with no rate
-# inside it is reported in #excluded_trades.
 class Portfolio::RealizedGains
   # One calendar month of realised activity. `losses` is a positive
   # magnitude; `net` carries the sign.
@@ -59,25 +37,16 @@ class Portfolio::RealizedGains
     end
   end
 
-  # Why a disposal could not be measured, in a stable order.
-  #
-  # - gain_unknown: Trade#realized_gain_loss returned nil -- no cost basis at
-  #   or before the sale, or no rate to convert the proceeds into the basis.
-  # - missing_exchange_rate: the gain is known, but there is no rate on or
-  #   shortly before the sale date to convert it into the target currency.
-  EXCLUSION_REASONS = %i[gain_unknown missing_exchange_rate].freeze
-
-  attr_reader :accounts, :period, :currency, :active_until_dates
+  attr_reader :accounts, :period, :active_until_dates
 
   # `active_until_dates` is `{ account_id => last_active_date }` for disabled
   # accounts, the shape Balance::ChartSeriesBuilder takes as
   # `account_active_until_dates`: a disposal after that date does not count.
   # Values may be anything with `to_date` (a Date or an ISO string): the
   # builder accepts both, as it hands them to SQL as JSON.
-  def initialize(accounts:, period:, currency:, active_until_dates: {})
+  def initialize(accounts:, period:, active_until_dates: {})
     @accounts = Array(accounts)
     @period = period
-    @currency = currency
     @active_until_dates = (active_until_dates || {}).compact.transform_keys(&:to_s).transform_values(&:to_date)
   end
 
@@ -107,17 +76,10 @@ class Portfolio::RealizedGains
     @trade_count ||= buckets.sum(0, &:trade_count)
   end
 
-  # `{ gain_unknown: n, missing_exchange_rate: n }`, omitting reasons with no
-  # trades, so a total that leaves disposals out can say so.
-  def excluded_trades
-    @excluded_trades ||= begin
-      counts = exclusions.tally
-      EXCLUSION_REASONS.filter_map { |reason| [ reason, counts[reason] ] if counts[reason] }.to_h
-    end
-  end
-
+  # Disposals left out of every total because their gain is unknown: no cost
+  # basis at or before the sale.
   def excluded_trade_count
-    exclusions.size
+    gains.count { |_trade, gain| gain.nil? }
   end
 
   # True when there is anything to report, excluded disposals included: a
@@ -138,45 +100,13 @@ class Portfolio::RealizedGains
     end
 
     def measured_rows
-      measure!
-      @measured_rows
-    end
-
-    def exclusions
-      measure!
-      @exclusions
-    end
-
-    # Each measurable disposal as `{ date:, amount: }` in `currency`, and a
-    # reason for each one that is not. Computed once, because the same pass
-    # decides both.
-    def measure!
-      return if defined?(@measured_rows)
-
-      # Built in locals and assigned last: if sell_trades or target_rates
-      # raises, defined?(@measured_rows) must stay false so the next read
-      # retries instead of trusting a half-memoized empty pass.
-      rows = []
-      exclusions = []
-
-      gains = sell_trades.map { |trade| [ trade, trade.realized_gain_loss ] }
-      rates = target_rates(gains)
-
-      gains.each do |trade, gain|
-        # Rule 4. Not a zero gain.
-        next exclusions << :gain_unknown if gain.nil?
-
-        # The gain is Money in the basis currency (the holding's, or under fifo
-        # the consumed lots'), which Trade#realized_gain_loss has already
-        # converted the proceeds into.
-        amount = converted(gain.value, trade.entry.date, rates)
-        next exclusions << :missing_exchange_rate if amount.nil?
-
-        rows << { date: trade.entry.date, amount: amount }
+      @measured_rows ||= gains.filter_map do |trade, gain|
+        { date: trade.entry.date, amount: gain.value.amount } if gain
       end
+    end
 
-      @measured_rows = rows
-      @exclusions = exclusions
+    def gains
+      @gains ||= sell_trades.map { |trade| [ trade, trade.realized_gain_loss ] }
     end
 
     def sell_trades
@@ -206,45 +136,6 @@ class Portfolio::RealizedGains
     def after_cutoff?(trade)
       cutoff = active_until_dates[trade.entry.account_id.to_s]
       cutoff.present? && trade.entry.date > cutoff
-    end
-
-    # Rules 2 and 3: the sale date's rate, and nil -- never 1 -- when there is
-    # none. (A stored rate is always positive: exchange_rates carries a
-    # check constraint for it.)
-    def converted(money, date, rates)
-      from = money.currency.iso_code
-      return money.amount if from == currency
-
-      rate = rates[[ from, date ]]
-      return nil if rate.nil?
-
-      money.amount * rate
-    end
-
-    # `{ [from_currency, date] => rate }` for every foreign gain, in one query:
-    # the rate on the sale date, else the nearest earlier one inside the
-    # lookback window. A pair with none is absent.
-    def target_rates(gains)
-      wanted = gains.filter_map do |trade, gain|
-        next if gain.nil?
-
-        from = gain.value.currency.iso_code
-        [ from, trade.entry.date ] unless from == currency
-      end.uniq
-
-      return {} if wanted.empty?
-
-      lookback = ExchangeRate::Provided::NEAREST_RATE_LOOKBACK_DAYS
-      windows = wanted.map(&:last).uniq.map { |date| (date - lookback)..date }
-      stored = ExchangeRate
-        .where(from_currency: wanted.map(&:first).uniq, to_currency: currency, date: windows)
-        .order(date: :desc)
-        .group_by(&:from_currency)
-
-      wanted.each_with_object({}) do |(from, date), rates|
-        nearest = stored[from]&.find { |rate| rate.date <= date && rate.date >= date - lookback }
-        rates[[ from, date ]] = nearest.rate if nearest
-      end
     end
 
     def account_ids

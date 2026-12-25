@@ -95,12 +95,7 @@ class Account::ProviderImportAdapter
           # a user-modified entry keeps whatever payload it was created with, and a
           # field the provider has since dropped shows in the drawer forever.
           #
-          # Only the declared namespaces, never the whole payload. `extra` is not
-          # uniformly provider-owned: Transaction#exchange_rate reads and writes
-          # extra["exchange_rate"] at the top level, it is user-editable through the
-          # transaction form, and WiseEntry::Processor supplies one too — so merging
-          # the whole hash here would overwrite a rate the user typed and silently
-          # change how their balance converts. replace_extra_namespaces defaults to
+          # Only the declared namespaces, never the whole payload. replace_extra_namespaces defaults to
           # empty, so a provider that has not opted in changes nothing on this path.
           #
           # determine_skip_reason reports "user_modified" before it checks
@@ -259,11 +254,7 @@ class Account::ProviderImportAdapter
 
       # Determine the transaction kind. Activity-label and account-type classification
       # take precedence; an explicit kind supplied by the provider is used as a fallback
-      # for the standard case. A provider such as Up flags internal transfers and
-      # round-ups (via relationships.transferAccount) and passes funds_movement, but a
-      # repayment imported onto a linked Loan/CreditCard account must stay
-      # loan_payment/cc_payment (a budgeted expense) rather than being reclassified, so
-      # the account-type branches below win over the provider hint.
+      # for the standard case.
       auto_kind = nil
       auto_category = nil
       if Transaction::INTERNAL_MOVEMENT_LABELS.include?(detected_label)
@@ -274,8 +265,6 @@ class Account::ProviderImportAdapter
         # inflow, not money moving into an investment, so it keeps its own kind.
         auto_kind = "investment_contribution"
         auto_category = account.family.investment_contributions_category
-      elsif account.accountable_type == "Loan" && entry.amount.negative?
-        auto_kind = "loan_payment"
       end
       auto_kind ||= kind.presence
 
@@ -286,10 +275,8 @@ class Account::ProviderImportAdapter
         end
 
         # A leg that is already matched to a Transfer takes its kind from the
-        # transfer, not from this row. Re-classifying it here, e.g. a negative
-        # amount on a Loan turning the matched inflow back into loan_payment,
-        # makes budgets and reports count the same payment as an expense on
-        # both legs. Deriving it from the transfer also repairs legs an earlier
+        # transfer, not from this row. Re-classifying it here makes budgets
+        # and reports count the same payment on both legs. Deriving it from the transfer also repairs legs an earlier
         # sync already overwrote. An unconfirmed auto-match gets its kinds only
         # in Transfer#confirm!, so until then the leg keeps its own kind.
         if auto_kind.present?
@@ -572,9 +559,7 @@ class Account::ProviderImportAdapter
         price: price,
         amount: amount,
         account_provider_id: account_provider_id,
-        external_id: external_id,
-        # The provider's own price replaces any calculated one priced at 1:1.
-        price_at_parity: false
+        external_id: external_id
       }
 
       corrections = corrections_from(carried, provider_security_id: security.id)
@@ -628,8 +613,7 @@ class Account::ProviderImportAdapter
             updates = {
               qty: quantity,
               price: price,
-              amount: amount,
-              price_at_parity: false
+              amount: amount
             }
 
             # Reconcile cost_basis to respect priority hierarchy
@@ -710,10 +694,9 @@ class Account::ProviderImportAdapter
   # @param external_id [String, nil] Provider's unique ID (optional, for deduplication)
   # @param source [String] Provider name
   # @param activity_label [String, nil] Investment activity label (e.g., "Buy", "Sell", "Reinvestment")
-  # @param exchange_rate [BigDecimal, Numeric, nil] Optional provider-supplied FX rate into the account currency
   # @param fee [BigDecimal, Numeric, nil] Optional provider-reported transaction fee, already included in `amount`
   # @return [Entry] The created entry with trade
-  def import_trade(security:, quantity:, price:, amount:, currency:, date:, name: nil, external_id: nil, source:, activity_label: nil, exchange_rate: nil, fee: nil)
+  def import_trade(security:, quantity:, price:, amount:, currency:, date:, name: nil, external_id: nil, source:, activity_label: nil, fee: nil)
     raise ArgumentError, "security is required" if security.nil?
     raise ArgumentError, "source is required" if source.blank?
 
@@ -756,7 +739,6 @@ class Account::ProviderImportAdapter
         currency: currency,
         investment_activity_label: label
       }
-      trade_attributes[:exchange_rate] = exchange_rate unless exchange_rate.nil?
       trade_attributes[:fee] = fee unless fee.nil?
 
       entry.entryable.assign_attributes(trade_attributes)
@@ -774,7 +756,7 @@ class Account::ProviderImportAdapter
     end
   end
 
-  # Updates accountable-specific attributes (e.g., credit card details, loan details)
+  # Updates accountable-specific attributes (e.g., credit card details)
   #
   # @param attributes [Hash] Hash of attributes to update on the accountable
   # @param source [String] Provider name (for logging/debugging)

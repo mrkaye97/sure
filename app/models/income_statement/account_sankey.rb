@@ -129,12 +129,11 @@ class IncomeStatement::AccountSankey
         end
     end
 
-    # [from_account_id, to_account_id, amount in the family currency] for each
+    # [from_account_id, to_account_id, amount] for each
     # confirmed transfer between two of the given accounts with either leg in
     # the period (legs can be days apart, so one may fall just outside it).
     # Neither leg may be excluded.
     def transfers_between(account_ids)
-      currency = @statement.family.currency
       legs = Transaction.joins(:entry).where(entries: { account_id: account_ids, excluded: false })
       outflows = legs.where(kind: %w[funds_movement cc_payment])
       in_period = legs.where(entries: { date: @period.start_date..@period.end_date })
@@ -144,12 +143,9 @@ class IncomeStatement::AccountSankey
       between.where(outflow_transaction_id: in_period.select(:id))
         .or(between.where(inflow_transaction_id: in_period.select(:id)))
         .includes(outflow_transaction: :entry, inflow_transaction: :entry)
-        .filter_map do |transfer|
+        .map do |transfer|
           outflow = transfer.outflow_transaction.entry
-          amount = outflow.amount_money.abs.exchange_to(currency, date: outflow.date).amount.to_d
-          [ outflow.account_id, transfer.inflow_transaction.entry.account_id, amount ]
-        rescue Money::ConversionError
-          nil
+          [ outflow.account_id, transfer.inflow_transaction.entry.account_id, outflow.amount.abs ]
         end
     end
 

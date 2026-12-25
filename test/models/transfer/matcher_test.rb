@@ -7,7 +7,6 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     @family = families(:dylan_family)
     @checking = accounts(:depository)
     @card = accounts(:credit_card)
-    @loan = accounts(:loan)
     @investment = accounts(:investment)
   end
 
@@ -40,16 +39,16 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     outflow = create_transaction(account: @checking, amount: 289.60, date: 3.days.ago.to_date).transaction
 
     transfer = assert_difference [ "Transfer.count", "Entry.count" ], 1 do
-      Transfer::Matcher.new(outflow).match_to_account!(@loan)
+      Transfer::Matcher.new(outflow).match_to_account!(@card)
     end
 
     inflow_entry = transfer.inflow_transaction.entry
-    assert_equal @loan, inflow_entry.account
+    assert_equal @card, inflow_entry.account
     assert_equal(-289.60, inflow_entry.amount)
     assert_equal outflow.entry.date, inflow_entry.date
-    assert_equal "Transfer to #{@loan.name}", inflow_entry.name
+    assert_equal "Transfer to #{@card.name}", inflow_entry.name
     assert inflow_entry.user_modified?
-    assert_equal "loan_payment", outflow.reload.kind
+    assert_equal "cc_payment", outflow.reload.kind
   end
 
   test "sets the investment contributions category on an uncategorized outflow" do
@@ -75,7 +74,7 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     outflow = create_transaction(account: @checking, amount: 40).transaction
 
     transfer = assert_no_difference [ "Transfer.count", "Entry.count" ] do
-      Transfer::Matcher.new(outflow).match_to_account!(@loan, dry_run: true)
+      Transfer::Matcher.new(outflow).match_to_account!(@card, dry_run: true)
     end
 
     assert transfer.new_record?
@@ -100,7 +99,7 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     inflow = create_transaction(account: @card, amount: -100).transaction
     Transfer.create!(outflow_transaction: outflow, inflow_transaction: inflow, status: "pending")
 
-    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(outflow).match_to_account!(@loan) }
+    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(outflow).match_to_account!(@card) }
     assert_equal :already_linked, error.code
   end
 
@@ -113,7 +112,7 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     Transfer::Matcher.new(outflow).match_with!(inflow)
 
     error = assert_no_difference "Transfer.count" do
-      assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(stale).match_to_account!(@loan) }
+      assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(stale).match_to_account!(@card) }
     end
     assert_equal :already_linked, error.code
   end
@@ -144,7 +143,7 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
     outflow.entry.update!(excluded: true)
 
     error = assert_no_difference "Transfer.count" do
-      assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(stale).match_to_account!(@loan) }
+      assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(stale).match_to_account!(@card) }
     end
     assert_equal :excluded_transaction, error.code
   end
@@ -164,12 +163,12 @@ class Transfer::MatcherTest < ActiveSupport::TestCase
 
   test "refuses excluded and split transactions" do
     excluded = create_transaction(account: @checking, amount: 100, excluded: true).transaction
-    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(excluded).match_to_account!(@loan) }
+    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(excluded).match_to_account!(@card) }
     assert_equal :excluded_transaction, error.code
 
     split = create_transaction(account: @checking, amount: 100).transaction
     Entry.any_instance.stubs(:split_parent?).returns(true)
-    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(split).match_to_account!(@loan) }
+    error = assert_raises(Transfer::Matcher::Error) { Transfer::Matcher.new(split).match_to_account!(@card) }
     assert_equal :split_transaction, error.code
   end
 

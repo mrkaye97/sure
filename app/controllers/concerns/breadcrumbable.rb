@@ -7,12 +7,8 @@ module Breadcrumbable
     "budget_categories" => "Budget categories",
     "credit_cards" => "Credit cards",
     "depositories" => "Cash accounts",
-    "family_exports" => "Exports",
     "family_merchants" => "Merchants",
     "hostings" => "Self-Hosting",
-    "onboardings" => "Onboarding",
-    "other_assets" => "Other assets",
-    "other_liabilities" => "Other liabilities",
     "pending_duplicate_merges" => "Duplicate review",
     "plaid_items" => "Plaid",
     "profiles" => "Profile Info",
@@ -20,7 +16,6 @@ module Breadcrumbable
     "registrations" => "Sign up",
     "sessions" => "Sign in",
     "splits" => "Split",
-    "subscriptions" => "Subscription",
     "transfer_matches" => "Transfer matches"
   }.freeze
 

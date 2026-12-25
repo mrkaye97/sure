@@ -1,5 +1,5 @@
 class Family < ApplicationRecord
-  include Syncable, AutoTransferMatchable, Subscribeable
+  include Syncable, AutoTransferMatchable
   include PlaidConnectable
 
   DATE_FORMATS = [
@@ -13,7 +13,6 @@ class Family < ApplicationRecord
     [ "D/MM/YYYY", "%e/%m/%Y" ],
     [ "YYYY.MM.DD", "%Y.%m.%d" ],
     [ "YYYYMMDD", "%Y%m%d" ],
-    # QIF month-name imports rely on QifParser preserving normalized spaces.
     [ "DD MMM YYYY", "%d %b %Y" ]
   ].freeze
 
@@ -23,9 +22,6 @@ class Family < ApplicationRecord
   has_many :accounts, dependent: :destroy
 
   has_many :imports, dependent: :destroy
-  has_many :import_sessions, dependent: :destroy
-  has_many :import_source_mappings, dependent: :destroy
-  has_many :family_exports, dependent: :destroy
 
   has_many :entries, through: :accounts
   has_many :transactions, through: :accounts
@@ -34,7 +30,6 @@ class Family < ApplicationRecord
   has_many :trades, through: :accounts
   has_many :holdings, through: :accounts
 
-  has_many :tags, dependent: :destroy
   has_many :categories, dependent: :destroy
   has_many :merchants, dependent: :destroy, class_name: "FamilyMerchant"
 
@@ -45,7 +40,7 @@ class Family < ApplicationRecord
   has_many :recurring_occurrences, dependent: :destroy
 
   # Family-level rollup of the per-user preview flag, for callers that run
-  # without a Current.user (balance calculation, loans).
+  # without a Current.user (balance calculation).
   def preview_features_enabled?
     users.with_preview_features.exists?
   end
@@ -66,36 +61,9 @@ class Family < ApplicationRecord
     ActiveSupport::TimeZone::MAPPING[timezone] || timezone.presence
   }
   validate :timezone_must_be_a_known_zone, if: :timezone_changed?
-  validate :currency_must_be_known, if: :currency_changed?
+  validates :currency, inclusion: { in: [ "USD" ] }
 
-  before_validation :normalize_currency
-  before_validation :normalize_enabled_currencies!
   after_create_commit :add_classifier_rules
-
-  def primary_currency_code
-    self.class.normalize_currency_code(currency) || "USD"
-  end
-
-  def default_currency_for_country
-    self.class.default_currency_for_country(country)
-  end
-
-  def self.default_currency_for_country(country)
-    country_currency = ISO3166::Country.new(country.to_s.upcase)&.currency_code
-    normalize_currency_code(country_currency) || "USD"
-  end
-
-  def self.default_currency_by_country
-    LanguagesHelper::COUNTRY_MAPPING.keys.index_with { |country| default_currency_for_country(country) }
-  end
-
-  def self.normalize_currency_code(value)
-    return if value.blank?
-
-    Money::Currency.new(value).iso_code
-  rescue Money::Currency::UnknownCurrencyError, ArgumentError
-    nil
-  end
 
   # Callers should still enqueue the normal family sync immediately. Plaid's
   # refresh is asynchronous, and its polling chain schedules a distinct item
@@ -116,28 +84,6 @@ class Family < ApplicationRecord
   rescue => error
     capture_plaid_refresh_enqueue_failure(source:, error_class: error.class.name)
     nil
-  end
-
-  def custom_enabled_currencies?
-    enabled_currencies.present?
-  end
-
-  def enabled_currency_codes(extra: [])
-    selected_codes = if custom_enabled_currencies?
-      [ primary_currency_code, *Array(enabled_currencies) ]
-    else
-      Money::Currency.as_options.map(&:iso_code)
-    end
-
-    normalize_currency_codes([ *selected_codes, *Array(extra) ])
-  end
-
-  def enabled_currency_objects(extra: [])
-    enabled_currency_codes(extra:).map { |code| Money::Currency.new(code) }
-  end
-
-  def secondary_enabled_currency_objects(extra: [])
-    enabled_currency_objects(extra:).reject { |currency| currency.iso_code == primary_currency_code }
   end
 
   def capture_plaid_refresh_enqueue_failure(source:, error_class:)
@@ -454,39 +400,8 @@ class Family < ApplicationRecord
     trades.any?
   end
 
-  def requires_exchange_rates_data_provider?
-    # If family has any accounts not denominated in the family's currency, they need a provider for historical exchange rates
-    return true if accounts.where.not(currency: self.currency).any?
-
-    # If family has any entries in different currencies, they need a provider for historical exchange rates
-    uniq_currencies = entries.pluck(:currency).uniq
-    return true if uniq_currencies.count > 1
-    return true if uniq_currencies.count > 0 && uniq_currencies.first != self.currency
-
-    false
-  end
-
   def missing_data_provider?
-    (requires_securities_data_provider? && Security.provider.nil?) ||
-    (requires_exchange_rates_data_provider? && ExchangeRate.provider.nil?)
-  end
-
-  # Currencies the family's accounts, entries or holdings use that have no
-  # stored exchange rate into the family currency on any date. Totals built on
-  # #rate_sql leave amounts in them out rather than counting them at 1;
-  # totals built on #rates_for include them only if the provider supplies a
-  # rate, which is then stored. The pages that show those totals say so.
-  def currencies_without_exchange_rate(accounts: self.accounts)
-    ExchangeRate.currencies_without_rate(currencies_in_use(accounts), to: currency)
-  end
-
-  # Currencies today's totals convert whose newest rate into the family
-  # currency is too old to count as today's, mapped to that rate's date. Today's
-  # totals use it, and the same pages say so. Only balances and current holdings
-  # count: a currency only old entries use is converted at its own date's rate,
-  # so an old newest rate is not out of date for it.
-  def stale_exchange_rate_dates(accounts: self.accounts)
-    ExchangeRate.stale_rate_dates(currencies_held_now(accounts), to: currency)
+    requires_securities_data_provider? && Security.provider.nil?
   end
 
   def oldest_entry_date
@@ -536,17 +451,6 @@ class Family < ApplicationRecord
   def categories_version
     count, max_at = categories.pick(Arel.sql("count(*)"), Arel.sql('max("categories"."updated_at")'))
     "#{count}-#{max_at&.to_f || 0}"
-  end
-
-  # Tag changes write taggings without touching their entries, so caches
-  # whose results depend on tag membership key on this too. The tag count
-  # catches a merge or a deletion, which moves or drops taggings without
-  # adding one.
-  def tags_version
-    tag_count, tag_max_at = tags.pick(Arel.sql("count(*)"), Arel.sql('max("tags"."updated_at")'))
-    tagging_count, tagging_max_at = Tagging.joins(:tag).where(tags: { family_id: id })
-      .pick(Arel.sql("count(*)"), Arel.sql('max("taggings"."updated_at")'))
-    "#{tag_count}-#{tag_max_at&.to_f}-#{tagging_count}-#{tagging_max_at&.to_f}"
   end
 
   # Editing a holding (its manual cost basis, or unlocking it) changes
@@ -628,49 +532,6 @@ class Family < ApplicationRecord
       entries.pick(Arel.sql("count(*)"), Arel.sql('max("entries"."updated_at")'))
     end
 
-    # Currencies of the given visible accounts' balances, and of each
-    # account's holdings on its latest holding date. Cached; see
-    # #exchange_rate_currencies_cache_key.
-    def currencies_held_now(scope)
-      account_ids = self.accounts.visible.where(id: scope.select(:id)).pluck(:id).sort
-      Rails.cache.fetch(exchange_rate_currencies_cache_key("currencies_held_now", account_ids), expires_in: 24.hours) do
-        latest = Holding.where(account_id: account_ids).group(:account_id).select("account_id, MAX(date) AS date")
-        (
-          Account.where(id: account_ids).distinct.pluck(:currency) +
-            Holding.joins("JOIN (#{latest.to_sql}) latest ON latest.account_id = holdings.account_id AND latest.date = holdings.date")
-              .distinct.pluck(:currency)
-        ).compact.uniq
-      end
-    end
-
-    # Currencies used by the given accounts that are visible, by their entries,
-    # their trades and their holdings. Memoised per scope, so repeated reads in
-    # one render share one set of queries, and cached across requests; see
-    # #exchange_rate_currencies_cache_key.
-    def currencies_in_use(scope)
-      account_ids = self.accounts.visible.where(id: scope.select(:id)).pluck(:id).sort
-      @currencies_in_use ||= {}
-      @currencies_in_use[account_ids] ||= Rails.cache.fetch(exchange_rate_currencies_cache_key("currencies_in_use", account_ids), expires_in: 24.hours) do
-        (
-          Account.where(id: account_ids).distinct.pluck(:currency) +
-            Entry.where(account_id: account_ids).distinct.pluck(:currency) +
-            Trade.joins(:entry).where(entries: { account_id: account_ids }).distinct.pluck("trades.currency") +
-            Holding.where(account_id: account_ids).distinct.pluck(:currency)
-        ).compact.uniq
-      end
-    end
-
-    # The lists change when entries, holdings or accounts do. Entries and
-    # holdings change through syncs, so the key moves on any sync activity,
-    # not only completion: a sync that fails still lets a newly used currency
-    # through. build_cache_key adds account changes, and the account ids keep
-    # members who see different accounts apart. Each move leaves the old key
-    # behind; the 24-hour expiry bounds how long such a key lives, not how
-    # many there are.
-    def exchange_rate_currencies_cache_key(name, account_ids)
-      build_cache_key("#{name}_#{latest_sync_activity_at&.to_f}_#{Digest::SHA256.hexdigest(account_ids.join(","))}")
-    end
-
     def log_invalid_timezone_once
       cache_key = [ "invalid_family_timezone", id, timezone ]
 
@@ -719,30 +580,6 @@ class Family < ApplicationRecord
         .joins("INNER JOIN depositories ON depositories.id = accounts.accountable_id AND accounts.accountable_type = 'Depository'")
         .where(depositories: { subtype: Depository::TAX_ADVANTAGED_SUBTYPES })
         .pluck(:id)
-    end
-
-    def normalize_enabled_currencies!
-      if enabled_currencies.blank?
-        self.enabled_currencies = nil
-        return
-      end
-
-      normalized_codes = normalize_currency_codes([ primary_currency_code, *Array(enabled_currencies) ])
-      all_codes = Money::Currency.as_options.map(&:iso_code)
-      all_selected = normalized_codes.size == all_codes.size && (normalized_codes - all_codes).empty?
-      self.enabled_currencies = all_selected ? nil : normalized_codes
-    end
-
-    def normalize_currency
-      self.currency = self.class.normalize_currency_code(currency) || currency
-    end
-
-    def currency_must_be_known
-      errors.add(:currency, :invalid) if self.class.normalize_currency_code(currency).nil?
-    end
-
-    def normalize_currency_codes(values)
-      Array(values).filter_map { |value| self.class.normalize_currency_code(value) }.uniq
     end
 
     # Not a plain `inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }`

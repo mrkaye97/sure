@@ -1,12 +1,11 @@
 # Instance-wide counterpart to DataCacheClearJob, reserved for super admins.
 #
-# Exchange rates and security prices are shared by every family, so after
-# deleting them we re-import everything the instance needs before the accounts
-# rebuild. Otherwise parallel account syncs race to re-import the same pairs and
-# other families see unconverted (1:1) totals until the next scheduled import.
+# Security prices are shared by every family, so after deleting them we
+# re-import everything the instance needs before the accounts rebuild.
+# Otherwise parallel account syncs race to re-import the same securities.
 #
 # Only data the import fetches again is deleted: the windows MarketDataImporter
-# requests, clamped to how far back each provider reaches. Prices and rates
+# requests, clamped to how far back each provider reaches. Prices
 # outside them (offline securities, providers without history, dates nothing
 # needs) stay as they are.
 class MarketDataResetJob < ApplicationJob
@@ -81,18 +80,10 @@ class MarketDataResetJob < ApplicationJob
       # provider is asked for the whole window again.
       importer = MarketDataImporter.new(mode: :full, clear_cache: true)
       price_windows = importer.required_security_price_windows
-      rate_pairs = importer.required_exchange_rate_pairs
-
       delete_security_prices(price_windows)
-      delete_exchange_rates(rate_pairs, end_date: importer.end_date)
+      import_security_prices(importer)
 
-      # Import each kind on its own so a failure in one still leaves the other
-      # in place before the accounts rebuild.
-      import_step(:security_prices) { importer.import_security_prices }
-      import_step(:exchange_rates) { importer.import_exchange_rates }
-
-      # Account syncs fetch any rates and prices still missing (also the
-      # currencies of foreign security prices) and rebuild balances and
+      # Account syncs fetch any prices still missing and rebuild balances and
       # holdings. They are queued per account, not through the family syncs,
       # which skip the accounts of a connection whose provider fails.
       Account.find_each do |account|
@@ -115,30 +106,12 @@ class MarketDataResetJob < ApplicationJob
       end
     end
 
-    def delete_exchange_rates(pairs, end_date:)
-      provider = exchange_rate_provider
-      return unless provider
-
-      pairs.each do |pair|
-        start_date = history_start(pair[:start_date], provider.max_history_days)
-        next if start_date > end_date
-
-        ExchangeRate.where(from_currency: pair[:source], to_currency: pair[:target], date: start_date..end_date).delete_all
-      end
-    end
-
     # A provider with a limited history (or none, like a latest-quote-only API)
     # cannot restore older rows, so those are kept.
     def history_start(start_date, max_history_days)
       return start_date if max_history_days.nil?
 
       [ start_date, Date.current - max_history_days.days ].max
-    end
-
-    def exchange_rate_provider
-      ExchangeRate.provider
-    rescue Provider::Registry::Error
-      nil
     end
 
     # Only one reset runs at a time, also when two were queued. Returns false
@@ -167,18 +140,18 @@ class MarketDataResetJob < ApplicationJob
       )
     end
 
-    # A failed import must not stop the account syncs: they fetch any rates and
+    # A failed import must not stop the account syncs: they fetch any
     # prices that are still missing.
-    def import_step(step)
-      yield
+    def import_security_prices(importer)
+      importer.import_security_prices
     rescue => e
-      Rails.logger.error("MarketDataResetJob #{step} import failed: #{e.class}: #{e.message}")
+      Rails.logger.error("MarketDataResetJob import failed: #{e.class}: #{e.message}")
       DebugLogEntry.capture(
         category: "market_data",
         level: "error",
         message: "Market data re-import after reset failed; continuing with account syncs",
         source: self.class.name,
-        metadata: { step: step, error_class: e.class.name }
+        metadata: { error_class: e.class.name }
       )
     end
 end

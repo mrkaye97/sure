@@ -19,7 +19,7 @@ class Trade::CreateForm
   TRANSFER_TYPES = %w[deposit withdrawal].freeze
   SUPPORTED_TYPES = (ACTIVITY_LABELS.keys + TRANSFER_TYPES).freeze
 
-  attr_accessor :account, :date, :amount, :currency, :qty,
+  attr_accessor :account, :date, :amount, :qty,
                 :price, :fee, :ticker, :manual_ticker, :type, :transfer_account_id
 
   # Either creates a trade, transaction, or transfer based on type
@@ -71,12 +71,12 @@ class Trade::CreateForm
           name: trade_name(label, signed_qty.abs, sec.ticker),
           date: date,
           amount: signed_amount,
-          currency: currency,
+          currency: account.currency,
           entryable: Trade.new(
             qty: signed_qty,
             price: price,
             fee: fee.to_d,
-            currency: currency,
+            currency: account.currency,
             security: sec,
             investment_activity_label: label
           )
@@ -123,7 +123,7 @@ class Trade::CreateForm
     # Falls back to a synthetic cash security when none is selected.
     def create_interest_income
       save_entry do
-        sec = ticker_present? ? security : Security.cash_for(account, currency: currency)
+        sec = ticker_present? ? security : Security.cash_for(account)
         next entry_with_error("A security (ticker) is required") unless sec
 
         label = CASH_TRADE_LABELS.fetch("interest")
@@ -134,7 +134,7 @@ class Trade::CreateForm
 
     def create_fee
       save_entry do
-        sec = ticker_present? ? security : Security.cash_for(account, currency: currency)
+        sec = ticker_present? ? security : Security.cash_for(account)
         next entry_with_error("A security (ticker) is required") unless sec
 
         label = CASH_TRADE_LABELS.fetch("fee")
@@ -148,12 +148,12 @@ class Trade::CreateForm
         name: name,
         date: date,
         amount: amount.to_d.abs * amount_sign,
-        currency: currency,
+        currency: account.currency,
         entryable: Trade.new(
           qty: 0,
           price: 0,
           fee: 0,
-          currency: currency,
+          currency: account.currency,
           security: sec,
           investment_activity_label: label
         )
@@ -235,7 +235,7 @@ class Trade::CreateForm
         name: signed_amount < 0 ? "Deposit to #{account.name}" : "Withdrawal from #{account.name}",
         date: date,
         amount: signed_amount,
-        currency: currency,
+        currency: account.currency,
         entryable: Transaction.new
       )
 

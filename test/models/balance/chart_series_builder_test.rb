@@ -101,27 +101,9 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 500, 600, 600 ], holdings.map { |v| v.trend.previous.amount }
   end
 
-  test "a carried-forward balance in another currency compares at the same date's rate" do
-    account = accounts(:depository)
-    account.balances.destroy_all
-    create_balance_with_flows(account: account, date: 1.day.ago.to_date, start_balance: 100, end_balance: 150, cash_flow: 50)
-    ExchangeRate.create!(date: 1.day.ago.to_date, from_currency: "USD", to_currency: "EUR", rate: 2)
-    ExchangeRate.create!(date: Date.current, from_currency: "USD", to_currency: "EUR", rate: 3)
-
-    series = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ],
-      currency: "EUR",
-      period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    ).balance_series
-
-    assert_equal [ 300, 450 ], series.values.map { |v| v.value.amount }
-    assert_equal [ 200, 450 ], series.values.map { |v| v.trend.previous.amount }
-  end
-
   test "the active-until cutoff of an account that stopped at zero does not change the trend" do
     closed = accounts(:depository)
-    open = accounts(:other_asset)
+    open = accounts(:savings)
     closed.balances.destroy_all
     open.balances.destroy_all
     create_balance_with_flows(account: closed, date: 2.days.ago.to_date, start_balance: 500, end_balance: 0, cash_flow: -500)
@@ -145,110 +127,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 1500, 1000, 1100 ], uncut.map { |v| v.trend.previous.amount }
     assert_equal uncut.map { |v| v.value.amount }, cut.map { |v| v.value.amount }
     assert_equal uncut.map { |v| v.trend.previous.amount }, cut.map { |v| v.trend.previous.amount }
-  end
-
-  test "exchange rates apply locf when missing" do
-    account = accounts(:depository)
-    account.balances.destroy_all
-
-    create_balance(account: account, date: 2.days.ago.to_date, balance: 1000)
-    create_balance(account: account, date: 1.day.ago.to_date, balance: 1100)
-    create_balance(account: account, date: Date.current, balance: 1200)
-
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ],
-      currency: "EUR", # Will need to convert existing balances to EUR
-      period: Period.custom(start_date: 2.days.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    )
-
-    # Only 1 rate in DB. We'll be missing the first and last days in the series.
-    # This rate should be applied to all days: LOCF for future dates, nearest future rate for earlier dates.
-    ExchangeRate.create!(date: 1.day.ago.to_date, from_currency: "USD", to_currency: "EUR", rate: 2)
-
-    expected = [
-      2000, # No prior rate, so use nearest future rate (2:1 from 1 day ago): 1000 * 2 = 2000
-      2200, # Rate available, so use 2:1 conversion (1100 USD = 2200 EUR)
-      2400 # Rate NOT available, but LOCF will use the last available rate, so use 2:1 conversion (1200 USD = 2400 EUR)
-    ]
-
-    assert_equal expected, builder.balance_series.map { |v| v.value.amount }
-  end
-
-  test "strict currency conversion refuses a missing rate instead of assuming one" do
-    account = accounts(:depository)
-    account.balances.destroy_all
-    create_balance(account: account, date: Date.current, balance: 100)
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ], currency: "EUR",
-      period: Period.custom(start_date: Date.current, end_date: Date.current),
-      strict_currency_conversion: true
-    )
-
-    error = assert_raises(Money::ConversionError) { builder.balance_series }
-    assert_equal "USD", error.from_currency
-    assert_equal "EUR", error.to_currency
-  end
-
-  test "missing currencies names every currency the series leaves out" do
-    won, yen, dollars = accounts(:depository), accounts(:credit_card), accounts(:investment)
-    { won => "KRW", yen => "JPY", dollars => "USD" }.each do |account, currency|
-      account.balances.destroy_all
-      account.update!(currency: currency)
-      create_balance(account: account, date: 1.day.ago.to_date, balance: 100)
-    end
-    build = -> {
-      Balance::ChartSeriesBuilder.new(
-        account_ids: [ won.id, yen.id, dollars.id ], currency: "USD",
-        period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current), interval: "1 day"
-      )
-    }
-
-    assert_equal %w[JPY KRW], build.call.missing_currencies
-    assert_equal [ 100, 100 ], build.call.balance_series.map { |value| value.value.amount }
-
-    ExchangeRate.create!(date: Date.current, from_currency: "JPY", to_currency: "USD", rate: 0.01)
-    assert_equal %w[KRW], build.call.missing_currencies
-  end
-
-  test "strict currency conversion keeps history when a foreign balance is zero without a usable rate" do
-    foreign = accounts(:depository)
-    native = accounts(:credit_card)
-    foreign.balances.destroy_all
-    native.balances.destroy_all
-    native.update!(currency: "EUR")
-    create_balance(account: foreign, date: Date.current, balance: 0)
-    create_balance(account: native, date: Date.current, balance: 50)
-
-    # Zero and negative rates are rejected at write time, so absent is the only unusable rate.
-    ExchangeRate.where(from_currency: "USD", to_currency: "EUR").delete_all
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ foreign.id, native.id ], currency: "EUR",
-      period: Period.custom(start_date: Date.current, end_date: Date.current),
-      strict_currency_conversion: true
-    )
-
-    series = builder.balance_series
-    assert_equal 1, series.size
-    assert_equal(-50, series.first.value.amount)
-    assert_equal(-50, series.first.trend.previous.amount)
-  end
-
-  test "strict currency conversion uses historical rates without changing native balances" do
-    account = accounts(:depository)
-    account.balances.destroy_all
-    create_balance(account: account, date: 1.day.ago.to_date, balance: 100)
-    create_balance(account: account, date: Date.current, balance: 100)
-    ExchangeRate.create!(date: 1.day.ago.to_date, from_currency: "USD", to_currency: "EUR", rate: 2)
-    ExchangeRate.create!(date: Date.current, from_currency: "USD", to_currency: "EUR", rate: 3)
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ], currency: "EUR",
-      period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current),
-      strict_currency_conversion: true
-    )
-
-    assert_equal [ 200, 300 ], builder.balance_series.map { |value| value.value.amount }
-    assert_equal [ 100, 100 ], account.balances.order(:date).pluck(:end_balance)
   end
 
   test "combines asset and liability accounts properly" do
@@ -358,195 +236,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 1000, 1500, 2000 ], series.map { |v| v.value.amount }
   end
 
-  test "balances are converted to target currency using exchange rates" do
-    # Create account with EUR currency
-    family = families(:dylan_family)
-    account = family.accounts.create!(
-      name: "EUR Account",
-      balance: 1000,
-      currency: "EUR",
-      accountable: Depository.new
-    )
-
-    account.balances.destroy_all
-
-    # Create balances in EUR (matching account currency)
-    create_balance(account: account, date: 1.day.ago.to_date, balance: 1000)
-    create_balance(account: account, date: Date.current, balance: 1200)
-
-    # Add exchange rate EUR -> USD
-    ExchangeRate.create!(date: 1.day.ago.to_date, from_currency: "EUR", to_currency: "USD", rate: 1.1)
-
-    # Request chart in USD (different from account's EUR)
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ],
-      currency: "USD",
-      period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    )
-
-    series = builder.balance_series
-    # EUR balances converted to USD at 1.1 rate (LOCF for today)
-    assert_equal [ 1100, 1320 ], series.map { |v| v.value.amount }
-  end
-
-  # The series is the sum of every account's converted balance. An account in
-  # a currency with no rate on any date drops out of it rather than counting
-  # at 1 (#3640).
-  test "an account in a currency with no rate at all is left out of the series" do
-    family = families(:dylan_family)
-    usd = family.accounts.create!(name: "USD", balance: 100, currency: "USD", accountable: Depository.new)
-    krw = family.accounts.create!(name: "KRW", balance: 1_000_000, currency: "KRW", accountable: Depository.new)
-    [ usd, krw ].each { |account| account.balances.destroy_all }
-    create_balance(account: usd, date: Date.current, balance: 100)
-    create_balance(account: krw, date: Date.current, balance: 1_000_000)
-
-    series = Balance::ChartSeriesBuilder.new(
-      account_ids: [ usd.id, krw.id ],
-      currency: "USD",
-      period: Period.custom(start_date: Date.current, end_date: Date.current),
-      interval: "1 day"
-    ).balance_series
-
-    assert_equal [ 100 ], series.map { |v| v.value.amount }
-  end
-
-  test "linked account with orphaned currency balances shows correct values after cleanup" do
-    # This test reproduces the original bug scenario:
-    # 1. Linked account created with initial sync before correct currency was known
-    # 2. Opening anchor and first sync created balances with wrong currency (USD)
-    # 3. Provider sync updated account to correct currency (EUR) and created new balances
-    # 4. Both USD and EUR balances existed - charts showed wrong values
-    #
-    # The fix:
-    # 1. skip_initial_sync prevents this going forward
-    # 2. Migration cleans up orphaned balances for existing linked accounts
-
-    # Use the connected (linked) account fixture
-    linked_account = accounts(:connected)
-    linked_account.balances.destroy_all
-
-    # Simulate the bug: account is now EUR but has old USD balances from initial sync
-    linked_account.update!(currency: "EUR")
-
-    # Create orphaned balances in wrong currency (USD) - from initial sync before currency was known
-    Balance.create!(
-      account: linked_account,
-      date: 3.days.ago.to_date,
-      balance: 1000,
-      cash_balance: 1000,
-      currency: "USD", # Wrong currency!
-      start_cash_balance: 1000,
-      start_non_cash_balance: 0,
-      cash_inflows: 0,
-      cash_outflows: 0,
-      non_cash_inflows: 0,
-      non_cash_outflows: 0,
-      net_market_flows: 0,
-      cash_adjustments: 0,
-      non_cash_adjustments: 0,
-      flows_factor: 1
-    )
-
-    Balance.create!(
-      account: linked_account,
-      date: 2.days.ago.to_date,
-      balance: 1100,
-      cash_balance: 1100,
-      currency: "USD", # Wrong currency!
-      start_cash_balance: 1100,
-      start_non_cash_balance: 0,
-      cash_inflows: 0,
-      cash_outflows: 0,
-      non_cash_inflows: 0,
-      non_cash_outflows: 0,
-      net_market_flows: 0,
-      cash_adjustments: 0,
-      non_cash_adjustments: 0,
-      flows_factor: 1
-    )
-
-    # Create correct balances in EUR - from provider sync after currency was known
-    create_balance(account: linked_account, date: 1.day.ago.to_date, balance: 5000)
-    create_balance(account: linked_account, date: Date.current, balance: 5500)
-
-    # Verify we have both currency balances (the bug state)
-    assert_equal 2, linked_account.balances.where(currency: "USD").count
-    assert_equal 2, linked_account.balances.where(currency: "EUR").count
-
-    # Simulate migration cleanup: delete orphaned balances with wrong currency
-    linked_account.balances.where.not(currency: linked_account.currency).delete_all
-
-    # Verify cleanup removed orphaned balances
-    assert_equal 0, linked_account.balances.where(currency: "USD").count
-    assert_equal 2, linked_account.balances.where(currency: "EUR").count
-
-    # Now chart should show correct EUR values
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ linked_account.id ],
-      currency: "EUR",
-      period: Period.custom(start_date: 2.days.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    )
-
-    series = builder.balance_series
-    # After cleanup: only EUR balances exist, chart shows correct values
-    # Day 2 ago: 0 (no EUR balance), Day 1 ago: 5000, Today: 5500
-    assert_equal [ 0, 5000, 5500 ], series.map { |v| v.value.amount }
-  end
-
-  test "chart ignores orphaned currency balances via currency filter" do
-    # This test verifies the currency filter correctly ignores orphaned balances.
-    # The filter `b.currency = accounts.currency` ensures only valid balances are used.
-    #
-    # Bug scenario: Account currency changed from USD to EUR after initial sync,
-    # leaving orphaned USD balances. Without the filter, charts would show wrong values.
-
-    linked_account = accounts(:connected)
-    linked_account.balances.destroy_all
-
-    # Account is EUR but has orphaned USD balances (bug state)
-    linked_account.update!(currency: "EUR")
-
-    # Create orphaned USD balance (wrong currency)
-    Balance.create!(
-      account: linked_account,
-      date: 1.day.ago.to_date,
-      balance: 9999,
-      cash_balance: 9999,
-      currency: "USD", # Wrong currency - doesn't match account.currency (EUR)
-      start_cash_balance: 9999,
-      start_non_cash_balance: 0,
-      cash_inflows: 0,
-      cash_outflows: 0,
-      non_cash_inflows: 0,
-      non_cash_outflows: 0,
-      net_market_flows: 0,
-      cash_adjustments: 0,
-      non_cash_adjustments: 0,
-      flows_factor: 1
-    )
-
-    # Chart correctly ignores USD balance because account.currency is EUR
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ linked_account.id ],
-      currency: "EUR",
-      period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    )
-
-    series = builder.balance_series
-
-    # Currency filter ensures orphaned USD balance (9999) is ignored
-    # Chart shows zeros because no EUR balances exist
-    assert_equal 2, series.size
-    assert_equal [ 0, 0 ], series.map { |v| v.value.amount }
-
-    # Verify the orphaned balance still exists in DB (migration will clean it up)
-    assert_equal 1, linked_account.balances.where(currency: "USD").count
-    assert_equal 0, linked_account.balances.where(currency: "EUR").count
-  end
-
   test "gains series computes unrealized gains from holdings with locf" do
     account = accounts(:investment)
     account.holdings.destroy_all
@@ -623,38 +312,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     )
 
     assert_equal [ 1000 ], builder.gains_series.map { |v| v.value.amount }
-  end
-
-  test "gains series converts holding gains to target currency with locf rates" do
-    family = families(:dylan_family)
-    account = family.accounts.create!(
-      name: "EUR Investment",
-      balance: 1000,
-      currency: "EUR",
-      accountable: Investment.new
-    )
-    security = securities(:aapl)
-
-    # Gains in EUR: 100 yesterday (1000 - 900), 200 today (1100 - 900)
-    create_holding(account: account, security: security, date: 1.day.ago.to_date, qty: 10, price: 100, cost_basis: 90)
-    create_holding(account: account, security: security, date: Date.current, qty: 10, price: 110, cost_basis: 90)
-
-    # Single EUR -> USD rate; LOCF applies it to today as well
-    ExchangeRate.create!(date: 1.day.ago.to_date, from_currency: "EUR", to_currency: "USD", rate: 1.1)
-
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ],
-      currency: "USD",
-      period: Period.custom(start_date: 1.day.ago.to_date, end_date: Date.current),
-      interval: "1 day"
-    )
-
-    expected = [
-      110, # 100 EUR * 1.1
-      220 # 200 EUR * 1.1 (rate carried forward)
-    ]
-
-    assert_equal expected, builder.gains_series.map { |v| v.value.amount }
   end
 
   test "gains series carries cost basis forward over gap-filled holdings" do
@@ -949,17 +606,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 15_000, 13_000 ], series.values.map { |v| v.value.amount }
   end
 
-  test "a foreign-currency deposit converts at its rate" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    deposit account: account, date: @day_one + 1, amount: 1_000, currency: "EUR"
-
-    amounts = contributions_builder(account).net_contributions_series.values.map { |v| v.value.amount }
-
-    assert_equal 2_100, amounts[1]
-  end
-
   # Positions a linked account already held when its history starts are first
   # priced on its first row, with nothing held at the row's open. They are what
   # the owner brought, so the line starts at them, not at the cash beside them.
@@ -1041,51 +687,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal 15_000, values[1].trend.current.amount
   end
 
-  # A flow the returns engine cannot value
-  # counts as nothing, so the line is incomplete from that day. The builder
-  # says so rather than hiding it.
-  test "net contributions say when a flow could not be valued" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    deposit account: account, date: @day_one + 1, amount: 500
-    builder = contributions_builder(account)
-
-    refute builder.net_contributions_incomplete?, "every flow valued"
-
-    deposit account: account, date: @day_one + 2, amount: 1_000, currency: "EUR" # no EUR rate at all
-    unconverted = contributions_builder(account)
-
-    assert unconverted.net_contributions_incomplete?, "a flow with no rate"
-    assert_equal 1_500, unconverted.net_contributions_series.values.last.value.amount, "and it counts as nothing"
-  end
-
-  # The line counts deposits and withdrawals only. A dividend or fee that
-  # could not be valued leaves the value line short, not the contributions
-  # line, so it does not make the line incomplete.
-  test "an unvalued dividend or fee leaves net contributions complete" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    fee_entry account: account, date: @day_one + 1, amount: 25, currency: "EUR" # no EUR rate at all
-    income_transaction account: account, date: @day_one + 2, amount: 40, currency: "EUR"
-
-    refute contributions_builder(account).net_contributions_incomplete?, "only a fee and a dividend lack a rate"
-
-    deposit account: account, date: @day_one + 3, amount: 1_000, currency: "EUR"
-    assert contributions_builder(account).net_contributions_incomplete?, "an unvalued deposit still does"
-  end
-
-  # The anchor day's flows are counted, so one that could not be
-  # valued on that day makes the line incomplete. One before the anchor
-  # is outside the line and does not.
-  test "an unvalued flow on the anchor day makes net contributions incomplete" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    deposit account: account, date: @day_one + 2, amount: 1_000, currency: "EUR" # no EUR rate at all
-
-    assert contributions_builder(account).net_contributions_incomplete?(anchor_date: @day_one + 2), "on the anchor day"
-    refute contributions_builder(account).net_contributions_incomplete?(anchor_date: @day_one + 3), "before the anchor"
-  end
-
   test "an unpriced journal makes net contributions incomplete" do
     account = create_portfolio_account(family: families(:empty))
     lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
@@ -1104,33 +705,12 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     lay_balance account: account, date: @day_one + 1, opening: 0, closing: 500, market_flow: 500
     security_journal account: account, date: @day_one + 1, qty: 5 # no price that day
 
-    row = Portfolio::DailyReturns.new(account_ids: [ account.id ], currency: account.currency,
+    row = Portfolio::DailyReturns.new(account_ids: [ account.id ],
                                       period: Period.custom(start_date: @day_one, end_date: @day_one + 1)).rows.last
     assert row.unvalued_journal, "precondition: the engine flags the journal"
     assert_not row.denominator.positive?, "precondition: the day's denominator is not positive"
 
     assert contributions_builder(account).net_contributions_incomplete?
-  end
-
-  # An unvalued withdrawal is left out like an unvalued deposit, but it
-  # leaves the line too high, not too low. The check reports both, so it is
-  # named for what it knows (a flow is missing), not for a direction.
-  test "an unvalued withdrawal makes net contributions incomplete and leaves the line higher" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 5_000, closing: 5_000
-    deposit account: account, date: @day_one + 2, amount: -1_000, currency: "EUR"
-
-    unvalued = contributions_builder(account)
-    unvalued_last = unvalued.net_contributions_series.values.last.value.amount
-
-    set_rate from: "EUR", to: "USD", date: @day_one + 1, rate: 1.1
-    valued = contributions_builder(account)
-    valued_last = valued.net_contributions_series.values.last.value.amount
-
-    assert unvalued.net_contributions_incomplete?, "a withdrawal with no rate"
-    refute valued.net_contributions_incomplete?, "the same withdrawal, valued"
-    assert_equal 3_900, valued_last, "valued, the withdrawal comes off"
-    assert_equal 1_100, unvalued_last - valued_last, "unvalued, the line stays higher by the withdrawal"
   end
 
   test "fees, interest, buys and sells leave net contributions unchanged" do
@@ -1201,42 +781,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 5_000, 5_000, 5_000, 5_000 ], amounts
   end
 
-  # Valued as the balance took it: into the account's currency on the
-  # deposit's own date (1.2 here), then into the family's currency at the
-  # previous day's rate (1 for a USD account). The two dates' rates differ, so
-  # reading the wrong one moves the figure.
-  test "a foreign-currency deposit converts into the account's currency on its own date" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_one + 1, rate: 1.2
-    deposit account: account, date: @day_one + 1, amount: 1_000, currency: "EUR"
-
-    builder = contributions_builder(account)
-
-    assert_equal [ 1_000, 2_200, 2_200, 2_200 ], builder.net_contributions_series.values.map { |v| v.value.amount }
-    refute builder.net_contributions_incomplete?
-  end
-
-  # Opening values convert the same way: an account in another currency
-  # opens at the rate of the day before its first balance.
-  test "an opening value in another currency converts at the previous day's rate" do
-    account = create_portfolio_account(family: families(:empty), currency: "EUR")
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    set_rate from: "EUR", to: "USD", date: @day_one - 1, rate: 1.5
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.6
-
-    builder = Balance::ChartSeriesBuilder.new(
-      account_ids: [ account.id ],
-      currency: "USD",
-      period: Period.custom(start_date: @day_one, end_date: @day_one + 3),
-      interval: "1 day"
-    )
-
-    assert_equal 1_500, builder.net_contributions_series.values.first.value.amount
-    refute builder.net_contributions_incomplete?
-  end
-
   # A position moved out is taken out the same way one moved in is put in:
   # at the position's value that day.
   test "a security journalled in or out counts at its position value" do
@@ -1248,29 +792,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     amounts = contributions_builder(account).net_contributions_series.values.map { |v| v.value.amount }
 
     assert_equal [ 1_000, 1_500, 1_260, 1_260 ], amounts
-  end
-
-  # A rate is carried to a date that has none, from the nearest earlier day,
-  # so a flow on such a date is valued rather than left out.
-  test "a flow with no rate on its own date is valued at the last known rate" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    deposit account: account, date: @day_one + 1, amount: 500
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    deposit account: account, date: @day_one + 2, amount: 1_000, currency: "EUR"
-
-    builder = contributions_builder(account)
-
-    refute builder.net_contributions_incomplete?
-    assert_equal [ 1_000, 1_500, 2_600, 2_600 ], builder.net_contributions_series.values.map { |v| v.value.amount }
-  end
-
-  test "a flow after the sampled dates does not make the line incomplete" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    deposit account: account, date: @day_one + 5, amount: 1_000, currency: "EUR" # no EUR rate at all
-
-    refute contributions_builder(account).net_contributions_incomplete?
   end
 
   # An account whose history starts after the others' brings its opening
@@ -1308,19 +829,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     assert_equal [ 0, 500, 500, 500 ], builder.net_contributions_series.values.map { |v| v.value.amount }
   end
 
-  # An explicit anchor opens before the day's activity and counts the day's
-  # flows, so one of them going unvalued is part of the line and makes
-  # it incomplete, with the anchor as without it.
-  test "an unvalued flow on an explicit anchor day makes the line incomplete" do
-    account = create_portfolio_account(family: families(:empty))
-    lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-    deposit account: account, date: @day_one + 1, amount: 100, currency: "EUR" # no EUR rate at all
-
-    assert contributions_builder(account).net_contributions_incomplete?, "counted from inception"
-    assert contributions_builder(account).net_contributions_incomplete?(anchor_date: @day_one + 1),
-           "the anchor day's flows are counted, so an unvalued one is reported"
-  end
-
   private
     def gains_amounts(account, start_date:)
       Balance::ChartSeriesBuilder.new(
@@ -1329,18 +837,6 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
         period: Period.custom(start_date: start_date, end_date: Date.current),
         interval: "1 day"
       ).gains_series.map { |v| v.value.amount }
-    end
-
-    def link_provider(account, name: "Provider")
-      item = account.family.coinstats_items.create!(name: name, api_key: "test-key")
-      AccountProvider.create!(account: account, provider: item.coinstats_accounts.create!(name: name, currency: account.currency))
-    end
-
-    def create_provider_holding(account:, link:, security:, date:, qty:, price:, cost_basis:)
-      account.holdings.create!(
-        security: security, date: date, qty: qty, price: price, amount: qty * price,
-        currency: account.currency, cost_basis: cost_basis, cost_basis_source: "provider", account_provider: link
-      )
     end
 
     def lay_contributions_example

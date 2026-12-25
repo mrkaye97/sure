@@ -162,7 +162,6 @@
                 <% row.with_primary { "transaction" } %>
                 <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
                 <% row.with_category { "Category" } %>
-                <% row.with_labels { "Tags" } %>
                 <% row.with_amount { "Amount" } %>
                 <% row.with_balance { "Balance" } unless filtered? %>
               <% end %>
@@ -181,7 +180,6 @@
                 <% row.with_primary { "transaction" } %>
                 <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
                 <% row.with_category { "Category" } %>
-                <% row.with_labels { "Tags" } %>
                 <% row.with_amount { "Amount" } %>
               <% end %>
             </div>

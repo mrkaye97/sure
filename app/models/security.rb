@@ -105,14 +105,6 @@ class Security < ApplicationRecord
   has_many :trades, dependent: :nullify, class_name: "Trade"
   has_many :prices, dependent: :destroy
   has_many :splits, dependent: :destroy
-  # A security row is shared by every family that holds the instrument, but a
-  # Tag belongs to one family, so a tagging is reachable only through its
-  # owning family's tags. Read one family's with #tags_for and write them with
-  # #set_tags_for. There is deliberately no `has_many :tags, through:`: its
-  # generated `tags=`, `tag_ids=` and `tags <<` know nothing about families,
-  # and would delete other families' taggings or attach a tag the family does
-  # not own.
-  has_many :taggings, as: :taggable, dependent: :destroy
   # One DELETE: a world fund lists thousands of rows, and Security::Constituent
   # has no callbacks for a per-row destroy to run.
   has_many :constituents, class_name: "Security::Constituent", dependent: :delete_all
@@ -142,15 +134,10 @@ class Security < ApplicationRecord
 
   # Lazily finds or creates a synthetic cash security for an account.
   # Used as fallback when creating an interest Trade without a user-selected
-  # security, and to represent non-primary-currency cash positions as holdings
-  # (issue #1809). When a currency that differs from the account's primary
-  # currency is given, a distinct per-currency security is created so balances
-  # in different currencies don't collide.
-  def self.cash_for(account, currency: nil)
-    distinct = currency.present? && currency.to_s.upcase != account.currency.to_s.upcase
-    ticker = (distinct ? "CASH-#{account.id}-#{currency}" : "CASH-#{account.id}").upcase
-    find_or_create_by!(ticker: ticker, kind: "cash") do |s|
-      s.name = distinct ? "Cash (#{currency.to_s.upcase})" : "Cash"
+  # security.
+  def self.cash_for(account)
+    find_or_create_by!(ticker: "CASH-#{account.id}".upcase, kind: "cash") do |s|
+      s.name = "Cash"
       s.offline = true
     end
   end
@@ -186,59 +173,6 @@ class Security < ApplicationRecord
     return nil if offline? || country_hint?
 
     REGIONS.dig(country_code.to_s.upcase, "development")
-  end
-
-  # `family`'s tags on this security, and no other family's.
-  def tags_for(family)
-    family.tags.where(id: taggings.select(:tag_id))
-  end
-
-  # Replaces only `family`'s tags on this security.
-  #
-  # A wholesale replace would delete other families' taggings on the same
-  # instrument, because the row is shared. Ids are resolved through
-  # `family.tags` rather than `Tag`, so a tag this family does not own is
-  # never attached: that would show its name to every family holding the
-  # security.
-  #
-  # Lock order is security (FOR UPDATE), then tags (FOR SHARE), then taggings.
-  # `Tag#replace_and_destroy!` takes taggings then the tag, so the two can
-  # deadlock on the same security and tag, and PostgreSQL then aborts one of
-  # them with a deadlock error. A new writer should take the locks in this
-  # order.
-  def set_tags_for(family, tag_ids)
-    # `with_lock` reloads the row, which an unsaved security does not have.
-    raise ArgumentError, "save the security before tagging it" unless persisted?
-    # An omitted selection leaves the tags alone; an empty list clears them.
-    return if tag_ids.nil?
-    # Tag ids are uuids: anything that does not cast to one would match no
-    # tag and clear the family's tags, as an empty list does.
-    id_type = Tag.type_for_attribute(:id)
-    unless tag_ids.is_a?(Array) && tag_ids.all? { |id| id.is_a?(String) && (id.blank? || id_type.cast(id)) }
-      raise ArgumentError, "tag_ids must be a list of tag ids"
-    end
-
-    mine = family.tags.select(:id)
-
-    # A check-then-insert on a row every family shares. The unique index on
-    # taggings refuses a duplicate, so without the lock two concurrent saves
-    # of the same tag would fail one of them rather than both succeed. The
-    # lock also reloads the record, so no stale association survives.
-    with_lock do
-      # Read inside the lock and FOR SHARE: the security's row lock does not
-      # cover the tags, so without it a tag deleted between this read and the
-      # insert below would fail the insert. A concurrent delete of a wanted
-      # tag now waits for this write to commit.
-      wanted = family.tags.where(id: tag_ids.reject(&:blank?)).lock("FOR SHARE").pluck(:id)
-
-      taggings.where(tag_id: mine).where.not(tag_id: wanted).destroy_all
-      missing = wanted - taggings.where(tag_id: wanted).pluck(:tag_id)
-      if missing.any?
-        # The tag ids came from family.tags above, so no per-row validation is needed.
-        Tagging.insert_all!(missing.map { |id| { tag_id: id, taggable_type: "Security", taggable_id: self.id } })
-      end
-      taggings.reset
-    end
   end
 
   # Single source of truth for which logo URL the UI should render.
@@ -348,25 +282,6 @@ class Security < ApplicationRecord
     Money.new(@current_price.price, @current_price.currency)
   end
 
-  # The current price in `currency`. A quote comes in the listing's currency,
-  # which need not be the one a trade or position is carried in. Converted at
-  # the quote's own date, as the holdings are. nil when there is no price or no
-  # rate to convert it at, rather than the unconverted figure read as if it
-  # were in `currency`. Memoised per currency, a miss included, because a page
-  # asks for the same figure more than once and a missing rate is a provider
-  # call each time.
-  #
-  # A page listing several securities passes one `rates` hash to all of them,
-  # so quotes in the same currency on the same day share one rate lookup
-  # instead of each making its own.
-  def current_price_in(currency, rates: {})
-    @current_price_in ||= {}
-    return @current_price_in[currency] if @current_price_in.key?(currency)
-
-    price = current_price
-    @current_price_in[currency] = price && convert_quote(price, currency, rates)
-  end
-
   # How many shares one share held at the close of `from` has become by the
   # close of `to`: the product of the ratios of splits whose ex-date falls
   # after `from` and on or before `to`. 1 when there are none.
@@ -408,21 +323,6 @@ class Security < ApplicationRecord
   end
 
   private
-    def convert_quote(price, currency, rates)
-      to = Money::Currency.new(currency).iso_code
-      return price if price.currency.iso_code == to
-
-      date = @current_price&.date || Date.current
-      key = [ price.currency.iso_code, to, date ]
-      rate = rates.fetch(key) do
-        rates[key] = ExchangeRate.find_or_fetch_rate(from: key.first, to: to, date: date)&.rate
-      end
-      return nil unless rate&.positive?
-
-      price.exchange_to(to, date: date, custom_rate: rate)
-    end
-
-
     def stored_logo_url
       Setting.transform_brand_fetch_url(logo_url).presence
     end

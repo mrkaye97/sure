@@ -8,8 +8,6 @@ class SyncCleanerJob < ApplicationJob
   def perform
     sweep("syncs") { Sync.clean }
     sweep("imports") { Import.clean }
-    sweep("import_sessions") { ImportSession.clean }
-    sweep("family_exports") { FamilyExport.clean }
   end
 
   private

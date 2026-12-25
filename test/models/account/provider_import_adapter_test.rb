@@ -69,67 +69,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_equal "funds_movement", entry.transaction.kind
   end
 
-  test "account-type kind takes precedence over an explicit provider kind" do
-    loan_adapter = Account::ProviderImportAdapter.new(accounts(:loan))
-
-    entry = loan_adapter.import_transaction(
-      external_id: "up_loan_repayment_1",
-      amount: -200.00,
-      currency: "USD",
-      date: Date.today,
-      name: "Home Loan Repayment",
-      source: "up",
-      kind: "funds_movement"
-    )
-
-    assert_equal "loan_payment", entry.transaction.kind,
-                 "a repayment on a Loan account must stay loan_payment, not the provider's funds_movement"
-  end
-
-  test "re-importing a matched loan payment leg keeps the kinds its transfer set" do
-    loan_adapter = Account::ProviderImportAdapter.new(accounts(:loan))
-
-    loan_entry = loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_1",
-      amount: -200.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-    checking_entry = @adapter.import_transaction(
-      external_id: "plaid_checking_outflow_1",
-      amount: 200.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment",
-      source: "plaid"
-    )
-
-    @family.auto_match_transfers!
-
-    transfer = loan_entry.transaction.reload.transfer
-    assert transfer.present?, "expected the two legs to be auto-matched"
-    transfer.confirm!
-    assert_equal "funds_movement", loan_entry.transaction.kind
-    assert_equal "loan_payment", checking_entry.transaction.reload.kind
-
-    # The next sync of the loan account sees a negative amount on a Loan and
-    # would classify the leg as loan_payment again, which makes budgets and
-    # reports count the same repayment as an expense on both legs.
-    loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_1",
-      amount: -200.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-
-    assert_equal "funds_movement", loan_entry.transaction.reload.kind
-    assert_equal "loan_payment", checking_entry.transaction.reload.kind
-  end
-
   test "a broker deposit labelled as a contribution keeps no category once matched as a plain transfer leg" do
     broker = Account::ProviderImportAdapter.new(accounts(:investment))
     deposit = { external_id: "broker_deposit_1", amount: -250.00, currency: "USD", date: Date.current,
@@ -198,13 +137,13 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
   end
 
   test "re-importing an unconfirmed auto-matched leg does not give it a transfer kind" do
-    loan_entry = Account::ProviderImportAdapter.new(accounts(:loan)).import_transaction(
-      external_id: "plaid_loan_inflow_pending", amount: -200.00, currency: "USD",
-      date: Date.current, name: "Loan Repayment Received", source: "plaid"
+    card_entry = Account::ProviderImportAdapter.new(accounts(:credit_card)).import_transaction(
+      external_id: "plaid_card_inflow_pending", amount: -200.00, currency: "USD",
+      date: Date.current, name: "Card Payment Received", source: "plaid"
     )
     checking_entry = @adapter.import_transaction(
       external_id: "plaid_checking_outflow_pending", amount: 200.00, currency: "USD",
-      date: Date.current, name: "Loan Repayment", source: "plaid"
+      date: Date.current, name: "Card Payment", source: "plaid"
     )
 
     @family.auto_match_transfers!
@@ -214,20 +153,20 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
 
     @adapter.import_transaction(
       external_id: "plaid_checking_outflow_pending", amount: 200.00, currency: "USD",
-      date: Date.current, name: "Loan Repayment", source: "plaid", kind: "funds_movement"
+      date: Date.current, name: "Card Payment", source: "plaid", kind: "funds_movement"
     )
 
     assert_equal "funds_movement", checking_entry.transaction.reload.kind
-    assert_not_equal "loan_payment", checking_entry.transaction.kind
+    assert_not_equal "cc_payment", checking_entry.transaction.kind
   end
 
   test "a provider transfer hint does not overwrite the kind of a matched payment leg" do
-    loan_entry = Account::ProviderImportAdapter.new(accounts(:loan)).import_transaction(
-      external_id: "up_loan_inflow_1",
+    card_entry = Account::ProviderImportAdapter.new(accounts(:credit_card)).import_transaction(
+      external_id: "up_card_inflow_1",
       amount: -150.00,
       currency: "USD",
       date: Date.current,
-      name: "Loan Repayment Received",
+      name: "Card Payment Received",
       source: "up"
     )
     checking_entry = @adapter.import_transaction(
@@ -235,7 +174,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       amount: 150.00,
       currency: "USD",
       date: Date.current,
-      name: "Loan Repayment",
+      name: "Card Payment",
       source: "up"
     )
 
@@ -243,7 +182,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     transfer = checking_entry.transaction.reload.transfer
     assert transfer.present?, "expected the two legs to be auto-matched"
     transfer.confirm!
-    assert_equal "loan_payment", checking_entry.transaction.reload.kind
+    assert_equal "cc_payment", checking_entry.transaction.reload.kind
 
     # Up flags the outgoing leg as an internal transfer (transferAccount).
     @adapter.import_transaction(
@@ -251,84 +190,12 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       amount: 150.00,
       currency: "USD",
       date: Date.current,
-      name: "Loan Repayment",
+      name: "Card Payment",
       source: "up",
       kind: "funds_movement"
     )
 
-    assert_equal "loan_payment", checking_entry.transaction.reload.kind
-  end
-
-  test "re-importing a matched leg repairs a kind an earlier sync overwrote" do
-    loan_adapter = Account::ProviderImportAdapter.new(accounts(:loan))
-    loan_entry = loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_legacy",
-      amount: -300.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-    @adapter.import_transaction(
-      external_id: "plaid_checking_outflow_legacy",
-      amount: 300.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment",
-      source: "plaid"
-    )
-    @family.auto_match_transfers!
-    assert loan_entry.transaction.reload.transfer.present?, "expected the two legs to be auto-matched"
-    loan_entry.transaction.transfer.confirm!
-
-    # State left behind by syncs before the fix: the matched inflow was
-    # turned back into loan_payment.
-    loan_entry.transaction.update_columns(kind: "loan_payment")
-
-    loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_legacy",
-      amount: -300.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-
-    assert_equal "funds_movement", loan_entry.transaction.reload.kind
-  end
-
-  test "a rejected match takes the account kind again on re-import" do
-    loan_adapter = Account::ProviderImportAdapter.new(accounts(:loan))
-    loan_entry = loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_rejected",
-      amount: -120.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-    @adapter.import_transaction(
-      external_id: "plaid_checking_outflow_rejected",
-      amount: 120.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment",
-      source: "plaid"
-    )
-    @family.auto_match_transfers!
-    loan_entry.transaction.reload.transfer.reject!
-
-    loan_adapter.import_transaction(
-      external_id: "plaid_loan_inflow_rejected",
-      amount: -120.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment Received",
-      source: "plaid"
-    )
-
-    assert_nil loan_entry.transaction.reload.transfer
-    assert_equal "loan_payment", loan_entry.transaction.kind
+    assert_equal "cc_payment", checking_entry.transaction.reload.kind
   end
 
   test "an unmatched provider leg still takes the provider kind on re-import" do
@@ -358,13 +225,13 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
   test "deriving a matched leg's kind on re-import costs one query per row" do
     amounts = [ 150.00, 160.00, 170.00 ]
     amounts.each_with_index do |amount, i|
-      Account::ProviderImportAdapter.new(accounts(:loan)).import_transaction(
-        external_id: "up_loan_inflow_batch_#{i}", amount: -amount, currency: "USD",
-        date: Date.current, name: "Loan Repayment Received", source: "up"
+      Account::ProviderImportAdapter.new(accounts(:credit_card)).import_transaction(
+        external_id: "up_card_inflow_batch_#{i}", amount: -amount, currency: "USD",
+        date: Date.current, name: "Card Payment Received", source: "up"
       )
       @adapter.import_transaction(
         external_id: "up_checking_outflow_batch_#{i}", amount: amount, currency: "USD",
-        date: Date.current, name: "Loan Repayment", source: "up"
+        date: Date.current, name: "Card Payment", source: "up"
       )
     end
     @family.auto_match_transfers!
@@ -378,7 +245,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
           amounts.each_with_index do |amount, i|
             Account::ProviderImportAdapter.new(@account).import_transaction(
               external_id: "up_checking_outflow_batch_#{i}", amount: amount, currency: "USD",
-              date: Date.current, name: "Loan Repayment", source: "up", kind: kind
+              date: Date.current, name: "Card Payment", source: "up", kind: kind
             )
           end
         end
@@ -391,7 +258,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_equal without_derivation.size + amounts.size, with_derivation.size,
       "the transfer, its legs and their accounts should load in one query per row"
     amounts.each_index do |i|
-      assert_equal "loan_payment", @account.entries.find_by!(external_id: "up_checking_outflow_batch_#{i}").transaction.kind
+      assert_equal "cc_payment", @account.entries.find_by!(external_id: "up_checking_outflow_batch_#{i}").transaction.kind
     end
   end
 
@@ -441,7 +308,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     updated_entry = @adapter.import_transaction(
       external_id: "plaid_locked_financials",
       amount: 100.00,
-      currency: "EUR",
+      currency: "USD",
       date: Date.current - 3.days,
       name: "Provider Name",
       source: "plaid"
@@ -452,35 +319,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_equal 80.00, updated_entry.amount
     assert_equal "USD", updated_entry.currency
     assert_equal "Provider Name", updated_entry.name
-  end
-
-  test "classifies a re-imported loan entry by its locked amount, not the provider's" do
-    loan_adapter = Account::ProviderImportAdapter.new(accounts(:loan))
-    entry = loan_adapter.import_transaction(
-      external_id: "plaid_loan_locked_amount",
-      amount: -200.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment",
-      source: "plaid"
-    )
-    assert_equal "loan_payment", entry.transaction.kind
-
-    entry.update!(amount: 50.00)
-    entry.lock_saved_attributes!
-    entry.transaction.update!(kind: "standard")
-
-    loan_adapter.import_transaction(
-      external_id: "plaid_loan_locked_amount",
-      amount: -200.00,
-      currency: "USD",
-      date: Date.current,
-      name: "Loan Repayment",
-      source: "plaid"
-    )
-
-    assert_equal 50.00, entry.reload.amount
-    assert_equal "standard", entry.transaction.kind
   end
 
   test "updates an unlocked amount while keeping a locked date" do
@@ -708,25 +546,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
-  test "imports trade with provider exchange rate" do
-    investment_account = accounts(:investment)
-    adapter = Account::ProviderImportAdapter.new(investment_account)
-    security = securities(:aapl)
-
-    entry = adapter.import_trade(
-      security: security,
-      quantity: 5,
-      price: 150.00,
-      amount: 750.00,
-      currency: "USD",
-      date: Date.today,
-      source: "plaid",
-      exchange_rate: 0.91
-    )
-
-    assert_equal 0.91, entry.entryable.exchange_rate
-  end
-
   test "re-importing a trade keeps the label of a user-modified entry and relabels an untouched one" do
     adapter = Account::ProviderImportAdapter.new(accounts(:investment))
     import = ->(external_id) do
@@ -814,37 +633,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     )
 
     assert_equal account_provider.id, holding.account_provider_id
-  end
-
-  # The provider's price replaces a calculated one priced at 1:1, so the
-  # row no longer carries that mark.
-  test "a provider price clears the parity mark on a calculated holding it replaces" do
-    investment_account = accounts(:investment)
-    adapter = Account::ProviderImportAdapter.new(investment_account)
-    security = securities(:aapl)
-    date = Date.today - 10.days
-    calculated = investment_account.holdings.create!(security: security, date: date, qty: 10, price: 140, amount: 1400, currency: "USD", price_at_parity: true)
-
-    holding = adapter.import_holding(security: security, quantity: 10, amount: 1500, currency: "USD", date: date, price: 150, source: "plaid")
-
-    assert_equal calculated.id, holding.id
-    assert_equal false, calculated.reload.price_at_parity
-  end
-
-  test "a provider adopting a calculated holding on collision clears its parity mark" do
-    investment_account = accounts(:investment)
-    adapter = Account::ProviderImportAdapter.new(investment_account)
-    security = securities(:aapl)
-    date = Date.today - 10.days
-    account_provider = AccountProvider.create!(account: investment_account, provider: plaid_accounts(:one))
-    calculated = investment_account.holdings.create!(security: security, date: date, qty: 10, price: 140, amount: 1400, currency: "USD", price_at_parity: true)
-
-    holding = adapter.import_holding(security: security, quantity: 10, amount: 1500, currency: "USD", date: date, price: 150, source: "plaid", external_id: "ext-parity", account_provider_id: account_provider.id)
-
-    calculated.reload
-    assert_equal calculated.id, holding.id
-    assert_equal account_provider.id, calculated.account_provider_id
-    assert_equal false, calculated.price_at_parity
   end
 
   test "keeps same-day holdings of one ticker listed on two exchanges apart" do
@@ -966,7 +754,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
 
     [ [ legacy, nil ], [ canonical, "lot_canonical" ] ].each do |security, external_id|
       adapter.import_holding(
-        security: security, quantity: 10, amount: 1000, currency: "PLN", date: Date.current, price: 100,
+        security: security, quantity: 10, amount: 1000, currency: "USD", date: Date.current, price: 100,
         external_id: external_id, source: "plaid", account_provider_id: account_provider.id
       )
     end
@@ -1396,8 +1184,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
         amount: 2000.00,
         currency: "USD",
         date: Date.today,
-        source: "plaid",
-        exchange_rate: 0.95
+        source: "plaid"
       )
 
       assert_equal entry.id, updated_entry.id
@@ -1406,43 +1193,8 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       assert_equal 10, updated_entry.entryable.qty
       assert_equal 200.00, updated_entry.entryable.price
       assert_equal "USD", updated_entry.entryable.currency
-      assert_equal 0.95, updated_entry.entryable.exchange_rate
       # Entry attributes should also be updated
       assert_equal 2000.00, updated_entry.amount
-    end
-  end
-
-  test "preserves existing exchange rate when reimport omits it" do
-    investment_account = accounts(:investment)
-    adapter = Account::ProviderImportAdapter.new(investment_account)
-    aapl = securities(:aapl)
-
-    entry = adapter.import_trade(
-      external_id: "plaid_trade_exchange_rate_preserved",
-      security: aapl,
-      quantity: 5,
-      price: 150.00,
-      amount: 750.00,
-      currency: "USD",
-      date: Date.today,
-      source: "plaid",
-      exchange_rate: 0.95
-    )
-
-    assert_no_difference "investment_account.entries.count" do
-      updated_entry = adapter.import_trade(
-        external_id: "plaid_trade_exchange_rate_preserved",
-        security: aapl,
-        quantity: 10,
-        price: 200.00,
-        amount: 2000.00,
-        currency: "USD",
-        date: Date.today,
-        source: "plaid"
-      )
-
-      assert_equal entry.id, updated_entry.id
-      assert_equal 0.95, updated_entry.entryable.exchange_rate
     end
   end
 
@@ -1617,32 +1369,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
-  test "does not claim transaction when currency does not match" do
-    # Create a manual transaction
-    manual_entry = @account.entries.create!(
-      date: Date.today,
-      amount: 50.00,
-      currency: "EUR",
-      name: "Restaurant",
-      entryable: Transaction.new
-    )
-
-    # Provider syncs similar transaction but different currency - should create new entry
-    assert_difference "@account.entries.count", 1 do
-      entry = @adapter.import_transaction(
-        external_id: "lunchflow_different_currency",
-        amount: 50.00,
-        currency: "USD",
-        date: Date.today,
-        name: "Restaurant",
-        source: "lunchflow"
-      )
-
-      # Should be a different entry
-      assert_not_equal manual_entry.id, entry.id
-    end
-  end
-
   test "does not claim transaction that already has external_id from different provider" do
     # Create a transaction already synced from SimpleFin
     simplefin_entry = @adapter.import_transaction(
@@ -1791,7 +1517,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_pending_nil_extra",
       amount: 42.00,
-      currency: "EUR",
+      currency: "USD",
       date: pending_date,
       name: "Supermarket",
       source: "plaid",
@@ -1804,7 +1530,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       posted_entry = @adapter.import_transaction(
         external_id: "eb_booked_nil_extra",
         amount: 42.00,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,   # booked date is later than pending date
         name: "Supermarket Posted",
         source: "plaid",
@@ -1840,7 +1566,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     @adapter.import_transaction(
       external_id: "eb_pending_subseq",
       amount: 75.00,
-      currency: "EUR",
+      currency: "USD",
       date: pending_date,
       name: "Coffee Shop",
       source: "plaid",
@@ -1851,7 +1577,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     @adapter.import_transaction(
       external_id: "eb_booked_subseq",
       amount: 75.00,
-      currency: "EUR",
+      currency: "USD",
       date: booked_date,
       name: "Coffee Shop Posted",
       source: "plaid",
@@ -1863,7 +1589,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       re_synced = @adapter.import_transaction(
         external_id: "eb_booked_subseq",
         amount: 75.00,
-        currency: "EUR",
+        currency: "USD",
         date: booked_date,
         name: "Coffee Shop Posted",
         source: "plaid",
@@ -2288,41 +2014,6 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     end
   end
 
-  test "preserves transaction tags when re-importing existing transaction" do
-    tag = Tag.create!(name: "Salary", family: @family)
-
-    # Create initial transaction
-    entry = @adapter.import_transaction(
-      external_id: "plaid_tag_test",
-      amount: 1000.00,
-      currency: "USD",
-      date: Date.today,
-      name: "Paycheck",
-      source: "plaid"
-    )
-
-    # Add tag to the transaction (simulating user or rule action)
-    entry.transaction.tags << tag
-    entry.transaction.save!
-    assert_equal [ tag ], entry.transaction.reload.tags
-
-    # Re-import the same transaction with updated data
-    assert_no_difference "@account.entries.count" do
-      updated_entry = @adapter.import_transaction(
-        external_id: "plaid_tag_test",
-        amount: 1000.00,
-        currency: "USD",
-        date: Date.today,
-        name: "Updated Paycheck Name",
-        source: "plaid"
-      )
-
-      assert_equal entry.id, updated_entry.id
-      # Tags should be preserved
-      assert_equal [ tag ], updated_entry.transaction.reload.tags
-    end
-  end
-
   test "Plaid pending_transaction_id takes priority over amount matching" do
     # Create TWO pending transactions with same amount
     pending1 = @adapter.import_transaction(
@@ -2378,7 +2069,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_same_id_123",
       amount: 30.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today - 2.days,
       name: "Piero Fiorista",
       source: "plaid",
@@ -2392,7 +2083,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       booked_entry = @adapter.import_transaction(
         external_id: "eb_same_id_123",
         amount: 30.0,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,
         name: "Piero Fiorista",
         source: "plaid",
@@ -2409,7 +2100,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_same_id_user_mod",
       amount: 50.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today - 3.days,
       name: "Clean Center",
       source: "plaid",
@@ -2427,7 +2118,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       booked_entry = @adapter.import_transaction(
         external_id: "eb_same_id_user_mod",
         amount: 50.0,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,
         name: "Clean Center",
         source: "plaid",
@@ -2506,41 +2197,38 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     assert_equal "online", entry.reload.transaction.extra.dig("plaid", "payment_channel")
   end
 
-  # extra is not uniformly provider-owned. Transaction#exchange_rate lives at
-  # extra["exchange_rate"], is editable through the transaction form, and drives
-  # balance conversion — so refreshing a protected entry must touch only the
-  # namespaces the provider declared, not the whole payload.
+  # extra is not uniformly provider-owned, so refreshing a protected entry must
+  # touch only the namespaces the provider declared, not the whole payload.
   test "refreshing a protected entry leaves user-owned extra keys alone" do
     entry = @adapter.import_transaction(
-      external_id: "user_mod_exchange_rate",
+      external_id: "user_mod_extra_key",
       amount: 12.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today,
       name: "Wise transfer",
       source: "wise",
-      extra: { "exchange_rate" => "1.05", "wise" => { "status" => "pending" } },
+      extra: { "memo" => "provider memo", "wise" => { "status" => "pending" } },
       replace_extra_namespaces: [ "wise" ]
     )
 
-    # The user corrects the rate by hand, which protects the entry.
-    entry.transaction.update!(exchange_rate: "1.23")
+    entry.transaction.update!(extra: entry.transaction.extra.merge("memo" => "user memo"))
     entry.mark_user_modified!
 
     @adapter.import_transaction(
-      external_id: "user_mod_exchange_rate",
+      external_id: "user_mod_extra_key",
       amount: 12.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today,
       name: "Wise transfer",
       source: "wise",
-      extra: { "exchange_rate" => "1.05", "wise" => { "status" => "outgoing_payment_sent" } },
+      extra: { "memo" => "provider memo", "wise" => { "status" => "outgoing_payment_sent" } },
       replace_extra_namespaces: [ "wise" ]
     )
 
     refreshed = entry.reload.transaction
 
-    assert_equal "1.23", refreshed.extra["exchange_rate"].to_s,
-      "the provider must not overwrite a rate the user typed"
+    assert_equal "user memo", refreshed.extra["memo"],
+      "the provider must not overwrite a value the user typed"
     assert_equal "outgoing_payment_sent", refreshed.extra.dig("wise", "status"),
       "the provider's own namespace should still refresh"
   end
@@ -2558,7 +2246,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       entry = @adapter.import_transaction(
         external_id: "scalar_incoming_flag",
         amount: 12.0,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,
         name: "Scalar Provider",
         source: "plaid",
@@ -2574,7 +2262,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_scalar_stored",
       amount: 30.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today - 2.days,
       name: "Scalar Stored",
       source: "plaid",
@@ -2587,7 +2275,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       booked_entry = @adapter.import_transaction(
         external_id: "eb_scalar_stored",
         amount: 30.0,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,
         name: "Scalar Stored",
         source: "plaid",
@@ -2603,7 +2291,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_scalar_user_mod",
       amount: 50.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today - 3.days,
       name: "Scalar User Modified",
       source: "plaid",
@@ -2616,7 +2304,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       booked_entry = @adapter.import_transaction(
         external_id: "eb_scalar_user_mod",
         amount: 50.0,
-        currency: "EUR",
+        currency: "USD",
         date: Date.today,
         name: "Scalar User Modified",
         source: "plaid",
@@ -2635,7 +2323,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     pending_entry = @adapter.import_transaction(
       external_id: "eb_false_flag",
       amount: 18.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today - 1.day,
       name: "False Flag",
       source: "plaid",
@@ -2647,7 +2335,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
     @adapter.import_transaction(
       external_id: "eb_false_flag",
       amount: 18.0,
-      currency: "EUR",
+      currency: "USD",
       date: Date.today,
       name: "False Flag",
       source: "plaid",

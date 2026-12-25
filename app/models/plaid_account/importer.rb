@@ -35,8 +35,7 @@ class PlaidAccount::Importer
     end
 
     # This sync fetched no liabilities, so a payload still stored is an earlier
-    # sync's. Processed again, a variable loan would record its rate as a
-    # change dated to this sync.
+    # sync's and must not be processed again.
     def clear_liabilities
       plaid_account.upsert_plaid_liabilities_snapshot!({})
     end

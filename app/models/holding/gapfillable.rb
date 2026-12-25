@@ -40,8 +40,7 @@ module Holding::Gapfillable
               currency: previous_holding.currency,
               amount: previous_holding.amount,
               cost_basis: previous_holding.cost_basis,
-              cost_basis_unknown: previous_holding.cost_basis_unknown,
-              price_at_parity: previous_holding.price_at_parity
+              cost_basis_unknown: previous_holding.cost_basis_unknown
             )
           end
         end
@@ -78,8 +77,7 @@ module Holding::Gapfillable
           currency: holding.currency,
           amount: qty * price,
           cost_basis: holding.cost_basis && Security::Split.unscale(holding.cost_basis, ratio),
-          cost_basis_unknown: holding.cost_basis_unknown,
-          price_at_parity: holding.price_at_parity
+          cost_basis_unknown: holding.cost_basis_unknown
         )
       end
   end

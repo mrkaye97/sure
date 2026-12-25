@@ -288,21 +288,6 @@ class HoldingLotTest < ActiveSupport::TestCase
     end
   end
 
-  test "merged opening lot drops its cost when the two costs are in different currencies" do
-    setup_account
-    old_security = priced_security("LOTMC", 30)
-    new_security = priced_security("LOTKC", 30)
-    holding = @account.holdings.create!(security: old_security, date: d(10), qty: 4, price: 30, amount: 120, currency: "USD")
-    opening_lot(old_security, 4).update!(unit_cost: 25, currency: "EUR")
-    kept = opening_lot(new_security, 6)
-    kept.update!(unit_cost: 25)
-
-    holding.remap_security!(new_security)
-
-    assert_equal 10, kept.reload.qty
-    assert_nil kept.unit_cost, "25 EUR and 25 USD are not one cost"
-  end
-
   # A lot with no units has no cost to disagree with, and a clamp row is
   # exactly that.
   test "merging an opening lot with no units leaves the target's cost" do
@@ -467,32 +452,6 @@ class HoldingLotTest < ActiveSupport::TestCase
     end
   end
 
-  # With no rate for the buy's currency, the trade's own price converts to
-  # nothing, so clearing the user's figure leaves the cost unknown.
-  test "clearing a lot cost whose buy has no rate leaves the basis unknown, forward" do
-    travel_to TODAY do
-      setup_account
-      security = priced_security("LOTX", 60)
-      buy = create_trade(security, account: @account, qty: 10, price: 45, currency: "EUR", date: d(2))
-      lot_cost_set_then_cleared(security, buy, date: d(10)) { materialize(:forward) }
-    end
-  end
-
-  test "a fifo sale of a position costing 10^9 or more a unit stores its disposal" do
-    travel_to TODAY do
-      @account = families(:empty).accounts.create!(name: "VND", balance: 0, cash_balance: 0, currency: "VND", cost_basis_method: "fifo", accountable: Investment.new)
-      security = Security.create!(ticker: "BRKD", name: "BRKD")
-      Security::Price.insert_all((d(1)..d(10)).map { |date| { security_id: security.id, date: date, price: 700_000, currency: "USD" } })
-      ExchangeRate.insert_all((d(1)..d(10)).map { |date| { from_currency: "USD", to_currency: "VND", date: date, rate: 25_000 } })
-      create_trade(security, account: @account, qty: 2, price: 700_000, currency: "USD", date: d(2))
-      sale = create_trade(security, account: @account, qty: -1, price: 700_000, currency: "USD", date: d(3))
-
-      materialize(:forward)
-
-      assert_equal BigDecimal("17500000000"), HoldingLotDisposal.find_by!(sale_entry_id: sale.id).unit_cost
-    end
-  end
-
   private
     def d(day)
       Date.new(2024, 6, day)
@@ -501,12 +460,6 @@ class HoldingLotTest < ActiveSupport::TestCase
     def setup_account
       @family = families(:empty)
       @account = @family.accounts.create!(name: "Lots", balance: 20000, cash_balance: 20000, currency: "USD", accountable: Investment.new)
-    end
-
-    def link_account
-      coinstats_item = @family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-      coinstats_account = coinstats_item.coinstats_accounts.create!(name: "Provider", currency: "USD")
-      @account_provider = AccountProvider.create!(account: @account, provider: coinstats_account)
     end
 
     def priced_security(ticker, price)
@@ -521,51 +474,8 @@ class HoldingLotTest < ActiveSupport::TestCase
       entry
     end
 
-    def provider_holding(security, qty, basis)
-      @account.holdings.create!(
-        security: security, date: d(10), qty: qty, price: 30, amount: qty * 30, currency: "USD",
-        cost_basis: basis, cost_basis_source: basis && "provider", account_provider: @account_provider
-      )
-    end
-
     def opening_lot(security, qty)
       HoldingLot.create!(account: @account, security: security, origin_security: security, qty: qty, currency: "USD")
-    end
-
-    # A linked account: a provider-only position, a position with 2 units held
-    # before its first imported trade, and an import whose trades add up to
-    # more than the provider reports.
-    def build_reverse_fixture
-      setup_account
-      link_account
-      @provider_only = priced_security("LOTF", 30)
-      @opening = priced_security("LOTG", 30)
-      @gapped = priced_security("LOTH", 30)
-
-      trade(@opening, 10, 100, 3)
-      trade(@opening, -4, 30, 5)
-      trade(@opening, 2, 110, 7)
-      trade(@gapped, 5, 100, 2)
-      trade(@gapped, 5, 150, 4)
-
-      provider_holding(@provider_only, 10, 50)
-      provider_holding(@opening, 10, nil)
-      provider_holding(@gapped, 3, nil)
-    end
-
-    def lot_cost_set_then_cleared(security, buy, date:)
-      yield
-      lot = HoldingLot.find_by!(source_entry: buy)
-      lot.set_manual_total_cost!(500)
-      yield
-      assert_equal 50, @account.holdings.find_by!(security: security, date: date).cost_basis
-
-      lot.reload.unlock_cost!
-      yield
-
-      holding = @account.holdings.find_by!(security: security, date: date)
-      assert_nil holding.cost_basis
-      assert_nil holding.avg_cost
     end
 
     def materialize(strategy, security_ids: nil)

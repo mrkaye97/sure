@@ -233,7 +233,6 @@ class Holding::Materializer
           "qty" => holding.qty,
           "price" => holding.price,
           "amount" => holding.amount,
-          "price_at_parity" => holding.price_at_parity,
           "security_id" => holding.security_id,
           "account_id" => account.id,
           "updated_at" => current_time
@@ -478,33 +477,22 @@ class Holding::Materializer
     end
 
     # Returns the most recent provider-supplied cost_basis for the given holding's
-    # security on or before its date, converted to the holding's currency.
+    # security on or before its date.
     # Used to backfill calculated rows past the provider's last snapshot so
     # reports keep showing trend data.
-    #
-    # Provider and calculated rows can be denominated in different currencies
-    # (e.g., IBKR reports USD holdings while the reverse calculator converts to
-    # the account's base currency). When they differ, the cost_basis is converted
-    # at the snapshot date — the same convention ReverseCalculator uses for trade
-    # prices — so the result is consistent with trade-derived cost_basis values.
     def carry_forward_provider_cost_basis(holding)
       snapshots = provider_cost_basis_snapshots[holding.security_id]
       return nil if snapshots.blank?
 
       result = nil
-      snapshots.each do |snap_date, cost_basis, snap_currency|
+      snapshots.each do |snap_date, cost_basis|
         break if snap_date > holding.date
-        result = [ cost_basis, snap_currency, snap_date ]
+        result = [ cost_basis, snap_date ]
       end
       return nil unless result
 
-      cost_basis, snap_currency, snap_date = result
-      cost_basis = split_adjusted_cost_basis(cost_basis, holding.security_id, snap_date, holding.date)
-      return cost_basis if snap_currency == holding.currency
-
-      Money.new(cost_basis, snap_currency).exchange_to(holding.currency, date: snap_date).amount
-    rescue Money::ConversionError
-      nil
+      cost_basis, snap_date = result
+      split_adjusted_cost_basis(cost_basis, holding.security_id, snap_date, holding.date)
     end
 
     # The snapshot's per-share cost, restated for the share count the holding

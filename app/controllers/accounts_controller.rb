@@ -52,7 +52,7 @@ class AccountsController < ApplicationController
   end
 
   # The activity feed's Filter menu, loaded into its popover when it opens, so
-  # the account page does not build the category, tag and merchant lists on
+  # the account page does not build the category and merchant lists on
   # every view.
   def activity_filters
     @q = activity_search_params
@@ -68,9 +68,7 @@ class AccountsController < ApplicationController
     @chart_view = params[:chart_view] || "balance"
     @tab = params[:tab]
     # One reference date for everything on the page that is date-sensitive:
-    # the chart, its projection, the cards and the Schedule tab. Read
-    # separately, a render crossing midnight shows a chart projecting from one
-    # date beside a table shaded against another.
+    # the chart and the cards.
     @as_of = Date.current
     @accessible_account_ids = Current.user.accessible_accounts.pluck(:id).to_set
     @reconciliation_indicator = if Current.family.manual_reconciliation?
@@ -83,27 +81,7 @@ class AccountsController < ApplicationController
       .includes(:entryable, account: [ :account_providers, :plaid_account ])
     entries = entries.excluding_balance_updates unless show_balance_updates?
 
-    # Only for a response that will actually show the chart card. The payload
-    # runs the schedule and the projection; a Turbo frame request for the
-    # activity feed's `entries` frame (its pagination) renders the whole page
-    # and keeps one frame, so building it there was a full simulation per page
-    # turn for nothing.
-    #
-    # The chart and the Schedule tab's forecast card read the same projection,
-    # so it is built once here and handed to both. The Extra repayments tab's
-    # projection is built on the same date, and only when there is an extra
-    # to model; the chart draws it beside the others.
-    if @account.accountable.is_a?(Loan)
-      @loan_projection = @account.loan.payoff_projection(as_of: @as_of)
-      @extra_repayment = loan_extra_repayment
-      if @extra_repayment.applied?
-        @loan_extra_projection = @account.loan.payoff_projection(as_of: @as_of, extra: @extra_repayment.amount,
-                                                                 extra_frequency: @extra_repayment.frequency)
-      end
-    end
     @chart_card_requested = chart_card_requested?
-    @loan_chart = loan_payoff_chart(@account, as_of: @as_of, period: @period, projection: @loan_projection,
-                                    extra_projection: @loan_extra_projection) if @chart_card_requested
 
     effective_default = if Current.user.preview_features_enabled? && Current.user.transactions_per_page.present?
       Current.user.transactions_per_page
@@ -151,7 +129,7 @@ class AccountsController < ApplicationController
     if transactions.any?
       ActiveRecord::Associations::Preloader.new(
         records: transactions,
-        associations: [ :transfer_as_inflow, :transfer_as_outflow, :category, { merchant: { logo_attachment: :blob } }, :tags ]
+        associations: [ :transfer_as_inflow, :transfer_as_outflow, :category, { merchant: { logo_attachment: :blob } } ]
       ).call
     end
 
@@ -405,37 +383,6 @@ class AccountsController < ApplicationController
       render partial: "accounts/logo_field", locals: { account: account, candidates: Account::LogoFetcher.new(account).candidates }
     end
 
-    # Built here rather than in the template: assembling a chart payload is
-    # domain work, and `show` asks for it exactly once per request, so there
-    # is nothing to memoise.
-    #
-    # The payload runs the schedule, the projection and a balance query from
-    # inputs this app does not fully control: `term_months` and `rate_type`
-    # arrive from providers, `start_date` and the rate schedule from the form,
-    # balances from sync. A raise in any of them costs the chart, not the page:
-    # nil is what the component already takes as "no chart", and the account
-    # page then renders exactly as it did before the chart existed. Reported,
-    # because a loan silently losing its chart is a bug someone has to see.
-    def loan_payoff_chart(account, as_of:, period:, projection: nil, extra_projection: nil)
-      return nil unless account.accountable.is_a?(Loan)
-
-      Loan::PayoffChart.new(account.loan, as_of: as_of, period: period, projection: projection,
-                            extra_projection: extra_projection).payload
-    rescue StandardError => e
-      Rails.logger.error("Loan payoff chart failed for account #{account.id}: #{e.class} - #{e.message}")
-      nil
-    end
-
-    # The Extra repayments tab's form submits `extra_payment[amount]` and
-    # `extra_payment[frequency]` over GET. Params of any other shape -- a scalar
-    # for the hash, an array for either field -- are no extra rather than an
-    # error.
-    def loan_extra_repayment
-      extra_payment = params[:extra_payment]
-      permitted = extra_payment.permit(:amount, :frequency) if extra_payment.is_a?(ActionController::Parameters)
-      Loan::ExtraRepayment.new(amount: permitted&.[](:amount), frequency: permitted&.[](:frequency), currency: @account.currency)
-    end
-
     # A plain visit, or a frame request for one of the two frames the chart
     # card sits inside: the account's container frame and the chart card's own
     # chart_details frame. Any other frame is rendered and then discarded.
@@ -461,7 +408,7 @@ class AccountsController < ApplicationController
     def activity_search_params
       q = params.fetch(:q, {}).permit(
         :search, :start_date, :end_date, :amount, :amount_operator, :balance_updates,
-        categories: [], tags: [], merchants: [], types: [], status: [], reconcile_status: [], ai_status: []
+        categories: [], merchants: [], types: [], status: [], reconcile_status: [], ai_status: []
       )
       # Manual reconciliation only applies to accounts without a live sync.
       # Ignore a stale or crafted filter on a synced account page.

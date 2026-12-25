@@ -27,13 +27,13 @@ class DS::Table < DesignSystemComponent
   #   Its header row takes the frame's container-inset, so the two read as one
   #   surface.
   # @param sticky_header [Boolean] cap the height and keep the header row in view
-  #   while the body scrolls under it, for long tables such as a loan schedule
+  #   while the body scrolls under it, for long tables
   # @param label [String, nil] accessible name for the scroll area. Makes it a
   #   focusable region so a keyboard user can scroll a table that overflows;
   #   pass one whenever the table can scroll, including sideways on a narrow
   #   screen.
   # @param row_class [Proc, nil] called with each row, returns extra classes for
-  #   its <tr>, e.g. the tint on a loan's past payments
+  #   its <tr>
   # @param row_opts [Proc, nil] called with each row, returns extra attributes for
   #   its <tr>, e.g. a `clickable-row` controller so a click anywhere on the row
   #   opens the link in its name cell

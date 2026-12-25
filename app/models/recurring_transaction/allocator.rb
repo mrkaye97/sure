@@ -25,7 +25,6 @@ class RecurringTransaction
     # The entry is one side of a split (the parent, or one of its children)
     # and the other side already pays a bill. Both sides are the same money.
     class SplitCounterpartAllocatedError < OverAllocationError; end
-    class MissingRateError < StandardError; end
     # The person rejected the entry for this series after the matcher read its
     # rejections.
     class RejectedPairError < StandardError; end
@@ -81,8 +80,7 @@ class RecurringTransaction
                   .pluck(
                     :entry_id,
                     "entries.parent_entry_id",
-                    Arel.sql("SUM(COALESCE(source_amount, allocated_amount))"),
-                    Arel.sql("BOOL_OR(source_amount IS NULL)")
+                    Arel.sql("SUM(COALESCE(source_amount, allocated_amount))")
                   )
 
       paying_ids = rows.map(&:first).to_set
@@ -91,11 +89,11 @@ class RecurringTransaction
         paying_ids.include?(entry.parent_entry_id) || paying_parent_ids.include?(entry.id)
       end
 
-      remaining = rows.each_with_object({}) do |(entry_id, _parent_id, used, unmeasurable), result|
+      remaining = rows.each_with_object({}) do |(entry_id, _parent_id, used), result|
         entry = by_id[entry_id]
         next unless entry
 
-        result[entry_id] = unmeasurable ? 0 : [ entry.amount.abs - used, 0 ].max
+        result[entry_id] = [ entry.amount.abs - used, 0 ].max
       end
       spent_by_counterpart.each { |entry| remaining[entry.id] = 0 }
       remaining
@@ -106,9 +104,7 @@ class RecurringTransaction
     end
 
     # Records a payment: against an entry (full or custom amount) or as an
-    # entry-less manual payment. Amounts are in the occurrence's currency;
-    # a cross-currency entry converts at its own date's rate, or requires an
-    # explicit amount when no rate exists.
+    # entry-less manual payment.
     #
     # categorize: true applies the bill's category to the entry. It is opt-in
     # because only the caller knows whether its user may annotate the transaction.
@@ -177,7 +173,7 @@ class RecurringTransaction
           # A payment the series' bank reference identified is the bill's own
           # whatever it amounted to, so it is recorded at what was really paid
           # instead of being capped at what the cycle still needed.
-          whole_payment = signals.to_h.with_indifferent_access[:reference].present? && entry.currency == occurrence.currency
+          whole_payment = signals.to_h.with_indifferent_access[:reference].present?
 
           # A suggestion pins nothing, so a confirmed reference payment replaces any
           # it already has (a leftover from an earlier run) rather than being blocked
@@ -388,52 +384,25 @@ class RecurringTransaction
 
         entry_total = entry.amount.abs
 
-        if entry.currency == occurrence.currency
-          allocated = if amount.present?
-            BigDecimal(amount.to_s)
-          else
-            # Default: as much of the entry as this occurrence still needs --
-            # or, when the occurrence is already covered, the entry's whole
-            # unspoken-for amount (an explicit overpay attach). Either way it
-            # is bounded by what the entry has left: an exhausted entry
-            # allocates nothing, never the occurrence's outstanding balance.
-            capacity = entry_capacity(entry, entry_total)
-            remaining = occurrence.remaining_amount
-
-            if settles_bill?(entry, entry_total, reference: reference)
-              capacity
-            else
-              remaining.positive? ? [ capacity, remaining ].min : capacity
-            end
-          end
-
-          [ allocated, allocated, entry.currency ]
+        allocated = if amount.present?
+          BigDecimal(amount.to_s)
         else
-          rate = ExchangeRate.find_or_fetch_rate(from: entry.currency, to: occurrence.currency, date: entry.date)&.rate
+          # Default: as much of the entry as this occurrence still needs --
+          # or, when the occurrence is already covered, the entry's whole
+          # unspoken-for amount (an explicit overpay attach). Either way it
+          # is bounded by what the entry has left: an exhausted entry
+          # allocates nothing, never the occurrence's outstanding balance.
+          capacity = entry_capacity(entry, entry_total)
+          remaining = occurrence.remaining_amount
 
-          if amount.present?
-            allocated = BigDecimal(amount.to_s)
-            source = rate ? (allocated / BigDecimal(rate.to_s)).round(4) : nil
-            [ allocated, source, entry.currency ]
-          elsif rate
-            # Bounded the same way the same-currency default is: by what is
-            # left of the entry and what the occurrence still owes. Defaulting
-            # to the entry's full total meant a partly allocated foreign
-            # transaction could never be attached without an explicit amount,
-            # because the guard rejected the untaken remainder's own default.
-            source = entry_capacity(entry, entry_total)
-            converted = (source * BigDecimal(rate.to_s)).round(4)
-            remaining = occurrence.remaining_amount
-
-            if remaining.positive? && remaining < converted
-              [ remaining, (remaining / BigDecimal(rate.to_s)).round(4), entry.currency ]
-            else
-              [ converted, source, entry.currency ]
-            end
+          if settles_bill?(entry, entry_total, reference: reference)
+            capacity
           else
-            raise MissingRateError, "no exchange rate from #{entry.currency} to #{occurrence.currency}; enter an amount explicitly"
+            remaining.positive? ? [ capacity, remaining ].min : capacity
           end
         end
+
+        [ allocated, allocated, entry.currency ]
       end
 
       # Actual-replaces-estimate: an entry that is the bill itself is recorded at
@@ -480,13 +449,6 @@ class RecurringTransaction
 
       def active_allocations_for(entry)
         self.class.active_allocations.where(entry: entry)
-      end
-
-      # True once any allocation on this entry (excluding those from ended
-      # series) lacks a source amount, which makes every capacity sum over it
-      # meaningless.
-      def unmeasurable_entry?(entry)
-        active_allocations_for(entry).where(source_amount: nil).exists?
       end
 
       # How much of the entry is not yet spoken for, in the entry's currency.
@@ -541,21 +503,8 @@ class RecurringTransaction
       end
 
       # One transaction can pay several occurrences, but never more than
-      # itself. Compared in the ENTRY's currency via source_amount.
-      #
-      # An allocation with no exchange rate for its date has no source amount,
-      # so it cannot be expressed in the entry's currency, and neither it nor
-      # anything beside it can be measured against the transaction total.
-      # Exempting those outright meant a single 100 EUR transaction could be
-      # allocated 150 USD twice over, and indeed without limit: capacity summed
-      # COALESCE(source_amount, allocated_amount), mixing currencies into a
-      # number that meant nothing.
-      #
-      # The first such allocation is a judgement the user made about a
-      # transaction they can see. A second one is a transaction silently paying
-      # an unbounded number of bills, so an unmeasurable entry takes no more
-      # than one. Allocations from ended series are excluded throughout so a
-      # deleted bill never blocks re-use of the same entry on a replacement.
+      # itself. Allocations from ended series are excluded, so a deleted bill
+      # never blocks re-use of the same entry on a replacement.
       def guard_entry_capacity!(entry, source_amount)
         # A split parent and its children are the same money, so whichever
         # side pays a bill first (a suggestion included) takes the other side
@@ -563,12 +512,6 @@ class RecurringTransaction
         # counting more than the bank charged.
         if active_allocations_for(entry.split_counterparts).exists?
           raise SplitCounterpartAllocatedError, "this transaction is split, and the original charge or one of its parts is already applied to a bill"
-        end
-
-        if source_amount.nil? || unmeasurable_entry?(entry)
-          return if active_allocations_for(entry).none?
-
-          raise OverAllocationError, "this transaction carries an allocation that cannot be converted to #{entry.currency}, so what is left of it cannot be measured. Add an exchange rate for #{entry.date} or remove the existing payment first"
         end
 
         capacity = entry_capacity(entry, entry.amount.abs)

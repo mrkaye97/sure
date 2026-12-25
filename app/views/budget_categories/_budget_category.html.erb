@@ -82,11 +82,6 @@
             <%= format_money(reserved) %> reserved by bills
           </div>
         <% end %>
-        <% if (unconvertible = budget_category.bills_reserved_unconvertible_count).positive? %>
-          <div class="whitespace-nowrap text-xs text-warning">
-            <%= unconvertible == 1 ? "1 bill is not reserved, no exchange rate available" : "#{unconvertible} bills are not reserved, no exchange rate available" %>
-          </div>
-        <% end %>
         <% end %>
         <div class="whitespace-nowrap w-full sm:w-auto lg:ml-auto">
           <% if budget_category.available_to_spend >= 0 %>

@@ -17,7 +17,7 @@
     <%= form.text_field :name, placeholder: "Example account name", required: "required", label: "Account name" %>
 
     <% unless account.linked? %>
-      <%= form.money_field :balance, label: "Balance on date:", required: true, default_currency: Current.family.currency %>
+      <%= form.money_field :balance, label: "Balance on date:", required: true %>
     <% end %>
 
     <% if account.new_record? && !account.linked? %>

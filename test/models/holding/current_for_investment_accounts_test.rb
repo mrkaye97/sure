@@ -19,14 +19,6 @@ class Holding::CurrentForInvestmentAccountsTest < ActiveSupport::TestCase
     assert_equal [ latest.id ], described_query.pluck(:id)
   end
 
-  test "excludes foreign-currency holdings for a manual account" do
-    security = Security.create!(ticker: "AAPL", name: "Apple")
-    usd_holding = create_holding_for_security(security, date: 1.day.ago.to_date)
-    create_holding_for_security(security, date: Date.current, currency: "EUR")
-
-    assert_equal [ usd_holding.id ], described_query.pluck(:id)
-  end
-
   test "omits a security whose latest holding has zero quantity" do
     security = Security.create!(ticker: "AAPL", name: "Apple")
     create_holding_for_security(security, date: 1.day.ago.to_date, qty: 5)
@@ -39,22 +31,6 @@ class Holding::CurrentForInvestmentAccountsTest < ActiveSupport::TestCase
     # Defaults to the setup account.
     def described_query(account_ids = [ @account.id ])
       Holding::CurrentForInvestmentAccounts.new(account_ids).relation
-    end
-
-    # A USD investment account with no provider link.
-    def create_manual_account
-      @family.accounts.create!(
-        name: "Manual investment",
-        balance: 1000,
-        currency: "USD",
-        accountable: Investment.new
-      )
-    end
-
-    # Creates a new security for ticker, then a holding of it.
-    def create_holding(ticker, date:, account_provider: nil)
-      security = Security.create!(ticker: ticker, name: ticker)
-      create_holding_for_security(security, date: date, account_provider: account_provider)
     end
 
     # Holding priced at 100, so amount = qty * 100.

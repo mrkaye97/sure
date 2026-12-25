@@ -7,11 +7,6 @@ en:
             logo:
               invalid_content_type: must be a PNG, JPEG, GIF, WebP or ICO image
               too_large: must be smaller than %{max_size} MB
-            base:
-              cost_tag_other_family: The cost tag must be one of your own tags
-        category_import:
-          own_parent: Category '%{name}' cannot be its own parent
-          missing_columns: 'Missing required columns: %{columns}'
         credit_card:
           attributes:
             after_intro_apr:
@@ -28,25 +23,13 @@ en:
               unsupported_trade_activity: must be Buy, Sell, Dividend, Interest or Fee
             amount:
               required_for_trade_activity: is required for Dividend, Interest and Fee rows
-        loan:
-          invalid_rate_schedule_snapshot: The rate changes could not be compared with the saved schedule. Reload the loan and reapply your changes.
-          rate_change_before_origination: A rate change cannot take effect before the loan originated.
         family_merchant:
           attributes:
             logo:
               invalid_content_type: must be a JPEG, PNG or WebP image
               invalid_file_size: file size must be less than %{max_megabytes}MB
-        merchant_import:
-          missing_columns: 'Missing required columns: %{columns}'
-          duplicate_columns: 'Duplicate column names after normalization: %{columns}'
-        import/monarch_account_mapping:
-          target_taken: "%{account} is already the destination of another Monarch account. Choose a different account for %{monarch}, or import it as a new account."
         plaid_account:
           no_balance: Plaid account must have either current or available balance
-        property:
-          attributes:
-            cost_tag:
-              other_family: must be one of your own tags
         recurrence_rule:
           day_spec_required: Choose exactly one of a day of the month or a weekday
           attributes:
@@ -103,7 +86,6 @@ en:
               split_share_invalid: 'split #%{index} share must be a positive number'
               split_category_invalid: 'split #%{index} category does not belong to this family'
               split_merchant_invalid: 'split #%{index} merchant does not belong to this family'
-              split_tags_invalid: 'split #%{index} has a tag that does not belong to this family'
               percentages_must_total_100: percentages must add up to 100 (got %{total})
               fixed_requires_exact_amount_condition: fixed-amount splits require a rule condition that matches an exact transaction amount (e.g. Amount = 42.00), otherwise the shares can't reliably sum to every matching transaction's total
               fixed_shares_must_equal_condition_amount: split shares must add up to %{amount}, the exact amount required by this rule's condition
@@ -114,17 +96,6 @@ en:
               regex_too_complex: is too complex to run safely
               regex_too_long: is too long (maximum is %{count} characters)
               regex_backreference: cannot use back-references (\1 to \9)
-        rule_import:
-          unsupported_resource_type: 'Unsupported resource type: %{resource_type}'
-          invalid_json: 'Invalid JSON in conditions or actions: %{message}'
-          min_actions: Rule must have at least one action
-        transaction:
-          attributes:
-            attachments:
-              too_many: cannot exceed %{max} files per transaction
-              empty_file: file %{index} is empty
-              too_large: file %{index} is too large (maximum %{max_mb}MB)
-              invalid_format: file %{index} has unsupported format (%{file_format})
         transfer:
           different_accounts: Must be from different accounts
           same_family: Must be from same family
@@ -142,10 +113,6 @@ en:
               too_long: is too long (maximum is %{count} bytes; accented letters and emoji take more than one byte)
             profile_image:
               invalid_file_size: file size must be less than %{max_megabytes}MB
-        vehicle:
-          attributes:
-            purchase_date:
-              must_precede_entries: must be before the account's oldest entry
     attributes:
       account:
         balance: Balance
@@ -159,14 +126,10 @@ en:
         subtype: Account type
       investment:
         subtype: Investment type
-      loan:
-        subtype: Loan type
       import:
         col_sep: Column separator
         currency: Currency
         number_format: Number Format
-      property:
-        cost_tag: Cost tag
       recurrence_rule:
         frequency: Frequency
         interval: Interval
@@ -200,10 +163,6 @@ en:
         password: Password
         password_confirmation: Password Confirmation
         password_challenge: Current Password
-      account/accountable:
-        purchase_date: Purchase date
-      vehicle:
-        purchase_date: Purchase date
     models:
       account: Account
       rule_group:

@@ -1,34 +1,12 @@
 <%# locals: (import:) %>
 
-<% steps = if import.is_a?(SureImport)
-  [
-    { name: "Upload", path: import_upload_path(import), is_complete: import.uploaded?, step_number: 1 },
-    { name: "Confirm", path: import_path(import), is_complete: import.complete?, step_number: 2 }
-  ]
-elsif import.is_a?(MonarchImport)
-  [
-    { name: "Upload", path: import_upload_path(import), is_complete: import.uploaded?, step_number: 1 },
-    { name: "Accounts", path: import.uploaded? ? import_configuration_path(import) : nil, is_complete: import.publishable?, step_number: 2 },
-    { name: "Confirm", path: import_path(import), is_complete: import.complete?, step_number: 3 }
-  ]
-elsif import.is_a?(QifImport)
-  # QIF imports combine date-format configuration with category/tag selection.
-  [
-    { name: "Upload", path: import_upload_path(import), is_complete: import.uploaded?, step_number: 1 },
-    { name: "Select", path: import.uploaded? ? import_qif_category_selection_path(import) : nil, is_complete: import.categories_selected?, step_number: 2 },
-    { name: "Clean", path: import.uploaded? ? import_clean_path(import) : nil, is_complete: import.cleaned?, step_number: 3 },
-    { name: "Map", key: "Map", path: import_confirm_path(import), is_complete: import.publishable?, step_number: 4 },
-    { name: "Confirm", path: import_path(import), is_complete: import.complete?, step_number: 5 }
-  ].reject { |step| step[:key] == "Map" && import.mapping_steps.empty? }
-else
-  [
-    { name: "Upload", path: import_upload_path(import), is_complete: import.uploaded?, step_number: 1 },
-    { name: "Configure", path: import_configuration_path(import), is_complete: import.configured?, step_number: 2 },
-    { name: "Clean", path: import_clean_path(import), is_complete: import.cleaned?, step_number: 3 },
-    { name: "Map", key: "Map", path: import_confirm_path(import), is_complete: import.publishable?, step_number: 4 },
-    { name: "Confirm", path: import_path(import), is_complete: import.complete?, step_number: 5 }
-  ].reject { |step| step[:key] == "Map" && import.mapping_steps.empty? }
-end %>
+<% steps = [
+  { name: "Upload", path: import_upload_path(import), is_complete: import.uploaded?, step_number: 1 },
+  { name: "Configure", path: import_configuration_path(import), is_complete: import.configured?, step_number: 2 },
+  { name: "Clean", path: import_clean_path(import), is_complete: import.cleaned?, step_number: 3 },
+  { name: "Map", key: "Map", path: import_confirm_path(import), is_complete: import.publishable?, step_number: 4 },
+  { name: "Confirm", path: import_path(import), is_complete: import.complete?, step_number: 5 }
+].reject { |step| step[:key] == "Map" && import.mapping_steps.empty? } %>
 
 <% content_for :mobile_import_progress do %>
   <% active_step_index = steps.index { |s| request.path.eql?(s[:match_path] || s[:path]) } %>

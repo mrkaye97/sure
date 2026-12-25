@@ -8,7 +8,6 @@ empty:
   last_name: One
   email: user1@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= 3.days.ago %>
   role: admin
   show_sidebar: true
 
@@ -19,7 +18,6 @@ sure_support_staff:
   email: support@sure.am
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
   role: super_admin
-  onboarded_at: <%= 3.days.ago %>
   show_sidebar: true
 
 family_admin:
@@ -29,7 +27,6 @@ family_admin:
   email: bob@bobdylan.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
   role: admin
-  onboarded_at: <%= 3.days.ago %>
   show_sidebar: true
 
 family_member:
@@ -38,7 +35,6 @@ family_member:
   last_name: Dylan
   email: jakobdylan@yahoo.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= 3.days.ago %>
   role: member
   show_sidebar: true
 
@@ -49,7 +45,6 @@ new_email:
   email: user@example.com
   unconfirmed_email: new@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= Time.current %>
   role: member
   show_sidebar: true
 
@@ -59,7 +54,6 @@ intro_user:
   last_name: User
   email: intro@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= 1.day.ago %>
   role: guest
   show_sidebar: false
 
@@ -70,7 +64,6 @@ inactive_trial_user:
   email: inactive@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
   role: admin
-  onboarded_at: <%= 90.days.ago %>
   show_sidebar: true
 
 # Additional test users expected by PersonalBudgetTest
@@ -80,7 +73,6 @@ josh:
   last_name: Tester
   email: josh@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= 2.days.ago %>
   role: member
   show_sidebar: true
 
@@ -90,7 +82,6 @@ ann:
   last_name: Tester
   email: ann@example.com
   password_digest: $2a$04$YSnEVJ2Qcx1scJFvJWGz3e7oNnG7GGIPfh9AcuLrCDjH.yh4f25lu
-  onboarded_at: <%= 2.days.ago %>
   role: member
   show_sidebar: true
 

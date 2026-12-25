@@ -313,49 +313,8 @@ class User < ApplicationRecord
     end
   end
 
-  def onboarded?
-    onboarded_at.present?
-  end
-
-  def needs_onboarding?
-    !onboarded?
-  end
-
   def account_order
     AccountOrder.find(default_account_order) || AccountOrder.default
-  end
-
-  # Answers to onboarding's Tools step: where the user is coming from. They
-  # don't import anything.
-  ONBOARDING_TOOLS = %w[
-    actual_budget banktivity copilot_money firefly_iii gnucash lunch_money maybe
-    monarch_money money_manager_ex moneywiz pocketsmith quicken_classic quicken_simplifi ynab other
-  ].freeze
-  ONBOARDING_NO_TOOLS = "nothing_yet".freeze
-  ONBOARDING_OTHER_TOOL_MAX_LENGTH = 80
-
-  def onboarding_tools
-    tools = preferences&.dig("onboarding_tools")
-    tools.is_a?(Array) ? tools : []
-  end
-
-  def onboarding_other_tool
-    preferences&.dig("onboarding_other_tool").presence
-  end
-
-  # "Nothing yet" excludes every other tool and unknown values are dropped.
-  def save_onboarding_tools(tools:, other_tool:)
-    chosen = Array(tools).map(&:to_s)
-    chosen = chosen.include?(ONBOARDING_NO_TOOLS) ? [ ONBOARDING_NO_TOOLS ] : chosen & ONBOARDING_TOOLS
-    other = other_tool.to_s.strip.first(ONBOARDING_OTHER_TOOL_MAX_LENGTH).presence if chosen.include?("other")
-
-    transaction do
-      with_locked_preferences do |prefs|
-        prefs["onboarding_tools"] = chosen
-        other ? prefs["onboarding_other_tool"] = other : prefs.delete("onboarding_other_tool")
-      end
-      update!(set_onboarding_goals_at: Time.current, onboarded_at: Time.current)
-    end
   end
 
   # Whether the activity feed of a linked account always lists the balance

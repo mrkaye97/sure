@@ -5,51 +5,11 @@ class Transaction < ApplicationRecord
   belongs_to :merchant, optional: true
   belongs_to :transfer, optional: true
 
-  has_many :taggings, as: :taggable, dependent: :destroy
-  has_many :tags, through: :taggings
-
   # Enrichment rows recording automatic category assignments (Bayes),
   # newest first; read by Transaction::CategoryProvenance.
   has_many :auto_category_enrichments,
     -> { where(attribute_name: "category_id", source: AUTO_CATEGORY_SOURCES).order(updated_at: :desc) },
     class_name: "DataEnrichment", as: :enrichable
-
-  # File attachments (receipts, invoices, etc.) using Active Storage
-  # Supports images (JPEG, PNG, GIF, WebP) and PDFs up to 10MB each
-  # Maximum 10 attachments per transaction, family-scoped access
-  has_many_attached :attachments do |attachable|
-    attachable.variant :thumbnail, resize_to_limit: [ 150, 150 ]
-  end
-
-  # Attachment validation constants
-  MAX_ATTACHMENTS_PER_TRANSACTION = 10
-  MAX_ATTACHMENT_SIZE = 10.megabytes
-  ALLOWED_CONTENT_TYPES = %w[
-    image/jpeg image/jpg image/png image/gif image/webp
-    application/pdf
-  ].freeze
-
-  validate :validate_attachments, if: -> { attachments.attached? }
-
-  def purge_attachment(attachment)
-    # Active Storage schedules the dependent blob purge after destroy commits.
-    with_lock { attachments_attachments.find(attachment.id).destroy! }
-  end
-
-  accepts_nested_attributes_for :taggings, allow_destroy: true
-
-  # A tag can be applied to a transaction only once, but assigning the same
-  # tag twice would insert two taggings. Collapse repeats first, comparing
-  # ids as the database does (distinct_tag_ids).
-  def tag_ids=(ids)
-    wanted = distinct_tag_ids(ids)
-    retrying_tagging_conflict { super(wanted) }
-  end
-
-  def tags=(tags)
-    wanted = Array(tags).uniq
-    retrying_tagging_conflict { super(wanted) }
-  end
 
   after_save :clear_merchant_unlinked_association, if: :merchant_id_previously_changed?
   after_save :supersede_automatic_category_claims, if: :saved_change_to_category_id?
@@ -106,49 +66,6 @@ class Transaction < ApplicationRecord
     enrichments.where(source: "bayes").drop_metadata_flag!("locked_by_bayes")
   end
 
-  # Accessors for exchange_rate stored in extra jsonb field
-  def exchange_rate
-    extra&.dig("exchange_rate")
-  end
-
-  # The stored exchange rate as a number, read the way Money#exchange_to reads
-  # it (to_d), or nil when the app would not use it: none is stored, it is not
-  # a positive number that survives the conversion to Float, or the row is
-  # already in the account's currency. The API and the data export read this,
-  # so a malformed value written straight into extra, or an extra that is not
-  # a hash, cannot break them.
-  def numeric_exchange_rate
-    return nil unless extra.is_a?(Hash)
-
-    value = extra["exchange_rate"]
-    return nil unless value.is_a?(Numeric) || value.is_a?(String)
-
-    entry_currency = entry&.currency.to_s.upcase
-    account_currency = entry&.account&.currency.to_s.upcase
-    return nil if entry_currency.blank? || account_currency.blank? || entry_currency == account_currency
-
-    rate = value.to_d.to_f
-    rate if rate.finite? && rate.positive?
-  end
-
-  def exchange_rate=(value)
-    if value.blank?
-      self.extra = (extra || {}).merge("exchange_rate" => nil, "exchange_rate_invalid" => false)
-    else
-      begin
-        normalized_value = Float(value)
-        raise ArgumentError unless normalized_value.finite?
-
-        self.extra = (extra || {}).merge("exchange_rate" => normalized_value, "exchange_rate_invalid" => false)
-      rescue ArgumentError, TypeError
-        # Store the raw value for validation error reporting
-        self.extra = (extra || {}).merge("exchange_rate" => value, "exchange_rate_invalid" => true)
-      end
-    end
-  end
-
-  validate :exchange_rate_must_be_valid
-
   private
 
     # Checked and cleared in the database under the row lock rather than from
@@ -164,35 +81,23 @@ class Transaction < ApplicationRecord
       clear_attribute_changes([ :category_id, :locked_attributes ])
     end
 
-    def exchange_rate_must_be_valid
-      if extra&.dig("exchange_rate_invalid")
-        errors.add(:exchange_rate, "must be a number")
-      elsif exchange_rate.present?
-        numeric_rate = Float(exchange_rate) rescue nil
-        if numeric_rate.nil? || !numeric_rate.finite? || numeric_rate <= 0
-          errors.add(:exchange_rate, "must be greater than 0")
-        end
-      end
-    end
-
   public
 
   enum :kind, {
     standard: "standard", # A regular transaction, included in budget analytics
     funds_movement: "funds_movement", # Movement of funds between accounts, excluded from budget analytics
     cc_payment: "cc_payment", # A CC payment, excluded from budget analytics (CC payments offset the sum of expense transactions)
-    loan_payment: "loan_payment", # A payment to a Loan account, treated as an expense in budgets
     one_time: "one_time", # A one-time expense/income, excluded from budget analytics
     investment_contribution: "investment_contribution" # Transfer to investment account, treated as an expense in budgets
   }
 
   # All kinds where money moves between accounts (transfer? returns true).
   # Used for search filters, rule conditions, and UI display.
-  TRANSFER_KINDS = %w[funds_movement cc_payment loan_payment investment_contribution].freeze
+  TRANSFER_KINDS = %w[funds_movement cc_payment investment_contribution].freeze
 
   # Kinds excluded from budget/income-statement analytics.
-  # loan_payment and investment_contribution are intentionally NOT here —
-  # they represent real cash outflow from a budgeting perspective.
+  # investment_contribution is intentionally NOT here —
+  # it represents real cash outflow from a budgeting perspective.
   BUDGET_EXCLUDED_KINDS = %w[funds_movement one_time cc_payment].freeze
 
   # Kinds that never belong in the "Uncategorized" bucket, whichever surface
@@ -202,8 +107,8 @@ class Transaction < ApplicationRecord
   # categorize. Every other kind with a NULL category does.
   #
   # This is deliberately neither of the two lists above:
-  #   - vs TRANSFER_KINDS: loan_payment and investment_contribution are
-  #     budget-tracked outflows the dashboard counts under Uncategorized, so
+  #   - vs TRANSFER_KINDS: investment_contribution is a
+  #     budget-tracked outflow the dashboard counts under Uncategorized, so
   #     hiding them left the dashboard figure unreproducible from the list
   #     with no way to find the transactions (see #2592).
   #   - vs BUDGET_EXCLUDED_KINDS: one_time is a real, categorizable
@@ -318,12 +223,6 @@ class Transaction < ApplicationRecord
   scope :pending, -> { where(Transaction.pending_sql) }
 
   scope :excluding_pending, -> { where(Transaction.not_pending_sql) }
-
-  # Transactions carrying any of the given tags. A subquery rather than a
-  # join, so a transaction with several of them is returned once.
-  scope :with_any_tag, ->(tag_ids) {
-    where(id: Tagging.where(tag_id: tag_ids, taggable_type: "Transaction").select(:taggable_id))
-  }
 
   # SQL snippet for raw queries that must exclude pending transactions.
   # Use in income statements, balance sheets, and raw analytics.
@@ -474,7 +373,7 @@ class Transaction < ApplicationRecord
     TRANSFER_KINDS.include?(kind)
   end
 
-  # Whether the user can assign a category (and merchant/tags) to this
+  # Whether the user can assign a category (and merchant) to this
   # transaction. Regular transactions always qualify. For transfers:
   #   - No Transfer record yet (e.g. an unmatched provider-imported leg):
   #     stay editable, same as a regular transaction, since there's no
@@ -537,40 +436,6 @@ class Transaction < ApplicationRecord
     update!(category: category)
   end
 
-  # Adds or removes one tag while holding the row lock. Assigning tag_ids
-  # replaces the whole set, so two quick toggles computed from the same
-  # snapshot would drop one of them; per-tagging writes under the lock can't.
-  def toggle_tag!(tag)
-    with_lock do
-      existing = taggings.where(tag: tag)
-      existing.exists? ? existing.destroy_all : taggings.create!(tag: tag)
-    end
-    tags.reset
-  end
-
-  # Applies a tag picker's changes (selected_ids against previous_ids, the set
-  # it last saved) to the tags stored now, so tags another writer added in the
-  # meantime stay. Takes the same row lock as toggle_tag! and the rule tag
-  # action and reads the tags after it, so no concurrent write is lost.
-  def merge_tag_changes!(selected_ids, previous_ids, available_tags:)
-    selected_ids = selected_ids.map(&:to_s)
-    previous_ids = previous_ids.map(&:to_s)
-
-    with_lock do
-      wanted_ids = tag_ids.map(&:to_s) - (previous_ids - selected_ids) | (selected_ids - previous_ids)
-      self.tag_ids = available_tags.where(id: wanted_ids).pluck(:id)
-    end
-  end
-
-  # Replaces the whole tag set with the given ids, limited to available_tags,
-  # under the same row lock as toggle_tag! and merge_tag_changes!, so the
-  # replacement can't interleave with another writer's tag change.
-  def replace_tags!(tag_ids, available_tags:)
-    with_lock do
-      self.tag_ids = available_tags.where(id: tag_ids).pluck(:id)
-    end
-  end
-
   # Marks a category as recently used. Called explicitly from the manual
   # category-assignment controllers (picker, edit form, categorization
   # wizard, create-and-assign) after a successful save — not wired to a
@@ -594,7 +459,7 @@ class Transaction < ApplicationRecord
 
   UUID_FORMAT = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
 
-  # activity_security_id as the API and the data export emit it: a uuid
+  # activity_security_id as a uuid
   # string, or nil when extra holds anything else under the key.
   def serializable_security_id
     id = activity_security_id
@@ -715,14 +580,6 @@ class Transaction < ApplicationRecord
       # to avoid firing after_save callbacks twice on the same row.
       posted_tx = posted_entry.entryable
 
-      # Moving the attachments bypasses validation, so refuse a merge that would
-      # leave the posted transaction over the limit instead of dropping files.
-      if posted_tx.is_a?(Transaction) && pending_entry.entryable.is_a?(Transaction) &&
-          attachment_count_after_merge(from: pending_entry.entryable, to: posted_tx) > MAX_ATTACHMENTS_PER_TRANSACTION
-        Rails.logger.info("merge_with_duplicate! rejected: merging pending entry #{pending_entry_id} would exceed #{MAX_ATTACHMENTS_PER_TRANSACTION} attachments")
-        raise ActiveRecord::Rollback
-      end
-
       if posted_tx.is_a?(Transaction)
         tx_attrs = {}
 
@@ -759,7 +616,6 @@ class Transaction < ApplicationRecord
         # Keep what the user added to the pending transaction (e.g. a receipt attached
         # before the bank booked it); destroying the pending entry would purge it.
         pending_transaction = pending_entry.entryable
-        carry_over_user_additions(from: pending_transaction, to: posted_tx) if pending_transaction.is_a?(Transaction)
       end
 
       # Date inheritance on the Entry row — separate from the Transaction update above.
@@ -830,61 +686,6 @@ class Transaction < ApplicationRecord
   end
 
   private
-    # The ids tag_ids= stores: blanks dropped, as Rails drops them, and each
-    # uuid once whatever its case. The original values are kept: a malformed
-    # id cast to nil would otherwise be discarded silently instead of raising
-    # RecordNotFound.
-    def distinct_tag_ids(ids)
-      id_type = Tag.type_for_attribute(:id)
-      Array(ids).compact_blank.uniq { |id| id_type.cast(id) || id }
-    end
-
-    # tag_ids is stored as a set, so an enrichment of it matches in any order.
-    def enrichable_set(attr, values)
-      return super unless attr.to_s == "tag_ids"
-
-      id_type = Tag.type_for_attribute(:id)
-      distinct_tag_ids(values).map { |id| (id_type.cast(id) || id).to_s }.sort
-    end
-
-    # Another writer can tag this transaction between it loading its tags and
-    # saving, so the insert hits index_taggings_unique. Retry once with fresh
-    # tags, inside a savepoint so an enclosing transaction survives the error.
-    def retrying_tagging_conflict
-      return yield unless persisted?
-
-      retried = false
-      begin
-        self.class.transaction(requires_new: true) { yield }
-      rescue ActiveRecord::RecordNotUnique => e
-        raise if retried || !e.message.include?("index_taggings_unique")
-
-        retried = true
-        taggings.reset
-        tags.reset
-        retry
-      end
-    end
-
-    # Moves the pending transaction's attachments (the attachment rows themselves, so the
-    # blobs are not purged with the pending entry) and adds its tags to the posted one.
-    def carry_over_user_additions(from:, to:)
-      if from.attachments.attached?
-        # A blob already attached to the posted transaction would collide with the
-        # unique index on attachments once re-pointed, and is kept there anyway.
-        from.attachments_attachments.where(blob_id: to.attachments_attachments.select(:blob_id)).delete_all
-        from.attachments_attachments.update_all(record_id: to.id)
-      end
-
-      new_tags = from.tags.where.not(id: to.tags.select(:id))
-      to.tags << new_tags if new_tags.any?
-    end
-
-    def attachment_count_after_merge(from:, to:)
-      to_blob_ids = to.attachments_attachments.pluck(:blob_id)
-      to_blob_ids.size + from.attachments_attachments.where.not(blob_id: to_blob_ids).count
-    end
-
     # Notes merged earlier are joined by blank lines, so look for the pending
     # note's paragraphs, in order, among the posted note's: "Order 123" is not
     # already in "Order 1234", and a multi-paragraph note is not split apart.
@@ -896,26 +697,6 @@ class Transaction < ApplicationRecord
       return posted_notes if posted_parts.each_cons(pending_parts.size).include?(pending_parts)
 
       "#{posted_notes}\n\n#{pending_notes}"
-    end
-
-    def validate_attachments
-      # Check attachment count limit
-      if attachments.size > MAX_ATTACHMENTS_PER_TRANSACTION
-        errors.add(:attachments, :too_many, max: MAX_ATTACHMENTS_PER_TRANSACTION)
-      end
-
-      # Validate each attachment
-      attachments.each_with_index do |attachment, index|
-        # Check file size
-        if attachment.byte_size > MAX_ATTACHMENT_SIZE
-          errors.add(:attachments, :too_large, index: index + 1, max_mb: MAX_ATTACHMENT_SIZE / 1.megabyte)
-        end
-
-        # Check content type
-        unless ALLOWED_CONTENT_TYPES.include?(attachment.content_type)
-          errors.add(:attachments, :invalid_format, index: index + 1, file_format: attachment.content_type)
-        end
-      end
     end
 
     def potential_posted_match_data

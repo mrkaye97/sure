@@ -1,8 +1,7 @@
 # SQL building blocks shared by the IncomeStatement query classes
 # (Totals, DailyExpenseTotals, FamilyStats, CategoryStats). Each class keeps
 # its own SELECT/FROM/GROUP BY, but the scoping fragments - which rows count
-# as reportable transactions and how amounts convert to the family
-# currency - live here so every income statement number on the dashboard is
+# as reportable transactions and how amounts are signed - live here so every income statement number on the dashboard is
 # computed the same way.
 #
 # Fragments are parameterized by `t`, the alias the calling query gives its
@@ -10,26 +9,19 @@
 # aliases (`ae`, `a`). The including class must set `@family`.
 module IncomeStatement::ScopedTransactionsQuery
   private
-    # Contributions and loan payments are cash outflows whatever their
+    # Contributions are cash outflows whatever their
     # sign, so they classify as expense; other negative amounts classify as
     # income. A family that does not count investing as spending gets its
     # contributions classified as 'investment' instead, which keeps them out
     # of income and expense totals while still letting callers sum them.
     def classification_sql(t)
       contribution = @family.investment_contributions_as_spending? ? "expense" : "investment"
-      "CASE WHEN #{t}.kind = 'investment_contribution' THEN '#{contribution}' WHEN #{t}.kind = 'loan_payment' THEN 'expense' WHEN ae.amount < 0 THEN 'income' ELSE 'expense' END"
+      "CASE WHEN #{t}.kind = 'investment_contribution' THEN '#{contribution}' WHEN ae.amount < 0 THEN 'income' ELSE 'expense' END"
     end
 
-    # Entry amount converted to the family currency (see ExchangeRate.rate_sql).
-    # Contribution/loan-payment outflows are flipped positive so they add to
-    # expense totals. NULL for a currency with no rate at all, so the entry is
-    # left out of a SUM rather than counted at 1. Totals wrap their SUM
-    # in COALESCE so a group with nothing convertible reads 0; the stats leave
-    # it NULL, so a period with nothing convertible is skipped by the median
-    # and average rather than counted as a period with no spending.
-    def converted_amount_sql(t)
-      rate = ExchangeRate.rate_sql(from: "ae.currency", to: ":target_currency", on: "ae.date")
-      "CASE WHEN #{t}.kind IN ('investment_contribution', 'loan_payment') THEN ABS(ae.amount * #{rate}) ELSE ae.amount * #{rate} END"
+    # Contribution outflows are flipped positive so they add to expense totals.
+    def signed_amount_sql(t)
+      "CASE WHEN #{t}.kind = 'investment_contribution' THEN ABS(ae.amount) ELSE ae.amount END"
     end
 
     def entries_join_sql(t)

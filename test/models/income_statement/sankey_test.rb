@@ -71,10 +71,8 @@ class IncomeStatement::SankeyTest < ActiveSupport::TestCase
     assert_balanced(result)
   end
 
-  test "preserves FX precision, reporting eligibility and surplus" do
-    eur = @family.accounts.create!(name: "EUR", currency: "EUR", balance: 0, accountable: Depository.new)
-    ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: @month, rate: "1.2345")
-    create_transaction(account: eur, currency: "EUR", amount: 10, date: @month, category: @child)
+  test "leaves out excluded, payment, pending and other accounts' transactions, and keeps fractions of a cent" do
+    transaction("12.345", @child)
     transaction(-100, @parent)
     create_transaction(account: @account, amount: 900, date: @month, excluded: true)
     create_transaction(account: @account, amount: 800, date: @month, kind: "cc_payment")

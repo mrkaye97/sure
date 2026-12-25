@@ -10,7 +10,7 @@
 
       <div class="space-y-3">
         <%= form.date_field :date, label: true, required: true, value: Date.current, min: Entry.min_supported_date, max: Date.current %>
-        <%= form.money_field :amount, label: "Amount", required: true, disable_currency: true %>
+        <%= form.money_field :amount, label: "Amount", required: true %>
       </div>
 
       <%= form.submit "Add balance update" %>

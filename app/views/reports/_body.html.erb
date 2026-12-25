@@ -1,7 +1,6 @@
 <%# locals: (report:, sections:) %>
 <%# `report` is ReportsController#render_report_body, usually from the cache. %>
 <div class="w-full space-y-6 lg:pb-6">
-  <%= report[:notes].html_safe %>
 
   <% if report[:has_transactions] %>
     <%# Summary Dashboard - Always visible, not collapsible %>

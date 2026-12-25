@@ -2,8 +2,7 @@ class ImportsController < ApplicationController
   include SettingsHelper
 
   before_action :set_import, only: %i[show update publish destroy revert apply_template cancel]
-  before_action :reject_guest_family_config_import!, except: %i[index new show]
-  before_action :reject_guest_new_categories_or_tags!, only: :publish
+  before_action :reject_guest_new_categories!, only: :publish
 
 
   def update
@@ -23,9 +22,6 @@ class ImportsController < ApplicationController
   end
 
   def publish
-    # A failed import can stop being publishable, for example when a Monarch
-    # destination gained trades. The import page then sends it back to the
-    # step that needs a new choice.
     return redirect_to import_path(@import) if @import.failed? && !@import.publishable?
 
     @import.publish_later
@@ -69,17 +65,6 @@ class ImportsController < ApplicationController
   def create
     file = import_params[:import_file]
 
-    if file.present? && sure_import_request?
-      create_sure_import(file)
-      return
-    end
-
-    # This type requires a file; without one (e.g. a dropped multipart part) don't fall through to a bogus TransactionImport.
-    if file.blank? && sure_import_request?
-      redirect_to new_import_path, alert: "We didn't receive your file. Please try uploading it again."
-      return
-    end
-
     type = params.dig(:import, :type).to_s
     type = "TransactionImport" unless Import::TYPES.include?(type)
 
@@ -106,7 +91,6 @@ class ImportsController < ApplicationController
       # Stream reading is not fully applicable here as we store the raw string in the DB,
       # but we have validated size beforehand to prevent memory exhaustion from massive files.
       import.raw_file_str = file.read
-      import.preset_for_uploaded_csv
       import.save!
 
       redirect_to import_configuration_path(import), notice: "CSV uploaded successfully."
@@ -118,15 +102,6 @@ class ImportsController < ApplicationController
   end
 
   def show
-    unless @import.requires_csv_workflow?
-      if !@import.uploaded?
-        redirect_to import_upload_path(@import), alert: "Please finalize your file upload."
-      elsif @import.is_a?(MonarchImport) && (@import.pending? || @import.failed?) && !@import.publishable?
-        redirect_to import_configuration_path(@import), alert: (@import.failed? && @import.error.presence) || "Please finalize your mappings before proceeding."
-      end
-      return
-    end
-
     if !@import.uploaded?
       redirect_to import_upload_path(@import), alert: "Please finalize your file upload."
     elsif !@import.publishable?
@@ -164,17 +139,12 @@ class ImportsController < ApplicationController
       params.require(:import).permit(:import_file)
     end
 
-    def reject_guest_family_config_import!
-      type = @import ? @import.type : params.dig(:import, :type).to_s
-      require_non_guest! if Import::FAMILY_CONFIG_TYPES.include?(type)
-    end
+    # Categories are family-wide configuration, so a guest's import
+    # must map every category to an existing one (or leave it empty).
+    def reject_guest_new_categories!
+      return unless Current.user.guest? && @import.creates_categories?
 
-    # Categories and tags are family-wide configuration, so a guest's import
-    # must map every category and tag to an existing one (or leave it empty).
-    def reject_guest_new_categories_or_tags!
-      return unless Current.user.guest? && @import.creates_categories_or_tags?
-
-      deny_import_change("Guests can't create categories or tags. Map them to existing ones or leave them empty.", fallback: import_confirm_path(@import))
+      deny_import_change("Guests can't create categories. Map them to existing ones or leave them empty.", fallback: import_confirm_path(@import))
     end
 
     def deny_import_change(alert, fallback:)
@@ -184,39 +154,5 @@ class ImportsController < ApplicationController
         format.json { head :forbidden }
         format.any { head :forbidden }
       end
-    end
-
-    def sure_import_request?
-      params.dig(:import, :type) == "SureImport"
-    end
-
-    def create_sure_import(file)
-      if file.size > SureImport.max_ndjson_size
-        redirect_to new_import_path, alert: "File is too large. Maximum size is #{SureImport.max_ndjson_size / 1.megabyte}MB."
-        return
-      end
-
-      ext = File.extname(file.original_filename.to_s).downcase
-      unless ext.in?(%w[.ndjson .json])
-        redirect_to new_import_path, alert: "Invalid file type or format. Please upload a valid .ndjson or .json export file."
-        return
-      end
-
-      content = file.read
-      file.rewind
-      unless SureImport.valid_ndjson_first_line?(content)
-        redirect_to new_import_path, alert: "Invalid file type or format. Please upload a valid .ndjson or .json export file."
-        return
-      end
-
-      import = Current.family.imports.create!(type: "SureImport")
-      import.ndjson_file.attach(
-        io: StringIO.new(content),
-        filename: file.original_filename,
-        content_type: file.content_type
-      )
-      import.sync_ndjson_rows_count!
-
-      redirect_to import_path(import), notice: "NDJSON file uploaded successfully."
     end
 end

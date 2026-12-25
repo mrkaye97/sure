@@ -80,7 +80,6 @@ class Holding::ForwardCalculator
           qty: qty,
           price: price.price,
           currency: price.currency,
-          price_at_parity: portfolio_cache.price_at_parity?(security_id, date, source: price_source),
           amount: qty * price.price,
           cost_basis: cost_basis_for(security_id, price.currency),
           cost_basis_unknown: cost_unknown?(security_id)
@@ -128,10 +127,10 @@ class Holding::ForwardCalculator
             @transferred_security_ids << security_id
             @lot_books[security_id].add_unknown(trade.qty, source_id: trade_entry.id, acquired_on: trade_entry.date)
           else
-            @lot_books[security_id].apply(effective_trade_price(trade, date: trade_entry.date), trade.qty)
+            @lot_books[security_id].apply(effective_trade_price(trade), trade.qty)
           end
         else
-          price = manual_cost || effective_trade_price(trade, date: trade_entry.date)
+          price = manual_cost || effective_trade_price(trade)
           @lot_books[security_id].apply(price, trade.qty, source_id: trade_entry.id, acquired_on: trade_entry.date,
             lot_source_id: trade.lot_source_entry_id)
         end

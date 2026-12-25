@@ -441,25 +441,25 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "repair re-attaches a recurring transfer's payment by its account pair, not its name" do
-    series = create_series(name: "Payment to Loan", amount: 500, day_offset: 0, destination: accounts(:loan))
+    series = create_series(name: "Payment to Savings", amount: 500, day_offset: 0, destination: accounts(:savings))
     occurrence = first_occurrence(series)
-    original = create_transfer(amount: 500, date: Date.current, to: accounts(:loan), name: "LOAN DD 1234")
+    original = create_transfer(amount: 500, date: Date.current, to: accounts(:savings), name: "SAVINGS DD 1234")
     @matcher.run!
     allocation = occurrence.allocations.sole
 
     original.destroy!
     assert_nil allocation.reload.entry_id
 
-    create_transfer(amount: 500, date: allocation.paid_on, to: accounts(:credit_card), name: "LOAN DD 1234")
-    replacement = create_transfer(amount: 500, date: allocation.paid_on, to: accounts(:loan), name: "REF 998877")
+    create_transfer(amount: 500, date: allocation.paid_on, to: accounts(:credit_card), name: "SAVINGS DD 1234")
+    replacement = create_transfer(amount: 500, date: allocation.paid_on, to: accounts(:savings), name: "REF 998877")
     Matcher.new(@family).repair_orphans!
 
     assert_equal replacement.id, allocation.reload.entry_id
   end
 
   test "candidate collection looks up no transfer per ordinary charge" do
-    create_series(name: "Payment to Loan", amount: 500, day_offset: 0, destination: accounts(:loan))
-    create_transfer(amount: 500, date: Date.current, to: accounts(:loan))
+    create_series(name: "Payment to Savings", amount: 500, day_offset: 0, destination: accounts(:savings))
+    create_transfer(amount: 500, date: Date.current, to: accounts(:savings))
     3.times { |i| create_entry(amount: 500, date: Date.current - i, name: "charge #{i}") }
 
     lookups = 0
@@ -588,9 +588,9 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a recurring transfer is paid by the transfer into its destination account" do
-    series = create_series(name: "Payment to Loan", amount: 500, day_offset: 0, destination: accounts(:loan))
+    series = create_series(name: "Payment to Savings", amount: 500, day_offset: 0, destination: accounts(:savings))
     occurrence = first_occurrence(series)
-    outflow = create_transfer(amount: 500, date: Date.current, to: accounts(:loan))
+    outflow = create_transfer(amount: 500, date: Date.current, to: accounts(:savings))
 
     assert_equal 1, @matcher.run!
 
@@ -602,26 +602,26 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a recurring transfer ignores transfers into another account and plain charges" do
-    series = create_series(name: "Payment to Loan", amount: 500, day_offset: 0, destination: accounts(:loan))
+    series = create_series(name: "Payment to Savings", amount: 500, day_offset: 0, destination: accounts(:savings))
     create_transfer(amount: 500, date: Date.current, to: accounts(:credit_card))
-    create_entry(amount: 500, date: Date.current, name: "Payment to Loan")
+    create_entry(amount: 500, date: Date.current, name: "Payment to Savings")
 
     assert_equal 0, @matcher.run!
     assert_empty series.recurring_occurrences.flat_map(&:allocations)
   end
 
   test "an ordinary bill never matches a transfer leg, even with the same name" do
-    series = create_series(name: "MORTGAGE DD", amount: 500, day_offset: 0)
-    create_transfer(amount: 500, date: Date.current, to: accounts(:loan), name: "MORTGAGE DD")
+    series = create_series(name: "SAVINGS DD", amount: 500, day_offset: 0)
+    create_transfer(amount: 500, date: Date.current, to: accounts(:savings), name: "SAVINGS DD")
 
     assert_equal 0, @matcher.run!
     assert_empty series.recurring_occurrences.flat_map(&:allocations)
   end
 
   test "backfill closes a recurring transfer's past occurrence from its transfer" do
-    series = create_series(name: "Payment to Loan", amount: 500, day_offset: -30, destination: accounts(:loan))
+    series = create_series(name: "Payment to Savings", amount: 500, day_offset: -30, destination: accounts(:savings))
     occurrence = first_occurrence(series)
-    create_transfer(amount: 500, date: occurrence.due_on, to: accounts(:loan))
+    create_transfer(amount: 500, date: occurrence.due_on, to: accounts(:savings))
 
     @matcher.run_backfill!
 
@@ -629,9 +629,9 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "explain scores a recurring transfer's own transfer and refuses others" do
-    series = create_series(name: "Payment to Loan", amount: 500, day_offset: 0, destination: accounts(:loan))
+    series = create_series(name: "Payment to Savings", amount: 500, day_offset: 0, destination: accounts(:savings))
     occurrence = first_occurrence(series)
-    own = create_transfer(amount: 500, date: Date.current, to: accounts(:loan))
+    own = create_transfer(amount: 500, date: Date.current, to: accounts(:savings))
     other = create_transfer(amount: 500, date: Date.current, to: accounts(:credit_card))
 
     explanation = Matcher.new(@family).explain(occurrence, own)
@@ -644,11 +644,11 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   # Allocator: the payments it holds stay with it as history, but they can be
   # linked again by an active series.
   test "an active transfer series links the payments an ended detected twin holds" do
-    ended = create_series(name: "Allowance", amount: 250, day_offset: -10, destination: accounts(:loan), bill_type: "transfer", dedup_scope: "detected")
-    active = create_series(name: "Allowance", amount: 250, day_offset: -10, destination: accounts(:loan), bill_type: "transfer", dedup_scope: "manual")
+    ended = create_series(name: "Allowance", amount: 250, day_offset: -10, destination: accounts(:savings), bill_type: "transfer", dedup_scope: "detected")
+    active = create_series(name: "Allowance", amount: 250, day_offset: -10, destination: accounts(:savings), bill_type: "transfer", dedup_scope: "manual")
     [ ended, active ].each { |series| RecurringTransaction::OccurrenceGenerator.new(series).backfill!(from: Date.current - 130) }
     cycles = ended.recurring_occurrences.order(:due_on).first(3)
-    entries = cycles.map { |cycle| create_transfer(amount: 250, date: cycle.due_on, to: accounts(:loan)) }
+    entries = cycles.map { |cycle| create_transfer(amount: 250, date: cycle.due_on, to: accounts(:savings)) }
     held = entries.zip(cycles).map do |entry, cycle|
       RecurringTransaction::Allocator.new(cycle).allocate_matched!(entry: entry, state: "confirmed", confidence: 1, signals: { transfer: true })
     end
@@ -1346,7 +1346,7 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
 
   test "a reference never makes an ordinary bill claim a transfer leg" do
     create_series(name: "Strom", amount: 500, day_offset: 0, hints: { "bank_reference" => "VN 4711" })
-    create_transfer(amount: 500, date: Date.current, to: accounts(:loan), notes: "VN 4711")
+    create_transfer(amount: 500, date: Date.current, to: accounts(:savings), notes: "VN 4711")
 
     assert_equal 0, @matcher.run!
   end
@@ -1422,13 +1422,13 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "reference-only on a recurring transfer needs the account pair and the reference" do
-    series = create_series(name: "Transfer one", amount: 2000, day_offset: 0, destination: accounts(:loan), bill_type: "transfer",
+    series = create_series(name: "Transfer one", amount: 2000, day_offset: 0, destination: accounts(:savings), bill_type: "transfer",
                            hints: { "bank_reference" => "Contract_1", "reference_only" => true })
-    create_transfer(amount: 2000, date: Date.current, to: accounts(:loan), notes: "no reference")
+    create_transfer(amount: 2000, date: Date.current, to: accounts(:savings), notes: "no reference")
     create_transfer(amount: 2000, date: Date.current, to: accounts(:credit_card), notes: "Contract_1")
     assert_equal 0, @matcher.run!
 
-    entry = create_transfer(amount: 2000, date: Date.current, to: accounts(:loan), notes: "Contract_1")
+    entry = create_transfer(amount: 2000, date: Date.current, to: accounts(:savings), notes: "Contract_1")
     assert_equal 1, @matcher.run!
     assert_equal entry.id, series.recurring_occurrences.order(:due_on).first.allocations.sole.entry_id
   end
@@ -1469,10 +1469,10 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
   end
 
   test "a recurring transfer whose reference is only on the receiving leg links outside the date window" do
-    series = create_series(name: "Allowance", amount: 250, day_offset: -3, destination: accounts(:loan), bill_type: "transfer",
+    series = create_series(name: "Allowance", amount: 250, day_offset: -3, destination: accounts(:savings), bill_type: "transfer",
                            hints: { "bank_reference" => "ALLOW 77" })
     RecurringTransaction::OccurrenceGenerator.new(series).backfill!(from: Date.current - 100)
-    entry = create_transfer(amount: 250, date: Date.current - 118, to: accounts(:loan), notes: "plain", inflow_notes: "ALLOW 77 monthly")
+    entry = create_transfer(amount: 250, date: Date.current - 118, to: accounts(:savings), notes: "plain", inflow_notes: "ALLOW 77 monthly")
 
     assert_operator @matcher.run_backfill!, :>=, 1
     assert RecurringAllocation.exists?(entry_id: entry.id)
@@ -1505,7 +1505,7 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
     allocation = series.recurring_occurrences.order(:due_on).first.allocations.sole
     original.destroy!
     create_entry(amount: -80, date: allocation.paid_on, name: "Example Energy", notes: "VN 4711")
-    create_transfer(amount: 80, date: allocation.paid_on, to: accounts(:loan), notes: "VN 4711")
+    create_transfer(amount: 80, date: allocation.paid_on, to: accounts(:savings), notes: "VN 4711")
 
     Matcher.new(@family).repair_orphans!
 
@@ -1585,7 +1585,7 @@ class RecurringTransaction::MatcherTest < ActiveSupport::TestCase
     # The outflow leg of a confirmed transfer from @account into `to`.
     def create_transfer(amount:, date:, to:, name: "Transfer", notes: nil, inflow_notes: nil)
       outflow = create_entry(amount: amount, date: date, name: name, notes: notes)
-      outflow.entryable.update!(kind: "loan_payment")
+      outflow.entryable.update!(kind: "funds_movement")
       inflow = to.entries.create!(
         date: date, amount: -amount, currency: "USD", name: name, notes: inflow_notes,
         entryable: Transaction.new(kind: "funds_movement")

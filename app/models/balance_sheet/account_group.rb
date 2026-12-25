@@ -36,7 +36,7 @@ class BalanceSheet::AccountGroup
   # Counts the same accounts as the classification total and net worth, so the
   # group weights add up and the sidebar sparkline matches this figure.
   def total
-    BalanceSheet::ClassificationGroup.counted_accounts(accounts).sum(&:converted_balance)
+    BalanceSheet::ClassificationGroup.counted_accounts(accounts).sum(&:balance)
   end
 
   def weight

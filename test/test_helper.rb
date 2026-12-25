@@ -26,7 +26,7 @@ require "webmock/minitest"
 require Rails.root.join("test/support/sql_query_capture").to_s
 
 # Provider code rescues the error VCR raises for an unstubbed request, but not
-# WebMock's, so tests with no exchange rate stored depend on VCR being hooked in.
+# WebMock's, so tests that reach a provider depend on VCR being hooked in.
 VCR.configure { |config| config.hook_into :webmock }
 
 module ActiveSupport

@@ -23,7 +23,7 @@ class MerchantsController < ApplicationController
 
     @pagy, @transactions = pagy(
       @search.transactions_scope.merge(Entry.reverse_chronological).includes(
-        { entry: :account }, :category, :merchant, :tags,
+        { entry: :account }, :category, :merchant,
         { transfer_as_outflow: { inflow_transaction: { entry: :account } } },
         { transfer_as_inflow: { inflow_transaction: { entry: :account }, outflow_transaction: [ :category, { entry: :account } ] } }
       ),
@@ -56,7 +56,7 @@ class MerchantsController < ApplicationController
     def search_params
       q = params.fetch(:q, {}).permit(
         :search, :start_date, :end_date, :amount, :amount_operator,
-        accounts: [], categories: [], tags: [], types: [], status: []
+        accounts: [], categories: [], types: [], status: []
       ).to_h.compact_blank
       q.delete("amount_operator") unless q["amount"].present?
       q

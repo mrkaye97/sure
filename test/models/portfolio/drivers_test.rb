@@ -46,23 +46,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
     assert drivers.reconciles?
   end
 
-  # The local balance never moves; the rate does. Attributing that
-  # to the market would say the holdings gained when they did not.
-  test "fx effect carries a rate only move and market stays zero" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.1
-
-    drivers = drivers_for(account_ids: [ eur.id ])
-
-    assert_equal BigDecimal("0"), drivers.market
-    assert_equal BigDecimal("0"), drivers.revaluations
-    assert_in_delta 100.0, drivers.fx_effect.to_f, 0.01
-    assert drivers.reconciles?
-  end
-
   # The whole table is worthless if the parts do not add up to the
   # whole, and each account shape composes its change differently.
   test "drivers reconcile to the period change for every account shape" do
@@ -89,17 +72,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
 
     valued_drivers = drivers_for(account_ids: [ valued.id ])
     assert valued_drivers.reconciles?, "valuation-tracked: #{valued_drivers.to_h.inspect}"
-
-    # 3. Foreign currency, with both a local move and a rate move.
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-
-    eur_drivers = drivers_for(account_ids: [ eur.id ])
-    assert eur_drivers.reconciles?, "foreign currency: #{eur_drivers.to_h.inspect}"
-    assert eur_drivers.fx_effect.positive?, "a strengthening rate is a gain to this family"
   end
 
   # Regression, and the reason `reconciles?` is worth asserting at all. When
@@ -119,8 +91,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
 
     drivers = drivers_for
 
-    assert_equal BigDecimal("0"), drivers.fx_effect,
-                 "a family with one currency has no currency movement to report"
     assert_equal BigDecimal("200"), drivers.unexplained
     refute drivers.reconciles?, "a move nothing describes is not explained, and must not be dressed up as one"
   end
@@ -156,10 +126,8 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
   # The contract over a suppressed journal day, pinned because neither
   # `unexplained` nor `reconciles?` can say anything about it.
   #
-  # The journal has no holding row for its date, so `journal_holdings.currency`
-  # is NULL: DailyReturns cannot value it and suppresses the day, but no rate is
-  # missing either, so `rate_missing?` is not set and Portfolio::Performance
-  # withholds nothing. The journal is therefore NOT an external flow, and its
+  # The journal has no holding row for its date, so DailyReturns cannot value it
+  # and suppresses the day. The journal is therefore NOT an external flow, and its
   # 500 stays where the balance row booked it, in market. The identity still
   # holds -- unexplained is 0 and the period reconciles -- while the drivers
   # report a 500 market gain the holdings never earned.
@@ -175,7 +143,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
     day = drivers.rows.last
 
     assert day.suppressed, "the fixture must be a suppressed journal day"
-    assert_not drivers.daily_returns.rate_missing?, "and one no missing rate accounts for"
 
     assert_equal BigDecimal("0"), drivers.external_net, "an unvalued journal is not a flow"
     assert_equal BigDecimal("500"), drivers.market, "its value stays in market"
@@ -227,21 +194,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
     assert drivers_with_residual(BigDecimal("0.004")).reconciles?
     assert drivers_with_residual(BigDecimal("0.01")).reconciles?, "the boundary itself reconciles"
     refute drivers_with_residual(BigDecimal("0.015")).reconciles?
-  end
-
-  # One unit of the series' currency when that is coarser than a cent: JPY has
-  # no minor unit, so a 0.3 JPY residual is dust there. A currency with three
-  # decimals keeps the cent, so the dust it accumulates still reconciles.
-  test "reconciles allows a residual below the currency's smallest unit" do
-    assert drivers_with_residual(BigDecimal("0.3"), currency: "JPY").reconciles?
-    assert drivers_with_residual(BigDecimal("1"), currency: "JPY").reconciles?, "the boundary itself reconciles"
-    refute drivers_with_residual(BigDecimal("1.5"), currency: "JPY").reconciles?
-    refute drivers_with_residual(BigDecimal("0.3"), currency: "USD").reconciles?, "a cent is still the bound for USD"
-    assert drivers_with_residual(BigDecimal("0.05"), currency: "MGA").reconciles?, "MGA has one decimal, so its unit is 0.1"
-    refute drivers_with_residual(BigDecimal("0.15"), currency: "MGA").reconciles?
-
-    assert drivers_with_residual(BigDecimal("0.004"), currency: "KWD").reconciles?
-    refute drivers_with_residual(BigDecimal("0.015"), currency: "KWD").reconciles?
   end
 
   # Positions an account brings into the scope on a first row that opens
@@ -318,67 +270,6 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
     assert_equal BigDecimal("0"), drivers.market
   end
 
-  # Converted as the trade's own amount is: into the account's currency, then
-  # into the family's at the previous day's rate, so what leaves `market` is
-  # exactly what the balance row put there.
-  test "a foreign trade's commission converts at the trade's rate" do
-    @account = create_portfolio_account(family: @family, currency: "EUR")
-    set_rate from: "EUR", to: "USD", date: @day_one - 2.days, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_one - 1.day, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.2
-    commission_ledger(currency: "EUR", trades: [ { date: @day_two, qty: 100, price: 50, fee: 5 } ])
-
-    drivers = drivers_for
-
-    assert_equal BigDecimal("5.5"), drivers.fees, "5 EUR at the previous day's 1.1"
-    assert_equal BigDecimal("0"), drivers.market
-    assert drivers.reconciles?
-  end
-
-  # A commission is converted as its trade's amount is, so a trade in a
-  # currency with no rate to the account's has a commission that converts to
-  # nothing. The account's own balance needs no rate, so only the commission
-  # can say the fees are short of one.
-  test "a commission on a trade with no rate flags a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 10_000, closing: 10_000
-    lay_balance account: @account, date: @day_two, opening: 10_000, closing: 10_000
-    @account.entries.create!(
-      name: "Buy", date: @day_two, currency: "EUR", amount: 5_005,
-      entryable: Trade.new(security: security_under_test, qty: 100, price: 50, fee: 5, currency: "EUR",
-                           investment_activity_label: "Buy")
-    )
-
-    returns = Portfolio::DailyReturns.new(
-      account_ids: [ @account.id ], currency: @family.currency,
-      period: Period.custom(start_date: @day_one, end_date: @day_two)
-    )
-
-    assert returns.rate_missing?, "a commission that could not be converted leaves the fees short"
-  end
-
-  # A sale whose proceeds equal its commission has a zero entry amount, so
-  # the flow check, which skips zero amounts, never sees it. The commission is
-  # still a fee that could not be converted.
-  test "a commission on a zero-amount trade with no rate flags a missing rate" do
-    lay_balance account: @account, date: @day_one, opening: 10_000, closing: 10_000
-    lay_balance account: @account, date: @day_two, opening: 10_000, closing: 10_000
-    @account.entries.create!(
-      name: "Sell", date: @day_two, currency: "EUR", amount: 0,
-      entryable: Trade.new(security: security_under_test, qty: -1, price: 5, fee: 5, currency: "EUR",
-                           investment_activity_label: "Sell")
-    )
-    period = Period.custom(start_date: @day_one, end_date: @day_two)
-
-    unrated = Portfolio::DailyReturns.new(account_ids: [ @account.id ], currency: @family.currency, period: period)
-    assert unrated.rate_missing?, "the commission could not be converted"
-
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.0
-    rated = Portfolio::DailyReturns.new(account_ids: [ @account.id ], currency: @family.currency, period: period)
-    assert_not rated.rate_missing?, "with the rate it converts, so nothing else was short of one"
-    assert_equal BigDecimal("5"), rated.rows.last.fees
-  end
-
   # Both balance calculators book an investment account's market movement on
   # a valuation day as on any other, so a commission there is in `market`,
   # not in the revaluation, and moving it to `fees` leaves a flat price flat.
@@ -428,18 +319,17 @@ class Portfolio::DriversTest < ActiveSupport::TestCase
       Portfolio::Drivers.new(
         Portfolio::DailyReturns.new(
           account_ids: account_ids,
-          currency: @family.currency,
           period: Period.custom(start_date: @day_one, end_date: @day_two)
         )
       )
     end
 
-    def drivers_with_residual(residual, currency: "USD")
+    def drivers_with_residual(residual)
       row = Portfolio::DailyReturns::Row.new(
         date: @day_one, value_open: BigDecimal("1000"), value_close: BigDecimal("1000") + residual,
         external_flow: 0, composition_flow: 0, income: 0, fees: 0, market: 0,
-        revaluations: 0, fx_effect: 0, rate_missing: false, suppressed: false
+        revaluations: 0, suppressed: false
       )
-      Portfolio::Drivers.new(Struct.new(:rows, :currency).new([ row ], currency))
+      Portfolio::Drivers.new(Struct.new(:rows).new([ row ]))
     end
 end

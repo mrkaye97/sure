@@ -255,8 +255,6 @@
                         label: "Amount",
                         input_class: "privacy-sensitive privacy-sensitive-interactive",
                         value: (@occurrence.remaining_amount if @occurrence.remaining_amount.positive?),
-                        currency_value_override: @occurrence.currency,
-                        disable_currency: true,
                         step: step,
                         min: step %>
                   <%= form.date_field :paid_on, label: "Date", value: Date.current %>

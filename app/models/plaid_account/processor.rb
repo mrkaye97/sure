@@ -3,13 +3,10 @@ class PlaidAccount::Processor
 
   BalanceError = Class.new(StandardError)
 
-  attr_reader :plaid_account, :as_of
+  attr_reader :plaid_account
 
-  # `as_of` is the sync's date. Only the loan liability processors read it, to
-  # date a variable rate change.
-  def initialize(plaid_account, as_of: Date.current)
+  def initialize(plaid_account)
     @plaid_account = plaid_account
-    @as_of = as_of
   end
 
   # Each step represents a different Plaid API endpoint / "product"
@@ -127,12 +124,6 @@ class PlaidAccount::Processor
 
       account.with_lock do
         manager = Account::CurrentBalanceManager.new(account)
-        behind_anchor = manager.has_current_anchor? && manager.current_date > balance_date
-
-        if !behind_anchor && account.currency != plaid_account.currency
-          account.update!(currency: plaid_account.currency)
-        end
-
         result = manager.set_current_balance(
           balance,
           date: balance_date,
@@ -171,20 +162,13 @@ class PlaidAccount::Processor
     end
 
     def process_liabilities
-      type = plaid_account.plaid_type
-      subtype = plaid_account.plaid_subtype
-
-      # The `credit` branch is deliberately subtype-agnostic, mirroring
+      # The check is deliberately subtype-agnostic, mirroring
       # AccountsSnapshot#can_fetch_liabilities?. Matching only "credit card"
       # here meant a credit/paypal account fetched and stored the raw
       # liabilities response but never updated minimum_payment or apr, leaving
       # the user-visible figures blank.
-      if type == "credit"
+      if plaid_account.plaid_type == "credit"
         PlaidAccount::Liabilities::CreditProcessor.new(plaid_account).process
-      elsif type == "loan" && subtype == "mortgage"
-        PlaidAccount::Liabilities::MortgageProcessor.new(plaid_account, as_of: as_of).process
-      elsif type == "loan" && subtype == "student"
-        PlaidAccount::Liabilities::StudentLoanProcessor.new(plaid_account, as_of: as_of).process
       end
     rescue => e
       report_exception(e)

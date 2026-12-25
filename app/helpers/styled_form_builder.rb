@@ -96,7 +96,6 @@ class StyledFormBuilder < ActionView::Helpers::FormBuilder
     @template.render partial: "shared/money_field", locals: {
       form: self,
       amount_method:,
-      currency_method: options[:currency_method] || :currency,
       **options
     }
   end

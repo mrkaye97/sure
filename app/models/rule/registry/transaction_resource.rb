@@ -5,7 +5,6 @@ class Rule::Registry::TransactionResource < Rule::Registry
     Rule::ConditionFilter::TransactionType,
     Rule::ConditionFilter::TransactionMerchant,
     Rule::ConditionFilter::TransactionCategory,
-    Rule::ConditionFilter::TransactionTag,
     Rule::ConditionFilter::TransactionDetails,
     Rule::ConditionFilter::TransactionAdditionalDetail,
     Rule::ConditionFilter::TransactionNotes,
@@ -14,7 +13,6 @@ class Rule::Registry::TransactionResource < Rule::Registry
 
   ACTION_EXECUTOR_CLASSES = [
     Rule::ActionExecutor::SetTransactionCategory,
-    Rule::ActionExecutor::SetTransactionTags,
     Rule::ActionExecutor::SetTransactionMerchant,
     Rule::ActionExecutor::SetTransactionName,
     Rule::ActionExecutor::SetTransactionNotes,

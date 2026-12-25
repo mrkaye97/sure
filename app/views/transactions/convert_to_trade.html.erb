@@ -54,7 +54,7 @@
                 .uniq(&:ticker)
                 .sort_by(&:ticker)
 
-              security_options_with_prices = convert_to_trade_security_options(account_securities, @entry.currency)
+              security_options_with_prices = convert_to_trade_security_options(account_securities)
             %>
             <% if account_securities.any? %>
               <%= f.select :security_id,

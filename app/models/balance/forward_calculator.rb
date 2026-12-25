@@ -36,7 +36,6 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
         market_value_change = market_value_change_on_date(date, flows)
 
         cash_adjustments = cash_adjustments_for_date(start_cash_balance, end_cash_balance, (flows[:cash_inflows] - flows[:cash_outflows]) * flows_factor)
-        non_cash_adjustments = non_cash_adjustments_for_date(start_non_cash_balance, end_non_cash_balance, (flows[:non_cash_inflows] - flows[:non_cash_outflows]) * flows_factor)
 
         output_balance = build_balance(
           date: date,
@@ -49,7 +48,6 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
           non_cash_inflows: flows[:non_cash_inflows],
           non_cash_outflows: flows[:non_cash_outflows],
           cash_adjustments: cash_adjustments,
-          non_cash_adjustments: non_cash_adjustments,
           net_market_flows: market_value_change
         )
 
@@ -68,39 +66,19 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
     # In incremental mode: load the persisted end-of-day balance for window_start_date - 1
     # from the DB and use that as the seed. Falls back to full recalculation when:
     #   - No prior balance record exists in the DB, or
-    #   - The account is a loan whose principal is replayed from origination, or
     #   - The prior balance has a non-zero non-cash component (e.g. investment holdings)
     #     because Holding::Materializer always does a full recalc, which could make the
-    #     persisted non-cash seed stale relative to freshly-computed holding prices, or
-    #   - The prior balance is marked holdings_valued_at_parity, because its cash may
-    #     carry a 1:1 valuation forward, and only a full run carries that mark with it.
+    #     persisted non-cash seed stale relative to freshly-computed holding prices.
     def resolve_starting_balances
       if @window_start_date.present?
-        if multi_currency_account?
-          Rails.logger.info("Account has multi-currency entries or is foreign, falling back to full recalculation")
-          @fell_back = true
-          return opening_starting_balances
-        end
-
-        # A windowed cache would hand the loan replay only the window's
-        # entries, so it would charge interest the earlier payments covered.
-        # This holds whatever the preview says today: a toggle since the prior
-        # balance was persisted would mix a replayed series with an unreplayed
-        # window, in either direction.
-        if loan_ledger_replayable?
-          Rails.logger.info("Loan ledger is replayed from origination, falling back to full recalculation")
-          @fell_back = true
-          return opening_starting_balances
-        end
-
         prior = prior_balance
 
-        if prior && (prior.end_non_cash_balance || 0).zero? && !prior.holdings_valued_at_parity
+        if prior && (prior.end_non_cash_balance || 0).zero?
           Rails.logger.info("Incremental sync from #{@window_start_date}, seeding from persisted balance on #{prior.date}")
           @fell_back = false
           return [ prior.end_cash_balance, prior.end_non_cash_balance ]
         elsif prior
-          Rails.logger.info("Prior balance has non-cash component or a parity mark, falling back to full recalculation")
+          Rails.logger.info("Prior balance has non-cash component, falling back to full recalculation")
         else
           Rails.logger.info("No persisted balance found for #{@window_start_date - 1}, falling back to full recalculation")
         end
@@ -109,16 +87,6 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
       end
 
       opening_starting_balances
-    end
-
-    # Returns true when the account has entries in currencies other than the
-    # account currency, or when the account currency differs from the family
-    # currency. In either case, balance calculations depend on exchange rates
-    # that may have been missing (fallback_rate: 1) on a prior sync and later
-    # imported — so we must do a full recalculation to pick them up.
-    def multi_currency_account?
-      account.entries.excluding_pending.where.not(currency: account.currency).exists? ||
-        account.currency != account.family.currency
     end
 
     def opening_starting_balances
@@ -139,9 +107,7 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
 
     # The balance record for the day immediately before the incremental window.
     def prior_balance
-      account.balances
-        .where(currency: account.currency)
-        .find_by(date: @window_start_date - 1)
+      account.balances.find_by(date: @window_start_date - 1)
     end
 
     def sync_cache
@@ -165,10 +131,6 @@ class Balance::ForwardCalculator < Balance::BaseCalculator
     # Positive entries amount on an "asset" account means, "account value has decreased"
     # Positive entries amount on a "liability" account means, "account debt has increased"
     def signed_entry_flows(entries)
-      if account.loan? && entries.any? && (change = loan_principal_change(entries.first.date))
-        return change.net
-      end
-
       entry_flows = entries.sum(&:amount)
       account.asset? ? -entry_flows : entry_flows
     end

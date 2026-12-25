@@ -5,7 +5,7 @@ class TransfersController < ApplicationController
   # page reloads instead, as the stream would carry rows the page may not show.
   MAX_REDRAWN_PAIRED_ROWS = 10
 
-  before_action :set_transfer, only: %i[show destroy update update_tags mark_as_recurring]
+  before_action :set_transfer, only: %i[show destroy update mark_as_recurring]
   before_action :set_accounts, only: %i[new create]
 
   helper_method :new_transfer_idempotency_key
@@ -13,12 +13,10 @@ class TransfersController < ApplicationController
   def new
     @transfer = Transfer.new
     @from_account_id = params[:from_account_id]
-    @tags = Current.family.tags.alphabetically
   end
 
   def show
     @categories = Current.family.categories.alphabetically_by_hierarchy
-    @tags = Current.family.tags.alphabetically
     assign_compact_row_context
 
     both_endpoints_present = @transfer.from_account.present? && @transfer.to_account.present?
@@ -37,10 +35,8 @@ class TransfersController < ApplicationController
       destination_account_id: destination_account.id,
       date: transfer_params[:date].present? ? Date.parse(transfer_params[:date]) : Date.current,
       amount: transfer_params[:amount].to_d,
-      exchange_rate: transfer_params[:exchange_rate].presence&.to_d,
       source_fee_amount: transfer_params[:source_fee_amount],
       destination_fee_amount: transfer_params[:destination_fee_amount],
-      tag_ids: transfer_params[:tag_ids],
       idempotency_key: submitted_idempotency_key
     ).create
 
@@ -52,32 +48,19 @@ class TransfersController < ApplicationController
       end
     else
       @from_account_id = transfer_params[:from_account_id]
-      @tags = Current.family.tags.alphabetically
       render :new, status: :unprocessable_entity
     end
-  rescue Money::ConversionError
-    @transfer ||= Transfer.new
-    @transfer.tag_ids = transfer_params[:tag_ids]
-    @transfer.errors.add(:base, "Exchange rate unavailable for selected currencies and date")
-    @from_account_id = transfer_params[:from_account_id]
-    set_accounts
-    @tags = Current.family.tags.alphabetically
-    render :new, status: :unprocessable_entity
   rescue ArgumentError
     @transfer ||= Transfer.new
-    @transfer.tag_ids = transfer_params[:tag_ids]
     @transfer.errors.add(:date, "is invalid")
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
-    @tags = Current.family.tags.alphabetically
     render :new, status: :unprocessable_entity
   rescue Transfer::Creator::StaleIdempotencyKeyError
     @transfer ||= Transfer.new
-    @transfer.tag_ids = transfer_params[:tag_ids]
     @transfer.errors.add(:base, "This form was already submitted with different details. Please refresh the page and try again.")
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
-    @tags = Current.family.tags.alphabetically
     render :new, status: :unprocessable_entity
   end
 
@@ -105,7 +88,7 @@ class TransfersController < ApplicationController
 
     # Compact-aware row replaces (mirrors TransactionsController#update): a
     # bare `turbo_stream.replace(entry)` re-renders the full-size row and
-    # would clobber the compact layout (e.g. after editing tags in the
+    # would clobber the compact layout (e.g. after editing notes in the
     # transfer drawer, whose form auto-submits here).
     @is_compact = Current.user.preview_features_enabled? && Current.user.transactions_compact?
     is_flat_compact = @is_compact && !Current.user.transactions_group_by_date?
@@ -132,22 +115,6 @@ class TransfersController < ApplicationController
         end
       end
     end
-  end
-
-  def update_tags
-    outflow_account = @transfer.outflow_transaction.entry.account
-    inflow_account = @transfer.inflow_transaction.entry.account
-
-    resolved_ids = Current.family.tags.where(id: Array(params[:tag_ids]).reject(&:blank?)).pluck(:id)
-
-    Transfer.transaction do
-      [ @transfer.outflow_transaction, @transfer.inflow_transaction ].each do |transaction|
-        transaction.tag_ids = resolved_ids
-        transaction.lock_attr!(:tag_ids)
-      end
-    end
-
-    render json: { tag_ids: @transfer.outflow_transaction.reload.tag_ids }
   end
 
   def destroy
@@ -311,7 +278,7 @@ class TransfersController < ApplicationController
     end
 
     def transfer_params
-      params.require(:transfer).permit(:from_account_id, :to_account_id, :amount, :date, :name, :excluded, :exchange_rate, :source_fee_amount, :destination_fee_amount, tag_ids: [])
+      params.require(:transfer).permit(:from_account_id, :to_account_id, :amount, :date, :name, :excluded, :source_fee_amount, :destination_fee_amount)
     end
 
     # Anti-double-submit token: a random UUID rendered fresh on every "new
@@ -411,9 +378,7 @@ class TransfersController < ApplicationController
         outflow_entry.save!
 
         inflow_entry = @transfer.inflow_transaction.entry
-        converted = Money.new(@transfer.amount, @transfer.from_account.currency)
-                      .exchange_to(@transfer.to_account.currency, date: @transfer.date)
-        inflow_entry.amount = -(converted.amount)
+        inflow_entry.amount = -@transfer.amount
         inflow_entry.save!
       end
 

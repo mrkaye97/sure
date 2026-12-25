@@ -601,36 +601,6 @@ class HoldingLotDisposalTest < ActiveSupport::TestCase
     end
   end
 
-  test "foreign-currency lot: basis at acquisition-date rate, proceeds at sale-date rate" do
-    travel_to TODAY do
-      setup_account(method: "fifo")
-      security = priced_security("FIFE", 30)
-      ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: d(2), rate: 1.5)
-      ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: d(6), rate: 2)
-      create_trade(security, account: @account, qty: 10, price: 100, date: d(2), currency: "EUR")
-      sale = create_trade(security, account: @account, qty: -10, price: 130, date: d(6), currency: "EUR")
-      materialize(:forward)
-
-      assert_equal Money.new(1500, "USD"), HoldingLotDisposal.find_by!(sale_entry: sale).then { |d| Money.new(d.qty * d.unit_cost, d.currency) }
-      assert_equal 2600 - 1500, gain(sale), "not 2600 - 2000, the basis at the sale-date rate"
-    end
-  end
-
-  test "missing sale-date rate still reports :missing_exchange_rate" do
-    travel_to TODAY do
-      setup_account(method: "fifo")
-      security = priced_security("FIFM", 30)
-      ExchangeRate.create!(from_currency: "EUR", to_currency: "USD", date: d(2), rate: 1.5)
-      create_trade(security, account: @account, qty: 10, price: 100, date: d(2), currency: "EUR")
-      sale = create_trade(security, account: @account, qty: -10, price: 130, date: d(6), currency: "EUR")
-      materialize(:forward)
-      assert HoldingLotDisposal.exists?(sale_entry: sale), "the lot side is known"
-
-      trade = Trade.find(sale.entryable_id)
-      assert_nil trade.realized_gain_loss
-    end
-  end
-
   test "a materialization scoped to one security restates only that security's disposals" do
     travel_to TODAY do
       setup_account(method: "fifo")
@@ -662,12 +632,6 @@ class HoldingLotDisposalTest < ActiveSupport::TestCase
         accountable: Investment.new, cost_basis_method: method)
     end
 
-    def link_account
-      coinstats_item = @family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-      coinstats_account = coinstats_item.coinstats_accounts.create!(name: "Provider", currency: "USD")
-      @account_provider = AccountProvider.create!(account: @account, provider: coinstats_account)
-    end
-
     def priced_security(ticker, price)
       security = Security.create!(ticker: ticker, name: ticker)
       Security::Price.insert_all((d(1)..d(10)).map { |date| { security_id: security.id, date: date, price: price, currency: "USD" } })
@@ -697,20 +661,6 @@ class HoldingLotDisposalTest < ActiveSupport::TestCase
       [ gain(sale), @account.holdings.find_by!(security: @security, date: d(10)).avg_cost.amount ]
     end
 
-    # A linked fifo account holding `pre_history` units from before its first
-    # imported trade: 10 bought at $100, 10 at $200, then 4 sold at $300.
-    def build_reverse_fixture(pre_history:)
-      setup_account(method: "fifo")
-      link_account
-      @security = priced_security("FIFR", 30)
-      @first = trade(@security, 10, 100, 3)
-      trade(@security, 10, 200, 4)
-      @sale = trade(@security, -4, 300, 5)
-      qty = 16 + pre_history
-      @account.holdings.create!(security: @security, date: d(10), qty: qty, price: 30, amount: qty * 30, currency: "USD",
-        account_provider: @account_provider)
-    end
-
     def materialize(strategy)
       Holding::Materializer.new(@account.reload, strategy: strategy).materialize_holdings
     end
@@ -737,29 +687,5 @@ class HoldingLotDisposalTest < ActiveSupport::TestCase
 
     def avg_cost_on(date)
       @account.holdings.find_by!(security: @security, date: date).avg_cost.amount
-    end
-
-    # The Example on a linked account whose provider holds the remaining 60
-    # and gives no cost for them.
-    def linked_example(method:)
-      setup_account(method: method)
-      link_account
-      @security = priced_security("LFX#{method[0]}", 30)
-      trade(@security, 60, 12, 2)
-      twenty = trade(@security, 40, 20, 4)
-      sale = trade(@security, -40, 25, 6)
-      @account.holdings.create!(security: @security, date: d(10), qty: 60, price: 30, amount: 1800, currency: "USD",
-        account_provider: @account_provider)
-      materialize(:reverse)
-      [ twenty, sale ]
-    end
-
-    def current_row
-      @account.holdings.find_by!(security: @security, date: d(10))
-    end
-
-    # Holding#avg_cost on a fresh copy, so no earlier answer is reused.
-    def fallback_cost(holding)
-      Holding.find(holding.id).avg_cost&.amount
     end
 end

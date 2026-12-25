@@ -1,5 +1,5 @@
 class ApplicationController < ActionController::Base
-  include RestoreLayoutPreferences, Onboardable, Localize, AutoSync, Authentication,
+  include RestoreLayoutPreferences, Localize, AutoSync, Authentication,
           SelfHostable, StoreLocation, Breadcrumbable,
           FeatureGuardable, Notifiable, SafePagination, StreamExtensions,
           PreviewGateable

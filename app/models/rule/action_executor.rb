@@ -1,5 +1,5 @@
 class Rule::ActionExecutor
-  TYPES = [ "select", "multi_select", "function", "text", "split" ]
+  TYPES = [ "select", "function", "text", "split" ]
 
   def initialize(rule)
     @rule = rule
@@ -35,8 +35,7 @@ class Rule::ActionExecutor
 
   # Attributes this action sets. When several rules set the same attribute on
   # a transaction, the rule highest in the list wins (see Rule::Runner), so the
-  # action skips transactions a rule above already claimed. Additive actions
-  # such as tags claim nothing.
+  # action skips transactions a rule above already claimed.
   def claimed_attributes
     []
   end

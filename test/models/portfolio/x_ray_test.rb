@@ -44,36 +44,6 @@ class Portfolio::XRayTest < ActiveSupport::TestCase
 
   # --- Currency concentration ------------------------------------------------
 
-  test "currency concentration fails when the family currency is below its share" do
-    rate_eur
-    rate("GBP")
-    create_account(balance: 400)
-    create_account(balance: 300, currency: "EUR")
-    create_account(balance: 300, currency: "GBP")
-
-    result = result_for(:currency_concentration)
-    assert_equal :fail, result.verdict
-    assert_equal "USD", result.detail
-  end
-
-  test "currency concentration passes at exactly half in the family currency" do
-    rate_eur
-    create_account(balance: 500)
-    create_account(balance: 500, currency: "EUR")
-
-    assert_equal :pass, verdict(:currency_concentration)
-  end
-
-  test "currency concentration fails when one other currency is over its share" do
-    rate_eur
-    create_account(balance: 499.99)
-    create_account(balance: 500.01, currency: "EUR")
-
-    result = result_for(:currency_concentration)
-    assert_equal :fail, result.verdict
-    assert_equal "EUR", result.detail
-  end
-
   # --- Asset class range and liquidity ---------------------------------------
 
   test "asset class range passes equity at the top of its range" do
@@ -134,47 +104,6 @@ class Portfolio::XRayTest < ActiveSupport::TestCase
 
   # --- Unrated currencies ----------------------------------------------------
 
-  test "an account in an unrated currency is not enough data" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    @family.update!(currency: "ZAR")
-    create_account(balance: 100, currency: "ZAR")
-    create_account(balance: 100, currency: "EUR")
-
-    assert_equal %w[EUR], statement.unconvertible_currencies
-    xray.results.each { |result| assert_equal :no_data, result.verdict, result.key }
-  end
-
-  test "a rated foreign account is evaluated" do
-    @family.update!(currency: "ZAR")
-    create_account(balance: 100, currency: "ZAR")
-    create_account(balance: 100, currency: "EUR")
-    ExchangeRate.create!(from_currency: "EUR", to_currency: "ZAR", date: Date.current, rate: 20)
-
-    assert_equal :fail, verdict(:account_concentration)
-    assert_equal :fail, verdict(:currency_concentration)
-  end
-
-  test "an empty account in an unrated currency does not stop the rules" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    create_account(balance: 10_000)
-    create_account(balance: 0, currency: "EUR")
-
-    assert_empty statement.unconvertible_currencies
-    xray.results.each { |result| assert_not_equal :no_data, result.verdict, result.key }
-  end
-
-  test "a currency used only by a sold position, with no rate, does not stop the rules" do
-    ExchangeRate.stubs(:provider).returns(nil)
-    account = create_account(balance: 1000)
-    security = Security.create!(ticker: "SOLD#{SecureRandom.hex(3)}", name: "Sold")
-    account.entries.create!(name: "Buy", date: 10.days.ago.to_date, amount: 100, currency: "EUR",
-                            entryable: Trade.new(security: security, qty: 1, price: 100, currency: "EUR"))
-
-    assert_includes @family.currencies_without_exchange_rate, "EUR"
-    assert_empty statement.unconvertible_currencies
-    assert_equal :fail, verdict(:account_concentration)
-  end
-
   # --- Settings and the rule set ---------------------------------------------
 
   test "no data is not a pass" do
@@ -221,14 +150,6 @@ class Portfolio::XRayTest < ActiveSupport::TestCase
     def create_account(balance:, currency: "USD")
       @family.accounts.create!(name: "Broker #{SecureRandom.hex(3)}", balance: balance, cash_balance: 0,
                                currency: currency, accountable: Investment.new, owner: @user)
-    end
-
-    def rate(currency, value = 1)
-      ExchangeRate.create!(from_currency: currency, to_currency: @family.currency, date: Date.current, rate: value)
-    end
-
-    def rate_eur
-      rate("EUR")
     end
 
     # One account holding an equity and, optionally, a bond, with `cash` left

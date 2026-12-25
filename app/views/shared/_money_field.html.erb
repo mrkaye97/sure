@@ -1,11 +1,6 @@
-<%# locals: (form:, amount_method:, currency_method:, **options) %>
+<%# locals: (form:, amount_method:, **options) %>
 
-<% currency_value = if options[:currency_value_override].present?
-                     options[:currency_value_override]
-                   elsif form.object && form.object.respond_to?(currency_method)
-                     form.object.public_send(currency_method)
-                   end
-   currency = Money::Currency.new(currency_value || options[:default_currency] || "USD")
+<% currency = Money::Currency.new("USD")
    # A text input has no native min/max constraint, so the bounds the old
    # number_field enforced (the caller's, or these defaults) are handed to
    # money_field_controller, which checks the evaluated amount against them.
@@ -23,18 +18,14 @@
      "pointerup@document->money-field#pointerReleased:capture",
      "pointercancel@document->money-field#pointerReleased:capture",
      "blur@window->money-field#resetPointer",
-     "turbo:morph-element->money-field#refresh",
-     ("change@document->money-field#followCurrencySource" if options[:currency_source].present?)
-   ].compact.join(" ") %>
+     "turbo:morph-element->money-field#refresh"
+   ].join(" ") %>
 
 <div class="form-field @container <%= options[:container_class] %>"
      data-controller="money-field"
      data-money-field-separator-value="<%= currency.separator %>"
      data-money-field-delimiter-value="<%= currency.delimiter %>"
-     data-money-field-separator-currency-value="<%= currency.iso_code %>"
      <% if options[:precision].present? %> data-money-field-precision-value="<%= options[:precision] %>"<% end %>
-     <% if options[:step].present? %> data-money-field-step-value="<%= options[:step] %>"<% end %>
-     <% if options[:currency_source].present? %> data-money-field-currency-source-value="<%= options[:currency_source] %>"<% end %>
      data-action="<%= root_actions %>"
      data-money-field-min-value="<%= amount_min %>"
      data-money-field-max-value="<%= amount_max %>"
@@ -76,7 +67,7 @@
 
     <div class="flex flex-wrap items-center gap-1">
       <div class="flex items-center flex-1 gap-1 min-w-0">
-        <span class="text-subdued text-sm" data-money-field-target="symbol">
+        <span class="text-subdued text-sm">
           <%= currency.symbol %>
         </span>
 
@@ -104,7 +95,7 @@
       </div>
 
       <%# The result of a typed expression ("= 16.80"). Its width stays
-          reserved while empty so the toggle and currency don't move when a
+          reserved while empty so the toggle doesn't move when a
           result appears. In a narrow field (a phone, or a narrow column) it
           takes its own line instead, so a long expression keeps the full
           width of the row. %>
@@ -120,30 +111,6 @@
             data: { "money-field-target": "toggle", action: "mousedown->money-field#keepFocus click->money-field#toggleCalculator" },
             aria: { label: "Show calculator", expanded: "false" }) %>
 
-      <% unless options[:hide_currency] %>
-        <div>
-          <%# Callers pass symbol keys (e.g. `action:`), so stringify first:
-              otherwise delete("action") below misses the caller's action and
-              both an :action and an "action" key get rendered, and the
-              browser keeps only the first data-action attribute, dropping
-              money-field#handleCurrencyChange. %>
-          <% currency_data = (options[:currency_data] || {}).stringify_keys.merge({
-               "money-field-target": "currency",
-               "auto-submit-form-target": ("auto" if options[:auto_submit])
-             }.compact)
-             # Preserve any existing action and append money-field handler
-             existing_action = currency_data.delete("action")
-             currency_data["action"] = ["change->money-field#handleCurrencyChange", existing_action].compact.join(" ") %>
-          <%= form.select currency_method,
-                        currency_picker_options_for_family(extra: currency.iso_code),
-                        { inline: true, selected: currency.iso_code },
-                        {
-                          class: "w-fit pr-5 disabled:text-subdued form-field__input",
-                          disabled: options[:disable_currency],
-                          data: currency_data
-                        } %>
-        </div>
-      <% end %>
     </div>
 
     <%# The decimal keypad (inputmode="decimal") iOS/Android show for this

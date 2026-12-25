@@ -40,54 +40,6 @@ class Trade < ApplicationRecord
   validates :price, :currency, presence: true
   validates :investment_activity_label, inclusion: { in: ACTIVITY_LABELS }, allow_nil: true
 
-  def exchange_rate
-    extra&.dig("exchange_rate")
-  end
-
-  # The stored exchange rate as a number, read the way Money#exchange_to reads
-  # it (to_d), or nil when the app would not use it. The app applies it on two
-  # paths: the cost basis (Holding::TradeCalculatorHelpers) converts price and
-  # fee from trade.currency, and the cash balance (Balance::SyncCache) converts
-  # entry.amount_money from entry.currency. The two currencies are the same
-  # unless the web form changed entry.currency,
-  # which leaves trade.currency as it was. So the rate is returned when either
-  # currency differs from the account's, and is nil when none is stored, it is
-  # not a positive number that survives the conversion to Float, or both are
-  # the account's currency. The data export reads this, so a
-  # malformed value written straight into extra, or an extra that is not a
-  # hash, cannot break it.
-  def numeric_exchange_rate
-    return nil unless extra.is_a?(Hash)
-
-    value = extra["exchange_rate"]
-    return nil unless value.is_a?(Numeric) || value.is_a?(String)
-
-    account_currency = entry&.account&.currency.to_s.upcase
-    return nil if account_currency.blank?
-
-    foreign = [ currency, entry&.currency ].compact_blank.map(&:upcase)
-    return nil unless foreign.any? { |code| code != account_currency }
-
-    rate = value.to_d.to_f
-    rate if rate.finite? && rate.positive?
-  end
-
-  def exchange_rate=(value)
-    if value.blank?
-      self.extra = (extra || {}).merge("exchange_rate" => nil, "exchange_rate_invalid" => false)
-    else
-      begin
-        normalized_value = Float(value)
-        raise ArgumentError unless normalized_value.finite?
-
-        self.extra = (extra || {}).merge("exchange_rate" => normalized_value, "exchange_rate_invalid" => false)
-      rescue ArgumentError, TypeError
-        self.extra = (extra || {}).merge("exchange_rate" => value, "exchange_rate_invalid" => true)
-      end
-    end
-  end
-
-  validate :exchange_rate_must_be_valid
   validate :lot_source_entry_must_be_a_lot_choice, if: -> { lot_source_entry_id_changed? && lot_source_entry_id }
   before_validation :drop_lot_source_entry, if: -> { lot_source_entry_id && !lot_source_entry_id_changed? && qty && !disposal? }
 
@@ -141,7 +93,7 @@ class Trade < ApplicationRecord
 
   def unrealized_gain_loss
     return nil unless qty.positive?
-    current_price = security.current_price_in(currency)
+    current_price = security.current_price
     return nil if current_price.nil?
 
     current_value = current_price * qty.abs
@@ -160,67 +112,6 @@ class Trade < ApplicationRecord
     remove_instance_variable(:@realized_gain_loss) if defined?(@realized_gain_loss)
   end
 
-  # Set by callers that list many disposals, so the proceeds conversion below
-  # reads one preloaded set instead of a query per foreign disposal. Keyed
-  # `[from, to, date]`.
-  #
-  # A key present with nil means the rate was looked for and does not exist.
-  # NOT authoritative when a key is absent, unlike preloaded_holdings: a caller
-  # that preloads rates without preloading holdings leaves the basis side
-  # unknowable without a query, so the preload keys it on the account's
-  # currency and a position carried in another one misses. Treating a miss as
-  # "no rate" would exclude a disposal that is perfectly measurable, so it
-  # falls back to the single lookup rather than to a wrong answer.
-  def preloaded_exchange_rates=(value)
-    @preloaded_exchange_rates = value
-    remove_instance_variable(:@realized_gain_loss) if defined?(@realized_gain_loss)
-    @realized_gain_unconvertible = false
-  end
-
-  # One query for every rate a set of disposals can need, instead of one per
-  # disposal. The date set and the currency sets are each small; the product is
-  # a superset of the pairs actually wanted, which is cheaper to fetch than to
-  # describe pair by pair in SQL.
-  def self.preload_exchange_rates(trades)
-    return if trades.empty?
-
-    wanted = trades.flat_map do |trade|
-      from = trade.currency
-      next [] if from.blank?
-
-      # BOTH sides the conversion can target: the account's currency, which is
-      # what a position is usually carried in, and the holding's own where the
-      # caller preloaded holdings and it differs. The conversion targets the
-      # currency of the holding `realized_gain_loss` selects, so keying only on
-      # the account's left a GBP position in a USD account -- the shape this
-      # method exists to serve -- missing the preload and paying a lookup per
-      # disposal. Asking for a pair that turns out unused costs nothing: the
-      # query already fetches the product of the three sets.
-      [ trade.entry.account.currency, trade.preloaded_basis_currency ]
-        .compact_blank
-        .uniq
-        .reject { |to| to == from }
-        .map { |to| [ from, to, trade.entry.date ] }
-    end
-
-    if wanted.empty?
-      trades.each { |trade| trade.preloaded_exchange_rates = {} }
-      return
-    end
-
-    rates = ExchangeRate
-      .where(
-        from_currency: wanted.map(&:first).uniq,
-        to_currency: wanted.map(&:second).uniq,
-        date: wanted.map(&:third).uniq
-      )
-      .to_h { |rate| [ [ rate.from_currency, rate.to_currency, rate.date ], rate.rate ] }
-
-    wanted.each { |key| rates[key] = nil unless rates.key?(key) }
-
-    trades.each { |trade| trade.preloaded_exchange_rates = rates }
-  end
-
   # Set by callers that list many sales: the holdings this sale's basis is read
   # from. Authoritative once set, so an empty list means there is no position
   # to measure against, not that one should be looked up.
@@ -233,8 +124,6 @@ class Trade < ApplicationRecord
   # its security's latest holding on or before the trade date. Loading the
   # accounts' holdings instead reads a row per security per day of their whole
   # history, which on a long-lived brokerage account is hundreds of thousands.
-  # A same-day tie (another currency, as a security remap can leave) resolves
-  # as basis_holding does: the account's currency, then the lower id.
   def self.preload_basis_holdings(trades)
     return if trades.empty?
 
@@ -246,11 +135,10 @@ class Trade < ApplicationRecord
         AS wanted(entry_id, account_id, security_id, date)
       CROSS JOIN LATERAL (
         SELECT holdings.* FROM holdings
-        JOIN accounts ON accounts.id = holdings.account_id
         WHERE holdings.account_id = wanted.account_id
           AND holdings.security_id = wanted.security_id
           AND holdings.date <= wanted.date
-        ORDER BY holdings.date DESC, (holdings.currency = accounts.currency) DESC, holdings.id
+        ORDER BY holdings.date DESC
         LIMIT 1
       ) AS basis
     SQL
@@ -260,31 +148,16 @@ class Trade < ApplicationRecord
   end
 
   # What #realized_gain_loss reads, for a whole set of sales: each sale's
-  # basis snapshot, the lots each fifo sale consumed, and the proceeds-to-basis
-  # rates. The count of queries is fixed only for sales priced from a lot
+  # basis snapshot and the lots each fifo sale consumed. The count of queries is fixed only for sales priced from a lot
   # record or a snapshot that stores its cost basis; a sale whose snapshot
   # stores none replays its trades on its own (Holding#avg_cost_before), a few
-  # queries each. Snapshots go first, because the rate preload keys on the
-  # currency the position is carried in.
+  # queries each.
   def self.preload_realized_gains(trades)
     return if trades.empty?
 
     preload_basis_holdings(trades)
     lot_disposals = HoldingLotDisposal.readable_by_sale(trades)
     trades.each { |trade| trade.preloaded_lot_disposals = lot_disposals[trade.entry.id] }
-    preload_exchange_rates(trades)
-  end
-
-  # The currency this disposal's basis is carried in, where it can be answered
-  # without a query. The basis (`Holding#stored_avg_cost` or
-  # `Holding#avg_cost_before`) is Money in the HOLDING's own currency, which is
-  # not always the account's, and that is what the proceeds are converted into.
-  # nil when holdings were not preloaded: the preloader above must not issue
-  # the queries it exists to avoid.
-  def preloaded_basis_currency
-    return nil unless defined?(@preloaded_holdings)
-
-    basis_holding&.currency
   end
 
   # Calculates realized gain/loss for sell trades based on avg_cost at time of sale
@@ -292,17 +165,7 @@ class Trade < ApplicationRecord
   def realized_gain_loss
     return @realized_gain_loss if defined?(@realized_gain_loss)
 
-    @realized_gain_unconvertible = false
     @realized_gain_loss = calculate_realized_gain_loss
-  end
-
-  # True when #realized_gain_loss is nil only because the proceeds' currency
-  # has no usable rate into the basis currency for the disposal's day, as
-  # opposed to a buy, a transfer or an unknown cost basis. A caller summing
-  # gains counts these as left out.
-  def realized_gain_unconvertible?
-    realized_gain_loss
-    @realized_gain_unconvertible
   end
 
   # Trades are always excluded from expense budgets
@@ -350,17 +213,6 @@ class Trade < ApplicationRecord
       end
     end
 
-    def exchange_rate_must_be_valid
-      if extra&.dig("exchange_rate_invalid")
-        errors.add(:exchange_rate, "must be a number")
-      elsif exchange_rate.present?
-        numeric_rate = Float(exchange_rate) rescue nil
-        if numeric_rate.nil? || !numeric_rate.finite? || numeric_rate <= 0
-          errors.add(:exchange_rate, "must be greater than 0")
-        end
-      end
-    end
-
     # Only a disposal names a lot: an edit that turns it into a buy or an
     # internal movement lets the stored lot go. A lot named in the same edit
     # is left for lot_source_entry_must_be_a_lot_choice to refuse.
@@ -394,8 +246,6 @@ class Trade < ApplicationRecord
           .where(security_id: security_id)
           .where("date <= ?", entry.date)
           .order(date: :desc)
-          .order(Arel.sql(Holding.sanitize_sql_array([ "holdings.currency = ? DESC", entry.account.currency ])))
-          .order(:id)
           .first
       end
     end
@@ -447,56 +297,6 @@ class Trade < ApplicationRecord
       return nil unless cost_basis.is_a?(Money)
 
       # A disposal's fee is what selling cost, so it comes off the proceeds.
-      sale_proceeds = converted_to_basis_currency(price_money * qty.abs - fee_money, cost_basis.currency)
-
-      # No rate for that day means the gain is unknown, not zero and not the
-      # figure a rate of 1.0 would give.
-      if sale_proceeds.nil?
-        @realized_gain_unconvertible = true
-        return nil
-      end
-
-      Trend.new(current: sale_proceeds, previous: cost_basis)
-    end
-
-    # The proceeds are priced in the security's currency; the basis is carried
-    # in the one the position is held in. `Trend#value` is `current - previous`
-    # and `Money#-` keeps the left operand's currency while taking the right
-    # one's bare amount, so without this the two were subtracted as plain
-    # numbers and the difference was then labelled with the disposal's
-    # currency -- an error that scaled with the rate and changed sign either
-    # side of parity.
-    #
-    # Converted in THIS direction, and not the other, because it is the
-    # direction the data holds: MarketDataImporter's first required pair is
-    # every entry currency against its account's, so a EUR disposal in a USD
-    # account has a EUR->USD row for the day it happened, while USD->EUR is
-    # only ever there by accident of another account.
-    #
-    # Exact date, exact direction, no parity fallback and no nearest-rate
-    # lookback. A disposal happened on one known day; the rate for that day is
-    # the rate, and its absence is a fact to report rather than a 1.0 nobody
-    # can see.
-    #
-    # A rate that is present but not positive is absent for this purpose. The
-    # table refuses one, but a preloaded map is handed in. Multiplying by 0
-    # books the disposal as a total loss the user never made, and a negative
-    # flips the sign.
-    def converted_to_basis_currency(proceeds, basis_currency)
-      from = proceeds.currency.iso_code
-      to = basis_currency.iso_code
-      return proceeds if from == to
-
-      rate = exchange_rate_on_entry_date(from, to)
-      return nil unless rate.to_d.positive?
-
-      Money.new(proceeds.amount * rate, to)
-    end
-
-    def exchange_rate_on_entry_date(from, to)
-      key = [ from, to, entry.date ]
-      return @preloaded_exchange_rates[key] if @preloaded_exchange_rates&.key?(key)
-
-      ExchangeRate.find_by(from_currency: from, to_currency: to, date: entry.date)&.rate
+      Trend.new(current: price_money * qty.abs - fee_money, previous: cost_basis)
     end
 end

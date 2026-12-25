@@ -551,10 +551,10 @@ class RecurringTransaction < ApplicationRecord
 
   # Everything the Bills page owes an answer for: expense bills and
   # subscriptions, PLUS recurring transfers into liability accounts -- a
-  # credit-card or loan payment is a real obligation with a real due date,
+  # credit-card payment is a real obligation with a real due date,
   # even though it is a transfer and not spending. (It stays excluded from
   # any budget/category math for exactly that reason.)
-  scope :payable, -> { active.obligations(%w[CreditCard Loan]) }
+  scope :payable, -> { active.obligations(%w[CreditCard]) }
 
   # Outflows owed to someone, whatever the series' status: expense series and
   # recurring transfers into accounts of the given `debt_types`.

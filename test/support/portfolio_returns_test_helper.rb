@@ -25,7 +25,6 @@ module PortfolioReturnsTestHelper
   #   cash_flow   signed cash movement (+ in, - out) -- deposits, withdrawals, income
   #   market_flow change in holdings value (net_market_flows)
   #   revaluation valuation/reconciliation movement (non_cash_adjustments)
-  #   holdings_valued_at_parity  the sync valued a holding at 1:1 for want of a rate
   #   start_non_cash  the part of `opening` held in positions. The forward
   #               calculator carries the previous day's holdings value here and
   #               seeds an account's first row from its opening anchor, so a
@@ -42,7 +41,7 @@ module PortfolioReturnsTestHelper
   # components that add up here can then miss the closing balance once stored:
   # 0.00005 + 0.00005 == 0.0001, but each persists as 0.0001 and the stored
   # end_balance becomes 0.0002 against a balance of 0.0001.
-  def lay_balance(account:, date:, opening:, closing:, cash_flow: 0, market_flow: 0, revaluation: 0, holdings_valued_at_parity: false, start_non_cash: 0, bought: 0, sold: 0)
+  def lay_balance(account:, date:, opening:, closing:, cash_flow: 0, market_flow: 0, revaluation: 0, start_non_cash: 0, bought: 0, sold: 0)
     amounts = { opening: opening, closing: closing, cash_flow: cash_flow, market_flow: market_flow, revaluation: revaluation,
                 start_non_cash: start_non_cash, bought: bought, sold: sold }
       .transform_values { |value| BigDecimal(value.to_s) }
@@ -79,8 +78,7 @@ module PortfolioReturnsTestHelper
       net_market_flows: market_flow,
       cash_adjustments: 0,
       non_cash_adjustments: revaluation,
-      flows_factor: 1,
-      holdings_valued_at_parity: holdings_valued_at_parity
+      flows_factor: 1
     )
   end
 
@@ -242,12 +240,6 @@ module PortfolioReturnsTestHelper
     end
 
     entry
-  end
-
-  def set_rate(from:, to:, date:, rate:)
-    ExchangeRate.find_or_create_by!(from_currency: from, to_currency: to, date: date) do |record|
-      record.rate = rate
-    end.tap { |record| record.update!(rate: rate) }
   end
 
   def security_under_test

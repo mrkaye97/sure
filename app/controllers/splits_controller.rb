@@ -39,7 +39,7 @@ class SplitsController < ApplicationController
     end
 
     set_form_options
-    @children = @entry.child_entries.in_split_order.includes(entryable: :tags)
+    @children = @entry.child_entries.in_split_order.includes(:entryable)
   end
 
   def update
@@ -97,16 +97,15 @@ class SplitsController < ApplicationController
     end
 
     def split_params
-      params.require(:split).permit(splits: [ :name, :amount, :category_id, :merchant_id, :excluded, tag_ids: [] ])
+      params.require(:split).permit(splits: [ :name, :amount, :category_id, :merchant_id, :excluded ])
     end
 
     def set_form_options
       @categories = grouped_categories
       @merchants = Current.family.available_merchants_for(Current.user).with_attached_logo.alphabetically
-      @tags = Current.family.tags.alphabetically
     end
 
-    # Builds Entry#split! input from submitted params. Category, merchant and tag ids are
+    # Builds Entry#split! input from submitted params. Category and merchant ids are
     # re-scoped to the current family (Entry::SplitReferences, shared with rule-driven splits)
     # rather than trusted, so a crafted request can't attach another family's records.
     def build_splits
@@ -120,7 +119,7 @@ class SplitsController < ApplicationController
           name: s[:name],
           amount: s[:amount].to_d * -1,
           excluded: s[:excluded],
-          **references.scope(category_id: s[:category_id], merchant_id: s[:merchant_id], tag_ids: s[:tag_ids])
+          **references.scope(category_id: s[:category_id], merchant_id: s[:merchant_id])
         }
       end
     end

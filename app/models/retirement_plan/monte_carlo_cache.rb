@@ -34,10 +34,7 @@ class RetirementPlan::MonteCarloCache
     end
 
     # Every input the run reads, so a changed setting, stream, balance or
-    # spending figure is a new key. Streams enter as the run reads them,
-    # converted at `as_of`'s stored rate, so a rate revised in place, or one
-    # arriving for a stream left out, changes the key, and a rate for a pair
-    # no stream uses does not.
+    # spending figure is a new key.
     def key(plan, as_of:)
       projection = plan.projection(as_of: as_of)
       fingerprint = {
@@ -46,7 +43,7 @@ class RetirementPlan::MonteCarloCache
                                             savings_rate safe_withdrawal_rate return_volatility success_target]),
         income: projection.annual_income, expenses: projection.annual_expenses,
         funding: projection.current_assets,
-        streams: plan.converted_streams(as_of: as_of).map(&:to_h).sort_by(&:to_json)
+        streams: plan.simulation_streams.map(&:to_h).sort_by(&:to_json)
       }
       "retirement_plan/monte_carlo/v#{VERSION}/#{Digest::SHA256.hexdigest(fingerprint.to_json)}"
     end

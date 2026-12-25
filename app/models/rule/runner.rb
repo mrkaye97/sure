@@ -2,7 +2,7 @@
 #
 # - Top rule wins: once a rule sets an attribute on a transaction, rules further
 #   down leave that attribute alone in the same run, even when the value was
-#   already set or the attribute is locked. Tags are additive and claim nothing.
+#   already set or the attribute is locked.
 # - Stop processing: a transaction matched by a rule with stop_processing is not
 #   touched by any rule further down.
 #

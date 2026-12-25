@@ -17,7 +17,7 @@
 # on 31 December would count a whole year that has a day left.
 #
 # Before retirement the contribution is what the user saves after today's
-# spending, so the seeded streams (today's living costs and loan repayments)
+# spending, so the seeded streams (today's living costs)
 # stay out of it, while streams the user adds move it: an expense comes off
 # it, income adds to it, and what the contribution cannot cover comes out of
 # the portfolio. From the retirement year, W is spending less income, never
@@ -31,8 +31,8 @@
 class RetirementPlan::Simulation
   # A calendar-year span of spending or income. `start_year` nil runs from the
   # reference year; `end_year` nil runs to the end age. A one-off is paid once,
-  # in its start year. `seeded` marks a stream seeded from today's spending
-  # and loans, which the contribution already pays for until retirement.
+  # in its start year. `seeded` marks a stream seeded from today's spending,
+  # which the contribution already pays for until retirement.
   Stream = Data.define(:kind, :annual_amount, :start_year, :end_year, :indexed, :valued_on, :seeded) do
     def initialize(kind:, annual_amount:, start_year: nil, end_year: nil, indexed: true, valued_on: nil, seeded: false)
       super(kind: kind.to_s, annual_amount: annual_amount.to_d, start_year:, end_year:, indexed:, valued_on:, seeded:)

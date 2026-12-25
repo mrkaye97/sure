@@ -4,18 +4,17 @@
 # Shared by SpendingComparison and the Reports category trend, so both net a
 # statement the same way.
 class IncomeStatement::NetByCategory
-  def initialize(statement, period:, tag_ids: nil)
+  def initialize(statement, period:)
     @statement = statement
     @period = period
-    @tag_ids = tag_ids
   end
 
   # { key => { category:, net: } } for every category with activity.
   def call
     result = {}
     period_totals = [
-      [ statement.expense_totals(period: period, tag_ids: tag_ids), 1 ],
-      [ statement.income_totals(period: period, tag_ids: tag_ids), -1 ]
+      [ statement.expense_totals(period: period), 1 ],
+      [ statement.income_totals(period: period), -1 ]
     ]
 
     period_totals.each do |totals, sign|
@@ -39,5 +38,5 @@ class IncomeStatement::NetByCategory
   end
 
   private
-    attr_reader :statement, :period, :tag_ids
+    attr_reader :statement, :period
 end

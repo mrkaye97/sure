@@ -1,13 +1,8 @@
-import ExchangeRateFormController from "controllers/exchange_rate_form_controller";
+import { Controller } from "@hotwired/stimulus";
 
 // Connects to data-controller="transaction-form"
-export default class extends ExchangeRateFormController {
-  static targets = [
-    ...ExchangeRateFormController.targets,
-    "account",
-    "currency",
-    "idempotencyKey"
-  ];
+export default class extends Controller {
+  static targets = ["idempotencyKey"];
 
   // Two independent restoration paths can hand a user this exact page - and
   // its hidden idempotency field - back without a server round trip: Turbo's
@@ -56,55 +51,5 @@ export default class extends ExchangeRateFormController {
       hex.slice(8, 10).join(""),
       hex.slice(10, 16).join("")
     ].join("-");
-  }
-
-  hasRequiredExchangeRateTargets() {
-    if (!this.hasAccountTarget || !this.hasCurrencyTarget || !this.hasDateTarget) {
-      return false;
-    }
-
-    return true;
-  }
-
-  getExchangeRateContext() {
-    if (!this.hasRequiredExchangeRateTargets()) {
-      return null;
-    }
-
-    const accountId = this.accountTarget.value;
-    const currency = this.currencyTarget.value;
-    const date = this.dateTarget.value;
-
-    if (!accountId || !currency) {
-      return null;
-    }
-
-    const accountCurrency = this.accountCurrenciesValue[accountId];
-    if (!accountCurrency) {
-      return null;
-    }
-
-    return {
-      fromCurrency: currency,
-      toCurrency: accountCurrency,
-      date
-    };
-  }
-
-  isCurrentExchangeRateState(fromCurrency, toCurrency, date) {
-    if (!this.hasRequiredExchangeRateTargets()) {
-      return false;
-    }
-
-    const currentAccountId = this.accountTarget.value;
-    const currentCurrency = this.currencyTarget.value;
-    const currentDate = this.dateTarget.value;
-    const currentAccountCurrency = this.accountCurrenciesValue[currentAccountId];
-
-    return fromCurrency === currentCurrency && toCurrency === currentAccountCurrency && date === currentDate;
-  }
-
-  onCurrencyChange() {
-    this.checkCurrencyDifference();
   }
 }

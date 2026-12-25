@@ -12,7 +12,6 @@ class MarketDataImporter
 
   def import_all
     import_security_prices
-    import_exchange_rates
   end
 
   # Syncs historical security prices (and details)
@@ -57,26 +56,6 @@ class MarketDataImporter
     end
   end
 
-  def import_exchange_rates
-    unless ExchangeRate.provider
-      Rails.logger.warn("No provider configured for MarketDataImporter.import_exchange_rates, skipping sync")
-      return
-    end
-
-    required_exchange_rate_pairs.each do |pair|
-      # pair is a Hash with keys :source, :target, and :start_date
-      start_date = snapshot? ? default_start_date : pair[:start_date]
-
-      ExchangeRate.import_provider_rates(
-        from: pair[:source],
-        to: pair[:target],
-        start_date: start_date,
-        end_date: end_date,
-        clear_cache: clear_cache
-      )
-    end
-  end
-
   private
     attr_reader :mode, :clear_cache
 
@@ -99,67 +78,6 @@ class MarketDataImporter
       mode.to_sym == :snapshot
     end
 
-    # Builds a unique list of currency pairs with the earliest date we need
-    # exchange rates for.
-    #
-    # Returns: Array of Hashes – [{ source:, target:, start_date: }, ...]
-    def required_exchange_rate_pairs
-      pair_dates = {} # { [source, target] => earliest_date }
-
-      # 1. ENTRY-BASED PAIRS – we need rates from the first entry date.
-      # Each entry currency is also fetched against the normalized family currency:
-      # transfer matching derives cross rates through it and does not chain
-      # entry -> account -> family rates.
-      Entry.joins(account: :family)
-           .where.not("entries.currency = accounts.currency")
-           .group("entries.currency", "accounts.currency", "families.currency")
-           .minimum("entries.date")
-           .each do |(source, account_currency, family_currency), date|
-        family_target = Family.normalize_currency_code(family_currency) || "USD"
-
-        [ account_currency, family_target ].uniq.each do |target|
-          next if target == source
-
-          key = [ source, target ]
-          pair_dates[key] = [ pair_dates[key], date ].compact.min
-        end
-      end
-
-      # 2. ACCOUNT-BASED PAIRS – use the account's oldest entry date.
-      # The earliest entry date per account is resolved in SQL to avoid loading a
-      # potentially large Hash of all account IDs into Ruby memory.
-      # The target is the family's normalized primary currency (USD when the column
-      # is blank or NULL), the same currency transfer matching converts through.
-      # IS DISTINCT FROM keeps NULL-currency families; the exact check happens in Ruby.
-      Account.joins(:family)
-             .joins("LEFT JOIN (SELECT account_id, MIN(date) AS first_entry_date FROM entries GROUP BY account_id) AS entry_mins ON entry_mins.account_id = accounts.id")
-             .where("families.currency IS DISTINCT FROM accounts.currency")
-             .select("accounts.id, accounts.currency AS source, families.currency AS family_currency, entry_mins.first_entry_date")
-             .find_each do |account|
-        target = Family.normalize_currency_code(account.family_currency) || "USD"
-        next if target == account.source
-
-        earliest_entry_date = account.first_entry_date
-
-        chosen_date = [ earliest_entry_date, default_start_date ].compact.min
-
-        key = [ account.source, target ]
-        pair_dates[key] = [ pair_dates[key], chosen_date ].compact.min
-      end
-
-      # Convert to array of hashes for ease of use
-      pair_dates.map do |(source, target), date|
-        { source: source, target: target, start_date: date }
-      end
-    end
-
-    # An approximation that grabs more than we likely need, but simplifies the logic
-    def get_first_required_exchange_rate_date(from_currency:)
-      return default_start_date if snapshot?
-
-      Entry.where(currency: from_currency).minimum(:date) || default_start_date
-    end
-
     def default_start_date
       SNAPSHOT_DAYS.days.ago.to_date
     end
@@ -179,8 +97,7 @@ class MarketDataImporter
       mode.to_sym
     end
 
-    # The windows and pairs import_security_prices and import_exchange_rates
-    # request, and the last date they request; MarketDataResetJob deletes only
-    # those before re-importing.
-    public :required_security_price_windows, :required_exchange_rate_pairs, :end_date
+    # The windows import_security_prices requests; MarketDataResetJob deletes
+    # only those before re-importing.
+    public :required_security_price_windows
 end

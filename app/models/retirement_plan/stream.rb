@@ -6,12 +6,9 @@
 # one_off: a single amount out of the portfolio in its start year.
 class RetirementPlan::Stream < ApplicationRecord
   KINDS = %w[expense income one_off].freeze
-  SOURCES = %w[seeded_living_costs seeded_loan manual].freeze
+  SOURCES = %w[seeded_living_costs manual].freeze
 
   belongs_to :retirement_plan
-  # The loan a seeded repayment came from. Kept when the account goes: the
-  # user may have edited the stream since.
-  belongs_to :account, optional: true
 
   before_validation :default_currency, on: :create
   before_validation :value_amount_today, if: -> { will_save_change_to_annual_amount? || will_save_change_to_indexed? || one_off_paid_now? }
@@ -26,19 +23,12 @@ class RetirementPlan::Stream < ApplicationRecord
   validates :start_year, :end_year, numericality: { only_integer: true }, allow_nil: true
   validates :valued_on, presence: true
   validate :ends_no_earlier_than_it_starts
-  # Only when the account changes: a form resubmits the account a stream
-  # already holds, and a loan that has since stopped being shared must not
-  # block an edit of its seeded repayment.
-  validate :account_is_in_the_users_finances, if: :will_save_change_to_account_id?
 
-  # The amount in `currency` at the rate on `date`. Raises
-  # Money::ConversionError when there is no rate. A seeded stream is today's
-  # spending, which the contribution already nets before retirement; one the
-  # user has given another type counts as their own line until it is an
-  # expense again.
-  def to_simulation_stream(currency:, date:)
-    amount = Money.new(annual_amount, self.currency).exchange_to(currency, date: date).amount
-    RetirementPlan::Simulation::Stream.new(kind:, annual_amount: amount, start_year:, end_year:, indexed:,
+  # A seeded stream is today's spending, which the contribution already nets
+  # before retirement; one the user has given another type counts as their own
+  # line until it is an expense again.
+  def to_simulation_stream
+    RetirementPlan::Simulation::Stream.new(kind:, annual_amount:, start_year:, end_year:, indexed:,
                                            valued_on:, seeded: source != "manual" && kind == "expense")
   end
 
@@ -79,15 +69,5 @@ class RetirementPlan::Stream < ApplicationRecord
       return if start_year.blank? || end_year.blank? || end_year >= start_year
 
       errors.add(:end_year, :greater_than_or_equal_to, count: start_year)
-    end
-
-    # As RetirementPlan::FundingAccount, so a stream can never point at
-    # another member's unshared account or another family's. Not limited to
-    # funding types: a seeded repayment points at its loan.
-    def account_is_in_the_users_finances
-      return if account.nil? || retirement_plan.nil?
-      return if retirement_plan.user.family.accounts.exists?(id: account.id)
-
-      errors.add(:account, :invalid)
     end
 end

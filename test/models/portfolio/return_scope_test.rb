@@ -278,35 +278,6 @@ class Portfolio::ReturnScopeTest < ActiveSupport::TestCase
     assert resolved.fetch(empty.id).insufficient?
   end
 
-  # The instance counts balance rows in the account's OWN currency. A batch
-  # query grouping over balances alone would count every currency it holds.
-  test "balance days do not count rows in another currency" do
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    @account.balances.create!(
-      date: @day_two,
-      currency: "EUR",
-      balance: 900,
-      cash_balance: 900,
-      start_cash_balance: 900,
-      start_non_cash_balance: 0,
-      cash_inflows: 0,
-      cash_outflows: 0,
-      non_cash_inflows: 0,
-      non_cash_outflows: 0,
-      net_market_flows: 0,
-      cash_adjustments: 0,
-      non_cash_adjustments: 0,
-      flows_factor: 1
-    )
-
-    resolved = Portfolio::ReturnScope.resolve_all(accounts: [ @account ], period: @period)
-
-    assert_equal 1, resolved.fetch(@account.id).balance_days,
-                 "only the account's own currency counts"
-    assert_equal Portfolio::ReturnScope.new(account: @account, period: @period).balance_days,
-                 resolved.fetch(@account.id).balance_days
-  end
-
   # An account's cut-off ends its contribution: Portfolio::DailyReturns drops
   # every row after it. Two rows in the period with the second past the cut-off
   # leave ONE day the series can use, and one day is a position, not a return.

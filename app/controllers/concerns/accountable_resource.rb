@@ -59,7 +59,7 @@ module AccountableResource
                 notice: "#{accountable_type.name.underscore.humanize} account created"
   rescue ActiveRecord::RecordInvalid => e
     # `create_and_sync` saves with `save!`. A validation the user can trip from
-    # the form (a half-filled loan rate change, say) must come back as the form
+    # the form must come back as the form
     # with the error and what they typed, not as the generic 422 page. The
     # transaction above has already rolled back. The record on the exception is
     # usually the unsaved account with its nested accountable still attached --
@@ -96,50 +96,44 @@ module AccountableResource
     # The balance change and the attribute update are one form, so they commit
     # or roll back as one. `set_current_balance` writes a valuation and the
     # account's cached balance; before this, a validation failing on the
-    # attributes (a half-filled loan rate change, say) returned 422 with the
+    # attributes returned 422 with the
     # balance half of the rejected form already committed.
-    saved = with_account_update_lock do
-      # Loan updates already hold a row-lock transaction. Use a savepoint so
-      # Rollback undoes these writes without being swallowed by that outer scope.
-      Account.transaction(requires_new: true) do
-        # Handle balance update if the value actually changed
-        if account_params[:balance].present? && account_params[:balance].to_d != @account.balance
-          result = @account.set_current_balance(account_params[:balance].to_d)
-          unless result.success?
-            @account.assign_attributes(update_params)
-            @error_message = result.error
-            raise ActiveRecord::Rollback
-          end
-        end
-
-        # Update remaining account attributes. Note: currency is intentionally allowed
-        # here so all account types (depositories, credit cards, loans, etc.) can
-        # have their currency changed via this shared update path.
-        # One save: lock_saved_attributes! below locks what this save changed,
-        # and a second save would leave it nothing to lock.
-        @account.assign_attributes(update_params)
-        @account.cost_basis_method = cost_basis_method if cost_basis_method && @account.supports_trades?
-        # Saving the accountable touches the account through another instance
-        # of it, and Rails runs after_commit only on the last instance saved in
-        # the transaction: the logo upload and the domain's logo fetch would
-        # run on that copy and do nothing. Hold those touches back and touch
-        # this instance instead.
-        unless Account.no_touching { @account.save }
-          @error_message = @account.errors.full_messages.join(", ")
+    saved = Account.transaction do
+      # Handle balance update if the value actually changed
+      if account_params[:balance].present? && account_params[:balance].to_d != @account.balance
+        result = @account.set_current_balance(account_params[:balance].to_d)
+        unless result.success?
+          @account.assign_attributes(update_params)
+          @error_message = result.error
           raise ActiveRecord::Rollback
         end
+      end
 
-        # Inside the transaction, as `create` does: the locks are saved with
-        # `update!`, and a raise there after the commit left the balance and the
-        # attributes above in place behind a failed request.
-        Account.no_touching { @account.lock_saved_attributes! }
-        @account.touch
-
-        true
-      rescue ActiveRecord::RecordInvalid => e
-        @error_message = e.record.errors.full_messages.join(", ").presence || e.message
+      # Update remaining account attributes.
+      # One save: lock_saved_attributes! below locks what this save changed,
+      # and a second save would leave it nothing to lock.
+      @account.assign_attributes(update_params)
+      @account.cost_basis_method = cost_basis_method if cost_basis_method && @account.supports_trades?
+      # Saving the accountable touches the account through another instance
+      # of it, and Rails runs after_commit only on the last instance saved in
+      # the transaction: the logo upload and the domain's logo fetch would
+      # run on that copy and do nothing. Hold those touches back and touch
+      # this instance instead.
+      unless Account.no_touching { @account.save }
+        @error_message = @account.errors.full_messages.join(", ")
         raise ActiveRecord::Rollback
       end
+
+      # Inside the transaction, as `create` does: the locks are saved with
+      # `update!`, and a raise there after the commit left the balance and the
+      # attributes above in place behind a failed request.
+      Account.no_touching { @account.lock_saved_attributes! }
+      @account.touch
+
+      true
+    rescue ActiveRecord::RecordInvalid => e
+      @error_message = e.record.errors.full_messages.join(", ").presence || e.message
+      raise ActiveRecord::Rollback
     end
 
     unless saved
@@ -152,7 +146,6 @@ module AccountableResource
     # them. Compared by hand: lock_saved_attributes! saves again, which clears
     # saved_change_to_cost_basis_method?.
     @account.sync_later if @account.cost_basis_method != previous_cost_basis_method
-    @account_updated = true
 
     notice = "#{accountable_type.name.underscore.humanize} account updated"
     respond_to do |format|
@@ -168,17 +161,6 @@ module AccountableResource
   end
 
   private
-    # Hook for subclasses to serialize persistence. The default takes no lock;
-    # loans override it, leaving rendering and redirects outside the lock.
-    def with_account_update_lock
-      yield
-    end
-
-    # Whether `update` saved the account, for controllers that save more after it.
-    def account_updated?
-      @account_updated.present?
-    end
-
     def logo_choice
       params.dig(:account, :logo_choice).presence
     end
@@ -206,8 +188,7 @@ module AccountableResource
     # `accountable_attributes` is defaulted the way `create_and_sync` defaults
     # it. `accountable_type=` only writes the type column: the accountable
     # object itself is built as a side effect of `accountable_attributes=` or
-    # of `subtype=`. A submission that names neither -- a loan form whose
-    # nested fields are all blank, say -- rebuilt an account with a nil
+    # of `subtype=`. A submission that names neither rebuilt an account with a nil
     # `accountable`, and the form came back without any of the type's own
     # inputs, which is the opposite of what this rescue exists to do.
     def rebuilt_account_from_submission
@@ -236,7 +217,7 @@ module AccountableResource
 
     def account_params
       params.require(:account).permit(
-        :name, :balance, :subtype, :currency, :accountable_type, :return_to,
+        :name, :balance, :subtype, :accountable_type, :return_to,
         :opening_balance_date,
         :institution_name, :institution_domain, :notes, :exclude_from_reports,
         :enable_category_matcher, :cost_basis_method, :logo,

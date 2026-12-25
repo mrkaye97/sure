@@ -95,7 +95,7 @@ class Rule::ListFilter
       return action.value if options.nil?
       return if options.empty?
 
-      values = action.executor.type == "multi_select" ? action.value.to_s.split(",") : [ action.value.to_s ]
+      values = [ action.value.to_s ]
       labels_by_id = options.to_h { |label, id| [ id.to_s, label ] }
       values.filter_map { |value| labels_by_id[value] }.join(" ")
     end

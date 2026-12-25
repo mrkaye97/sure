@@ -1,6 +1,5 @@
 class InvestmentStatement::Totals
-  def initialize(family, account_ids:, date_range:)
-    @family = family
+  def initialize(account_ids:, date_range:)
     @account_ids = account_ids
     @date_range = date_range
   end
@@ -88,13 +87,6 @@ class InvestmentStatement::Totals
     # relying on qty: 0 to keep the buckets disjoint. Without this guard such
     # a row would be counted twice: once by direction and once as income.
     #
-    # A row in a currency with no rate at all is left out, not counted at 1,
-    # as in InvestmentStatement; ExchangeRate.rate_sql gives the
-    # nearest stored rate otherwise. The lateral `fx` subquery looks the rate
-    # up once per row: written into each of the six sums, its two correlated
-    # lookups were priced six times over, and the estimate crossed
-    # jit_above_cost.
-    #
     # account_ids is already scoped to the family's visible (draft/active)
     # investment accounts and the cash accounts that settle their trades
     # (InvestmentStatement#totals_account_ids), so the query trusts that input
@@ -151,19 +143,15 @@ class InvestmentStatement::Totals
     def aggregation_sql
       ActiveRecord::Base.sanitize_sql_array([ <<~SQL, sql_params ])
         SELECT
-          COALESCE(SUM(CASE WHEN flow.flow_class = 'external_inflow' THEN ABS(entries.amount * fx.rate) ELSE 0 END), 0) as contributions,
-          COALESCE(SUM(CASE WHEN flow.flow_class = 'external_outflow' THEN ABS(entries.amount * fx.rate) ELSE 0 END), 0) as withdrawals,
-          COALESCE(SUM(CASE WHEN trades.qty > 0 AND NOT #{income_label_sql} THEN ABS(entries.amount * fx.rate) ELSE 0 END), 0) as buys,
-          COALESCE(SUM(CASE WHEN trades.qty < 0 AND NOT #{income_label_sql} THEN ABS(entries.amount * fx.rate) ELSE 0 END), 0) as sells,
-          COALESCE(-SUM(CASE WHEN #{label_sql} = 'Dividend' THEN entries.amount * fx.rate ELSE 0 END), 0) as dividends,
-          COALESCE(-SUM(CASE WHEN #{label_sql} = 'Interest' THEN entries.amount * fx.rate ELSE 0 END), 0) as interest,
+          COALESCE(SUM(CASE WHEN flow.flow_class = 'external_inflow' THEN ABS(entries.amount) ELSE 0 END), 0) as contributions,
+          COALESCE(SUM(CASE WHEN flow.flow_class = 'external_outflow' THEN ABS(entries.amount) ELSE 0 END), 0) as withdrawals,
+          COALESCE(SUM(CASE WHEN trades.qty > 0 AND NOT #{income_label_sql} THEN ABS(entries.amount) ELSE 0 END), 0) as buys,
+          COALESCE(SUM(CASE WHEN trades.qty < 0 AND NOT #{income_label_sql} THEN ABS(entries.amount) ELSE 0 END), 0) as sells,
+          COALESCE(-SUM(CASE WHEN #{label_sql} = 'Dividend' THEN entries.amount ELSE 0 END), 0) as dividends,
+          COALESCE(-SUM(CASE WHEN #{label_sql} = 'Interest' THEN entries.amount ELSE 0 END), 0) as interest,
           COUNT(trades.id) as trades_count
         FROM entries
         __FLOW_JOINS__
-        CROSS JOIN LATERAL (
-          SELECT #{ExchangeRate.rate_sql(from: "entries.currency", to: ":target_currency", on: "entries.date")} AS rate
-          OFFSET 0
-        ) fx
         LEFT JOIN LATERAL (
           SELECT __FLOW_CLASS__ AS flow_class
           WHERE __RECORDED_FLOW__
@@ -189,7 +177,6 @@ class InvestmentStatement::Totals
 
     def sql_params
       {
-        target_currency: @family.currency,
         account_ids: @account_ids,
         start_date: @date_range.begin,
         end_date: @date_range.end

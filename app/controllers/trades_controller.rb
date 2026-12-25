@@ -114,14 +114,14 @@ class TradesController < ApplicationController
 
     def entry_params
       params.require(:entry).permit(
-        :name, :date, :amount, :currency, :excluded, :notes, :nature,
+        :name, :date, :amount, :excluded, :notes, :nature,
         entryable_attributes: [ :id, :qty, :price, :fee, :investment_activity_label, :lot_source_entry_id ]
       )
     end
 
     def create_params
       params.require(:model).permit(
-        :date, :amount, :currency, :qty, :price, :fee, :ticker, :manual_ticker, :type, :transfer_account_id
+        :date, :amount, :qty, :price, :fee, :ticker, :manual_ticker, :type, :transfer_account_id
       )
     end
 

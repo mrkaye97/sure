@@ -7,7 +7,6 @@
 class Portfolio::XRay
   RULES = [
     Portfolio::XRay::Rules::AccountConcentration,
-    Portfolio::XRay::Rules::CurrencyConcentration,
     Portfolio::XRay::Rules::AssetClassRange,
     Portfolio::XRay::Rules::Liquidity
   ].freeze

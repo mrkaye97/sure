@@ -43,39 +43,10 @@ class IncomeStatement::DailyExpenseTotalsTest < ActiveSupport::TestCase
     assert_equal 10, daily_series.first.total
   end
 
-  test "counts loan payments and investment contributions as expenses" do
-    create_transaction(account: @checking, amount: -200, date: Date.current, kind: "loan_payment")
+  test "counts investment contributions as expenses" do
     create_transaction(account: @checking, amount: -300, date: Date.current, kind: "investment_contribution")
 
-    assert_equal 500, daily_series.first.total
-  end
-
-  test "converts foreign currency amounts at the day's exchange rate" do
-    eur_account = @family.accounts.create! name: "EUR Checking", currency: "EUR", balance: 1000, accountable: Depository.new
-    ExchangeRate.create! from_currency: "EUR", to_currency: @family.currency, date: Date.current, rate: 2
-
-    create_transaction(account: eur_account, amount: 100, currency: "EUR", date: Date.current)
-
-    assert_equal 200, daily_series.first.total
-  end
-
-  test "uses the latest earlier rate when the day's rate is missing" do
-    eur_account = @family.accounts.create! name: "EUR Checking", currency: "EUR", balance: 1000, accountable: Depository.new
-    ExchangeRate.create! from_currency: "EUR", to_currency: @family.currency, date: 30.days.ago.to_date, rate: 2
-
-    create_transaction(account: eur_account, amount: 100, currency: "EUR", date: Date.current)
-
-    assert_equal 200, daily_series.first.total
-  end
-
-  # Counted at 1 it read as 100 (#3640).
-  test "leaves out an expense in a currency with no rate at all" do
-    eur_account = @family.accounts.create! name: "EUR Checking", currency: "EUR", balance: 1000, accountable: Depository.new
-
-    create_transaction(account: eur_account, amount: 100, currency: "EUR", date: Date.current)
-    create_transaction(account: @checking, amount: 10, date: Date.current)
-
-    assert_equal 10, daily_series.first.total
+    assert_equal 300, daily_series.first.total
   end
 
   test "returns days in chronological order" do

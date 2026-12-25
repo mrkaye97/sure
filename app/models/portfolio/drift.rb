@@ -4,9 +4,6 @@
 #
 # Unclassified holdings have no class to compare, so they are left out of the
 # base the weights are taken over and reported on their own (#unclassified).
-# A position in a currency with no rate converts to nothing and drops out of
-# the allocation, so while one is held there are no rows, and
-# #missing_currencies names what is missing.
 class Portfolio::Drift
   Row = Data.define(:bucket, :target, :actual, :gap_points, :gap_amount, :status)
   Unclassified = Data.define(:amount, :share)
@@ -18,15 +15,11 @@ class Portfolio::Drift
     @targets = targets
   end
 
-  def missing_currencies
-    @missing_currencies ||= statement.unconvertible_currencies
-  end
-
   # Largest gap first. Targets that fail validation give none; with none set,
   # each held class is a row at a 0% target. Empty weights fail the sum check,
   # so with none set only an invalid band counts.
   def rows
-    @rows ||= missing_currencies.any? || (targets.invalid? && (targets.set? || targets.errors.include?(:band))) ? [] : build_rows
+    @rows ||= targets.invalid? && (targets.set? || targets.errors.include?(:band)) ? [] : build_rows
   end
 
   # The unclassified amount and its share of the whole portfolio, or nil.

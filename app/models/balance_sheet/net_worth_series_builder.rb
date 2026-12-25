@@ -48,9 +48,6 @@ class BalanceSheet::NetWorthSeriesBuilder
     def cache_key(period)
       key = [
         "balance_sheet_net_worth_series_historical",
-        ExchangeRate::CONVERSION_CACHE_VERSION,
-        # A rate stored later can bring back an account the series left out.
-        ExchangeRate.updated_at_version,
         user&.id,
         accounts_digest,
         period.start_date,

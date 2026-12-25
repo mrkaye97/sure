@@ -1,7 +1,7 @@
 module EntriesTestHelper
   def create_transaction(attributes = {})
-    entry_attributes = attributes.except(:category, :tags, :merchant, :kind)
-    transaction_attributes = attributes.slice(:category, :tags, :merchant, :kind)
+    entry_attributes = attributes.except(:category, :merchant, :kind)
+    transaction_attributes = attributes.slice(:category, :merchant, :kind)
 
     entry_defaults = {
       account: accounts(:depository),
@@ -13,31 +13,6 @@ module EntriesTestHelper
     }
 
     Entry.create! entry_defaults.merge(entry_attributes)
-  end
-
-  def create_valuation(attributes = {})
-    entry_attributes = attributes.except(:kind)
-    valuation_attributes = attributes.slice(:kind)
-
-    account = attributes[:account] || accounts(:depository)
-    amount = attributes[:amount] || 5000
-
-    entry_defaults = {
-      account: account,
-      name: "Valuation",
-      date: 1.day.ago.to_date,
-      currency: "USD",
-      amount: amount,
-      entryable: Valuation.new({ kind: "reconciliation" }.merge(valuation_attributes))
-    }
-
-    Entry.create! entry_defaults.merge(entry_attributes)
-  end
-
-  # Links a split part to a loan as the outflow leg of a loan payment.
-  def link_split_part_to_loan(part, loan_account: accounts(:loan), status: "confirmed")
-    loan_entry = create_transaction(account: loan_account, amount: -part.amount, currency: part.currency, name: "Payment")
-    Transfer.create!(inflow_transaction: loan_entry.transaction, outflow_transaction: part.transaction, status: status, amount: part.amount.abs)
   end
 
   def create_trade(security, account:, qty:, date:, price: nil, currency: "USD", fee: 0)

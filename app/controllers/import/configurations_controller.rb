@@ -7,20 +7,10 @@ class Import::ConfigurationsController < ApplicationController
   before_action :require_import_editable!, only: :update
 
   def show
-    redirect_to import_qif_category_selection_path(@import) and return if @import.is_a?(QifImport)
-    return unless @import.is_a?(MonarchImport)
-
-    redirect_to import_upload_path(@import) and return unless @import.uploaded?
-
-    @target_accounts = monarch_target_accounts
-    render :monarch
   end
 
   def update
-    if @import.is_a?(MonarchImport)
-      @import.apply_account_choices!(monarch_choices, target_accounts: monarch_target_accounts)
-      redirect_to import_path(@import), notice: "Account choices saved."
-    elsif params[:refresh_only]
+    if params[:refresh_only]
       @import.update!(rows_to_skip: params.dig(:import, :rows_to_skip).to_i)
       redirect_to import_configuration_path(@import)
     else
@@ -40,27 +30,12 @@ class Import::ConfigurationsController < ApplicationController
       @import = Current.family.imports.find(params[:import_id])
     end
 
-    # Existing accounts a Monarch account can go into: the manual ones.
-    def monarch_target_accounts
-      Import::MonarchAccountMapping.target_accounts_for(@import)
-    end
-
-    MONARCH_CHOICE_FIELDS = %i[name type target_id closed include transactions current_balance].freeze
-
-    def monarch_choices
-      accounts = params[:accounts]
-      return {} unless accounts.is_a?(ActionController::Parameters)
-
-      accounts.permit(accounts.keys.index_with { MONARCH_CHOICE_FIELDS }).to_h.transform_values(&:symbolize_keys)
-    end
-
     def import_params
       params.fetch(:import, {}).permit(
         :date_col_label,
         :amount_col_label,
         :name_col_label,
         :category_col_label,
-        :tags_col_label,
         :account_col_label,
         :qty_col_label,
         :ticker_col_label,

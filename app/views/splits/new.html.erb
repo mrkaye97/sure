@@ -39,7 +39,6 @@
                    name: @entry.name,
                    categories: @categories,
                    merchants: @merchants,
-                   tags: @tags,
                    removable: false %>
       </div>
 
@@ -47,8 +46,7 @@
         <%= render "splits/row",
                    index: "ROW_IDX_PLACEHOLDER",
                    categories: @categories,
-                   merchants: @merchants,
-                   tags: @tags %>
+                   merchants: @merchants %>
       </template>
 
       <%# Add split button %>

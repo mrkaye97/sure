@@ -10,7 +10,7 @@ class RetirementPlan::Projection
 
   # Two spending figures, on purpose. `annual_living_costs` is what a retired
   # portfolio has to fund, so it drives the FI number. `annual_expenses` is
-  # everything the user spends now, loan payments included, so it drives the
+  # everything the user spends now, so it drives the
   # derived savings rate.
   attr_reader :annual_living_costs, :annual_expenses, :annual_income, :current_assets, :safe_withdrawal_rate, :savings_rate
 

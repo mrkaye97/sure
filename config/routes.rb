@@ -15,13 +15,6 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :family_exports, only: %i[new create index destroy] do
-    member do
-      get :download
-      post :cancel
-    end
-  end
-
   resources :syncs, only: [] do
     member do
       post :cancel
@@ -30,8 +23,6 @@ Rails.application.routes.draw do
 
   # Per-connection sync cadence; the connection is given as ?syncable_type=&syncable_id=
   resource :sync_schedule, only: %i[edit update]
-
-  get "exports/archive/:token", to: "archived_exports#show", as: :archived_export
 
   get "dashboard/cash_flow", to: "cash_flows#show", as: :dashboard_cash_flow
   patch "dashboard/preferences", to: "pages#update_preferences"
@@ -51,28 +42,14 @@ Rails.application.routes.draw do
     get :resend_confirmation_email, on: :member
   end
 
-  resource :onboarding, only: :show do
-    collection do
-      get :preferences
-      get :tools
-      patch :tools, action: :update_tools
-      get :goals, to: redirect("/onboarding/tools")
-      get :trial
-    end
-  end
-
   namespace :settings do
     resource :profile, only: :show
     resource :preferences, only: %i[show update]
     resource :appearance, only: %i[show update]
-    resource :background_jobs, controller: "background_jobs", only: :show do
-      post :cancel
-    end
     resource :hosting, only: %i[show update] do
       delete :clear_cache, on: :collection
       delete :reset_market_data, on: :collection
     end
-    resource :payment, only: :show
     resource :classifier, only: %i[show update] do
       patch :rule
       post :add_rule
@@ -91,22 +68,6 @@ Rails.application.routes.draw do
         get ":provider_key/connect_form", action: :connect_form, as: :connect_form
       end
     end
-  end
-
-  resource :subscription, only: %i[new show create] do
-    collection do
-      get :upgrade
-      get :success
-    end
-  end
-
-  resources :tags, except: :show do
-    resources :deletions, only: %i[new create], module: :tag
-    delete :destroy_all, on: :collection
-  end
-
-  namespace :tag do
-    resource :dropdown, only: :show
   end
 
   namespace :category do
@@ -165,12 +126,10 @@ Rails.application.routes.draw do
     end
   end
 
-  get :exchange_rate, to: "exchange_rates#show"
 
   resources :transfers, only: %i[new create destroy show update] do
     member do
       post :mark_as_recurring
-      patch :tags, action: :update_tags
     end
   end
 
@@ -186,7 +145,6 @@ Rails.application.routes.draw do
     resource :configuration, only: %i[show update], module: :import
     resource :clean, only: :show, module: :import
     resource :confirm, only: :show, module: :import
-    resource :qif_category_selection, only: %i[show update], module: :import
 
     resources :rows, only: %i[show update], module: :import
     resources :mappings, only: :update, module: :import
@@ -229,7 +187,6 @@ Rails.application.routes.draw do
     resource :transfer_match, only: %i[new create destroy]
     resource :pending_duplicate_merges, only: %i[new create]
     resource :category, only: :update, controller: :transaction_categories
-    resources :attachments, only: %i[show create destroy], controller: :transaction_attachments
 
     collection do
       delete :clear_filter
@@ -245,7 +202,6 @@ Rails.application.routes.draw do
       post :dismiss_duplicate
       post :unlock
       patch :reconcile
-      patch :tags, action: :update_tags
     end
   end
 
@@ -355,25 +311,11 @@ Rails.application.routes.draw do
 
   resources :depositories, only: %i[new create edit update]
   resources :investments, only: %i[new create edit update]
-  resources :properties, only: %i[new create edit update] do
-    member do
-      get :balances
-      patch :update_balances
-
-      get :address
-      patch :update_address
-    end
-  end
-  resources :vehicles, only: %i[new create edit update]
   resources :credit_cards, only: %i[new create edit update]
-  resources :loans, only: %i[new create edit update]
-  resources :other_assets, only: %i[new create edit update]
-  resources :other_liabilities, only: %i[new create edit update]
 
   resources :securities, only: :index
 
 
-  resources :currencies, only: %i[show]
 
   resources :plaid_items, only: %i[new edit create destroy] do
     collection do
@@ -389,7 +331,6 @@ Rails.application.routes.draw do
   namespace :webhooks do
     post "plaid"
     post "plaid_eu"
-    post "stripe"
   end
 
   get "redis-configuration-error", to: "pages#redis_configuration_error"

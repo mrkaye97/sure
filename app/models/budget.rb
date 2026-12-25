@@ -207,13 +207,7 @@ class Budget < ApplicationRecord
   end
 
   def available_cash
-    @available_cash ||= cash_accounts.sum { |account| convert_to_budget_currency(account.balance, account.currency) }
-  end
-
-  # Currencies whose balances available_cash left out for want of a rate.
-  def missing_cash_currencies
-    available_cash
-    @missing_cash_currencies ||= Set.new
+    @available_cash ||= cash_accounts.sum(&:balance)
   end
 
   def name
@@ -480,16 +474,6 @@ class Budget < ApplicationRecord
   end
 
   private
-    # A foreign balance without a rate is left out, never counted at a 1:1 rate.
-    def convert_to_budget_currency(amount, from_currency)
-      return amount.to_d if from_currency == currency || amount.to_d.zero?
-
-      rate = ExchangeRate.find_or_fetch_rate(from: from_currency, to: currency, date: Date.current)&.rate
-      return amount.to_d * rate if rate && rate.to_d.positive?
-
-      (@missing_cash_currencies ||= Set.new) << from_currency
-      0.to_d
-    end
     def income_statement
       @income_statement ||= family.income_statement(user: current_user, accounts: @income_statement_accounts)
     end

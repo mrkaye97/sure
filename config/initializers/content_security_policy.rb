@@ -38,7 +38,7 @@ Rails.application.configure do
     policy.connect_src :self, *plaid_api_hosts
     # unsafe-inline is scoped to styles only, never scripts. Category/tag
     # colors are the only user-influenced values rendered into style="..."
-    # attributes, and Category#color / Tag#color are validated server-side
+    # attributes, and Category#color is validated server-side
     # against /\A#[0-9A-Fa-f]{6}\z/ (see app/models/category.rb,
     # app/models/tag.rb), so this can't be used to inject arbitrary CSS —
     # nonces don't cover inline style *attributes* (only <style> elements),

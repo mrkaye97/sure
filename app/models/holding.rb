@@ -18,7 +18,8 @@ class Holding < ApplicationRecord
   belongs_to :account_provider, optional: true
   belongs_to :provider_security, class_name: "Security", optional: true
 
-  validates :qty, :currency, :date, :price, :amount, presence: true
+  validates :qty, :date, :price, :amount, presence: true
+  validates :currency, inclusion: { in: [ "USD" ] }
   validates :qty, :price, :amount, numericality: { greater_than_or_equal_to: 0 }
   validates :external_id, uniqueness: { scope: :account_id }, allow_blank: true
   validates :cost_basis_source, inclusion: { in: COST_BASIS_SOURCES }, allow_nil: true
@@ -44,7 +45,7 @@ class Holding < ApplicationRecord
 
     # Never divide by less than the holdings (this one included), so negative
     # cash cannot push a weight past 100%. As InvestmentStatement#weight_denominator.
-    value = amount_in_account_currency
+    value = amount
     denominator = [ account.balance, account.current_holdings_total, value ].max
     denominator.positive? ? value / denominator * 100 : 1
   end
@@ -114,45 +115,14 @@ class Holding < ApplicationRecord
   def self.fifo_avg_costs(holdings, open_lots: nil)
     open_lots ||= open_lots_for(holdings)
     open_by_holding = holdings.to_h { |holding| [ holding, open_lots[holding.id]&.reject(&:opening?) ] }
-    rates = lot_rates(open_by_holding)
 
     open_by_holding.to_h do |holding, open|
       value = if open&.any? && open.none? { |lot| lot.unit_cost.nil? }
-        costs = open.map { |lot| lot_cost_in(lot, holding.currency, rates) }
-        Money.new(costs.sum / open.sum(&:qty), holding.currency) if costs.none?(&:nil?)
+        Money.new(open.sum { |lot| lot.qty * lot.unit_cost } / open.sum(&:qty), holding.currency)
       end
       [ holding.id, value ]
     end
   end
-
-  # What an open lot cost, in `currency`. A provider can report a holding in
-  # another currency than its lots, and a cost basis is what was paid then, so
-  # the lot converts at the rate stored for the day it was acquired, as a
-  # costed lot does in .avg_cost_lot_joins_sql, and is unknown without one: a
-  # neighbouring day's rate is not used, nor is the provider, since costs are
-  # read while a page renders.
-  def self.lot_cost_in(lot, currency, rates)
-    cost = lot.qty * lot.unit_cost
-    from = Money::Currency.new(lot.currency).iso_code
-    to = Money::Currency.new(currency).iso_code
-    return cost if from == to
-
-    rate = rates[[ from, to, lot.acquired_on ]]
-    cost * rate if rate
-  end
-  private_class_method :lot_cost_in
-
-  # The stored rates .lot_cost_in can need for these open lots, by
-  # [from, to, date], in one query.
-  def self.lot_rates(open_by_holding)
-    wanted = open_by_holding.flat_map do |holding, open|
-      Array(open).map { |lot| [ Money::Currency.new(lot.currency).iso_code, Money::Currency.new(holding.currency).iso_code, lot.acquired_on ] }
-    end.uniq.reject { |from, to, _| from == to }
-
-    ExchangeRate.where(from_currency: wanted.map(&:first).uniq, to_currency: wanted.map(&:second).uniq, date: wanted.map(&:third).uniq)
-      .pluck(:from_currency, :to_currency, :date, :rate).to_h { |from, to, date, rate| [ [ from, to, date ], rate ] }
-  end
-  private_class_method :lot_rates
 
   # Each holding's open lots, by holding id, the opening lot first and then by
   # acquisition: an array for the position's latest row while its stored lots
@@ -193,8 +163,7 @@ class Holding < ApplicationRecord
     pending = holdings.reject { |holding| holding.known_cost_basis || holding.changed? }
     return if pending.empty?
 
-    unit_cost, internal_movement = avg_cost_row_sql(holding_currency: "cur.currency", account_currency: "accounts.currency")
-    lot_joins = avg_cost_lot_joins_sql(holding_currency: "cur.currency", account_currency: "accounts.currency")
+    unit_cost, internal_movement = avg_cost_row_sql
     rows = Holding.from("holdings cur")
       .joins(<<~SQL.squish)
         JOIN accounts ON accounts.id = cur.account_id
@@ -202,13 +171,8 @@ class Holding < ApplicationRecord
           AND entries.entryable_type = 'Trade'
           AND entries.date <= cur.date
         JOIN trades ON trades.id = entries.entryable_id AND trades.security_id = cur.security_id
-        LEFT JOIN exchange_rates ON (
-          exchange_rates.date = entries.date AND
-          exchange_rates.from_currency = trades.currency AND
-          exchange_rates.to_currency = cur.currency
-        )
       SQL
-      .joins(lot_joins)
+      .joins(COSTED_LOT_JOIN_SQL)
       .where("cur.id IN (?)", pending.map(&:id))
       .reorder(Arel.sql("cur.id, #{AVG_COST_REPLAY_ORDER}"))
       .pluck(Arel.sql("cur.id"), Arel.sql("entries.date"), Arel.sql("trades.qty"), Arel.sql(unit_cost), Arel.sql(internal_movement),
@@ -255,42 +219,17 @@ class Holding < ApplicationRecord
   # import stamps a day's trades with one created_at; then by id.
   AVG_COST_REPLAY_ORDER = "entries.date ASC, entries.created_at ASC, (trades.qty < 0) ASC, entries.id ASC".freeze
 
-  # The per-trade columns the replay reads, as SQL over `trades`, `entries` and
-  # an `exchange_rates` row joined for the trade's day into the holding's
-  # currency: the unit cost in the holding's currency, fee included on a
-  # purchase (Holding::TradeCalculatorHelpers#effective_trade_price), or NULL
-  # when a foreign trade has no usable rate; and whether it is an internal
-  # movement. `holding_currency` and `account_currency` are SQL expressions.
-  # The query also joins .avg_cost_lot_joins_sql: a trade whose lot the user
-  # has costed counts at that cost, a transfer in included, so it is no
-  # internal movement here.
-  #
-  # The rate a trade carries itself (extra["exchange_rate"], e.g. IBKR's
-  # fx_rate_to_base) comes before the table's, as in the calculators and
-  # Balance::SyncCache, but it is into the account's currency, so it only
-  # applies to a holding in that currency; one a provider holds in another
-  # currency converts at the table's rate alone. A rate written to `extra`
-  # directly can be a plain decimal string, which Trade's validation and
-  # Money#exchange_to both accept, so that counts too; anything else, an
-  # exponent or an absurd length included, is not cast. A number is held to 20
-  # integer digits by size, so multiplying it by the price cannot overflow the
-  # query. A rate of zero or less converts nothing, so it counts as missing.
-  def self.avg_cost_row_sql(holding_currency:, account_currency:)
-    own_rate = <<~SQL.squish
-      CASE jsonb_typeof(trades.extra->'exchange_rate')
-        WHEN 'number' THEN CASE WHEN abs((trades.extra->>'exchange_rate')::numeric) < 1e20
-                                THEN (trades.extra->>'exchange_rate')::numeric END
-        WHEN 'string' THEN CASE WHEN trades.extra->>'exchange_rate' ~ '^[[:space:]]*[+-]?([0-9]{1,20}([.][0-9]{0,20})?|[.][0-9]{1,20})[[:space:]]*$'
-                                THEN (trades.extra->>'exchange_rate')::numeric END
-      END
-    SQL
-    rate = "CASE WHEN #{holding_currency} = #{account_currency} THEN COALESCE(#{own_rate}, exchange_rates.rate) ELSE exchange_rates.rate END"
-    factor = "CASE WHEN trades.currency <> #{holding_currency} THEN CASE WHEN #{rate} > 0 THEN #{rate} END ELSE 1 END"
-    lot_factor = "CASE WHEN #{holding_currency} = #{account_currency} THEN 1 WHEN lot_rates.rate > 0 THEN lot_rates.rate END"
+  # The per-trade columns the replay reads, as SQL over `trades` and `entries`:
+  # the unit cost, fee included on a purchase
+  # (Holding::TradeCalculatorHelpers#effective_trade_price), and whether it is
+  # an internal movement. The query also joins COSTED_LOT_JOIN_SQL: a trade
+  # whose lot the user has costed counts at that cost, a transfer in included,
+  # so it is no internal movement here.
+  def self.avg_cost_row_sql
     unit_cost = <<~SQL.squish
       CASE
-        WHEN lots.id IS NOT NULL THEN lots.manual_total_cost / trades.qty * #{lot_factor}
-        WHEN trades.qty > 0 THEN (trades.price + COALESCE(trades.fee, 0) / trades.qty) * #{factor}
+        WHEN lots.id IS NOT NULL THEN lots.manual_total_cost / trades.qty
+        WHEN trades.qty > 0 THEN trades.price + COALESCE(trades.fee, 0) / trades.qty
       END
     SQL
     internal_movement = sanitize_sql_array([ "COALESCE(trades.investment_activity_label IN (?), FALSE) AND lots.id IS NULL", Trade::INTERNAL_MOVEMENT_LABELS ])
@@ -298,27 +237,16 @@ class Holding < ApplicationRecord
     [ unit_cost, internal_movement ]
   end
 
-  # The joins .avg_cost_row_sql reads a costed lot through: `lots`, the lot an
-  # acquisition opened when the user has set what it cost, and `lot_rates`,
-  # the rate on the acquisition's day from the account's currency, which the
-  # cost is in, into the holding's. A cost basis is what was paid then, so a
-  # lot in a holding of another currency converts at that day's rate, and is
-  # unknown without one. The cost is spread over the units the acquisition
-  # brought in, so a later split rescales it in the replay (Holding::LotBook
-  # #split) like any other lot's. Both arguments are SQL expressions.
-  def self.avg_cost_lot_joins_sql(holding_currency:, account_currency:)
-    <<~SQL.squish
-      LEFT JOIN holding_lots lots ON lots.account_id = entries.account_id
-        AND lots.source_entry_id = entries.id
-        AND lots.manual_total_cost IS NOT NULL
-        AND trades.qty > 0
-      LEFT JOIN exchange_rates lot_rates ON (
-        lot_rates.date = entries.date AND
-        lot_rates.from_currency = #{account_currency} AND
-        lot_rates.to_currency = #{holding_currency}
-      )
-    SQL
-  end
+  # `lots`: the lot an acquisition opened, when the user has set what it cost.
+  # The cost is spread over the units the acquisition brought in, so a later
+  # split rescales it in the replay (Holding::LotBook#split) like any other
+  # lot's.
+  COSTED_LOT_JOIN_SQL = <<~SQL.squish.freeze
+    LEFT JOIN holding_lots lots ON lots.account_id = entries.account_id
+      AND lots.source_entry_id = entries.id
+      AND lots.manual_total_cost IS NOT NULL
+      AND trades.qty > 0
+  SQL
 
   # Replacing the cost replaces the #trend derived from it.
   def preload_avg_cost(value)
@@ -788,15 +716,6 @@ class Holding < ApplicationRecord
       remove_instance_variable(:@day_change) if defined?(@day_change)
     end
 
-    def amount_in_account_currency(unconvertible: amount)
-      return amount if currency == account.currency
-
-      Money.new(amount, currency).exchange_to(account.currency, date: date).amount
-    rescue Money::ConversionError
-      unconvertible
-    end
-    public :amount_in_account_currency
-
     def calculate_trend
       return nil unless amount_money
       return nil if avg_cost.nil? # Can't calculate trend without cost basis (0 is valid for airdrops)
@@ -865,9 +784,7 @@ class Holding < ApplicationRecord
     # the replay. With `before`, the trades after it come too, since what
     # covers a sale beyond the position comes later.
     def avg_cost_trade_rows(through:, before:)
-      quoted = { holding_currency: self.class.connection.quote(currency), account_currency: self.class.connection.quote(account.currency) }
-      unit_cost, internal_movement = self.class.avg_cost_row_sql(**quoted)
-      lot_joins = self.class.avg_cost_lot_joins_sql(**quoted)
+      unit_cost, internal_movement = self.class.avg_cost_row_sql
 
       cutoff = ActiveRecord::Base.sanitize_sql_array(
         if before
@@ -881,14 +798,7 @@ class Holding < ApplicationRecord
 
       account.trades
         .with_entry
-        .joins(ActiveRecord::Base.sanitize_sql_array([
-          "LEFT JOIN exchange_rates ON (
-            exchange_rates.date = entries.date AND
-            exchange_rates.from_currency = trades.currency AND
-            exchange_rates.to_currency = ?
-          )", currency
-        ]))
-        .joins(lot_joins)
+        .joins(COSTED_LOT_JOIN_SQL)
         .where(security_id: security_id)
         .then { |trades| before ? trades : trades.where("(#{cutoff}) OR entries.date <= ?", date) }
         .reorder(Arel.sql(AVG_COST_REPLAY_ORDER))

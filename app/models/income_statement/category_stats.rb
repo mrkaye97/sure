@@ -44,7 +44,7 @@ class IncomeStatement::CategoryStats
             c.id as category_id,
             date_trunc(:interval, ae.date) as period,
             #{classification_sql("t")} as classification,
-            SUM(#{converted_amount_sql("t")}) as total
+            SUM(#{signed_amount_sql("t")}) as total
           FROM transactions t
           #{entries_join_sql("t")}
           #{accounts_join_sql}
@@ -61,17 +61,14 @@ class IncomeStatement::CategoryStats
         ),
         bounds AS (
           SELECT COALESCE(MAX(period), date_trunc(:interval, CAST(:today AS date)) - CAST('1 ' || :interval AS interval)) AS last_p
-          FROM period_totals WHERE period < date_trunc(:interval, CAST(:today AS date)) AND total IS NOT NULL
+          FROM period_totals WHERE period < date_trunc(:interval, CAST(:today AS date))
         )
-        -- A NULL total is a period whose only rows have no exchange rate (see
-        -- converted_amount_sql). It has no measurable spending, so it neither
-        -- starts, ends nor counts toward a category's run of periods.
-        -- start_p: the category's first period with measurable spending.
+        -- start_p: the category's first period with spending.
         -- end_p: its latest one, or the latest past period in scope.
         , windowed AS (
           SELECT period_totals.*,
-            MIN(period) FILTER (WHERE total IS NOT NULL) OVER (PARTITION BY category_id, classification) AS start_p,
-            GREATEST(MAX(period) FILTER (WHERE total IS NOT NULL) OVER (PARTITION BY category_id, classification), (SELECT last_p FROM bounds)) AS end_p
+            MIN(period) OVER (PARTITION BY category_id, classification) AS start_p,
+            GREATEST(MAX(period) OVER (PARTITION BY category_id, classification), (SELECT last_p FROM bounds)) AS end_p
           FROM period_totals
         )
         SELECT

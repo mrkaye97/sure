@@ -4,15 +4,13 @@
 #
 # Formatting only: every figure comes from the RetirementPlan::Simulation
 # (and, in FIRE mode, the RetirementPlan::Solver result) the controller built
-# with its one reference date, `as_of`, and so does `spending`: :present, :missing
-# (nothing to fund from the retirement year on) or :unconverted (only spending
-# with no exchange rate yet).
+# with its one reference date, `as_of`, and so does `spending`: :present or
+# :missing (nothing to fund from the retirement year on).
 class RetirementPlans::PlannerComponent < ViewComponent::Base
   MISSING_INPUT_MESSAGES = {
     birth_year: "Add your year of birth in settings to see your plan year by year.",
     retirement_date: "Add a retirement date in settings, or switch to retiring as early as the money allows.",
     retirement_spending: "Add the spending your retirement has to fund to see when the money lasts. With nothing to spend, any year would.",
-    spending_unconverted: "Your retirement spending is waiting for an exchange rate into your currency, so there is nothing to plan yet.",
     years: "Your settings leave no years to plan. Check your year of birth, the age you plan to and your retirement date."
   }.freeze
 
@@ -45,7 +43,6 @@ class RetirementPlans::PlannerComponent < ViewComponent::Base
     return :birth_year if plan.birth_year.nil?
     return :retirement_date if !fire? && plan.retirement_date.nil?
     return :years unless years_to_plan?
-    return :spending_unconverted if spending == :unconverted
     return :retirement_spending if spending == :missing
     # Anything else that leaves nothing to show.
     return :years if fire? ? solution.nil? : simulation.nil?

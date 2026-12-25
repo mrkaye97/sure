@@ -11,13 +11,11 @@
       <p class="text-sm text-secondary">Please try again</p>
     </div>
 
-    <% unless Current.user&.guest? && import.family_config? %>
-      <%= render DS::Button.new(
-        text: "Try again",
-        full_width: true,
-        href: revert_import_path(import),
-        method: :put
-      ) %>
-    <% end %>
+    <%= render DS::Button.new(
+      text: "Try again",
+      full_width: true,
+      href: revert_import_path(import),
+      method: :put
+    ) %>
   </div>
 </div>

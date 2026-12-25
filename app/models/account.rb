@@ -5,10 +5,10 @@ class Account < ApplicationRecord
 
   before_destroy :cleanup_transfers
 
-  # Property checks its cost tag once it belongs to a saved account; a new
-  # one cannot reach the family yet, so the new account checks it.
-  validate :cost_tag_in_family, if: -> { new_record? && property? && accountable&.cost_tag_id.present? }
-  validates :name, :balance, :currency, presence: true
+  attribute :currency, default: "USD"
+
+  validates :name, :balance, presence: true
+  validates :currency, inclusion: { in: [ "USD" ] }
   validates :exclude_from_reports, inclusion: { in: [ true, false ] }
   validate :owner_belongs_to_family, if: -> { owner_id.present? && family_id.present? }
 
@@ -37,12 +37,10 @@ class Account < ApplicationRecord
 
   monetize :balance, :cash_balance
 
-  # Sum of scheduled (future-dated) entries, signed and converted the same way
+  # Sum of scheduled (future-dated) entries, signed the same way
   # Balance::BaseCalculator#signed_entry_flows treats real flows -- so the
   # projection stays consistent with what the balance will actually become
-  # once these entries land. Non-cash valuation-only accounts (Property,
-  # Vehicle, etc.) ignore transactions entirely for balance purposes, same as
-  # Balance::BaseCalculator#flows_for_date -- see Entry#scheduled?.
+  # once these entries land -- see Entry#scheduled?.
   #
   # Trades are included only when qty is 0 (Dividend/Interest): those are pure
   # cash flows with no offsetting holdings change, same shape as a Transaction.
@@ -55,9 +53,9 @@ class Account < ApplicationRecord
   # date (see Account::ActivityFeedData) instead of the account's fully
   # projected total.
   #
-  # The flows are loaded and converted once per instance (see
+  # The flows are loaded once per instance (see
   # #scheduled_entry_flows), so the chart tooltip and every projected date
-  # group in the activity feed share one query and one FX pass.
+  # group in the activity feed share one query.
   def scheduled_entries_total_money(through_date: nil)
     flows = scheduled_entry_flows
     flows = flows.select { |date, _| date <= through_date } if through_date
@@ -226,57 +224,18 @@ class Account < ApplicationRecord
       attrs = attributes.dup
       attrs[:cash_balance] = attrs[:balance] unless attrs.key?(:cash_balance)
       account = new(attrs)
-      # Presence is read from the raw value: a blank form field arrives as ""
-      # and would convert to a very present-looking 0.
-      raw_initial_balance = attributes.dig(:accountable_attributes, :initial_balance)
-      initial_balance = raw_initial_balance.to_d if raw_initial_balance.present?
 
       transaction do
         account.save!
 
-        # A loan's original principal was its balance on the day it was drawn
-        # down, so that is where its opening anchor belongs. The form always
-        # sends an opening balance date (defaulting to two years ago), so the
-        # server cannot tell a deliberate one from the default: the loan's
-        # start date wins. Loan validates start_date as on or before today, so
-        # the anchor never lands after the reconciliation below. Entry rejects
-        # a date on or before Entry.min_supported_date, so a loan started that
-        # long ago keeps the form's date; its schedule still uses start_date.
-        loan_start_date = account.accountable.start_date if initial_balance && account.loan?
-        opening_balance_date = loan_start_date if loan_start_date && loan_start_date > Entry.min_supported_date
-
         # A provider whose history arrives later can leave the opening anchor
         # out: the balance it reports today anchors the account instead.
         if anchor_opening_balance
-          manager = Account::OpeningBalanceManager.new(account)
-          result = manager.set_opening_balance(
-            balance: initial_balance || account.balance,
+          result = Account::OpeningBalanceManager.new(account).set_opening_balance(
+            balance: account.balance,
             date: opening_balance_date
           )
           raise result.error if result.error
-
-          # When the opening balance differs from the entered current balance
-          # (a loan created with its original principal), the opening anchor is
-          # the account's only entry — the initial sync would recalculate
-          # today's balance back to it, silently discarding what the user just
-          # typed. Anchor today's balance too so both survive.
-          #
-          # Only when the opening anchor is on an earlier day: the opening date
-          # is user-supplied and may be today, and a same-day reconciliation
-          # would be matched to the opening anchor by date and overwrite it.
-          # On its own date the opening balance wins.
-          if initial_balance && initial_balance != account.balance && manager.opening_date < Date.current
-            # An explicit reconciliation, not CurrentBalanceManager: for cash
-            # accounts its transaction-adjustment strategy computes a zero delta
-            # here (account.balance already holds the entered value) and would
-            # only rewrite the opening anchor, leaving today's balance unanchored
-            # for the first sync.
-            reconciliation = Account::ReconciliationManager.new(account).reconcile_balance(
-              balance: account.balance,
-              date: Date.current
-            )
-            raise reconciliation.error_message unless reconciliation.success?
-          end
         end
       end
 
@@ -379,8 +338,7 @@ class Account < ApplicationRecord
   end
 
   def current_holdings_total
-    # A holding with no exchange rate is left out rather than counted 1:1.
-    @current_holdings_total ||= current_holdings.sum { |h| h.amount_in_account_currency(unconvertible: 0) }
+    @current_holdings_total ||= current_holdings.sum(&:amount)
   end
 
   def current_holdings
@@ -483,14 +441,11 @@ class Account < ApplicationRecord
   # This is primarily used for balance related calculations and updates.
   #
   # "Cash" = "Liquid"
-  # "Non-cash" = "Illiquid"
   # "Investment" = A mix of both, including brokerage cash (liquid) and holdings (illiquid)
   def balance_type
     case accountable_type
     when "Depository", "CreditCard"
       :cash
-    when "Property", "Vehicle", "OtherAsset", "Loan", "OtherLiability"
-      :non_cash
     when "Investment"
       :investment
     else
@@ -501,11 +456,9 @@ class Account < ApplicationRecord
   # Whether the activity feed hides balance updates unless asked to show them.
   #
   # A linked account gets one from almost every daily sync, and users can't add
-  # their own there, so they bury the transactions they sit between. Property,
-  # vehicle, loan and other non-cash accounts are valued by those entries, so
-  # they keep showing them.
+  # their own there, so they bury the transactions they sit between.
   def hides_balance_updates_by_default?
-    linked? && balance_type != :non_cash
+    linked?
   end
 
   # The activity Filter menu offers to show synced balance updates on an
@@ -515,40 +468,16 @@ class Account < ApplicationRecord
   end
 
   private
-    # [date, signed amount in account currency] for each scheduled entry that
-    # contributes to the projection.
+    # [date, signed amount] for each scheduled entry that contributes to the
+    # projection. A Buy/Sell trade moves value between cash and holdings, not
+    # into or out of the account, so it does not.
     def scheduled_entry_flows
-      @scheduled_entry_flows ||= if balance_type == :non_cash && accountable_type != "Loan"
-        []
-      else
-        entries.excluding_pending.excluding_split_parents
-          .where(entryable_type: [ "Transaction", "Trade" ])
-          .where("entries.date > ?", Date.current)
-          .includes(:entryable)
-          .filter_map { |entry| (amount = convert_scheduled_entry_amount(entry)) && [ entry.date, amount ] }
-      end
-    end
-
-    # Converts a scheduled entry's amount into this account's currency, signed
-    # the same way flows_for_date treats it (see Balance::BaseCalculator).
-    # Returns nil when the entry should not contribute -- a Buy/Sell trade
-    # (moves value between cash and holdings, not into/out of the account) or
-    # an unconvertible currency pair. Dropping the latter instead of using the
-    # raw, unconverted amount matches Balance::SyncCache#converted_entries,
-    # which drops the same entry outright once it materializes (see #1143) --
-    # a projection that doesn't drop it would disagree with the balance it's
-    # supposed to preview.
-    def convert_scheduled_entry_amount(entry)
-      return nil if entry.entryable_type == "Trade" && entry.entryable.qty.nonzero?
-
-      custom_rate = entry.entryable.exchange_rate if entry.entryable.respond_to?(:exchange_rate)
-      converted = begin
-        entry.amount_money.exchange_to(currency, date: entry.date, custom_rate: custom_rate).amount
-      rescue Money::ConversionError
-        return nil
-      end
-
-      asset? ? -converted : converted
+      @scheduled_entry_flows ||= entries.excluding_pending.excluding_split_parents
+        .where(entryable_type: [ "Transaction", "Trade" ])
+        .where("entries.date > ?", Date.current)
+        .includes(:entryable)
+        .reject { |entry| entry.trade? && entry.entryable.qty.nonzero? }
+        .map { |entry| [ entry.date, asset? ? -entry.amount : entry.amount ] }
     end
 
     # perform_later raises (the Sidekiq adapter re-raises RedisClient errors) or
@@ -601,12 +530,6 @@ class Account < ApplicationRecord
       return if owner_user&.family_id == family_id
 
       errors.add(:owner, :invalid, message: "must belong to the same family as the account")
-    end
-
-    def cost_tag_in_family
-      return if family && accountable.cost_tag_in?(family)
-
-      errors.add(:base, :cost_tag_other_family)
     end
 
     # AASM transition callbacks run after the timestamp is set and before the

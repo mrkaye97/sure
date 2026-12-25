@@ -2,13 +2,8 @@
 #
 # Shares are compared as amounts against threshold x total, never through a
 # segment's weight, which is rounded to 2 dp: 50.004% must fail a 50% limit.
-#
-# Any currency without a rate is :no_data. allocation_by leaves those amounts
-# out, so every remaining share would be overstated.
 class Portfolio::XRay::AllocationRule < Portfolio::XRay::Rule
   def evaluate
-    return no_data if statement.unconvertible_currencies.any?
-
     segments = statement.allocation_by(self.class::GROUPING)
     return no_data if segments.empty?
 

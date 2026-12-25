@@ -7,15 +7,13 @@ nav_sections = [
       { label: "Bank sync", path: settings_providers_path, icon: "banknote", if: Current.user&.admin? },
       { label: "Preferences", path: settings_preferences_path, icon: "bolt", searchable: true },
       { label: "Appearance", path: settings_appearance_path, icon: "palette", searchable: true },
-      { label: "Profile Info", path: settings_profile_path, icon: "circle-user", searchable: true },
-      { label: "Payment", path: settings_payment_path, icon: "circle-dollar-sign", searchable: true, if: !self_hosted? && Current.family&.can_manage_subscription? }
+      { label: "Profile Info", path: settings_profile_path, icon: "circle-user", searchable: true }
     ]
   },
   {
     header: "Transactions",
     items: [
       { label: "Categories", path: categories_path, icon: "shapes" },
-      { label: "Tags", path: tags_path, icon: "tags" },
       { label: "Rules", path: rules_path, icon: "git-branch" },
       { label: "Merchants", path: family_merchants_path, icon: "store" },
       { label: "Recurring", path: recurring_transactions_path, icon: "repeat" },
@@ -27,10 +25,8 @@ nav_sections = [
       header: "Advanced",
       items: [
         { label: "Classifier", path: settings_classifier_path, icon: "sliders-horizontal", searchable: true },
-        { label: "Background jobs", path: settings_background_jobs_path, icon: "list-checks", if: Current.user&.super_admin? },
         { label: "Self-Hosting", path: settings_hosting_path, icon: "database", searchable: true, if: self_hosted? },
-        { label: "Imports", path: imports_path, icon: "download" },
-        { label: "Exports", path: family_exports_path, icon: "upload" },
+        { label: "Imports", path: imports_path, icon: "download" }
       ]
     } : nil
   )

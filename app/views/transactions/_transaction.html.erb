@@ -79,7 +79,7 @@
 
             <div class="truncate flex-1 min-w-0">
               <div class="space-y-0.5">
-                <div class="flex items-center gap-1 min-w-0" data-tag-fit-bounds="0.5">
+                <div class="flex items-center gap-1 min-w-0">
                   <div class="truncate flex-shrink">
                     <%= link_to(
                           entry.name,
@@ -95,10 +95,6 @@
 
                   <div class="flex items-center gap-1 flex-shrink-0">
                     <%= render "transactions/badges", entry: entry, transaction: transaction, in_split_group: in_split_group, drawer_params: drawer_params, compact: true, show_pending: false %>
-                  </div>
-
-                  <div class="md:hidden flex shrink-0 min-w-0 max-w-1/2 has-[[data-tag-empty]]:hidden">
-                    <%= render "tags/menu", entry: entry, transaction: transaction, variant: :mobile %>
                   </div>
                 </div>
 
@@ -121,10 +117,6 @@
       </div>
 
       <div class="col-span-4 ml-auto lg:ml-0 md:flex-none flex lg:flex-wrap items-center justify-end gap-2 lg:gap-4 min-w-0">
-        <div class="<%= class_names("hidden md:flex md:w-40 lg:w-auto lg:flex-1 min-w-7 items-center", "lg:hidden": transaction.transfer? && transaction.tags.empty?) %>" data-tag-fit-bounds="1">
-          <%= render "tags/menu", entry: entry, transaction: transaction, variant: :desktop %>
-        </div>
-
         <div class="<%= class_names("flex justify-end min-w-0", transaction.transfer&.pending? ? "flex-col-reverse items-end gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-2" : "items-center gap-2 lg:gap-4") %>">
           <% if transaction.transfer.present? %>
             <%= render "transactions/transfer_match", transaction: transaction %>

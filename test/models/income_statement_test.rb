@@ -12,46 +12,11 @@ class IncomeStatementTest < ActiveSupport::TestCase
 
     @checking_account = @family.accounts.create! name: "Checking", currency: @family.currency, balance: 5000, accountable: Depository.new
     @credit_card_account = @family.accounts.create! name: "Credit Card", currency: @family.currency, balance: 1000, accountable: CreditCard.new
-    @loan_account = @family.accounts.create! name: "Mortgage", currency: @family.currency, balance: 50000, accountable: Loan.new
 
     create_transaction(account: @checking_account, amount: -1000, category: @income_category)
     create_transaction(account: @checking_account, amount: 200, category: @groceries_category)
     create_transaction(account: @credit_card_account, amount: 300, category: @groceries_category)
     create_transaction(account: @credit_card_account, amount: 400, category: @groceries_category)
-  end
-
-  test "a new statement invalidates daily series when the family currency changes" do
-    statement = IncomeStatement.new(@family)
-    period = Period.last_30_days
-
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    IncomeStatement::DailyExpenseTotals.expects(:new).twice.returns(stub(call: []))
-
-    statement.daily_expense_series(period: period)
-    @family.update!(currency: "EUR")
-    IncomeStatement.new(@family).daily_expense_series(period: period)
-  end
-
-  test "a new statement invalidates family_stats when the family currency changes" do
-    statement = IncomeStatement.new(@family)
-
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    IncomeStatement::FamilyStats.expects(:new).twice.returns(stub(call: []))
-
-    statement.send(:family_stats)
-    @family.update!(currency: "EUR")
-    IncomeStatement.new(@family).send(:family_stats)
-  end
-
-  test "a new statement invalidates category_stats when the family currency changes" do
-    statement = IncomeStatement.new(@family)
-
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    IncomeStatement::CategoryStats.expects(:new).twice.returns(stub(call: []))
-
-    statement.send(:category_stats)
-    @family.update!(currency: "EUR")
-    IncomeStatement.new(@family).send(:category_stats)
   end
 
   test "family_stats and category_stats are served from cache when nothing has changed" do
@@ -121,21 +86,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
       empty_account.destroy!
       IncomeStatement.new(@family.reload).send(:family_stats)
       IncomeStatement.new(@family.reload).send(:category_stats)
-    end
-  end
-
-  test "a new statement invalidates daily series when exchange rates change" do
-    statement = IncomeStatement.new(@family)
-    period = Period.last_30_days
-
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    IncomeStatement::DailyExpenseTotals.expects(:new).twice.returns(stub(call: []))
-
-    statement.daily_expense_series(period: period)
-
-    travel 1.second do
-      ExchangeRate.create!(from_currency: "USD", to_currency: "EUR", date: Date.current, rate: 0.9)
-      IncomeStatement.new(@family).daily_expense_series(period: period)
     end
   end
 
@@ -213,47 +163,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     IncomeStatement.new(@family).daily_expense_series(period: period, category_ids: [ @food_category.id ])
   end
 
-  test "upgrading skips serialized totals from before the month field was added" do
-    cache = ActiveSupport::Cache::MemoryStore.new(coder: Marshal)
-    Rails.stubs(:cache).returns(cache)
-    statement = IncomeStatement.new(@family)
-    date_range = Period.last_30_days.date_range
-    scope = @family.transactions.visible.excluding_pending.merge(Entry.excluding_scheduled)
-    legacy_key = [
-      "income_statement", "totals_query", "v2", ExchangeRate::CONVERSION_CACHE_VERSION,
-      @family.id, statement.user&.id, statement.send(:included_account_ids_hash),
-      Digest::MD5.hexdigest(scope.to_sql), date_range.begin, date_range.end,
-      *statement.send(:cache_freshness_key)
-    ]
-
-    # Serialize the actual pre-upgrade shape under its original constant name.
-    current_row = IncomeStatement::Totals.const_get(:TotalsRow)
-    begin
-      IncomeStatement::Totals.send(:remove_const, :TotalsRow)
-      legacy_row = IncomeStatement::Totals.const_set(:TotalsRow, Data.define(
-        :parent_category_id, :category_id, :classification, :total,
-        :transactions_count, :is_uncategorized_investment
-      ))
-      cache.write(legacy_key, [ legacy_row.new(
-        parent_category_id: nil, category_id: nil, classification: "expense",
-        total: 999, transactions_count: 1, is_uncategorized_investment: false
-      ) ])
-    ensure
-      IncomeStatement::Totals.send(:remove_const, :TotalsRow)
-      IncomeStatement::Totals.const_set(:TotalsRow, current_row)
-      IncomeStatement::Totals.private_constant :TotalsRow
-    end
-
-    assert_raises(TypeError) { cache.read(legacy_key) }
-
-    2.times do
-      totals = IncomeStatement.new(@family).totals(date_range: date_range)
-      assert_equal Money.new(1000, @family.currency), totals.income_money
-      assert_equal Money.new(900, @family.currency), totals.expense_money
-      assert_equal 4, totals.transactions_count
-    end
-  end
-
   test "calculates totals for transactions" do
     income_statement = IncomeStatement.new(@family)
     totals = income_statement.totals(date_range: Period.last_30_days.date_range)
@@ -287,31 +196,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
       assert_equal 100, statement.monthly_income_expense_totals(period: period).fetch(month)[:expense]
       assert_equal statement.expense_totals(period: period).total,
                    statement.monthly_income_expense_totals(period: period).fetch(month)[:expense]
-    end
-  end
-
-  test "monthly totals refresh when the family currency changes" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    ExchangeRate.create!(from_currency: "USD", to_currency: "EUR", date: Date.current, rate: 0.9)
-    period = Period.current_month
-    month = Date.current.beginning_of_month
-
-    assert_equal 900, IncomeStatement.new(@family).monthly_income_expense_totals(period: period).fetch(month)[:expense]
-    @family.update!(currency: "EUR")
-    assert_equal 810, IncomeStatement.new(@family).monthly_income_expense_totals(period: period).fetch(month)[:expense]
-  end
-
-  test "monthly totals refresh when an exchange rate changes" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    @family.update!(currency: "EUR")
-    rate = ExchangeRate.create!(from_currency: "USD", to_currency: "EUR", date: Date.current, rate: 0.9)
-    period = Period.current_month
-    month = Date.current.beginning_of_month
-
-    assert_equal 810, IncomeStatement.new(@family).monthly_income_expense_totals(period: period).fetch(month)[:expense]
-    travel 1.second do
-      rate.update!(rate: 0.8)
-      assert_equal 720, IncomeStatement.new(@family).monthly_income_expense_totals(period: period).fetch(month)[:expense]
     end
   end
 
@@ -372,8 +256,8 @@ class IncomeStatementTest < ActiveSupport::TestCase
     expense_period_total = IncomeStatement::PeriodTotal.new("expense", 900, @family.currency, [])
     income_period_total = IncomeStatement::PeriodTotal.new("income", 1000, @family.currency, [])
 
-    income_statement.expects(:build_period_total).with(classification: "expense", period: period, tag_ids: nil).once.returns(expense_period_total)
-    income_statement.expects(:build_period_total).with(classification: "income", period: period, tag_ids: nil).once.returns(income_period_total)
+    income_statement.expects(:build_period_total).with(classification: "expense", period: period).once.returns(expense_period_total)
+    income_statement.expects(:build_period_total).with(classification: "income", period: period).once.returns(income_period_total)
 
     income_statement.net_category_totals(period: period)
     income_statement.expense_totals(period: period)
@@ -414,43 +298,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     checking_only_totals = income_statement.totals_for(period, account_ids: [ @checking_account.id ])
     assert_equal Money.new(1000, @family.currency), checking_only_totals.income_money
     assert_equal Money.new(200, @family.currency), checking_only_totals.expense_money
-  end
-
-  test "totals_for limits totals to transactions carrying any of the tag ids" do
-    travel = @family.tags.create!(name: "Travel")
-    work = @family.tags.create!(name: "Work")
-    create_transaction(account: @checking_account, amount: 30, category: @food_category, tags: [ travel ])
-    create_transaction(account: @checking_account, amount: 50, category: @food_category, tags: [ work ])
-    create_transaction(account: @checking_account, amount: 20, category: @food_category, tags: [ travel, work ])
-    create_transaction(account: @checking_account, amount: -10, category: @income_category, tags: [ travel ])
-
-    totals = IncomeStatement.new(@family).totals_for(Period.last_30_days, tag_ids: [ travel.id, work.id ])
-
-    assert_equal Money.new(10, @family.currency), totals.income_money
-    assert_equal Money.new(30 + 50 + 20, @family.currency), totals.expense_money
-    assert_equal 4, totals.transactions_count
-  end
-
-  test "cached tagged totals follow tag changes that do not touch entries" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    period = Period.last_30_days
-    travel = @family.tags.create!(name: "Travel")
-    trip = @family.tags.create!(name: "Trip")
-    create_transaction(account: @checking_account, amount: 30, category: @food_category, tags: [ travel ])
-    toggled = create_transaction(account: @checking_account, amount: 50, category: @food_category).transaction
-    create_transaction(account: @checking_account, amount: 20, category: @food_category, tags: [ trip ])
-    expenses = -> { IncomeStatement.new(@family).totals_for(period, tag_ids: [ travel.id ]).expense_money }
-
-    assert_equal Money.new(30, @family.currency), expenses.call
-
-    toggled.toggle_tag!(travel)
-    assert_equal Money.new(80, @family.currency), expenses.call
-
-    trip.replace_and_destroy!(travel)
-    assert_equal Money.new(100, @family.currency), expenses.call
-
-    toggled.toggle_tag!(travel)
-    assert_equal Money.new(50, @family.currency), expenses.call
   end
 
   test "eligible_accounts excludes accounts not reflected in totals" do
@@ -651,37 +498,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     assert_equal 600.0, income_statement.avg_expense(interval: "month")
   end
 
-  # A month whose only expense has no exchange rate at all has no measurable
-  # spending, which is not the same as spending nothing. Counted as 0 it pulled
-  # the average and the median down to 50.
-  test "a month with nothing convertible is skipped by the average and median" do
-    Entry.joins(:account).where(accounts: { family_id: @family.id }).destroy_all
-    krw_account = @family.accounts.create! name: "KRW Checking", currency: "KRW", balance: 0, accountable: Depository.new
-
-    create_transaction(account: @checking_account, amount: 100, category: @groceries_category, date: Date.current.beginning_of_month)
-    create_transaction(account: krw_account, amount: 130_000, currency: "KRW", category: @groceries_category,
-                       date: Date.current.beginning_of_month.prev_month)
-
-    income_statement = IncomeStatement.new(@family)
-    assert_equal 100.0, income_statement.avg_expense(interval: "month")
-    assert_equal 100.0, income_statement.median_expense(interval: "month")
-    assert_equal 100.0, income_statement.avg_expense(interval: "month", category: @groceries_category)
-  end
-
-  test "a month with nothing convertible between measurable months is left out of the category average" do
-    Entry.joins(:account).where(accounts: { family_id: @family.id }).destroy_all
-    krw_account = @family.accounts.create! name: "KRW Checking", currency: "KRW", balance: 0, accountable: Depository.new
-    this_month = Date.current.beginning_of_month
-
-    create_transaction(account: @checking_account, amount: 100, category: @groceries_category, date: this_month.prev_month(2))
-    create_transaction(account: krw_account, amount: 130_000, currency: "KRW", category: @groceries_category, date: this_month.prev_month)
-    create_transaction(account: @checking_account, amount: 100, category: @groceries_category, date: this_month)
-
-    income_statement = IncomeStatement.new(@family)
-    assert_equal 100.0, income_statement.avg_expense(interval: "month", category: @groceries_category)
-    assert_equal 100.0, income_statement.median_expense(interval: "month", category: @groceries_category)
-  end
-
   test "calculates category-specific median expense" do
     # Clear existing transactions by deleting entries
     Entry.joins(:account).where(accounts: { family_id: @family.id }).destroy_all
@@ -849,19 +665,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     assert_equal Money.new(900, @family.currency), totals.expense_money
   end
 
-  test "includes loan payments as expenses in income statement" do
-    # Create a loan payment transaction
-    create_transaction(account: @checking_account, amount: 1000, category: nil, kind: "loan_payment")
-
-    income_statement = IncomeStatement.new(@family)
-    totals = income_statement.totals(date_range: Period.last_30_days.date_range)
-
-    # CONTINUES TO WORK: Includes loan payments as expenses (loan_payment not in exclusion list)
-    assert_equal 5, totals.transactions_count
-    assert_equal Money.new(1000, @family.currency), totals.income_money
-    assert_equal Money.new(1900, @family.currency), totals.expense_money # 900 + 1000
-  end
-
   test "excludes one-time transactions from income statement calculations" do
     # Create a one-time transaction
     create_transaction(account: @checking_account, amount: 250, category: @groceries_category, kind: "one_time")
@@ -1019,15 +822,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
 
     assert_equal Money.new(0, @family.currency), income_statement.invested_total(period: Period.last_30_days)
     assert_equal 1900, income_statement.expense_totals(period: Period.last_30_days).total
-  end
-
-  test "loan payments still count as spending when investing does not" do
-    create_transaction(account: @checking_account, amount: 300, category: nil, kind: "loan_payment")
-    @family.update!(investment_contributions_as_spending: false)
-
-    totals = IncomeStatement.new(@family).totals(date_range: Period.last_30_days.date_range)
-
-    assert_equal Money.new(1200, @family.currency), totals.expense_money
   end
 
   test "includes provider-imported investment_contribution inflows as expenses" do

@@ -1,7 +1,6 @@
 class Balance::ChartSeriesBuilder
   def initialize(account_ids:, currency:, period: Period.last_30_days, interval: nil,
-                 favorable_direction: "up", account_active_until_dates: {}, strict_currency_conversion: false)
-    @strict_currency_conversion = strict_currency_conversion
+                 favorable_direction: "up", account_active_until_dates: {})
     @account_ids = account_ids
     @currency = currency
     @period = period
@@ -19,12 +18,6 @@ class Balance::ChartSeriesBuilder
   rescue => e
     Rails.logger.error "Balance series error: #{e.message} for accounts #{@account_ids}"
     raise
-  end
-
-  # Currencies the balance series leaves out of at least one of its days: an
-  # account holds a balance then and there is no usable rate to convert it.
-  def missing_currencies
-    query_data.flat_map { |row| row[:missing_currencies] || [] }.uniq.sort
   end
 
   def cash_balance_series
@@ -80,9 +73,7 @@ class Balance::ChartSeriesBuilder
   # by Portfolio::FlowClassifier with these accounts as the scope, read
   # through Portfolio::DailyReturns so a flow is valued exactly as the returns
   # engine values it: a deposit at its cash amount, a security journalled in
-  # at the position's value, a foreign-currency flow as the balance took it
-  # (into the account's currency on its own date, then at the previous day's
-  # rate), an excluded entry like any other. Dividends, interest, fees, buys and sells are not external, so
+  # at the position's value, an excluded entry like any other. Dividends, interest, fees, buys and sells are not external, so
   # they never move this line.
   #
   # `anchor_date` is for a series whose value line starts later than its
@@ -148,20 +139,16 @@ class Balance::ChartSeriesBuilder
   # True when a flow the line counts could not be valued, so the line leaves
   # it out from that day on: too low for a deposit, too high for a
   # withdrawal. No direction is computed, since several unvalued flows of
-  # either sign have no known net. DailyReturns narrows its two conditions
-  # to the deposits and withdrawals this line counts: a flow in a currency
-  # with no rate (`contribution_rate_missing`) and a journal with no price
-  # for its date (`contribution_journal_unpriced`). A dividend, fee or
-  # internal move that could not be valued leaves this line whole. Not
+  # either sign have no known net. DailyReturns narrows its condition to the
+  # deposits and withdrawals this line counts: a journal with no price for
+  # its date (`contribution_journal_unpriced`). Not
   # `suppressed`: DailyReturns also sets that for a non-positive
   # denominator, which an empty opening day has with nothing missing, and
   # an unpriced journal into an account opening at zero has too.
   def net_contributions_incomplete?(anchor_date: nil, dates: nil)
     dates = (dates || query_data.map(&:date))
     # Every row the line adds is read, the anchor day's included.
-    net_contribution_rows(anchor_date: anchor_date, through: dates.max).any? do |row|
-      row.contribution_rate_missing || row.contribution_journal_unpriced
-    end
+    net_contribution_rows(anchor_date: anchor_date, through: dates.max).any?(&:contribution_journal_unpriced)
   end
 
   private
@@ -201,7 +188,6 @@ class Balance::ChartSeriesBuilder
         else
           Portfolio::DailyReturns.new(
             account_ids: account_ids,
-            currency: currency,
             period: Period.custom(start_date: start_date, end_date: through),
             active_until_dates: account_active_until_dates
           ).rows
@@ -212,10 +198,7 @@ class Balance::ChartSeriesBuilder
     def first_balance_date
       return @first_balance_date if defined?(@first_balance_date)
 
-      @first_balance_date = Balance.joins(:account)
-        .where(account_id: account_ids)
-        .where("balances.currency = accounts.currency")
-        .minimum(:date)
+      @first_balance_date = Balance.where(account_id: account_ids).minimum(:date)
     end
 
     def interval
@@ -225,9 +208,6 @@ class Balance::ChartSeriesBuilder
     # Builds a balance series for a balance column and its matching start column.
     def build_series_for(column, data = query_data)
       values = data.map do |datum|
-        if @strict_currency_conversion && datum[:missing_currencies].present?
-          raise Money::ConversionError.new(from_currency: datum[:missing_currencies].min, to_currency: currency, date: datum.date)
-        end
         # Map column names to their start equivalents
         previous_column = case column
         when :end_balance then :start_balance
@@ -261,7 +241,6 @@ class Balance::ChartSeriesBuilder
         query,
         {
           account_ids: account_ids,
-          target_currency: currency,
           start_date: period.start_date,
           end_date: period.end_date,
           interval: interval,
@@ -281,7 +260,6 @@ class Balance::ChartSeriesBuilder
         gains_query,
         {
           account_ids: account_ids,
-          target_currency: currency,
           start_date: period.start_date,
           end_date: period.end_date,
           interval: interval,
@@ -299,14 +277,6 @@ class Balance::ChartSeriesBuilder
     # the values by multiplying by -1.
     def sign_multiplier
       favorable_direction == "down" ? -1 : 1
-    end
-
-    # 1 for an account already in the target currency, else the rate the
-    # lateral join below found. NULL when the currency has no usable rate, so
-    # the account drops out of the day's sum rather than counting at 1.
-    # Strict conversion raises on that same gap instead (see missing_currencies).
-    def balance_rate_sql
-      "CASE WHEN accounts.currency = :target_currency THEN 1 WHEN er.rate > 0 THEN er.rate END"
     end
 
     def query
@@ -331,20 +301,16 @@ class Balance::ChartSeriesBuilder
         )
         SELECT
           d.date,
-          BOOL_OR(last_bal.end_balance IS NOT NULL AND (#{balance_rate_sql}) IS NOT NULL) AS has_valued_balance,
-          ARRAY_AGG(DISTINCT accounts.currency) FILTER (
-            WHERE accounts.currency <> :target_currency
-              AND last_bal.end_balance <> 0 AND (er.rate IS NULL OR er.rate <= 0)
-          ) AS missing_currencies,
+          BOOL_OR(last_bal.end_balance IS NOT NULL) AS has_valued_balance,
           -- Use flows_factor: already handles asset (+1) vs liability (-1)
-          COALESCE(SUM(last_bal.end_balance * last_bal.flows_factor * #{balance_rate_sql} * :sign_multiplier::integer), 0) AS end_balance,
-          COALESCE(SUM(last_bal.end_cash_balance * last_bal.flows_factor * #{balance_rate_sql} * :sign_multiplier::integer), 0) AS end_cash_balance,
+          COALESCE(SUM(last_bal.end_balance * last_bal.flows_factor * :sign_multiplier::integer), 0) AS end_balance,
+          COALESCE(SUM(last_bal.end_cash_balance * last_bal.flows_factor * :sign_multiplier::integer), 0) AS end_cash_balance,
           -- Holdings only for assets (flows_factor = 1)
           COALESCE(SUM(
             CASE WHEN last_bal.flows_factor = 1
               THEN last_bal.end_non_cash_balance
               ELSE 0
-            END * #{balance_rate_sql} * :sign_multiplier::integer
+            END * :sign_multiplier::integer
           ), 0) AS end_holdings_balance,
           -- Previous balances: the level at the start of the date. A row dated
           -- on the date gives its start columns. A row carried forward from an
@@ -352,17 +318,17 @@ class Balance::ChartSeriesBuilder
           -- opening level; its start columns describe that earlier day.
           COALESCE(SUM(
             CASE WHEN last_bal.date = d.date THEN last_bal.start_balance ELSE last_bal.end_balance END
-              * last_bal.flows_factor * #{balance_rate_sql} * :sign_multiplier::integer
+              * last_bal.flows_factor * :sign_multiplier::integer
           ), 0) AS start_balance,
           COALESCE(SUM(
             CASE WHEN last_bal.date = d.date THEN last_bal.start_cash_balance ELSE last_bal.end_cash_balance END
-              * last_bal.flows_factor * #{balance_rate_sql} * :sign_multiplier::integer
+              * last_bal.flows_factor * :sign_multiplier::integer
           ), 0) AS start_cash_balance,
           COALESCE(SUM(
             CASE WHEN last_bal.flows_factor = 1
               THEN CASE WHEN last_bal.date = d.date THEN last_bal.start_non_cash_balance ELSE last_bal.end_non_cash_balance END
               ELSE 0
-            END * #{balance_rate_sql} * :sign_multiplier::integer
+            END * :sign_multiplier::integer
           ), 0) AS start_holdings_balance
         FROM dates d
         LEFT JOIN selected_accounts accounts
@@ -378,39 +344,17 @@ class Balance::ChartSeriesBuilder
                  b.flows_factor
           FROM balances b
           WHERE b.account_id = accounts.id
-            AND b.currency = accounts.currency
             AND b.date <= d.date
           ORDER BY b.date DESC
           LIMIT 1
         ) last_bal ON TRUE
-        LEFT JOIN LATERAL (
-          SELECT COALESCE(
-            (SELECT er.rate
-             FROM exchange_rates er
-             WHERE er.from_currency = accounts.currency
-               AND er.to_currency = :target_currency
-               AND er.date <= d.date
-               AND er.rate > 0
-             ORDER BY er.date DESC
-             LIMIT 1),
-            (SELECT er.rate
-             FROM exchange_rates er
-             WHERE er.from_currency = accounts.currency
-               AND er.to_currency = :target_currency
-               AND er.date > d.date
-               AND er.rate > 0
-             ORDER BY er.date ASC
-             LIMIT 1)
-          ) AS rate
-        ) er ON TRUE
         GROUP BY d.date
         ORDER BY d.date
       SQL
     end
 
     # Mirrors the balance query structure: for each date in the series, find the latest
-    # holding snapshot per (account, security) on or before that date (LOCF), convert to
-    # the target currency, and aggregate unrealized gains (amount - cost_basis * qty).
+    # holding snapshot per (account, security) on or before that date (LOCF), and aggregate unrealized gains (amount - cost_basis * qty).
     # Holdings only exist on asset accounts, so no liability sign handling is needed.
     #
     # Which securities count on a date follows the Holdings tab (Account#current_holdings).
@@ -503,7 +447,7 @@ class Balance::ChartSeriesBuilder
                         AND te.date <= d.date
                     )
                   )
-                THEN (last_h.amount - (last_basis.cost_basis * last_h.qty)) * CASE WHEN last_h.currency = :target_currency THEN 1 ELSE er.rate END
+                THEN (last_h.amount - (last_basis.cost_basis * last_h.qty))
                 ELSE 0
               END
             ), 0) AS gains
@@ -515,7 +459,7 @@ class Balance::ChartSeriesBuilder
            AND provider_snapshot.account_id = accounts.id
           LEFT JOIN account_securities sec ON sec.account_id = accounts.id
           LEFT JOIN LATERAL (
-            SELECT h.date, h.amount, h.qty, h.currency
+            SELECT h.date, h.amount, h.qty
             FROM holdings h
             WHERE h.account_id = accounts.id
               AND h.security_id = sec.security_id
@@ -559,26 +503,6 @@ class Balance::ChartSeriesBuilder
             ORDER BY h2.date DESC
             LIMIT 1
           ) last_basis ON TRUE
-          LEFT JOIN LATERAL (
-            SELECT COALESCE(
-              (SELECT er.rate
-               FROM exchange_rates er
-               WHERE er.from_currency = last_h.currency
-                 AND er.to_currency = :target_currency
-                 AND er.date <= d.date
-                 AND er.rate > 0
-               ORDER BY er.date DESC
-               LIMIT 1),
-              (SELECT er.rate
-               FROM exchange_rates er
-               WHERE er.from_currency = last_h.currency
-                 AND er.to_currency = :target_currency
-                 AND er.date > d.date
-                 AND er.rate > 0
-               ORDER BY er.date ASC
-               LIMIT 1)
-            ) AS rate
-          ) er ON TRUE
           GROUP BY d.date
         )
         SELECT

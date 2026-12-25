@@ -11,8 +11,7 @@
   <% if projection %>
     <%= render RetirementPlans::SummaryComponent.new(
       projection: projection,
-      currency: plan.user.family.currency,
-      unconverted_count: plan.unconverted_account_count(as_of: as_of)
+      currency: plan.user.family.currency
     ) %>
   <% else %>
     <%= render DS::EmptyState.new(icon: "sunrise", title: "When could you stop working?", description: "Set up a plan to see your financial independence number, how far along you are, and the year your savings could let you retire.",

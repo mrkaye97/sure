@@ -2,22 +2,8 @@ class Money
   include Comparable, Arithmetic, Formatting
   include ActiveModel::Validations
 
-  class ConversionError < StandardError
-    attr_reader :from_currency, :to_currency, :date
-
-    def initialize(from_currency:, to_currency:, date:)
-      @from_currency = from_currency
-      @to_currency = to_currency
-      @date = date
-
-      super("Couldn't find exchange rate from #{from_currency} to #{to_currency} on #{date}")
-    end
-  end
-
   # Raised (strict mode) or reported (otherwise) when an operation combines
-  # two amounts in different currencies. The operators can't convert: they
-  # don't know which date the rate is for, and that differs per caller (trade
-  # date, price date, today). Callers convert with `exchange_to` first.
+  # two amounts in different currencies.
   class CurrencyMismatchError < StandardError
     attr_reader :left_currency, :right_currency, :operation
 
@@ -26,13 +12,13 @@ class Money
       @right_currency = right_currency
       @operation = operation
 
-      super("Can't apply #{operation} to #{left_currency} and #{right_currency} amounts; convert one with exchange_to first")
+      super("Can't apply #{operation} to #{left_currency} and #{right_currency} amounts")
     end
   end
 
   REPORTED_MISMATCHES_LIMIT = 500
 
-  attr_reader :amount, :currency, :store
+  attr_reader :amount, :currency
 
   validate :source_must_be_of_known_type
 
@@ -70,42 +56,12 @@ class Money
     end
   end
 
-  def initialize(obj, currency = Money.default_currency, store: ExchangeRate)
+  def initialize(obj, currency = Money.default_currency)
     @source = obj
     @amount = obj.is_a?(Money) ? obj.amount : BigDecimal(obj.to_s)
     @currency = obj.is_a?(Money) ? obj.currency : Money::Currency.new(currency)
-    @store = store
 
     validate!
-  end
-
-  # Exchange money to another currency
-  # Params:
-  #   other_currency: target currency code (e.g. "USD")
-  #   date: date for historical rates (default: Date.current)
-  #   custom_rate: explicit exchange rate to use (skips lookup if provided, including nil check)
-  # Priority:
-  #   1. Use custom_rate if explicitly provided (not nil)
-  #   2. Look up rate via store.find_or_fetch_rate
-  #   3. Raise ConversionError if no valid rate available
-  def exchange_to(other_currency, date: Date.current, custom_rate: nil)
-    iso_code = currency.iso_code
-    other_iso_code = Money::Currency.new(other_currency).iso_code
-
-    if iso_code == other_iso_code
-      self
-    else
-      # Use custom rate if provided, otherwise look it up
-      if custom_rate.present?
-        exchange_rate = custom_rate.to_d
-      else
-        exchange_rate = store.find_or_fetch_rate(from: iso_code, to: other_iso_code, date: date)&.rate
-      end
-
-      raise ConversionError.new(from_currency: iso_code, to_currency: other_iso_code, date: date) unless exchange_rate && exchange_rate > 0
-
-      Money.new(amount * exchange_rate, other_iso_code)
-    end
   end
 
   # Rounded to the precision `format` actually prints.
@@ -117,8 +73,8 @@ class Money
     { amount: amount, currency: currency.iso_code, formatted: format }.as_json
   end
 
-  # Amounts in different currencies are simply not equal; only ordering them
-  # (<, >, <=>) needs a conversion.
+  # Amounts in different currencies are simply not equal; ordering them
+  # (<, >, <=>) is a mismatch.
   def ==(other)
     return false if other.is_a?(Money) && currency != other.currency
 

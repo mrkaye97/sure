@@ -57,11 +57,11 @@ class AccountOrder
   end
 
   # Puts accounts in this order, as the sidebar lists them. Each account
-  # answers name and id; the balance orders read `balance` (the balance in the
-  # family's currency; a NULL balance counts as 0) and the manual order reads
+  # answers name and id; the balance orders read `balance` (a NULL
+  # balance counts as 0) and the manual order reads
   # `manual_order`, the user's saved ids by account group. Array#sort_by isn't stable, so the id settles
   # ties and the order stays fixed between renders.
-  def sort(accounts, manual_order: {}, balance: :converted_balance.to_proc)
+  def sort(accounts, manual_order: {}, balance: :balance.to_proc)
     case key
     when "name_asc" then sort_by_name(accounts)
     when "name_desc" then sort_by_name(accounts).reverse

@@ -38,7 +38,6 @@
               <% row.with_primary { "transaction" } %>
               <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
               <% row.with_category { "Category" } %>
-              <% row.with_labels { "Tags" } %>
               <% row.with_amount { "Amount" } %>
             <% end %>
           <% else %>
@@ -54,7 +53,6 @@
               <% row.with_primary { "transaction" } %>
               <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
               <% row.with_category { "Category" } %>
-              <% row.with_labels { "Tags" } %>
               <% row.with_amount { "Amount" } %>
             <% end %>
           <% end %>

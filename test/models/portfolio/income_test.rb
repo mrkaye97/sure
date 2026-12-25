@@ -137,7 +137,7 @@ class Portfolio::IncomeTest < ActiveSupport::TestCase
 
     income = Portfolio::Income.new(
       Portfolio::DailyReturns.new(
-        account_ids: [ @account.id ], currency: @family.currency,
+        account_ids: [ @account.id ],
         period: Period.custom(start_date: @feb, end_date: @feb + 2)
       )
     )
@@ -160,7 +160,7 @@ class Portfolio::IncomeTest < ActiveSupport::TestCase
 
     income = Portfolio::Income.new(
       Portfolio::DailyReturns.new(
-        account_ids: [ @account.id ], currency: @family.currency,
+        account_ids: [ @account.id ],
         period: Period.custom(start_date: @feb, end_date: @feb + 2)
       )
     )
@@ -182,7 +182,7 @@ class Portfolio::IncomeTest < ActiveSupport::TestCase
 
     income = Portfolio::Income.new(
       Portfolio::DailyReturns.new(
-        account_ids: [ @account.id ], currency: @family.currency,
+        account_ids: [ @account.id ],
         period: Period.custom(start_date: @feb, end_date: @feb + 1)
       )
     )
@@ -196,30 +196,6 @@ class Portfolio::IncomeTest < ActiveSupport::TestCase
     lay_flat_balances cash_by_date: {}, balance: 0
 
     assert_nil income_for.fee_ratio
-  end
-
-  # Income converts the way every other flow in the daily rows does: at the
-  # PREVIOUS day's rate (see Portfolio::DailyReturns), so the local
-  # components and the currency effect add up exactly. The rate on the payment
-  # day and every later day is deliberately different, so a conversion at either
-  # reads 20 rather than 15.
-  test "a foreign currency dividend converts at the rate of the day before it was paid" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    income_trade account: eur, date: @mar, amount: 10
-    (@feb..@last_day).each do |date|
-      cash = date == @mar ? 10 : 0
-      lay_balance account: eur, date: date, opening: 1_000 + (date > @mar ? 10 : 0), closing: 1_000 + (date >= @mar ? 10 : 0), cash_flow: cash
-      set_rate from: "EUR", to: "USD", date: date, rate: date == @mar - 1 ? 1.5 : 2.0
-    end
-
-    income = Portfolio::Income.new(
-      Portfolio::DailyReturns.new(
-        account_ids: [ eur.id ], currency: "USD",
-        period: Period.custom(start_date: @feb, end_date: @last_day)
-      )
-    )
-
-    assert_equal BigDecimal(15), income.total
   end
 
   # Performance caches this hash, and a cache store with a JSON serializer
@@ -246,7 +222,6 @@ class Portfolio::IncomeTest < ActiveSupport::TestCase
     def daily_returns
       Portfolio::DailyReturns.new(
         account_ids: [ @account.id ],
-        currency: @family.currency,
         period: Period.custom(start_date: @feb, end_date: @last_day)
       )
     end

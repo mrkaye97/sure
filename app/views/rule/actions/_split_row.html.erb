@@ -1,6 +1,6 @@
-<%# locals: (form:, idx:, split: {}, categories:, merchants:, tags:) %>
+<%# locals: (form:, idx:, split: {}, categories:, merchants:) %>
 
-<%# Same styled builder (form-field wrappers) and DS::TagSelect as the rest of the rule form, so
+<%# Same styled builder (form-field wrappers) as the rest of the rule form, so
     the split fields match the action-type select next to them. %>
 <div class="p-2 rounded-md border border-secondary bg-container flex flex-col gap-2" data-rule--split-action-target="row">
   <%= fields "#{form.object_name}[split_rows][#{idx}]", builder: StyledFormBuilder do |row| %>
@@ -46,14 +46,5 @@
             { selected: split["merchant_id"], include_blank: "(transaction's merchant)", container_class: "min-w-0" },
             aria: { label: "Split merchant" } %>
     </div>
-
-    <%= render DS::TagSelect.new(
-          form: row,
-          tags: tags,
-          selected_ids: Array(split["tag_ids"]),
-          label: "Split tags",
-          show_label: false,
-          compact: true
-        ) %>
   <% end %>
 </div>

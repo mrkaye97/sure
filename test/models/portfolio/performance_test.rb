@@ -168,42 +168,6 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
                     "the base itself is not a point in the series"
   end
 
-  # A missing rate carried through to the metric surface: a figure that could not be
-  # converted is withheld, not approximated.
-  test "every ratio is withheld when an exchange rate is missing" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-
-    result = performance(account_ids: [ eur.id ])
-
-    assert result.rate_missing?
-    assert_nil result.twr
-    assert_nil result.mwr
-    assert_nil result.volatility
-    assert_nil result.max_drawdown
-    assert_empty result.index_series
-  end
-
-  # The account and the family are both USD, so only the balance's own mark
-  # says a holding in it was valued at 1:1 for want of a rate.
-  test "every ratio is withheld when a balance was built from a holding at 1:1" do
-    ordinary = create_portfolio_account(family: @family)
-    [ [ @account, true ], [ ordinary, false ] ].each do |account, at_parity|
-      lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
-      lay_balance account: account, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100,
-                  holdings_valued_at_parity: at_parity
-    end
-
-    flagged = performance(account_ids: [ @account.id ])
-    unflagged = performance(account_ids: [ ordinary.id ])
-
-    assert flagged.rate_missing?
-    assert_nil flagged.twr
-    assert_not unflagged.rate_missing?, "the same balances without the mark"
-    assert_in_delta 0.1, unflagged.twr.to_f, 0.000001
-  end
-
   # A caller that builds a Performance only to read index_series must not pay
   # for income. Income carries a by-security read of its own, so if it rode
   # along in the shared metrics every such caller would run it for a figure it
@@ -221,84 +185,14 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
                  "beside one read of the daily rows of its own, so the total and the attribution are one snapshot"
   end
 
-  # The same withholding for the fee ratio. Fees and income are money and are
-  # still reported (see Portfolio::Drivers), but a ratio over a value some of
-  # which could not be converted is a percentage of the wrong number.
-  #
-  # Mixed currencies on purpose: with only the EUR account nothing converts, the
-  # average value is zero and the ratio is nil for that reason and not this one.
-  # Here the USD account gives it a perfectly good denominator, which is the case
-  # where a ratio over only the currencies that converted would be shown.
-  test "the fee ratio is withheld when an exchange rate is missing" do
-    eur = eur_account_with_fee
-    lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: @account, date: @day_two, opening: 1_000, closing: 995, cash_flow: -5
-    fee_entry account: @account, date: @day_two, amount: 5
-
-    result = performance(account_ids: [ eur.id, @account.id ])
-
-    assert result.rate_missing?
-    assert result.income[:average_value].positive?, "the USD account is a real denominator"
-    assert_equal BigDecimal(5), result.income[:fees], "the fees themselves are still reported"
-    assert_nil result.income[:fee_ratio]
-  end
-
   # The control for the test above: with the rates present the same fixture has
   # a ratio, so a nil there is the withholding and not an empty fixture.
-  test "the fee ratio is reported when the rates are present" do
-    eur = eur_account_with_fee
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.0
+  test "the fee ratio is fees over the mean value" do
+    account = account_with_fee
 
-    result = performance(account_ids: [ eur.id ])
-
-    assert_not result.rate_missing?
-    assert_in_delta 10 / 995.0, result.income[:fee_ratio].to_f, 0.000001
-  end
-
-  # A rate stored after an instance read its returns: the rows it read are not
-  # cached under the key a later instance reads, which computes the income
-  # from rows that have the rate. The instance's own income is read at its
-  # miss too, so it has the rate -- data newer than its key, never older.
-  test "an income read after a rate is stored is not cached under the newer key" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    eur = eur_account_with_fee
-    earlier = performance(account_ids: [ eur.id ])
-
-    assert_nil earlier.twr, "precondition: the returns were read with no rate"
-
-    travel 1.minute do
-      set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-      set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.0
-    end
-
-    assert_in_delta 10 / 995.0, earlier.income[:fee_ratio].to_f, 0.000001, "read at the miss, not from the returns' rows"
-    later = performance(account_ids: [ eur.id ])
-    assert_in_delta 10 / 995.0, later.income[:fee_ratio].to_f, 0.000001
-    warm = performance(account_ids: [ eur.id ])
-    warm.expects(:income_metrics).never
-    assert_in_delta 10 / 995.0, warm.income[:fee_ratio].to_f, 0.000001, "the newer key's cached entry is the income with the rate"
-  end
-
-  # Rows read through #daily_returns before the key was taken can predate it.
-  # The income entry, like the metrics, is computed from rows built for its
-  # own key, not from those.
-  test "the income is computed from rows built for its key, not ones read earlier" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    eur = eur_account_with_fee
-    result = performance(account_ids: [ eur.id ])
-
-    assert result.daily_returns.rate_missing?, "precondition: the rows were read with no rate"
-
-    travel 1.minute do
-      set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-      set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.0
-    end
+    result = performance(account_ids: [ account.id ])
 
     assert_in_delta 10 / 995.0, result.income[:fee_ratio].to_f, 0.000001
-    warm = performance(account_ids: [ eur.id ])
-    warm.expects(:income_metrics).never
-    assert_in_delta 10 / 995.0, warm.income[:fee_ratio].to_f, 0.000001, "a later instance reads the cached entry, which has the rate"
   end
 
   # A dividend booked after this instance read its returns, with no sync to
@@ -324,10 +218,8 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
   # key and with nothing changed: its total and its attribution have to be
   # read together, and the query cache would hand back the returns' rows.
   test "the income after the returns reads the series again" do
-    eur = eur_account_with_fee
-    set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    set_rate from: "EUR", to: "USD", date: @day_two, rate: 1.0
-    result = performance(account_ids: [ eur.id ])
+    account = account_with_fee
+    result = performance(account_ids: [ account.id ])
 
     queries = capture_sql_queries do
       result.twr
@@ -338,17 +230,14 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
   end
 
   # #income is its own cache entry so that asking for it does not pay for the
-  # returns, and that has to hold on a cold instance too. It needs one fact the
-  # returns also use -- whether a rate is missing -- and reading that from the
-  # metrics ran the whole of #compute first: eligibility, the drivers and an
-  # XIRR solve, none of which the income reads. The fee ratio is still withheld
-  # here, so the flag is read; it is read from the daily returns.
+  # returns (eligibility, the drivers and an XIRR solve), and that has to hold on
+  # a cold instance too.
   test "reading the income alone computes none of the returns" do
-    eur = eur_account_with_fee
+    account = account_with_fee
     lay_balance account: @account, date: @day_one, opening: 1_000, closing: 1_000
     lay_balance account: @account, date: @day_two, opening: 1_000, closing: 995, cash_flow: -5
     fee_entry account: @account, date: @day_two, amount: 5
-    result = performance(account_ids: [ eur.id, @account.id ])
+    result = performance(account_ids: [ account.id, @account.id ])
 
     result.expects(:compute).never
     Portfolio::ReturnScope.expects(:resolve_all).never
@@ -356,8 +245,8 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
 
     income = result.income
 
-    assert_equal BigDecimal(5), income[:fees], "the USD fee converts; the EUR one has no rate"
-    assert_nil income[:fee_ratio], "the missing rate still withholds the ratio"
+    assert_equal BigDecimal(15), income[:fees]
+    assert_in_delta 15 / 1_992.5, income[:fee_ratio].to_f, 0.000001
   end
 
   # Regression: the key was built from family, user, accounts and period only,
@@ -379,35 +268,6 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
                  with_cutoff.daily_returns.rows.last.value_close,
                  "the fixture must produce different data, or this proves nothing"
     refute_equal without_cutoff.cache_key, with_cutoff.cache_key
-  end
-
-  # Every figure is converted into the family's currency, so changing the
-  # currency has to change the key. Otherwise the old key would serve figures
-  # converted into the previous currency until an unrelated sync changed it.
-  test "cache key changes when the family currency changes" do
-    build_textbook_case
-    before_key = performance.cache_key
-
-    @family.update!(currency: "EUR")
-
-    refute_equal before_key, Portfolio::Performance.new(
-      family: @family, account_ids: [ @account.id ],
-      period: Period.custom(start_date: @day_one, end_date: @day_two)
-    ).cache_key, "figures converted into USD must not be served to an EUR family"
-  end
-
-  # A rate stored or corrected changes every converted figure, and the rate
-  # importers touch no family timestamp, so the key has to read the rates'
-  # own freshness, as the other FX-converted caches do.
-  test "cache key changes when an exchange rate is stored" do
-    build_textbook_case
-    before_key = performance.cache_key
-
-    travel 1.minute do
-      set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.1
-    end
-
-    refute_equal before_key, performance.cache_key
   end
 
   # Refreshing prices rebuilds a linked account's balances in place
@@ -437,39 +297,6 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
     oldest.delete
 
     refute_equal before_key, performance.cache_key
-  end
-
-  # Two writes inside one second: a key cut to whole seconds would not move,
-  # and the figures computed without the second rate would be served on.
-  test "cache key changes when a rate is stored within the same second as the previous one" do
-    build_textbook_case
-    second = Time.zone.parse("2026-11-16 10:00:00")
-    ExchangeRate.update_all(updated_at: second - 1.day)
-    set_rate(from: "EUR", to: "USD", date: @day_one, rate: 1.1).update_columns(updated_at: second + 0.1)
-    before_key = performance.cache_key
-
-    set_rate(from: "GBP", to: "USD", date: @day_one, rate: 1.3).update_columns(updated_at: second + 0.6)
-
-    refute_equal before_key, performance.cache_key
-  end
-
-  # A rate stored after an instance has read its rows moves the key. The
-  # entry computed on that miss must come from current data, or the stale
-  # rows are cached under the newer key and served to every later instance.
-  test "a miss after the key has moved recomputes from current rows" do
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-    lay_balance account: eur, date: @day_two, opening: 1_000, closing: 1_100, market_flow: 100
-    result = performance(account_ids: [ eur.id ])
-
-    assert result.daily_returns.rate_missing?, "precondition: the rows were read with no rate"
-
-    travel 1.minute do
-      set_rate from: "EUR", to: "USD", date: @day_one, rate: 1.0
-    end
-
-    assert_not_nil result.twr, "computed from rows that have the rate"
-    assert_in_delta 0.10, result.twr.to_f, 0.000001
   end
 
   # The flow scope is the accounts themselves (see Portfolio::DailyReturns),
@@ -949,13 +776,6 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
     unsupported = performance(account_ids: [ @account.id, build_valuation_tracked_account.id ], end_date: ambiguous_end_date)
     assert_nil unsupported.mwr, "a valuation-tracked account withholds the rate"
     assert_not unsupported.money_weighted_return_ambiguous?
-
-    eur = create_portfolio_account(family: @family, currency: "EUR")
-    build_ambiguous_case(account: eur)
-    missing_rate = performance(account_ids: [ eur.id ], end_date: ambiguous_end_date)
-    assert missing_rate.rate_missing?
-    assert_nil missing_rate.mwr
-    assert_not missing_rate.money_weighted_return_ambiguous?
   end
 
   # The flag is part of the cached figures, so a warm read has to carry it --
@@ -1199,14 +1019,14 @@ class Portfolio::PerformanceTest < ActiveSupport::TestCase
       ]
     end
 
-    # 1,000 EUR, then a 10 EUR fee: closing values 1,000 and 990, so the mean is
-    # 995 and the ratio 10 / 995. No exchange rate is stored.
-    def eur_account_with_fee
-      eur = create_portfolio_account(family: @family, currency: "EUR")
-      fee_entry account: eur, date: @day_two, amount: 10
-      lay_balance account: eur, date: @day_one, opening: 1_000, closing: 1_000
-      lay_balance account: eur, date: @day_two, opening: 1_000, closing: 990, cash_flow: -10
-      eur
+    # 1,000, then a 10 fee: closing values 1,000 and 990, so the mean is
+    # 995 and the ratio 10 / 995.
+    def account_with_fee
+      account = create_portfolio_account(family: @family)
+      fee_entry account: account, date: @day_two, amount: 10
+      lay_balance account: account, date: @day_one, opening: 1_000, closing: 1_000
+      lay_balance account: account, date: @day_two, opening: 1_000, closing: 990, cash_flow: -10
+      account
     end
 
     def build_valuation_tracked_account

@@ -19,7 +19,6 @@
             <% if @has_normal_transaction_entry %>
               <%= form.collection_select :merchant_id, Current.family.available_merchants_for(Current.user).alphabetically, :id, :name, { prompt: "Select a merchant", label: "Merchant", class: "text-subdued" } %>
             <% end %>
-            <%= form.select :tag_ids, Current.family.tags.alphabetically.pluck(:name, :id), { include_blank: "(none)", multiple: true, label: "Tags", include_hidden: false } %>
             <% if Current.family&.manual_reconciliation? && @has_transaction_entry %>
               <%= form.select :reconciled_status,
                   Entry.reconciled_statuses.keys.map { |status| [ status.humanize, status ] },

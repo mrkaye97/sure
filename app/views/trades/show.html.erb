@@ -56,7 +56,6 @@
             <%= f.fields_for :entryable do |ef| %>
               <%= ef.money_field :price,
                     label: "Cost per Share",
-                    disable_currency: true,
                     auto_submit: true,
                     min: 0,
                     step: "any",
@@ -65,7 +64,6 @@
             <%= f.fields_for :entryable do |ef| %>
               <%= ef.money_field :fee,
                     label: "Transaction fee",
-                    disable_currency: true,
                     auto_submit: true,
                     min: 0,
                     step: "any",

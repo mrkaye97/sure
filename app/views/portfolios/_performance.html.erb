@@ -10,25 +10,19 @@
     without the section disappearing. %>
 <div id="portfolio-performance" class="space-y-4">
   <%# A figure withheld is not the same as a figure of zero, and the reader
-      cannot tell them apart from the cards alone. A figure whose exchange rate
-      is missing is suppressed, as is a day whose denominator is not positive
-      or whose journalled position has no usable price or rate. All of them are
+      cannot tell them apart from the cards alone. A day whose denominator is not positive or whose
+      journalled position has no usable price is suppressed. Both are
       surfaced here rather than hidden.
 
       "Counted as a zero return" and not "left out": a suppressed day keeps its
       place in the series, so it is an omission for the chained TWR only.
       Volatility still counts it as an observation of zero and its flows still
       enter the money-weighted series. %>
-  <% if performance.rate_missing? || performance.suppressed_dates.any? %>
+  <% if performance.suppressed_dates.any? %>
     <div class="px-4">
       <%= render DS::Alert.new(title: "Some figures could not be computed", variant: :warning) do %>
         <ul class="text-xs text-secondary space-y-1">
-          <% if performance.rate_missing? %>
-            <li>An exchange rate was missing for part of this period, so affected figures are withheld rather than converted at parity.</li>
-          <% end %>
-          <% if performance.suppressed_dates.any? %>
             <li><%= performance.suppressed_dates.count == 1 ? "One day was counted as a zero return because it could not be measured." : "#{performance.suppressed_dates.count} days were counted as a zero return because they could not be measured." %></li>
-          <% end %>
         </ul>
       <% end %>
     </div>

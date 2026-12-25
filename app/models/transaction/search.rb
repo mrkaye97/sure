@@ -114,40 +114,6 @@ class Transaction::Search
       end
     end
 
-    # Filter by tag name, matching any transaction that carries at least one
-    # of the given tags (or, via the synthetic "Untagged" bucket, none at all).
-    def apply_tag_filter(query, tags)
-      return query unless tags.present?
-
-      include_untagged = tags.include?(Tag::UNTAGGED_FILTER_VALUE)
-      real_tags = tags - [ Tag::UNTAGGED_FILTER_VALUE ]
-
-      # Use a subquery instead of an INNER/LEFT JOIN: `.joins(:tags)` fans out to
-      # one row per matching tag, so a transaction tagged with two of the
-      # filtered tags produces two rows and double-counts in the summary
-      # box (COUNT / SUM) even though the list renders it once. A top-level
-      # `.distinct` doesn't work either, since PostgreSQL rejects DISTINCT
-      # combined with reverse_chronological's CASE-expression ORDER BY unless
-      # that expression is also in the select list (PG::InvalidColumnReference).
-      # `query` is already scoped to the current family, so the subquery
-      # inherits that scoping too.
-      # See https://github.com/we-promise/sure/issues/3174
-      tagging_join = "LEFT JOIN taggings ON taggings.taggable_id = transactions.id AND taggings.taggable_type = 'Transaction'"
-      tags_join = "LEFT JOIN tags ON tags.id = taggings.tag_id"
-
-      matching_ids = if include_untagged
-        # Same entryable_type guard as the merchant filter above: a
-        # non-Transaction entry has no taggings row either, so tags.id is
-        # NULL and would otherwise match "Untagged".
-        query.joins(tagging_join).joins(tags_join)
-          .where("(tags.name IN (?) OR tags.id IS NULL) AND entries.entryable_type = 'Transaction'", real_tags)
-          .distinct.select(:id)
-      else
-        query.joins(tagging_join).joins(tags_join).where(tags: { name: real_tags }).distinct.select(:id)
-      end
-      query.where(id: matching_ids)
-    end
-
     # Filters by the manual reconciled_status enum (see Entry#reconciled_status).
     # Scoped to manual accounts — every entry defaults to "unreconciled"
     # regardless of account type, but the UI/update paths only ever
@@ -177,7 +143,6 @@ class Transaction::Search
   # An automatic category enrichment that is still the transaction's category.
   CURRENT_AUTO_CATEGORY_SQL = "de.value = to_jsonb(transactions.category_id::text) AND #{Transaction::UNSUPERSEDED_ENRICHMENT_SQL}".freeze
 
-  ATTACHMENT_STATUSES = %w[with without].freeze
 
   # The `reported` filter's only value, also shown as its badge.
   REPORTED = "Counted in Reports".freeze
@@ -194,15 +159,13 @@ class Transaction::Search
   attribute :end_date, :string
   attribute :categories, array: true
   attribute :merchants, array: true
-  attribute :tags, array: true
   attribute :ai_status, array: true
-  attribute :attachment_status, array: true
   attribute :active_accounts_only, :boolean, default: true
   attribute :reported, :string
 
   # Filters the web list leaves at their defaults; the API sets them.
   attribute :excluded, :boolean
-  # Exact ids. In category_ids, merchant_ids and tag_ids nil is no filter and
+  # Exact ids. In category_ids and merchant_ids nil is no filter and
   # an empty list matches nothing. The API's account list goes into the web
   # form's account_ids above, where an empty list is no filter too; the API's
   # list reader never returns []. A single id and its list (account_id with
@@ -212,7 +175,6 @@ class Transaction::Search
   attribute :merchant_id, :string
   attribute :category_ids # an Array; ActiveModel ignores `array: true`
   attribute :merchant_ids # an Array
-  attribute :tag_ids # an Array
   # Signed and inclusive.
   attribute :min_amount, :decimal
   attribute :max_amount, :decimal
@@ -254,9 +216,7 @@ class Transaction::Search
       query = apply_status_filter(query, status)
       query = self.class.apply_reconcile_status_filter(query, reconcile_status, family)
       query = self.class.apply_merchant_filter(query, merchants)
-      query = self.class.apply_tag_filter(query, tags)
       query = apply_ai_status_filter(query, ai_status)
-      query = apply_attachment_status_filter(query, attachment_status)
       query = apply_search_filter(query)
       query = EntrySearch.apply_date_filters(query, start_date, end_date)
       query = EntrySearch.apply_amount_filter(query, amount, amount_operator)
@@ -286,7 +246,7 @@ class Transaction::Search
       # old logic (or by the merged-in branch) must not be loaded into the
       # new Totals: the field sets differ, and a size mismatch makes
       # Marshal.load raise a TypeError that the cache store does not rescue.
-      Rails.cache.fetch("transaction_search_totals/v5/#{ExchangeRate::CONVERSION_CACHE_VERSION}/#{cache_key_base}") do
+      Rails.cache.fetch("transaction_search_totals/v5/#{cache_key_base}") do
         # The list still shows scheduled entries, so count how many the totals
         # left out -- the summary uses it to say how many of the listed rows
         # are scheduled. (Tax-advantaged accounts also stay out of the money
@@ -294,41 +254,34 @@ class Transaction::Search
         excluded_scheduled_count = look_ahead? ? 0 : transactions_scope.where("entries.date > ?", Date.current).count
         scope = totals_scope
 
-        # Left out, not counted at 1, when the currency has no rate.
-        rate = ExchangeRate.rate_sql(
-          from: "entries.currency",
-          to: ActiveRecord::Base.connection.quote(family.currency),
-          on: "entries.date"
-        )
-
         # The list shows excluded entries; the sums leave them out, as the
         # reports do. The counts ignore the excluded flag
         # (so an excluded row still counts), but are taken after the scheduled
         # and tax-advantaged exclusions above. transfer_count lets the summary
         # tell a transfer-only result set from one whose sums are all zero
         # because its entries are excluded, and expense_count counts the rows
-        # the expense sum covers, leaving out a row with no rate, so a
+        # the expense sum covers, so a
         # per-purchase average divides by purchases rather than listed rows.
         result = scope
                   .select(
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) AND entries.excluded = false THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as expense_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) AND entries.excluded = false THEN ABS(entries.amount) ELSE 0 END), 0) as expense_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COUNT(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) AND entries.excluded = false AND #{rate} IS NOT NULL THEN entries.id END) as expense_count",
+                      "COUNT(CASE WHEN entries.amount >= 0 AND transactions.kind NOT IN (?) AND entries.excluded = false THEN entries.id END) as expense_count",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind NOT IN (?) AND entries.excluded = false THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as income_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind NOT IN (?) AND entries.excluded = false THEN ABS(entries.amount) ELSE 0 END), 0) as income_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind IN (?) AND entries.excluded = false THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as transfer_inflow_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount < 0 AND transactions.kind IN (?) AND entries.excluded = false THEN ABS(entries.amount) ELSE 0 END), 0) as transfer_inflow_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
-                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind IN (?) AND entries.excluded = false THEN ABS(entries.amount * #{rate}) ELSE 0 END), 0) as transfer_outflow_total",
+                      "COALESCE(SUM(CASE WHEN entries.amount >= 0 AND transactions.kind IN (?) AND entries.excluded = false THEN ABS(entries.amount) ELSE 0 END), 0) as transfer_outflow_total",
                       Transaction::TRANSFER_KINDS
                     ]),
                     ActiveRecord::Base.sanitize_sql_array([
@@ -353,16 +306,6 @@ class Transaction::Search
     end
   end
 
-  # Currencies of the rows the income and expense sums cover, with or without a
-  # rate. Transfers and excluded rows are listed, but add to neither sum.
-  def totaled_currencies
-    totals_scope
-      .where(entries: { excluded: false })
-      .where.not(kind: Transaction::TRANSFER_KINDS)
-      .where.not(entries: { amount: 0 })
-      .distinct.pluck("entries.currency")
-  end
-
   # Generate cache key based on search filters and family state
   def cache_key_base
     [
@@ -370,7 +313,6 @@ class Transaction::Search
       family.currency,
       Digest::SHA256.hexdigest(attributes.sort.to_h.to_json), # cached by filters
       family.entries_cache_version,
-      ExchangeRate.updated_at_version, # a rate stored later can complete the totals
       Digest::SHA256.hexdigest(family.tax_advantaged_account_ids.sort.to_json), # stable across processes
       accessible_account_ids ? Digest::SHA256.hexdigest(accessible_account_ids.sort.to_json) : "all",
       budget_cache_key,
@@ -457,7 +399,6 @@ class Transaction::Search
       query = query.where(merchant_id:) unless merchant_id.nil?
       query = query.where(category_id: category_ids) unless category_ids.nil?
       query = query.where(merchant_id: merchant_ids) unless merchant_ids.nil?
-      query = query.with_any_tag(tag_ids) unless tag_ids.nil?
       query
     end
 
@@ -501,29 +442,6 @@ class Transaction::Search
       sql = "EXISTS (SELECT 1 FROM data_enrichments de WHERE de.enrichable_type = 'Transaction' AND de.enrichable_id = transactions.id AND de.attribute_name = 'category_id' AND de.source IN (:sources)"
       sql += " AND #{extra_condition}" if extra_condition
       sql + ")"
-    end
-
-    # EXISTS, not a join: several files on one transaction would duplicate
-    # it in the list and double-count it in totals.
-    def apply_attachment_status_filter(query, statuses)
-      wanted = Array(statuses) & ATTACHMENT_STATUSES
-      return query unless wanted.one?
-
-      # Splitting leaves files on the hidden parent, so a split child counts
-      # as attached when its parent is.
-      attached_sql = <<~SQL.squish
-        EXISTS (
-          SELECT 1 FROM active_storage_attachments asa
-          WHERE asa.record_type = 'Transaction'
-            AND asa.name = 'attachments'
-            AND asa.record_id IN (
-              transactions.id,
-              (SELECT pe.entryable_id FROM entries pe WHERE pe.id = entries.parent_entry_id)
-            )
-        )
-      SQL
-
-      wanted == [ "with" ] ? query.where(attached_sql) : query.where.not(attached_sql)
     end
 
     # Filter transactions by status (pending or confirmed)

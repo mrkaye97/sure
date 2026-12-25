@@ -13,7 +13,6 @@ class EntrySearch
   attribute :start_date, :string
   attribute :end_date, :string
   attribute :categories, array: true
-  attribute :tags, array: true
   attribute :merchants, array: true
   attribute :ai_status, array: true
 
@@ -124,7 +123,7 @@ class EntrySearch
     end
 
     if transaction_specific_filters?
-      # Only Transaction entries have a category/merchant/type/tags, so this
+      # Only Transaction entries have a category/merchant/type, so this
       # join is skipped unless one of those filters is active. Reconciliation
       # is also limited to transactions: the badge, the filter and the
       # reconciliation indicator all treat it as a transaction concept. Most of
@@ -138,7 +137,6 @@ class EntrySearch
       query = Transaction::Search.apply_type_filter(query, types)
       query = Transaction::Search.apply_reconcile_status_filter(query, reconcile_status, family)
       query = Transaction::Search.apply_merchant_filter(query, merchants)
-      query = Transaction::Search.apply_tag_filter(query, tags)
     end
 
     query
@@ -146,7 +144,7 @@ class EntrySearch
 
   private
     def transaction_specific_filters?
-      categories.present? || types.present? || merchants.present? || tags.present? ||
+      categories.present? || types.present? || merchants.present? ||
         (Array(reconcile_status) & Entry.reconciled_statuses.keys).any?
     end
 end

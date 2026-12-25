@@ -53,9 +53,8 @@ class IncomeStatement::SpendingComparison
          .minimum(:date)
   end
 
-  def initialize(income_statement, period:, history_start:, as_of: Date.current, tag_ids: nil)
+  def initialize(income_statement, period:, history_start:, as_of: Date.current)
     @income_statement = income_statement
-    @tag_ids = tag_ids
     @in_progress = period.start_date <= as_of && as_of < period.end_date
     # An unfinished period counts spending so far.
     @period = @in_progress ? Period.custom(start_date: period.start_date, end_date: as_of) : period
@@ -140,7 +139,7 @@ class IncomeStatement::SpendingComparison
   end
 
   private
-    attr_reader :income_statement, :tag_ids
+    attr_reader :income_statement
 
     def build_baseline_period(history_start)
       end_date = period.start_date - 1.day
@@ -185,7 +184,7 @@ class IncomeStatement::SpendingComparison
     # { key => { category:, net: } } for every category with activity, where
     # net = expense - income booked to that category in the period.
     def net_by_category(p)
-      IncomeStatement::NetByCategory.new(income_statement, period: p, tag_ids: tag_ids).call
+      IncomeStatement::NetByCategory.new(income_statement, period: p).call
     end
 
     def scaled_normal(baseline_net)

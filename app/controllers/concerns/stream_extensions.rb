@@ -2,7 +2,7 @@ module StreamExtensions
   extend ActiveSupport::Concern
 
   COMPACT_VIEW_CONTEXTS = %w[account global].freeze
-  FILTERED_REFERER_PATTERN = /q\[|search=|categories|merchants|tags|types|amount|status|start_date|end_date/.freeze
+  FILTERED_REFERER_PATTERN = /q\[|search=|categories|merchants|types|amount|status|start_date|end_date/.freeze
 
   def stream_redirect_to(path, notice: nil, alert: nil)
     custom_stream_redirect(path, notice: notice, alert: alert)

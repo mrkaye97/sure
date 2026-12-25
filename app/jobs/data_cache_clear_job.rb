@@ -5,7 +5,7 @@ class DataCacheClearJob < ApplicationJob
 
   # Market data is refreshed before anything is deleted: the holdings decide
   # which security prices are needed, and the account syncs must start with
-  # the refreshed exchange rates.
+  # the refreshed prices.
   #
   # A sync that is already running would have its freshly written balances
   # deleted, and sync_later would only join it, so the job waits for it.

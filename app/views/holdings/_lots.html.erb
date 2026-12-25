@@ -26,8 +26,6 @@
                     data: { turbo_frame: "_top" } do |f| %>
                 <%= f.money_field :total_cost_basis,
                       label: "Total paid for this lot",
-                      hide_currency: true,
-                      currency_value_override: lot.currency,
                       value: lot.manual_total_cost,
                       precision: lot.manual_total_cost_precision,
                       required: true,
