@@ -15,6 +15,6 @@ module PreviewGateable
   def require_preview_features!
     return if preview_features_enabled?
 
-    redirect_to root_path, alert: I18n.t("preview.not_enabled")
+    redirect_to root_path, alert: "This feature is in preview. Enable preview features in Settings → Preferences to try it."
   end
 end

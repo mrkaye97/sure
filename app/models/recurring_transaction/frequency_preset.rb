@@ -80,7 +80,7 @@ class RecurringTransaction
           was_once = persisted_once_schedule?(recurring)
           once_date = resolve_once_date(recurring, once_on, was_once)
           if once_date.nil?
-            recurring.errors.add(:base, I18n.t("recurring_transactions.create.due_date_required"))
+            recurring.errors.add(:base, "Enter the bill's next due date")
             return false
           end
 
@@ -88,7 +88,7 @@ class RecurringTransaction
           # paid row and generate a second, open one, so the change is refused.
           locked_on = was_once ? persisted_once_date(recurring) : current_once_date(recurring)
           if was_once && once_date != locked_on && settled_occurrence?(recurring, locked_on)
-            recurring.errors.add(:base, I18n.t("recurring_transactions.update.once_date_locked"))
+            recurring.errors.add(:base, "This payment is already recorded, so its date can't be moved.")
             return false
           end
         end
@@ -118,31 +118,29 @@ class RecurringTransaction
 
         case found.key
         when "monthly"
-          I18n.t("recurring_transactions.frequency.monthly", day: day_phrase(found.day_of_month))
+          "Monthly on the #{day_phrase(found.day_of_month)}"
         when "weekly"
-          I18n.t("recurring_transactions.frequency.weekly", weekday: weekday_name(found.weekday))
+          "Weekly on #{weekday_name(found.weekday)}"
         when "biweekly"
-          I18n.t("recurring_transactions.frequency.biweekly", weekday: weekday_name(found.weekday))
+          "Every 2 weeks on #{weekday_name(found.weekday)}"
         when "semimonthly"
-          I18n.t("recurring_transactions.frequency.semimonthly",
-                 first: day_phrase(found.day_of_month), second: day_phrase(found.second_day_of_month))
+          "Twice a month, the #{day_phrase(found.day_of_month)} and #{day_phrase(found.second_day_of_month)}"
         when "quarterly"
-          I18n.t("recurring_transactions.frequency.quarterly", day: day_phrase(found.day_of_month))
+          "Quarterly on the #{day_phrase(found.day_of_month)}"
         when "semiannual"
-          I18n.t("recurring_transactions.frequency.semiannual", day: day_phrase(found.day_of_month))
+          "Every 6 months on the #{day_phrase(found.day_of_month)}"
         when "annual"
-          I18n.t("recurring_transactions.frequency.annual",
-                 month: I18n.t("date.month_names")[found.month_of_year], day: day_phrase(found.day_of_month))
+          "Yearly on #{Date::MONTHNAMES[found.month_of_year]} #{day_phrase(found.day_of_month)}"
         when ONCE
           if found.once_on
-            I18n.t("recurring_transactions.frequency.once_on", date: I18n.l(found.once_on, format: :long))
+            "Once on #{found.once_on.strftime("%B %d, %Y")}"
           else
-            I18n.t("recurring_transactions.frequency.once")
+            "Once"
           end
         when INTERVAL
           interval_label(found)
         else
-          I18n.t("recurring_transactions.frequency.custom")
+          "Custom schedule"
         end
       end
 
@@ -381,27 +379,23 @@ class RecurringTransaction
         end
 
         def day_phrase(day)
-          return I18n.t("recurring_transactions.frequency.last_day") if day == RecurrenceRule::LAST
+          return "last day" if day == RecurrenceRule::LAST
 
           day.ordinalize
         end
 
         def weekday_name(weekday)
-          I18n.t("date.day_names")[weekday]
+          Date::DAYNAMES[weekday]
         end
 
         def interval_label(found)
           case found.interval_unit
           when "weekly"
-            I18n.t("recurring_transactions.frequency.every_n_weeks",
-                   interval: found.interval, weekday: weekday_name(found.weekday))
+            "Every #{found.interval} weeks on #{weekday_name(found.weekday)}"
           when "monthly"
-            I18n.t("recurring_transactions.frequency.every_n_months",
-                   interval: found.interval, day: day_phrase(found.day_of_month))
+            "Every #{found.interval} months on the #{day_phrase(found.day_of_month)}"
           when "yearly"
-            I18n.t("recurring_transactions.frequency.every_n_years",
-                   interval: found.interval, month: I18n.t("date.month_names")[found.month_of_year],
-                   day: day_phrase(found.day_of_month))
+            "Every #{found.interval} years on #{Date::MONTHNAMES[found.month_of_year]} #{day_phrase(found.day_of_month)}"
           end
         end
     end

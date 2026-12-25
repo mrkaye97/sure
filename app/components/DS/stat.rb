@@ -3,13 +3,13 @@
 # the chance a plan's money lasts. Use DS::DetailRow for a label and value
 # on one line.
 #
-#   <%= render DS::Stat.new(label: t(".fi_number"), value: money, hint: t(".explainer"), size: :xl) %>
+#   <%= render DS::Stat.new(label: "Fi number", value: money, hint: "Explainer", size: :xl) %>
 #
 # When the value is not a single figure, a sentence, say, pass it as a block
 # and it renders as given:
 #
-#   <%= render DS::Stat.new(label: t(".confident_year")) do |stat| %>
-#     <% stat.with_value { tag.p(t(".none"), class: "text-sm text-warning") } %>
+#   <%= render DS::Stat.new(label: "Confident year") do |stat| %>
+#     <% stat.with_value { tag.p("None", class: "text-sm text-warning") } %>
 #   <% end %>
 class DS::Stat < DesignSystemComponent
   SIZES = { lg: "text-2xl", xl: "text-3xl" }.freeze

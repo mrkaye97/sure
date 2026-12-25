@@ -19,7 +19,7 @@ class Import::ConfigurationsController < ApplicationController
   def update
     if @import.is_a?(MonarchImport)
       @import.apply_account_choices!(monarch_choices, target_accounts: monarch_target_accounts)
-      redirect_to import_path(@import), notice: t(".monarch_success")
+      redirect_to import_path(@import), notice: "Account choices saved."
     elsif params[:refresh_only]
       @import.update!(rows_to_skip: params.dig(:import, :rows_to_skip).to_i)
       redirect_to import_configuration_path(@import)
@@ -28,7 +28,7 @@ class Import::ConfigurationsController < ApplicationController
       @import.generate_rows_from_csv
       @import.reload.sync_mappings
 
-      redirect_to import_clean_path(@import), notice: t(".success")
+      redirect_to import_clean_path(@import), notice: "Import configured successfully."
     end
   rescue ActiveRecord::RecordInvalid => e
     message = e.record.errors.full_messages.to_sentence.presence || e.message

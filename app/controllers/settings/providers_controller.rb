@@ -7,8 +7,8 @@ class Settings::ProvidersController < ApplicationController
 
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.bank_sync"), nil ]
+      [ "Home", root_path ],
+      [ "Bank Sync", nil ]
     ]
 
     prepare_show_context
@@ -68,9 +68,9 @@ class Settings::ProvidersController < ApplicationController
       # Reload provider configurations if needed
       reload_provider_configs(updated_fields)
 
-      redirect_to settings_providers_path, notice: t(".updated_successfully")
+      redirect_to settings_providers_path, notice: "Provider settings updated successfully"
     else
-      redirect_to settings_providers_path, notice: t(".no_changes")
+      redirect_to settings_providers_path, notice: "No changes were made"
     end
   rescue => error
     Rails.logger.error("Failed to update provider settings: #{error.class} - #{error.message}")
@@ -89,11 +89,11 @@ class Settings::ProvidersController < ApplicationController
       .update_all(last_sync_all_attempted_at: now, updated_at: now)
 
     if updated_count.zero?
-      return redirect_to settings_providers_path, notice: t("settings.providers.sync_all_recently")
+      return redirect_to settings_providers_path, notice: "Sync already in progress. Try again in a moment."
     end
 
     SyncAllProvidersJob.perform_later(family.id)
-    redirect_to settings_providers_path, notice: t("settings.providers.sync_all_in_progress")
+    redirect_to settings_providers_path, notice: "Syncing all connected providers…"
   end
 
   def sync
@@ -107,8 +107,7 @@ class Settings::ProvidersController < ApplicationController
     scheduled = items.reject(&:syncing?)
     scheduled.each(&:sync_later)
 
-    notice_key = scheduled.any? ? "settings.providers.sync_provider_in_progress" : "settings.providers.sync_provider_no_items"
-    redirect_to settings_providers_path, notice: t(notice_key)
+    redirect_to settings_providers_path, notice: scheduled.any? ? "Sync started." : "No connections available to sync."
   end
 
   def connect_form
@@ -129,7 +128,7 @@ class Settings::ProvidersController < ApplicationController
     config = Provider::ConfigurationRegistry.all.find { |c| c.provider_key.to_s == provider_key }
     if config
       unless Current.user.manages_instance_settings?
-        return redirect_to settings_providers_path, alert: t("settings.providers.not_authorized")
+        return redirect_to settings_providers_path, alert: "Not authorized"
       end
 
       @panel_title           = Provider::Metadata.for(provider_key)[:name] || provider_key.titleize
@@ -137,9 +136,9 @@ class Settings::ProvidersController < ApplicationController
       return render :connect_form
     end
 
-    redirect_to settings_providers_path, alert: t("settings.providers.not_found")
+    redirect_to settings_providers_path, alert: "Provider not found."
   rescue ActiveRecord::Encryption::Errors::Configuration
-    redirect_to settings_providers_path, alert: t("settings.providers.encryption_error.title")
+    redirect_to settings_providers_path, alert: "Encryption keys missing"
   end
 
   private
@@ -160,7 +159,7 @@ class Settings::ProvidersController < ApplicationController
     def ensure_admin
       return if Current.user.admin?
 
-      redirect_to root_path, alert: t("settings.providers.not_authorized")
+      redirect_to root_path, alert: "Not authorized"
     end
 
     # Registry-driven configurations (e.g. Plaid) are stored in the global
@@ -168,7 +167,7 @@ class Settings::ProvidersController < ApplicationController
     def ensure_instance_settings_manager
       return if Current.user.manages_instance_settings?
 
-      redirect_to settings_providers_path, alert: t("settings.providers.not_authorized")
+      redirect_to settings_providers_path, alert: "Not authorized"
     end
 
     def set_encryption_warning_context

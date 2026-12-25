@@ -15,7 +15,7 @@ class RetirementPlansController < ApplicationController
       @simulation = @retirement_plan.simulation(as_of: @as_of)
     end
 
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.plan"), plan_path ], [ t("breadcrumbs.retirement_plan"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Plan", plan_path ], [ "Retirement planner", nil ] ]
     @milestones = @simulation ? @retirement_plan.milestones(as_of: @as_of, simulation: @simulation) : []
     # Left out of the figures for want of an exchange rate: an expense left
     # out makes the plan look better than it is, so the page says so.
@@ -47,9 +47,9 @@ class RetirementPlansController < ApplicationController
   def update
     if save_settings
       respond_to do |format|
-        format.html { redirect_back_or_to retirement_plan_path, notice: t(".success") }
+        format.html { redirect_back_or_to retirement_plan_path, notice: "Financial independence settings saved" }
         format.turbo_stream do
-          flash[:notice] = t(".success")
+          flash[:notice] = "Financial independence settings saved"
           render turbo_stream: turbo_stream.action(:redirect, request.referer || retirement_plan_path)
         end
       end

@@ -52,7 +52,7 @@ class PagesController < ApplicationController
     @just_hidden_section = params[:hidden_section]
     @just_shown_section = params[:shown_section]
 
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.dashboard"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Dashboard", nil ] ]
   end
 
   def update_preferences
@@ -142,7 +142,7 @@ class PagesController < ApplicationController
         "cashflow_sankey" => -> {
           {
             key: "cashflow_sankey",
-            title: "pages.dashboard.cashflow_sankey.title",
+            title: "Cashflow",
             partial: "pages/dashboard/cashflow_sankey",
             layout: section_layout("cashflow_sankey"),
             locals: { sankey_data: cashflow_sankey_data, period: @period },
@@ -154,7 +154,7 @@ class PagesController < ApplicationController
           accounts = dashboard_income_statement.eligible_accounts
           {
             key: "money_flow",
-            title: "pages.dashboard.money_flow.title",
+            title: "Money In / Out",
             partial: "pages/dashboard/money_flow",
             layout: section_layout("money_flow"),
             locals: {
@@ -174,7 +174,7 @@ class PagesController < ApplicationController
         "spending_trend" => -> {
           {
             key: "spending_trend",
-            title: "pages.dashboard.spending_trend.title",
+            title: "Spending",
             partial: "pages/dashboard/spending_trend",
             layout: section_layout("spending_trend"),
             locals: {
@@ -189,7 +189,7 @@ class PagesController < ApplicationController
           outflows_data = build_outflows_donut_data(dashboard_net_totals)
           {
             key: "outflows_donut",
-            title: "pages.dashboard.outflows_donut.title",
+            title: "Outflows",
             partial: "pages/dashboard/outflows_donut",
             layout: section_layout("outflows_donut"),
             locals: { outflows_data: outflows_data, period: @period },
@@ -201,7 +201,7 @@ class PagesController < ApplicationController
           accounts = dashboard_income_statement.eligible_accounts
           {
             key: "cashflow_donut",
-            title: "pages.dashboard.cashflow_donut.title",
+            title: "Cash Flow Rings",
             partial: "pages/dashboard/cashflow_donut",
             layout: section_layout("cashflow_donut"),
             locals: {
@@ -218,7 +218,7 @@ class PagesController < ApplicationController
         "investment_summary" => -> {
           {
             key: "investment_summary",
-            title: "pages.dashboard.investment_summary.title",
+            title: "Investments",
             partial: "pages/dashboard/investment_summary",
             layout: section_layout("investment_summary"),
             locals: { investment_statement: @investment_statement, period: @period },
@@ -229,7 +229,7 @@ class PagesController < ApplicationController
         "net_worth_chart" => -> {
           {
             key: "net_worth_chart",
-            title: "pages.dashboard.net_worth_chart.title",
+            title: "Net Worth",
             partial: "pages/dashboard/net_worth_chart",
             layout: section_layout("net_worth_chart"),
             locals: { balance_sheet: @balance_sheet, period: @period },
@@ -240,7 +240,7 @@ class PagesController < ApplicationController
         "balance_sheet" => -> {
           {
             key: "balance_sheet",
-            title: "pages.dashboard.balance_sheet.title",
+            title: "Balance Sheet",
             partial: "pages/dashboard/balance_sheet",
             layout: section_layout("balance_sheet"),
             locals: { balance_sheet: @balance_sheet },
@@ -341,7 +341,7 @@ class PagesController < ApplicationController
       # Central Cash Flow node, sized to whichever side is larger so a deficit
       # (outflows above income) still balances, as IncomeStatement::Sankey does
       capacity = [ total_income, (total_expense + total_invested).round(2) ].max
-      cash_flow_idx = add_node.call("cash_flow_node", t("pages.dashboard.cashflow_preview.node_labels.cash_flow"), capacity, 100.0, "var(--color-success)")
+      cash_flow_idx = add_node.call("cash_flow_node", "Cash Flow", capacity, 100.0, "var(--color-success)")
 
       # Build netted subcategory data from raw totals
       net_subcategories_by_parent = build_net_subcategories(expense_totals, income_totals)
@@ -373,7 +373,7 @@ class PagesController < ApplicationController
       # Money moved into investments, for a family that does not count it as spending
       if total_invested.positive?
         percentage = capacity.zero? ? 0 : (total_invested / capacity * 100).round(1)
-        idx = add_node.call("invested_node", t("pages.dashboard.cashflow_preview.node_labels.invested"), total_invested, percentage, IncomeStatement::Sankey::INVESTED_COLOR)
+        idx = add_node.call("invested_node", "Invested", total_invested, percentage, IncomeStatement::Sankey::INVESTED_COLOR)
         links << { source: cash_flow_idx, target: idx, value: total_invested, color: IncomeStatement::Sankey::INVESTED_COLOR, percentage: percentage }
       end
 
@@ -381,12 +381,12 @@ class PagesController < ApplicationController
       net = (total_income - total_expense - total_invested).round(2)
       if net.positive?
         percentage = total_income.zero? ? 0 : (net / total_income * 100).round(1)
-        idx = add_node.call("surplus_node", t("pages.dashboard.cashflow_preview.node_labels.surplus"), net, percentage, "var(--color-success)")
+        idx = add_node.call("surplus_node", "Surplus", net, percentage, "var(--color-success)")
         links << { source: cash_flow_idx, target: idx, value: net, color: "var(--color-success)", percentage: percentage }
       elsif net.negative?
         deficit = net.abs
         percentage = capacity.zero? ? 0 : (deficit / capacity * 100).round(1)
-        idx = add_node.call("deficit_node", t("pages.dashboard.cashflow_preview.node_labels.deficit"), deficit, percentage, "var(--color-destructive)")
+        idx = add_node.call("deficit_node", "Deficit", deficit, percentage, "var(--color-destructive)")
         links << { source: idx, target: cash_flow_idx, value: deficit, color: "var(--color-destructive)", percentage: percentage }
       end
 
@@ -554,9 +554,9 @@ class PagesController < ApplicationController
       # "unused"/"overage" are the donut controller's special segment ids:
       # colours pass through untouched, unused sorts last and overage first.
       if net.positive?
-        outflows << cashflow_donut_balance_segment("unused", t("pages.dashboard.cashflow_donut.left"), net, ring_total, "var(--budget-unused-fill)", "piggy-bank", net_totals.currency)
+        outflows << cashflow_donut_balance_segment("unused", "Left to spend", net, ring_total, "var(--budget-unused-fill)", "piggy-bank", net_totals.currency)
       elsif net.negative?
-        inflows << cashflow_donut_balance_segment("overage", t("pages.dashboard.cashflow_donut.over"), net.abs, ring_total, "var(--color-destructive)", "trending-down", net_totals.currency)
+        inflows << cashflow_donut_balance_segment("overage", "Over income", net.abs, ring_total, "var(--color-destructive)", "trending-down", net_totals.currency)
       end
 
       {
@@ -736,7 +736,7 @@ class PagesController < ApplicationController
       previous_header_series = comparison_series.first
       comparisons = comparison_periods.zip(comparison_series).map do |period, series|
         {
-          label: I18n.l(period.start_date, format: :month_year).capitalize,
+          label: period.start_date.strftime("%B %Y").capitalize,
           series: fold_extra_days(series, axis_days)
         }
       end
@@ -765,7 +765,7 @@ class PagesController < ApplicationController
         current_total: Money.new(current_total, currency),
         previous_total: Money.new(previous_total, currency),
         delta: Money.new(current_total - previous_total, currency),
-        previous_label: I18n.l(previous_month_start, format: :month_year).capitalize,
+        previous_label: previous_month_start.strftime("%B %Y").capitalize,
         previous_comparison_day: previous_comparison_day,
         date_range_short: spending_trend_compact_date_range(current_period),
         category_options: category_filter.options,
@@ -780,22 +780,17 @@ class PagesController < ApplicationController
       date_range = period.date_range
 
       if date_range.begin == date_range.end
-        t("pages.dashboard.spending_trend.date_range_short_single",
-          date: I18n.l(date_range.begin, format: :short),
-          year: date_range.end.year)
+        "#{date_range.begin.strftime("%b %d")}, #{date_range.end.year}"
       else
-        t("pages.dashboard.spending_trend.date_range_short",
-          start_date: I18n.l(date_range.begin, format: :short),
-          end_day: date_range.end.day,
-          year: date_range.end.year)
+        "#{date_range.begin.strftime("%b %d")} - #{date_range.end.day}, #{date_range.end.year}"
       end
     end
 
-    # Localized tick labels, one per axis day. The axis always spans exactly
+    # Tick labels, one per axis day. The axis always spans exactly
     # the selected month, so labels never roll into the previous month.
     def spending_trend_axis_labels(month_start, days)
       (1..days).map do |day|
-        I18n.l(month_start + (day - 1), format: :short)
+        (month_start + (day - 1)).strftime("%b %d")
       end
     end
 
@@ -827,7 +822,7 @@ class PagesController < ApplicationController
           day: (date - period.start_date).to_i + 1,
           value: cumulative.to_f.round(2),
           date: date.iso8601,
-          date_formatted: I18n.l(date, format: :short)
+          date_formatted: date.strftime("%b %d")
         }
       end
     end
@@ -851,13 +846,11 @@ class PagesController < ApplicationController
 
         {
           date: month_start,
-          label: I18n.l(month_start, format: :short_month_year),
+          label: month_start.strftime("%b %Y"),
           # Fallback for the axis when the full label does not fit its band.
-          # `short_month_year` is only short in some locales — "Mar 2026" in
-          # English, but "Mar de 2026" in ca/es/pt, which is wide enough to
-          # collide with its neighbours on a phone. The bar chart measures the
-          # rendered labels and drops to this when they overlap.
-          short_label: I18n.l(month_start, format: "%b"),
+          # The bar chart measures the rendered labels and drops to this when they
+          # overlap.
+          short_label: month_start.strftime("%b"),
           income: totals.fetch(:income, 0).to_f.round(2),
           expense: totals.fetch(:expense, 0).to_f.round(2),
           highlighted: month_start == selected_month,

@@ -38,15 +38,8 @@ system. Partials use an underscore prefix; shared partials live in
 - Pass data through `data-*-value` attributes rather than inline JavaScript. Use
   Stimulus targets rather than manual `getElementById` lookups.
 
-## Localization
+## User-facing text
 
-Use `t()` for all user-facing strings and update the corresponding locale files
-under `config/locales/`. Follow the feature's existing locale organization; there
-is no requirement to put every new key in a single `en.yml`.
-
-Use descriptive, hierarchical keys such as `accounts.index.title` and
-`components.transaction_details.show_details`. Group related keys together; use
-interpolation (`t("users.greeting", name: user.name)`) and Rails pluralization
-(`t("transactions.count", count: count)`) for dynamic text. Keep examples localized
-too. Configure missing translations to raise during development; do not assume that this option is currently enabled in the
-checked-in environment configuration.
+The app is English only. Write text inline in the template or Ruby code, and use
+`pluralize` for counts and `strftime` for dates. `config/locales/en.yml` only
+holds the validation messages and attribute names Rails looks up itself.

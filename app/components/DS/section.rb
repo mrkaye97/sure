@@ -4,7 +4,7 @@ class DS::Section < DesignSystemComponent
   # overview, whose notices, review queues and bill sections each built it by
   # hand (#3957).
   #
-  #   <%= render DS::Section.new(title: t(".needs_review"), count: rows.size) do |section| %>
+  #   <%= render DS::Section.new(title: "Needs review", count: rows.size) do |section| %>
   #     <% section.with_aside { tag.p(total, class: "text-xs text-secondary") } %>
   #     <% rows.each do |row| %>...<% end %>
   #   <% end %>

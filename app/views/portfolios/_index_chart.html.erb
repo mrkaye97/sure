@@ -13,7 +13,7 @@
     chart rather than replacing it -- the two answer different questions. %>
 <div id="portfolio-index-chart">
   <div class="space-y-2 px-4">
-    <p class="text-sm text-secondary"><%= flows_known ? t("portfolios.index_chart.explainer") : t("portfolios.index_chart.explainer_value_return") %></p>
+    <p class="text-sm text-secondary"><%= flows_known ? "Rebased to 100 at the start of the period, with the effect of money you paid in or took out removed. A level of 121 means a 21% return." : "Rebased to 100 at the start of the period. Some accounts have no record of the money paid into or taken out of them, so that money is not removed and moves this line. A level of 121 means the value rose 21%." %></p>
   </div>
 
   <div

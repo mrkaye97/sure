@@ -67,7 +67,7 @@
     <%= select_tag :per_page,
                    options_for_select(User::TRANSACTIONS_PER_PAGE_OPTIONS, pagy.limit),
                    data: { controller: "selectable-link" },
-                   aria: { label: t(".per_page") },
+                   aria: { label: "Rows per page" },
                    class: "py-1.5 pr-8 text-sm text-primary font-medium bg-container-inset border border-secondary rounded-lg focus:border-secondary focus:ring-secondary focus-visible:ring-secondary" %>
   </div>
 </nav>

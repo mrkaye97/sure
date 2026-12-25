@@ -5,7 +5,7 @@
              accountable_type: "Depository" %>
 <% else %>
   <%= render DS::Dialog.new do |dialog| %>
-    <% dialog.with_header(title: t(".title")) %>
+    <% dialog.with_header(title: "Enter account balance") %>
     <% dialog.with_body do %>
       <%= render "depositories/form", account: @account, url: depositories_path %>
     <% end %>

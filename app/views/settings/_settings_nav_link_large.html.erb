@@ -4,7 +4,7 @@
     <%= icon("arrow-left") %>
   <% end %>
   <div class="<%= "grow" if direction == "next" %> <%= "text-right" if direction == "previous" %>">
-    <span class="block text-sm text-secondary"><%= t(".#{direction}") %></span>
+    <span class="block text-sm text-secondary"><%= direction == "next" ? "Next" : "Back" %></span>
     <span class="block text-sm font-medium text-primary"><%= title %></span>
   </div>
   <% if direction == 'next' %>
@@ -18,14 +18,14 @@
     <% if direction == 'previous' %>
       <div class="flex items-center gap-3">
         <%= icon("arrow-left") %>
-        <span class="text-sm text-secondary"><%= t("settings.settings_nav_link_large.previous") %></span>
+        <span class="text-sm text-secondary">Back</span>
       </div>
       <div>
         <span class="text-sm font-medium text-primary"><%= title %></span>
       </div>
     <% else %>
       <div>
-        <span class="text-sm text-secondary"><%= t("settings.settings_nav_link_large.next") %></span>
+        <span class="text-sm text-secondary">Next</span>
       </div>
       <div class="flex items-center gap-3">
         <span class="text-sm font-medium text-primary"><%= title %></span>

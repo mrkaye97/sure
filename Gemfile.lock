@@ -265,8 +265,6 @@ GEM
     hashdiff (1.2.0)
     heapy (0.2.0)
       thor
-    highline (3.1.2)
-      reline
     hotwire-livereload (2.0.0)
       actioncable (>= 7.0.0)
       listen (>= 3.0.0)
@@ -284,17 +282,6 @@ GEM
       multi_xml (>= 0.5.2)
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
-    i18n-tasks (1.0.15)
-      activesupport (>= 4.0.2)
-      ast (>= 2.1.0)
-      erubi
-      highline (>= 2.0.0)
-      i18n
-      parser (>= 3.2.2.1)
-      rails-i18n
-      rainbow (>= 2.2.2, < 4.0)
-      ruby-progressbar (~> 1.8, >= 1.8.1)
-      terminal-table (>= 1.5.1)
     image_processing (2.2.2)
     importmap-rails (2.1.0)
       actionpack (>= 6.0.0)
@@ -471,9 +458,6 @@ GEM
     rails-html-sanitizer (1.7.2)
       loofah (~> 2.25, >= 2.25.3)
       nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
-    rails-i18n (8.1.0)
-      i18n (>= 0.7, < 2)
-      railties (>= 8.0.0, < 9)
     rails-settings-cached (2.9.6)
       activerecord (>= 5.0.0)
       railties (>= 5.0.0)
@@ -617,8 +601,6 @@ GEM
     tailwindcss-ruby (4.1.8-x86_64-darwin)
     tailwindcss-ruby (4.1.8-x86_64-linux-gnu)
     tailwindcss-ruby (4.1.8-x86_64-linux-musl)
-    terminal-table (4.0.0)
-      unicode-display_width (>= 1.1.1, < 4)
     thor (1.5.0)
     timeout (0.6.1)
     trailblazer-option (0.1.2)
@@ -700,7 +682,6 @@ DEPENDENCIES
   hotwire-livereload
   hotwire_combobox
   httparty
-  i18n-tasks
   image_processing (>= 2.2.1)
   importmap-rails
   inline_svg

@@ -20,8 +20,8 @@
         attribute it renders empty on most bills, and being required, browsers
         then refuse to submit the form at all. %>
     <%= f.text_field :name,
-          label: income ? t(".income_name_label") : t(".name_label"),
-          placeholder: income ? t(".income_name_placeholder") : t(".name_placeholder"),
+          label: income ? "Source" : "Name",
+          placeholder: income ? "Employer, client, side gig" : "Rent, PG&E, Netflix",
           value: recurring_transaction.display_name,
           autofocus: true,
           required: true %>
@@ -30,7 +30,7 @@
       <%# The money field every other form uses, currency picker included: a
           new bill takes the currency picked here, like a transaction does. %>
       <%= f.money_field :amount,
-            label: income ? t(".income_amount_label") : t(".amount_label"),
+            label: income ? "Amount per paycheck" : "Amount",
             input_class: "privacy-sensitive privacy-sensitive-interactive",
             value: recurring_transaction.amount&.abs,
             default_currency: Current.family.currency,
@@ -38,7 +38,7 @@
             min: 0,
             required: true %>
       <%= f.date_field :first_due_on,
-            label: income ? t(".income_due_on_label") : t(".first_due_on_label"),
+            label: income ? "Next payday" : "Next due",
             value: recurring_transaction.first_due_on,
             required: true %>
     <% else %>
@@ -51,21 +51,21 @@
         <%# The currency shows but stays put: it shapes the schedule and the
             payments already matched to it. %>
         <%= f.money_field :amount,
-              label: income ? t(".income_amount_label") : t(".amount_label"),
+              label: income ? "Amount per paycheck" : "Amount",
               input_class: "privacy-sensitive privacy-sensitive-interactive",
               value: recurring_transaction.amount&.abs,
               disable_currency: true,
               step: RecurringTransaction.amount_step(recurring_transaction.currency),
               min: 0,
               required: true %>
-        <p class="text-xs text-secondary"><%= income ? t(".income_amount_edit_hint") : t(".amount_edit_hint") %></p>
+        <p class="text-xs text-secondary"><%= income ? "Applies to paydays from now on. Anything already due keeps the amount it was." : "Applies to bills due from now on. Anything already due keeps the amount it was." %></p>
       </div>
     <% end %>
 
     <%= f.collection_select :account_id,
           Current.user.accessible_accounts.visible.alphabetically.with_logo_data,
           :id, :name,
-          { label: income ? t(".income_account_label") : t(".account_label"), include_blank: t(".account_blank"),
+          { label: income ? "Deposits into" : "Paid from", include_blank: "Any account",
             variant: :logo, searchable: true } %>
 
     <%# Which kind this is was decided by the entry point that opened the
@@ -92,7 +92,7 @@
     <div class="space-y-2" data-controller="frequency-fields">
       <%= f.select :frequency_preset,
             frequency_preset_options(recurring_transaction),
-            { label: income ? t(".income_frequency_label") : t(".frequency_label") },
+            { label: income ? "How often you're paid" : "How often" },
             { data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
 
       <%# Every N weeks, months or years, for the cadences no preset names.
@@ -101,14 +101,14 @@
       <div data-frequency-fields-target="group" data-presets="interval" class="hidden">
         <div class="grid grid-cols-2 gap-3">
           <%= f.number_field :frequency_interval,
-                label: t(".frequency_interval_label"),
+                label: "Repeats every",
                 value: recurring_transaction.frequency_interval.presence || 2,
                 min: 1,
                 max: RecurringTransaction::FrequencyPreset::MAX_INTERVAL,
                 step: 1 %>
           <%= f.select :frequency_interval_unit,
                 frequency_interval_unit_options,
-                { label: t(".frequency_interval_unit_label"),
+                { label: "Unit",
                   selected: recurring_transaction.frequency_interval_unit.presence || "monthly" },
                 { data: { frequency_fields_target: "unit", action: "change->frequency-fields#update" } } %>
         </div>
@@ -119,37 +119,37 @@
             "every 3 weeks" asks for a weekday and "every 2 months" a day. %>
         <div class="grid grid-cols-2 gap-3">
           <div data-frequency-fields-target="group" data-presets="monthly,semimonthly,quarterly,semiannual,annual" data-units="monthly,yearly" class="hidden">
-            <%= f.select :frequency_day_of_month, frequency_day_options, { label: t(".frequency_day_label") } %>
+            <%= f.select :frequency_day_of_month, frequency_day_options, { label: "On day" } %>
           </div>
           <div data-frequency-fields-target="group" data-presets="semimonthly" class="hidden">
-            <%= f.select :frequency_second_day_of_month, frequency_day_options, { label: t(".frequency_second_day_label") } %>
+            <%= f.select :frequency_second_day_of_month, frequency_day_options, { label: "And day" } %>
           </div>
           <div data-frequency-fields-target="group" data-presets="weekly,biweekly" data-units="weekly" class="hidden">
-            <%= f.select :frequency_weekday, frequency_weekday_options, { label: t(".frequency_weekday_label") } %>
+            <%= f.select :frequency_weekday, frequency_weekday_options, { label: "On" } %>
           </div>
           <div data-frequency-fields-target="group" data-presets="annual" data-units="yearly" class="hidden">
-            <%= f.select :frequency_month_of_year, frequency_month_options, { label: t(".frequency_month_label") } %>
+            <%= f.select :frequency_month_of_year, frequency_month_options, { label: "In" } %>
           </div>
         </div>
 
         <div data-frequency-fields-target="group" data-presets="once" class="hidden">
           <%= f.date_field :frequency_once_on,
-                label: income ? t(".income_once_on_label") : t(".once_on_label"),
+                label: income ? "On" : "Due on",
                 value: recurring_transaction.frequency_once_on || recurring_transaction.anchor_date || recurring_transaction.next_expected_date,
                 required: true %>
-          <p class="text-xs text-secondary mt-1"><%= income ? t(".income_once_hint") : t(".once_hint") %></p>
+          <p class="text-xs text-secondary mt-1"><%= income ? "Arrives once, on this date. It will not repeat. Mark the transaction as one-time to keep it out of your averages." : "Due once, on this date. It will not repeat. Mark the transaction as one-time to keep it out of your averages." %></p>
         </div>
 
         <div data-frequency-fields-target="group" data-presets="monthly,weekly,biweekly,semimonthly,quarterly,semiannual,annual,interval,custom" class="hidden">
-          <p class="text-xs text-secondary"><%= income ? t(".income_frequency_hint") : t(".frequency_hint") %></p>
+          <p class="text-xs text-secondary"><%= income ? "How often you're paid. Pick the day details to match your payday." : "How often this bill comes due. Pick the day details to match your statement." %></p>
         </div>
       <% else %>
         <%# A new series' day details derive from its first date. %>
         <div data-frequency-fields-target="group" data-presets="monthly,weekly,biweekly,semimonthly,quarterly,semiannual,annual,interval,custom" class="hidden">
-          <p class="text-xs text-secondary"><%= income ? t(".income_frequency_new_hint") : t(".frequency_new_hint") %></p>
+          <p class="text-xs text-secondary"><%= income ? "The payday details come from the date above. You can refine the schedule after saving." : "The day details come from the due date above. You can refine the schedule after saving." %></p>
         </div>
         <div data-frequency-fields-target="group" data-presets="once" class="hidden">
-          <p class="text-xs text-secondary"><%= income ? t(".income_once_new_hint") : t(".once_new_hint") %></p>
+          <p class="text-xs text-secondary"><%= income ? "Arrives once, on the date above. It will not repeat. Mark the transaction as one-time to keep it out of your averages." : "Due once, on the date above. It will not repeat. Mark the transaction as one-time to keep it out of your averages." %></p>
         </div>
       <% end %>
     </div>
@@ -160,33 +160,33 @@
           narrow for either. %>
       <div class="space-y-3" data-controller="frequency-fields">
         <%= f.select :bill_type,
-              %w[bill subscription installment other].map { |type| [ t("bills.all.types.#{type}"), type ] },
-              { label: t(".bill_type_label") },
+              %w[bill subscription installment other].map { |type| [ type == "installment" ? "Installment plan" : type.humanize, type ] },
+              { label: "Kind" },
               { data: { frequency_fields_target: "preset", action: "change->frequency-fields#update" } } %>
         <%= render DS::CategorySelect.new(
               form: f,
               categories: Current.family.categories.alphabetically_by_hierarchy.to_a,
               selected_id: recurring_transaction.category_id,
-              blank_label: t(".category_blank"),
+              blank_label: "No category",
               locked: Current.family.categories_locked?
             ) %>
 
         <div data-frequency-fields-target="group" data-presets="installment" class="hidden">
           <%= f.number_field :end_after_count,
-                label: t(".installment_count_label"),
+                label: "Number of payments",
                 min: 2, step: 1 %>
-          <p class="text-xs text-secondary mt-1"><%= t(".installment_count_hint") %></p>
+          <p class="text-xs text-secondary mt-1">The plan ends after this many payments and shows its progress until then.</p>
         </div>
       </div>
 
       <% if recurring_transaction.typed_subscription? %>
         <div class="space-y-2">
           <div class="grid grid-cols-3 gap-3">
-            <%= f.date_field :renews_on, label: t(".renews_on_label") %>
-            <%= f.date_field :trial_ends_on, label: t(".trial_ends_on_label") %>
-            <%= f.date_field :cancelled_on, label: t(".cancelled_on_label") %>
+            <%= f.date_field :renews_on, label: "Renews" %>
+            <%= f.date_field :trial_ends_on, label: "Trial ends" %>
+            <%= f.date_field :cancelled_on, label: "Cancelled" %>
           </div>
-          <p class="text-xs text-secondary"><%= t(".cancelled_on_hint") %></p>
+          <p class="text-xs text-secondary">Recording the date is for your own reference. Pause the bill to stop future ones appearing.</p>
         </div>
       <% end %>
     <% end %>
@@ -198,51 +198,51 @@
             form: f,
             categories: Current.family.categories.alphabetically_by_hierarchy.to_a,
             selected_id: recurring_transaction.category_id,
-            blank_label: t(".category_blank"),
+            blank_label: "No category",
             locked: Current.family.categories_locked?
           ) %>
     <% end %>
 
-    <%= render DS::Disclosure.new(title: t(".more_options")) do %>
+    <%= render DS::Disclosure.new(title: "More options") do %>
       <div class="space-y-4 pt-2">
       <% unless income %>
         <div class="space-y-2">
           <%= f.text_field :payment_url,
-                label: t(".payment_url_label"),
-                placeholder: t(".payment_url_placeholder"),
+                label: "Payment link",
+                placeholder: "bank.example.com/pay",
                 inputmode: "url" %>
-          <p class="text-xs text-secondary"><%= t(".payment_url_hint") %></p>
+          <p class="text-xs text-secondary">Where you go to pay this bill. Opens in a new tab from your recurring and upcoming lists.</p>
         </div>
 
         <div class="space-y-2">
           <%= f.text_field :bank_reference,
-                label: t(".bank_reference_label"),
-                placeholder: t(".bank_reference_placeholder") %>
-          <p class="text-xs text-secondary"><%= t(".bank_reference_hint") %></p>
+                label: "Bank reference",
+                placeholder: "Contract or customer number" %>
+          <p class="text-xs text-secondary">A stable token from the payment note (Verwendungszweck). Payments on this account whose note contains it match this bill whatever the amount or date, unless the payment carries a different merchant than a merchant-bound bill. Use something distinctive, at least 3 characters.</p>
         </div>
 
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-sm font-medium text-primary"><%= t(".reference_only_label") %></p>
-            <p class="text-xs text-secondary"><%= t(".reference_only_hint") %></p>
+            <p class="text-sm font-medium text-primary">Match by reference only</p>
+            <p class="text-xs text-secondary">Ignore the bill's name and the payee; only payments whose note contains the reference match. Needs a bank reference.</p>
           </div>
           <%= f.toggle :reference_only %>
         </div>
 
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="text-sm font-medium text-primary"><%= t(".autopay_label") %></p>
-            <p class="text-xs text-secondary"><%= t(".autopay_hint") %></p>
+            <p class="text-sm font-medium text-primary">Pays automatically</p>
+            <p class="text-xs text-secondary">Keep it on your bills list, but stop treating it as something to do.</p>
           </div>
           <%= f.toggle :autopay %>
         </div>
       <% end %>
       <div class="space-y-2">
         <%= f.text_area :notes,
-              label: t(".notes_label"),
-              placeholder: income ? t(".income_notes_placeholder") : t(".notes_placeholder"),
+              label: "Notes",
+              placeholder: income ? "Direct deposit, splits across two accounts" : "Account 4821, charged to the Amex",
               rows: 2 %>
-        <p class="text-xs text-secondary"><%= income ? t(".income_notes_hint") : t(".notes_hint") %></p>
+        <p class="text-xs text-secondary"><%= income ? "Anything worth remembering about this income." : "Anything you want in front of you when paying. Shown on the bill." %></p>
       </div>
       </div>
     <% end %>
@@ -251,13 +251,13 @@
       <label class="flex items-start gap-2 cursor-pointer">
         <%= check_box_tag :apply_to_siblings, "1", false, class: "checkbox checkbox--light mt-0.5" %>
         <span class="text-sm text-primary">
-          <%= t(".apply_to_siblings", count: sibling_count, name: recurring_transaction.display_name) %>
+          <%= sibling_count == 1 ? "Also use this link for the other #{recurring_transaction.display_name} bill" : "Also use this link for the other #{sibling_count} #{recurring_transaction.display_name} bills" %>
         </span>
       </label>
     <% end %>
   </section>
 
   <section>
-    <%= f.submit income ? t(".submit_income") : t(".submit") %>
+    <%= f.submit income ? "Save income" : "Save bill" %>
   </section>
 <% end %>

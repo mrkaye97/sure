@@ -35,7 +35,7 @@
   <td class="py-3 px-2 text-sm text-secondary">
     <div class="whitespace-nowrap"><%= auto_match_date(transfer.date) %></div>
     <% if (days_apart = auto_match_days_apart(transfer)) %>
-      <div class="text-xs text-secondary whitespace-nowrap"><%= t("auto_matches.table.days_apart", count: days_apart) %></div>
+      <div class="text-xs text-secondary whitespace-nowrap"><%= pluralize(days_apart, "day") %> apart</div>
     <% end %>
   </td>
   <td class="py-3 px-2 text-sm text-right">
@@ -46,7 +46,7 @@
         href: transfer_path(transfer, transfer: { status: "confirmed" }),
         method: :patch,
         data: { turbo: false },
-        aria: { label: t("transactions.transfer_match.confirm_match") }
+        aria: { label: "Confirm match" }
       ) %>
 
       <%= render DS::Button.new(
@@ -55,7 +55,7 @@
         href: transfer_path(transfer, transfer: { status: "rejected" }),
         method: :patch,
         data: { turbo: false },
-        aria: { label: t("transactions.transfer_match.reject_match") }
+        aria: { label: "Reject match" }
       ) %>
     </div>
   </td>

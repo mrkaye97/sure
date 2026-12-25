@@ -23,7 +23,7 @@ class Loan::ExtraRepaymentTest < ActiveSupport::TestCase
       assert_not extra.valid?, "#{input.inspect} must be refused"
       assert_not extra.applied?
       assert_nil extra.amount
-      assert_equal [ I18n.t("loans.tabs.extra_repayments.invalid_amount") ], extra.errors[:amount]
+      assert_equal [ "Enter an amount of zero or more, in digits." ], extra.errors[:amount]
     end
   end
 
@@ -72,7 +72,7 @@ class Loan::ExtraRepaymentTest < ActiveSupport::TestCase
 
       assert_not extra.valid?, "#{input.inspect} must be refused"
       assert_not extra.applied?
-      assert_equal [ I18n.t("loans.tabs.extra_repayments.invalid_frequency") ], extra.errors[:frequency]
+      assert_equal [ "Choose weekly, fortnightly or monthly." ], extra.errors[:frequency]
     end
   end
 end

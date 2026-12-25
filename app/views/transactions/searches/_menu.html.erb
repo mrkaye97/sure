@@ -38,7 +38,7 @@
         <div>
           <% if filtered %>
             <%= render DS::Link.new(
-            text: t(".clear_filters"),
+            text: "Clear filters",
             variant: "ghost",
             href: clear_filters_path || transactions_path(clear_filters: true),
             frame: "_top",
@@ -47,8 +47,8 @@
         </div>
 
         <div>
-          <%= render DS::Button.new(text: t(".cancel"), type: "button", variant: "ghost", data: { action: "DS--popover#close" }) %>
-          <%= render DS::Button.new(text: t(".apply"), type: :submit) %>
+          <%= render DS::Button.new(text: "Cancel", type: "button", variant: "ghost", data: { action: "DS--popover#close" }) %>
+          <%= render DS::Button.new(text: "Apply", type: :submit) %>
         </div>
       </div>
     </div>

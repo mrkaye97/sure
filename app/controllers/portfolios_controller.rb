@@ -31,7 +31,7 @@ class PortfoliosController < ApplicationController
     @empty = registry.empty?
     @sections = @empty ? [] : registry.sections
 
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.portfolio"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Portfolio", nil ] ]
   end
 
   def update_preferences

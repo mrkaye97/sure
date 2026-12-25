@@ -9,10 +9,10 @@ class BayesEvaluationJob < ApplicationJob
     evaluation = begin
       Family::BayesEvaluation.new(family, settings: settings).run!(action: action) do |changes|
         Family::BayesEvaluation.mark_running!(family)
-        trying = I18n.t("settings.classifiers.evaluation.trying", changes: changes.map { |key, value|
-          I18n.t("settings.classifiers.evaluation.change", setting: I18n.t("settings.classifiers.#{Family::BayesEvaluation.section_for(key)}.#{key}"),
-                                                           value: Family::BayesEvaluation.value_label(key, value))
-        }.join("; "))
+        tried = changes.map { |key, value|
+          "#{Family::BayesEvaluation::SETTING_LABELS.fetch(key.to_sym)}: #{Family::BayesEvaluation.value_label(key, value)}"
+        }.join("; ")
+        trying = "Trying #{tried}…"
         Turbo::StreamsChannel.broadcast_update_to(family, target: "classifier_evaluation_progress", html: ERB::Util.html_escape(trying))
       end
     rescue

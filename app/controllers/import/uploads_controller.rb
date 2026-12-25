@@ -13,7 +13,7 @@ class Import::UploadsController < ApplicationController
     template = @import.csv_template if @import.respond_to?(:csv_template)
 
     unless template
-      redirect_to import_upload_path(@import), alert: t("import.uploads.sample_csv.unavailable", default: "A sample CSV is not available for this import type.")
+      redirect_to import_upload_path(@import), alert: "A sample CSV is not available for this import type."
       return
     end
 
@@ -36,9 +36,9 @@ class Import::UploadsController < ApplicationController
       @import.preset_for_uploaded_csv
       @import.save!(validate: false)
 
-      redirect_to import_configuration_path(@import, template_hint: true), notice: t("imports.create.csv_uploaded")
+      redirect_to import_configuration_path(@import, template_hint: true), notice: "CSV uploaded successfully."
     else
-      flash.now[:alert] = t("import.uploads.show.csv_invalid", default: "Must be valid CSV with headers and at least one row of data")
+      flash.now[:alert] = "Must be valid CSV with headers and at least one row of data"
 
       render :show, status: :unprocessable_entity
     end
@@ -49,13 +49,13 @@ class Import::UploadsController < ApplicationController
     def update_sure_import_upload
       uploaded = upload_params[:ndjson_file]
       unless uploaded.present?
-        flash.now[:alert] = t("import.uploads.sure_import.ndjson_invalid", default: "Must be valid NDJSON with at least one record")
+        flash.now[:alert] = "Must be valid NDJSON with at least one record"
         render :show, status: :unprocessable_entity
         return
       end
 
       if uploaded.size > SureImport.max_ndjson_size
-        flash.now[:alert] = t("imports.create.file_too_large", max_size: SureImport.max_ndjson_size / 1.megabyte)
+        flash.now[:alert] = "File is too large. Maximum size is #{SureImport.max_ndjson_size / 1.megabyte}MB."
         render :show, status: :unprocessable_entity
         return
       end
@@ -67,9 +67,9 @@ class Import::UploadsController < ApplicationController
         uploaded.rewind
         @import.ndjson_file.attach(uploaded)
         @import.sync_ndjson_rows_count!
-        redirect_to import_path(@import), notice: t("imports.create.ndjson_uploaded")
+        redirect_to import_path(@import), notice: "NDJSON file uploaded successfully."
       else
-        flash.now[:alert] = t("import.uploads.sure_import.ndjson_invalid", default: "Must be valid NDJSON with at least one record")
+        flash.now[:alert] = "Must be valid NDJSON with at least one record"
 
         render :show, status: :unprocessable_entity
       end
@@ -80,17 +80,17 @@ class Import::UploadsController < ApplicationController
       balances, transactions = files[:balances_file], files[:transactions_file]
 
       error = if balances.blank?
-        t("import.uploads.update.monarch_balances_required")
+        "Choose the Monarch balances export."
       elsif [ balances, transactions ].compact.any? { |file| file.size > Import::MAX_CSV_SIZE }
-        t("imports.create.file_too_large", max_size: Import::MAX_CSV_SIZE / 1.megabyte)
+        "File is too large. Maximum size is #{Import::MAX_CSV_SIZE / 1.megabyte}MB."
       elsif [ balances, transactions ].compact.any? { |file| !Import::ALLOWED_CSV_MIME_TYPES.include?(file.content_type) }
-        t("imports.create.invalid_file_type")
+        "Invalid file type. Please upload a CSV file."
       end
 
       unless error
         begin
           @import.attach_exports!(balances_csv: balances.read, transactions_csv: transactions&.read)
-          redirect_to import_configuration_path(@import), notice: t("import.uploads.update.monarch_uploaded")
+          redirect_to import_configuration_path(@import), notice: "Monarch exports uploaded."
           return
         rescue MonarchImport::Exports::Error => e
           error = e.message
@@ -114,7 +114,7 @@ class Import::UploadsController < ApplicationController
       normalized_qif = QifParser.normalize_encoding(csv_str)
 
       unless import_account_id.present? || QifParser.parse_accounts(normalized_qif).any?
-        flash.now[:alert] = t(".qif_account_required")
+        flash.now[:alert] = "Please select an account for the QIF import"
         render :show, status: :unprocessable_entity and return
       end
 
@@ -126,7 +126,7 @@ class Import::UploadsController < ApplicationController
         @import.sync_mappings
       end
 
-      redirect_to import_qif_category_selection_path(@import), notice: t(".qif_uploaded")
+      redirect_to import_qif_category_selection_path(@import), notice: "QIF file uploaded successfully."
     end
 
     def csv_str

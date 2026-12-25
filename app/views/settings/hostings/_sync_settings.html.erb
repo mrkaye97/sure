@@ -3,8 +3,8 @@
 <div class="space-y-4">
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".include_pending_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".include_pending_description") %></p>
+      <p class="text-sm">Include pending transactions</p>
+      <p class="text-secondary text-sm">When enabled, pending (uncleared) transactions will be imported and automatically reconciled when they post. Disable if your bank provides unreliable pending data.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,
@@ -20,8 +20,8 @@
 
   <div class="flex items-center justify-between gap-4">
     <div class="space-y-1">
-      <label for="plaid_transactions_refresh_mode_trigger" class="block text-sm"><%= t(".plaid_transactions_refresh_mode_label") %></label>
-      <p class="text-secondary text-sm"><%= t(".plaid_transactions_refresh_mode_description") %></p>
+      <label for="plaid_transactions_refresh_mode_trigger" class="block text-sm">Plaid on-demand transaction refresh</label>
+      <p class="text-secondary text-sm">Controls when Sure calls Plaid's billable /transactions/refresh endpoint (billed per request). Regular /transactions/sync always runs at no per-call cost.</p>
     </div>
 
     <%= form_with model: Setting.new,
@@ -34,15 +34,15 @@
             method: :plaid_transactions_refresh_mode,
             selected: Setting.plaid_transactions_refresh_mode_in_effect,
             disabled: plaid_refresh_mode_env_configured,
-            items: Setting::PLAID_TRANSACTIONS_REFRESH_MODES.map { |mode| { value: mode, label: t(".plaid_transactions_refresh_modes.#{mode}") } }
+            items: Setting::PLAID_TRANSACTIONS_REFRESH_MODES.map { |mode| { value: mode, label: { "never" => "Never", "manual" => "Manual syncs only", "all" => "Manual and automatic syncs" }.fetch(mode) } }
           ) %>
     <% end %>
   </div>
 
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".auto_sync_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".auto_sync_description") %></p>
+      <p class="text-sm">Enable automatic sync</p>
+      <p class="text-secondary text-sm">When enabled, all accounts will be automatically synced daily at the specified time.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,
@@ -57,8 +57,8 @@
 
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".auto_sync_time_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".auto_sync_time_description") %></p>
+      <p class="text-sm">Sync time (HH:MM)</p>
+      <p class="text-secondary text-sm">Specify the time of day when automatic sync should occur.</p>
     </div>
 
     <%= form_with model: Setting.new,
@@ -75,8 +75,8 @@
 
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".market_data_sync_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".market_data_sync_description") %></p>
+      <p class="text-sm">Enable daily market data import</p>
+      <p class="text-secondary text-sm">When enabled, security prices are imported automatically once a day (Monday-Friday) at the specified time.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,
@@ -91,15 +91,15 @@
 
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".market_data_sync_time_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".market_data_sync_time_description") %></p>
+      <p class="text-sm">Market data import time (HH:MM)</p>
+      <p class="text-secondary text-sm">Specify the time of day when the daily security price import should run — e.g. shortly after your primary exchange closes.</p>
     </div>
 
     <%= form_with model: Setting.new,
                         url: settings_hosting_path,
                         method: :patch,
                         data: { controller: "auto-submit-form", auto_submit_form_trigger_event_value: "change" } do |form| %>
-      <%= form.label :market_data_sync_time, t(".market_data_sync_time_label"), class: "sr-only" %>
+      <%= form.label :market_data_sync_time, "Market data import time (HH:MM)", class: "sr-only" %>
       <%= form.time_field :market_data_sync_time,
                           value: Setting.market_data_sync_time,
                           disabled: !Setting.market_data_sync_enabled,
@@ -111,21 +111,18 @@
   <%# The page cache's three numbers: each from its env variable when set (the
       field is then disabled and shows the value in effect), else this form. %>
   <% {
-       page_cache_days: t(".page_cache_days_description", default_days: Setting::PAGE_CACHE_DAYS_DEFAULT),
-       page_cache_cooldown_minutes: t(".page_cache_cooldown_minutes_description", default_minutes: Setting::PAGE_CACHE_COOLDOWN_MINUTES_DEFAULT),
-       page_cache_max_mb: t(".page_cache_max_mb_description",
-                            default_mb: Setting::PAGE_CACHE_MAX_MB_DEFAULT,
-                            used: number_to_human_size(PageCache.total_bytes),
-                            limit: number_to_human_size(PageCache.max_bytes))
-     }.each do |name, description| %>
-    <%= render "settings/hostings/page_cache_setting", name: name, label: t(".#{name}_label"), description: description %>
+       page_cache_days: [ "Keep cached pages for (days)", "Reports are built ahead of time after each sync and kept for this many days if nobody opens them. Default: #{Setting::PAGE_CACHE_DAYS_DEFAULT}. PAGE_CACHE_DAYS overrides this field." ],
+       page_cache_cooldown_minutes: [ "Rebuild cached pages at most every (minutes)", "When the data behind a cached page changes, the page you had is still shown while a new one is built in the background, at most once in this many minutes. Refresh on the page rebuilds it straight away. 0 rebuilds after every change. Default: #{Setting::PAGE_CACHE_COOLDOWN_MINUTES_DEFAULT}. PAGE_CACHE_COOLDOWN_MINUTES overrides this field." ],
+       page_cache_max_mb: [ "Max cache size (MB)", "The most cached pages may take together. When a new page would go over it, the pages opened longest ago are dropped first; a page bigger than the whole limit is shown but not kept. Using #{number_to_human_size(PageCache.total_bytes)} of #{number_to_human_size(PageCache.max_bytes)}. Default: #{Setting::PAGE_CACHE_MAX_MB_DEFAULT}. PAGE_CACHE_MAX_MB overrides this field." ]
+     }.each do |name, (label, description)| %>
+    <%= render "settings/hostings/page_cache_setting", name: name, label: label, description: description %>
   <% end %>
 
   <% if env_configured %>
-    <%= render DS::Alert.new(message: t(".env_configured_message"), variant: :warning) %>
+    <%= render DS::Alert.new(message: "This setting is disabled because a provider environment variable (SIMPLEFIN_INCLUDE_PENDING or PLAID_INCLUDE_PENDING) is set. Remove it to enable this setting.", variant: :warning) %>
   <% end %>
 
   <% if plaid_refresh_mode_env_configured %>
-    <%= render DS::Alert.new(message: t(".plaid_refresh_mode_env_configured_message"), variant: :warning) %>
+    <%= render DS::Alert.new(message: "This setting is disabled because the PLAID_TRANSACTIONS_REFRESH_MODE environment variable is set. Remove it to manage this setting here.", variant: :warning) %>
   <% end %>
 </div>

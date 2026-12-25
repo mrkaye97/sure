@@ -18,7 +18,7 @@ class TransferMatchesController < ApplicationController
 
     @transfer.sync_account_later
 
-    redirect_back_or_to transactions_path, notice: t(".success")
+    redirect_back_or_to transactions_path, notice: "Transfer created"
   end
 
   # "Not a transfer" on the list's transfer hint.

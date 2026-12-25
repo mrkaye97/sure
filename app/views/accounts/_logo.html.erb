@@ -54,7 +54,7 @@
     <% matched = reconciliation_indicator == :matched %>
     <% if matched %>
       <%= render DS::Tooltip.new(
-            text: t("accounts.reconciliation_indicator.matched"),
+            text: "All transactions reconciled",
             as: :span,
             html_class: "absolute -bottom-0.5 -right-0.5",
             trigger_content: tag.span(
@@ -65,7 +65,7 @@
           ) %>
     <% else %>
       <%= render DS::Tooltip.new(
-            text: t("accounts.reconciliation_indicator.needs_attention"),
+            text: "Transactions need reconciliation",
             as: :span,
             html_class: "absolute -bottom-0.5 -right-0.5",
             trigger_content: tag.span(

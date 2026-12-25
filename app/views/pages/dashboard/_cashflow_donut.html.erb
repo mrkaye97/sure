@@ -16,23 +16,23 @@
   # links and form so changing it doesn't reset them.
   other_view_params = view_params.except(:cashflow_month, :cashflow_account_ids)
   groups = [
-    { key: "inflows", label: t(".inflows"), segments: cashflow_data[:inflows], total: cashflow_data[:total_income] },
-    { key: "outflows", label: t(".outflows"), segments: cashflow_data[:outflows], total: cashflow_data[:total_expense] }
+    { key: "inflows", label: "Inflows", segments: cashflow_data[:inflows], total: cashflow_data[:total_income] },
+    { key: "outflows", label: "Outflows", segments: cashflow_data[:outflows], total: cashflow_data[:total_expense] }
   ]
   all_segments = cashflow_data[:inflows] + cashflow_data[:outflows]
 %>
 <div id="cashflow-donut-section" class="@container px-4 space-y-4">
   <div class="flex flex-col @2xl:flex-row @2xl:items-start @2xl:justify-between gap-3">
     <p class="text-sm text-secondary">
-      <%= t(".date_range", start_date: l(period.date_range.begin, format: :long), end_date: l(period.date_range.end, format: :long)) %>
+      <%= period.date_range.begin.strftime("%B %d, %Y") %> to <%= period.date_range.end.strftime("%B %d, %Y") %>
     </p>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%= render DS::Tooltip.new(text: t(".period_scope_hint"), placement: "top-start") %>
+      <%= render DS::Tooltip.new(text: "Shows the month you pick here — independent of the dashboard's time period at the top.", placement: "top-start") %>
 
       <%= render DS::Menu.new(variant: :button, placement: "bottom-end", max_height: "18rem") do |menu| %>
-        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: t(".month_picker_aria_label") }) do %>
-          <span class="capitalize"><%= I18n.l(cashflow_data[:month], format: :month_year) %></span>
+        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: "Select month" }) do %>
+          <span class="capitalize"><%= cashflow_data[:month].strftime("%B %Y") %></span>
           <%= icon("chevron-down", size: "sm") %>
         <% end %>
 
@@ -40,7 +40,7 @@
           <% month = Date.current.beginning_of_month - i.months %>
           <% menu.with_item(
                variant: :link,
-               text: I18n.l(month, format: :month_year).capitalize,
+               text: month.strftime("%B %Y").capitalize,
                href: root_path(other_view_params.merge(cashflow_month: month.iso8601, cashflow_account_ids: cashflow_data[:account_ids]).compact),
                frame: "dashboard_sections",
                selected: month == cashflow_data[:month],
@@ -50,9 +50,9 @@
       <% end %>
 
       <%= render layout: "pages/dashboard/filter_popover", locals: {
-            button_text: all_accounts_selected ? t(".filter_accounts_all") : t(".filter_accounts", count: selected_account_ids.size),
-            search_label: t(".search_accounts"),
-            apply_text: t(".apply"),
+            button_text: all_accounts_selected ? "All accounts" : "Filter accounts (#{selected_account_ids.size})",
+            search_label: "Search accounts",
+            apply_text: "Apply",
             hidden_fields: other_view_params.merge(cashflow_month: cashflow_data[:month].iso8601)
           } do %>
         <% accounts.each do |account| %>
@@ -92,7 +92,7 @@
           <div data-donut-chart-target="contentContainer" class="flex justify-center items-center h-full">
             <div data-donut-chart-target="defaultContent" class="flex flex-col items-center">
               <div class="text-secondary text-sm mb-2">
-                <span><%= t(".spent") %></span>
+                <span>Spent</span>
               </div>
 
               <div data-donut-chart-target="amount" class="text-3xl font-medium text-primary privacy-sensitive whitespace-nowrap">
@@ -100,16 +100,16 @@
               </div>
 
               <p class="text-sm text-secondary privacy-sensitive whitespace-nowrap mt-1">
-                <%= t(".of_income", amount: format_money(Money.new(cashflow_data[:total_income], cashflow_data[:currency]))) %>
+                of <%= format_money(Money.new(cashflow_data[:total_income], cashflow_data[:currency])) %> income
               </p>
 
               <% if cashflow_data[:net].negative? %>
                 <p class="text-sm font-medium text-destructive privacy-sensitive whitespace-nowrap mt-2">
-                  <%= t(".over_amount", amount: format_money(Money.new(cashflow_data[:net].abs, cashflow_data[:currency]))) %>
+                  <%= format_money(Money.new(cashflow_data[:net].abs, cashflow_data[:currency])) %> over
                 </p>
               <% else %>
                 <p class="text-sm font-medium text-success privacy-sensitive whitespace-nowrap mt-2">
-                  <%= t(".left_amount", amount: format_money(Money.new(cashflow_data[:net], cashflow_data[:currency]))) %>
+                  <%= format_money(Money.new(cashflow_data[:net], cashflow_data[:currency])) %> left
                 </p>
               <% end %>
             </div>
@@ -143,7 +143,7 @@
                 <p class="privacy-sensitive normal-case text-primary whitespace-nowrap"><%= format_money Money.new(group[:total], cashflow_data[:currency]) %></p>
               </div>
               <div class="w-16">
-                <p><%= t(".weight") %></p>
+                <p>Weight</p>
               </div>
             </div>
           </div>
@@ -207,6 +207,6 @@
       </div>
     </div>
   <% else %>
-    <p class="text-sm text-secondary text-center py-8"><%= t(".no_data") %></p>
+    <p class="text-sm text-secondary text-center py-8">No cash flow for this month</p>
   <% end %>
 </div>

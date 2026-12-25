@@ -1,6 +1,6 @@
 <%# locals: (holding:, lot:) %>
 
-<%= render DS::Button.new(text: t("holdings.lots.unlock"),
+<%= render DS::Button.new(text: "Clear the manual cost",
       variant: :ghost,
       href: unlock_holding_lot_path(holding, lot),
       method: :post,

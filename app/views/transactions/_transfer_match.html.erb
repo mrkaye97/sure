@@ -2,7 +2,7 @@
 
 <div id="<%= dom_id(transaction, "transfer_match") %>" class="flex flex-wrap items-center justify-end gap-1 min-w-0 max-w-full">
   <% if transaction.transfer.confirmed? %>
-    <span title="<%= transaction.transfer.payment? ? t("transactions.transfer_match.payment_confirmed") : t("transactions.transfer_match.transfer_confirmed") %>">
+    <span title="<%= transaction.transfer.payment? ? "Payment is confirmed" : "Transfer is confirmed" %>">
       <%= icon "link-2", size: "sm", class: "text-secondary" %>
     </span>
   <% elsif transaction.transfer.pending? %>
@@ -19,7 +19,7 @@
       <%# Empty titles: the tooltip below replaces the pills' native ones. %>
       <span class="hidden lg:flex items-center @max-3xl/compact-table:hidden">
         <%= render DS::Pill.new(
-          label: t("transactions.transfer_match.auto_matched"),
+          label: "Match?",
           tone: :neutral,
           marker: false,
           show_dot: false,
@@ -29,7 +29,7 @@
       </span>
       <span class="flex items-center lg:hidden @max-3xl/compact-table:flex">
         <%= render DS::Pill.new(
-          label: t("transactions.transfer_match.auto_matched_short"),
+          label: "Match?",
           tone: :neutral,
           marker: false,
           show_dot: false,
@@ -55,12 +55,9 @@
         <% end %>
       <% end %>
       <% if match.counterpart_visible? %>
-        <%= t("transactions.transfer_match.auto_matched_tooltip_html",
-              amount: tag.span(format_money(match.counterpart_entry.amount_money.abs), class: "privacy-sensitive"),
-              account: match.counterpart_account.name,
-              date: l(match.counterpart_entry.date, format: :long)) %>
+        <%= tag.span(format_money(match.counterpart_entry.amount_money.abs), class: "privacy-sensitive") %> in <%= match.counterpart_account.name %> on <%= match.counterpart_entry.date.strftime("%B %d, %Y") %>. Click to review.
       <% else %>
-        <%= t("transactions.transfer_match.auto_matched_tooltip_hidden") %>
+        A transaction in an account you cannot see.
       <% end %>
     <% end %>
 
@@ -69,16 +66,16 @@
             variant: :icon, size: :sm, icon: "check",
             href: transfer_path(transaction.transfer, transfer: { status: "confirmed" }),
             method: :patch,
-            title: t("transactions.transfer_match.confirm_match"),
-            aria: { label: t("transactions.transfer_match.confirm_match") }
+            title: "Confirm match",
+            aria: { label: "Confirm match" }
           ) %>
 
       <%= render DS::Button.new(
             variant: :icon, size: :sm, icon: "x",
             href: transfer_path(transaction.transfer, transfer: { status: "rejected" }),
             method: :patch,
-            title: t("transactions.transfer_match.reject_match"),
-            aria: { label: t("transactions.transfer_match.reject_match") }
+            title: "Reject match",
+            aria: { label: "Reject match" }
           ) %>
     </div>
   <% end %>

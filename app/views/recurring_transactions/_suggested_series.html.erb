@@ -6,9 +6,9 @@
     them away and still find their rent, and have that stick. %>
 <%
   title, confirm, dismiss = if income
-    [ t("recurring_transactions.suggested_income.title"), t("recurring_transactions.suggested_income.confirm"), t("recurring_transactions.suggested_income.dismiss") ]
+    [ "Possible new income", "Add income", "Not income" ]
   else
-    [ t("recurring_transactions.suggested.title"), t("recurring_transactions.suggested.confirm"), t("recurring_transactions.suggested.dismiss") ]
+    [ "Possible new bills", "Add bill", "Not a bill" ]
   end
 %>
 <%= render DS::Section.new(
@@ -17,7 +17,7 @@
   collapsible: true,
   persist_key: income ? "income-suggested" : "bills-suggested"
 ) do |section| %>
-  <% section.with_aside { tag.p(t("recurring_transactions.suggested.collapsed_hint"), class: "text-xs text-subdued group-open:hidden") } %>
+  <% section.with_aside { tag.p("Tap to review", class: "text-xs text-subdued group-open:hidden") } %>
   <% suggested.each do |suggestion| %>
     <%= render DS::ReviewRow.new do |row| %>
       <% row.with_actions do %>
@@ -38,7 +38,7 @@
       <p class="text-xs text-secondary">
         <span class="privacy-sensitive"><%= format_money(suggestion.amount_money.abs) %></span>
         &middot; <%= frequency_label(suggestion) %>
-        &middot; <%= t("recurring_transactions.suggested.seen_count", count: suggestion.occurrence_count) %>
+        &middot; <%= suggestion.occurrence_count == 1 ? "seen once" : "seen #{suggestion.occurrence_count} times" %>
       </p>
     <% end %>
   <% end %>

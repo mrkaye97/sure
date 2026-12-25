@@ -11,6 +11,6 @@
       outright, rendered here because the controller can't render a partial. A
       template stays inert until then. %>
   <template data-plaid-target="createFailed">
-    <%= render "shared/notifications/alert", message: t(".create_failed") %>
+    <%= render "shared/notifications/alert", message: "We couldn't confirm this connection was added. Reload the page to check before trying again." %>
   </template>
 <% end %>

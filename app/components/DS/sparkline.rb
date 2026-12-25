@@ -40,7 +40,7 @@ class DS::Sparkline < DesignSystemComponent
     series.each_with_index.filter_map do |(label, _value), index|
       next unless index.even?
 
-      [ x_at(index).round(1), I18n.l(label, format: label_format) ]
+      [ x_at(index).round(1), label.strftime(label_format) ]
     end
   end
 

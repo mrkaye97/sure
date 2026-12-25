@@ -9,18 +9,18 @@
 <% provider_merchant_diffs = sure_preflight_result&.provider_merchant_diff_warnings || [] %>
 
 <div class="text-center space-y-2 mb-4 mx-auto max-w-md">
-  <h1 class="text-3xl text-primary font-medium"><%= t(".title") %></h1>
-  <p class="text-secondary text-sm"><%= t(".description") %></p>
+  <h1 class="text-3xl text-primary font-medium">Confirm your import data</h1>
+  <p class="text-secondary text-sm">Here's a summary of the new items that will be added to your account once you publish this import.</p>
 </div>
 
 <div class="mx-auto max-w-2xl space-y-4">
   <% if missing_merchant_count > 0 || skipped_recurring_count > 0 %>
     <%= render DS::Alert.new(
       variant: :warning,
-      title: t(".missing_merchant_warning_title"),
+      title: "Some merchants are missing from this export",
       message: [
-        (t(".missing_merchant_warning_description", count: missing_merchant_count) if missing_merchant_count > 0),
-        (t(".skipped_recurring_description", count: skipped_recurring_count) if skipped_recurring_count > 0)
+        ((missing_merchant_count == 1 ? "1 merchant reference in this file points to a merchant that isn't included. This can happen with an export taken before provider-assigned merchants were added to Sure exports. You can still publish this import -- the affected record will just import without a merchant, and you can tag it afterward." : "#{missing_merchant_count} merchant references in this file point to merchants that aren't included. This can happen with an export taken before provider-assigned merchants were added to Sure exports. You can still publish this import -- the affected records will just import without a merchant, and you can tag them afterward.") if missing_merchant_count > 0),
+        ((skipped_recurring_count == 1 ? "1 recurring transaction has no name and its merchant is missing, so it will be skipped. Automatically detected recurring transactions are rebuilt after the import." : "#{skipped_recurring_count} recurring transactions have no name and their merchants are missing, so they will be skipped. Automatically detected recurring transactions are rebuilt after the import.") if skipped_recurring_count > 0)
       ].compact.join(" ")
     ) %>
   <% end %>
@@ -28,36 +28,36 @@
   <% if import.is_a?(MonarchImport) %>
     <% review = import.review %>
     <% if review[:existing_account_names].any? %>
-      <%= render DS::Alert.new(variant: :warning, title: t(".monarch_existing_names_title"),
-            message: t(".monarch_existing_names_description", names: review[:existing_account_names].to_sentence)) %>
+      <%= render DS::Alert.new(variant: :warning, title: "Accounts with these names already exist",
+            message: "You already have accounts named #{review[:existing_account_names].to_sentence}. Publishing creates new accounts beside them. To import into one of them instead, choose it on the Accounts step.") %>
     <% end %>
     <% if review[:conflicting_days] > 0 %>
-      <%= render DS::Alert.new(variant: :warning, title: t(".monarch_conflicts_title"),
-            message: t(".monarch_conflicts_description", count: review[:conflicting_days])) %>
+      <%= render DS::Alert.new(variant: :warning, title: "Some existing balances differ from Monarch",
+            message: review[:conflicting_days] == 1 ? "On 1 day, an account you're importing into already has a balance update that differs from Monarch's. Your existing value is kept." : "On #{review[:conflicting_days]} days, accounts you're importing into already have balance updates that differ from Monarch's. Your existing values are kept.") %>
     <% end %>
     <% if review[:overlapping_transactions] > 0 %>
-      <%= render DS::Alert.new(variant: :warning, title: t(".monarch_overlap_title"),
-            message: t(".monarch_overlap_description", count: review[:overlapping_transactions])) %>
+      <%= render DS::Alert.new(variant: :warning, title: "Existing transactions in the same period",
+            message: review[:overlapping_transactions] == 1 ? "1 existing transaction falls within the Monarch history of an account you're importing into and doesn't match a Monarch transaction. It's kept and counts toward the balance." : "#{review[:overlapping_transactions]} existing transactions fall within the Monarch history of accounts you're importing into and don't match a Monarch transaction. They're kept and count toward the balance.") %>
     <% end %>
     <% if review[:opening_balances_kept].any? %>
-      <%= render DS::Alert.new(variant: :warning, title: t(".monarch_kept_title"),
-            message: t(".monarch_kept_description", names: review[:opening_balances_kept].to_sentence)) %>
+      <%= render DS::Alert.new(variant: :warning, title: "Some opening balances were left as you edited them",
+            message: "Undoing the import didn't restore the opening balance of #{review[:opening_balances_kept].to_sentence}, because it was changed after the import. Check it before importing again.") %>
     <% end %>
     <% if review[:already_in_sure] > 0 %>
-      <%= render DS::Alert.new(variant: :info, title: t(".monarch_duplicates_title"),
-            message: t(".monarch_duplicates_description", count: review[:already_in_sure])) %>
+      <%= render DS::Alert.new(variant: :info, title: "Transactions already in Sure are skipped",
+            message: review[:already_in_sure] == 1 ? "1 Monarch transaction is already in the account it's going into, from an earlier import or with the same date and amount, so it's skipped." : "#{review[:already_in_sure]} Monarch transactions are already in the accounts they're going into, from an earlier import or with the same date and amount, so they're skipped.") %>
     <% end %>
     <% if review[:moved_opening_balances] > 0 %>
-      <%= render DS::Alert.new(variant: :info, title: t(".monarch_opening_title"),
-            message: t(".monarch_opening_description", count: review[:moved_opening_balances])) %>
+      <%= render DS::Alert.new(variant: :info, title: "Opening balances will move",
+            message: review[:moved_opening_balances] == 1 ? "1 existing account's opening balance moves to the start of its Monarch history. Undoing the import puts it back." : "#{review[:moved_opening_balances]} existing accounts' opening balances move to the start of their Monarch history. Undoing the import puts them back.") %>
     <% end %>
   <% end %>
 
   <% if reused_taxonomy_count > 0 %>
     <%= render DS::Alert.new(
       variant: :info,
-      title: t(".reused_taxonomy_notice_title"),
-      message: t(".reused_taxonomy_notice_description", count: reused_taxonomy_count)
+      title: "Some categories, tags or merchants already exist",
+      message: (reused_taxonomy_count == 1 ? "1 category, tag or merchant in this file already exists in your account (for example, from onboarding's default categories). It'll be reused and updated with this file's data instead of creating a duplicate." : "#{reused_taxonomy_count} categories, tags or merchants in this file already exist in your account (for example, from onboarding's default categories). They'll be reused and updated with this file's data instead of creating duplicates.")
     ) %>
   <% end %>
 
@@ -65,15 +65,15 @@
     <div>
       <%= render DS::Alert.new(
         variant: :info,
-        title: t(".provider_merchant_diff_title"),
-        message: t(".provider_merchant_diff_description", count: provider_merchant_diffs.size)
+        title: "Some merchants already exist with different details",
+        message: (provider_merchant_diffs.size == 1 ? "1 merchant in this file already exists with different details. The existing merchant will be kept and this file's values won't be applied." : "#{provider_merchant_diffs.size} merchants in this file already exist with different details. The existing merchants will be kept and this file's values won't be applied.")
       ) %>
 
       <%= render DS::Disclosure.new(variant: :inline, body_class: "space-y-3 mt-2 pl-4 border-l border-primary") do |disclosure| %>
         <% disclosure.with_summary_content do %>
           <span class="text-sm text-secondary hover:text-primary flex items-center gap-1 py-2">
             <%= icon "chevron-right", size: "sm", class: "group-open:rotate-90 transition-transform" %>
-            <%= t(".provider_merchant_diff_summary") %>
+            View differences
           </span>
         <% end %>
 
@@ -82,10 +82,7 @@
             <p class="text-primary font-medium"><%= warning.dig(:details, :merchant_name) %></p>
             <% warning.dig(:details, :diff).each do |change| %>
               <p class="text-secondary">
-                <%= t(".provider_merchant_diff_row",
-                      field: t(".provider_merchant_diff_fields.#{change[:field]}"),
-                      kept: change[:kept_value].presence || t(".provider_merchant_diff_none"),
-                      imported: change[:imported_value]) %>
+                <%= { "website_url" => "Website", "name" => "Name", "provider_merchant_id" => "Provider ID" }.fetch(change[:field].to_s) %>: keeping <%= change[:kept_value].presence || "none" %>, file has <%= change[:imported_value] %>
               </p>
             <% end %>
           </div>
@@ -96,14 +93,14 @@
 
   <div class="bg-container-inset rounded-xl p-1 space-y-1">
     <div class="flex justify-between items-center text-xs font-medium text-secondary uppercase px-5 py-3">
-      <p><%= t(".summary_item_label") %></p>
-      <p class="justify-self-end"><%= t(".summary_count_label") %></p>
+      <p>Item</p>
+      <p class="justify-self-end">Count</p>
     </div>
 
     <div class="bg-container shadow-border-xs rounded-lg text-sm">
       <% if import_summary_empty %>
         <div class="px-5 py-8 text-center space-y-2">
-          <p class="text-primary text-sm"><%= t(".empty_summary") %></p>
+          <p class="text-primary text-sm">We could not find any importable records in this file. It may be empty, or the lines may not match the expected export format (each line should be a JSON object with "type" and "data" keys, using types this import supports).</p>
         </div>
       <% else %>
         <% resources_with_counts.each_with_index do |(resource, count), index| %>
@@ -128,8 +125,8 @@
   </div>
 
   <% if import_summary_empty && !import.changes_existing_records? %>
-    <%= render DS::Link.new(text: t(".back_to_imports"), href: imports_path, variant: :secondary, full_width: true) %>
+    <%= render DS::Link.new(text: "Back to imports", href: imports_path, variant: :secondary, full_width: true) %>
   <% else %>
-    <%= render DS::Button.new(text: t(".publish_import"), href: publish_import_path(import), method: :post, full_width: true) %>
+    <%= render DS::Button.new(text: "Publish import", href: publish_import_path(import), method: :post, full_width: true) %>
   <% end %>
 </div>

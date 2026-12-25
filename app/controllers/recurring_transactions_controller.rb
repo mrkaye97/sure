@@ -38,14 +38,14 @@ class RecurringTransactionsController < ApplicationController
     # reconstructs nothing twice.
     @recurring_transaction.update!(status: "active")
 
-    flash[:notice] = t(@recurring_transaction.typed_income? ? "recurring_transactions.confirmed_income" : "recurring_transactions.confirmed")
+    flash[:notice] = "#{@recurring_transaction.typed_income? ? "Income" : "Bill"} added to your recurring transactions"
     redirect_back_or_to recurring_transactions_path
   end
 
   def dismiss
     @recurring_transaction.update!(status: "ended")
 
-    flash[:notice] = t("recurring_transactions.dismissed")
+    flash[:notice] = "Dismissed. This pattern won't be suggested again."
     redirect_back_or_to recurring_transactions_path
   end
 
@@ -54,7 +54,7 @@ class RecurringTransactionsController < ApplicationController
 
     respond_to do |format|
       format.html do
-        flash[:notice] = t("recurring_transactions.settings_updated")
+        flash[:notice] = "Recurring transactions settings updated"
         redirect_to recurring_transactions_path
       end
     end
@@ -69,9 +69,9 @@ class RecurringTransactionsController < ApplicationController
       format.html do
         flash[:notice] =
           if result.nil?
-            t("recurring_transactions.identify_already_running")
+            "Detection is already running. Check back in a moment."
           else
-            t("recurring_transactions.identified", count: result)
+            "Identified #{result} recurring transaction patterns"
           end
         redirect_to recurring_transactions_path
       end
@@ -83,7 +83,7 @@ class RecurringTransactionsController < ApplicationController
 
     respond_to do |format|
       format.html do
-        flash[:notice] = t("recurring_transactions.cleaned_up", count: count)
+        flash[:notice] = "Cleaned up #{count} stale recurring transactions"
         redirect_to recurring_transactions_path
       end
     end
@@ -158,7 +158,7 @@ class RecurringTransactionsController < ApplicationController
     end
 
     if saved
-      flash[:notice] = @recurring_transaction.typed_income? ? t(".success_income") : t(".success")
+      flash[:notice] = @recurring_transaction.typed_income? ? "Income added" : "Bill added"
 
       respond_to do |format|
         format.html { redirect_to recurring_transactions_path }
@@ -197,9 +197,9 @@ class RecurringTransactionsController < ApplicationController
       applied = apply_payment_url_to_siblings
 
       flash[:notice] = if applied.positive?
-        t(".success_with_siblings", count: applied)
+        (applied == 1 ? "Bill updated, and the payment link was copied to 1 other bill" : "Bill updated, and the payment link was copied to #{applied} other bills")
       else
-        t(".success")
+        "Bill updated"
       end
 
       respond_to do |format|
@@ -216,10 +216,10 @@ class RecurringTransactionsController < ApplicationController
   def toggle_status
     if @recurring_transaction.active?
       @recurring_transaction.mark_inactive!
-      message = t("recurring_transactions.marked_inactive")
+      message = "Paused. It won't appear again until you resume it."
     else
       @recurring_transaction.mark_active!
-      message = t("recurring_transactions.marked_active")
+      message = "Resumed."
     end
 
     respond_to do |format|
@@ -246,7 +246,7 @@ class RecurringTransactionsController < ApplicationController
       @recurring_transaction.update!(status: "ended")
     end
 
-    flash[:notice] = t(income ? "recurring_transactions.deleted_income" : "recurring_transactions.deleted")
+    flash[:notice] = "#{income ? "Income" : "Bill"} removed. Your transactions were not touched."
     redirect_back_or_to recurring_transactions_path
   end
 
@@ -441,7 +441,7 @@ class RecurringTransactionsController < ApplicationController
           @recurring_transaction.amount =
             @recurring_transaction.typed_income? ? -magnitude : magnitude
         else
-          @recurring_transaction.errors.add(:base, t("recurring_transactions.create.amount_too_precise"))
+          @recurring_transaction.errors.add(:base, "Use at most 4 decimal places")
         end
       end
 

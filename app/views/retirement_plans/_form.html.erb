@@ -6,45 +6,45 @@
   <% end %>
 
   <%= f.number_field :safe_withdrawal_rate_percent,
-                     label: t(".safe_withdrawal_rate"),
+                     label: "Safe withdrawal rate (%)",
                      step: "0.01", min: "0.01", max: "100", required: true %>
-  <p class="text-xs text-secondary -mt-2"><%= t(".safe_withdrawal_rate_hint") %></p>
+  <p class="text-xs text-secondary -mt-2">The share of your portfolio you plan to live on each year. 4% is the common rule of thumb.</p>
 
   <%= f.number_field :expected_annual_return_percent,
-                     label: t(".expected_annual_return"),
+                     label: "Expected annual return (%)",
                      step: "0.01", min: "-99.99", max: "100", required: true %>
 
   <%= f.number_field :savings_rate_percent,
-                     label: t(".savings_rate"),
+                     label: "Savings rate (%)",
                      step: "0.1", min: "0", max: "100",
-                     placeholder: t(".savings_rate_placeholder") %>
+                     placeholder: "Worked out from your income and spending" %>
   <p class="text-xs text-secondary -mt-2 privacy-sensitive">
-    <%= t(".savings_rate_hint", income: Money.new(projection.annual_income, Current.family.currency).format(precision: 0)) %>
+    Leave blank to use what you actually save, from your median monthly income and spending over the last 12 whole months. The rate applies to your tracked income of <%= Money.new(projection.annual_income, Current.family.currency).format(precision: 0) %> a year.
   </p>
   <% if projection.no_tracked_income? %>
-    <%= render DS::Alert.new(variant: :warning, message: t(".no_tracked_income")) %>
+    <%= render DS::Alert.new(variant: :warning, message: "No income is tracked in the last 12 whole months, so the plan adds nothing from your income, whatever the savings rate. It counts income that lands in your accounts.") %>
   <% elsif projection.spending_uses_all_income? %>
-    <%= render DS::Alert.new(variant: :warning, message: t(".savings_rate_zero")) %>
+    <%= render DS::Alert.new(variant: :warning, message: "Your tracked spending is at or above your tracked income, so the derived savings rate is 0% and the plan adds nothing from your income. Set a savings rate to plan with one.") %>
   <% end %>
 
-  <%= f.date_field :retirement_date, label: t(".retirement_date") %>
-  <p class="text-xs text-secondary -mt-2"><%= t(".retirement_date_hint") %></p>
+  <%= f.date_field :retirement_date, label: "Retirement date" %>
+  <p class="text-xs text-secondary -mt-2">The plan runs in calendar years, so you count as retired from 1 January of this date's year.</p>
 
-  <h3 class="text-sm font-medium text-primary pt-2"><%= t(".planner_heading") %></h3>
+  <h3 class="text-sm font-medium text-primary pt-2">Year-by-year planner</h3>
 
-  <%= f.select :mode, RetirementPlan::MODES.map { |mode| [ t(".modes.#{mode}"), mode ] }, label: t(".mode") %>
-  <%= f.number_field :birth_year, label: t(".birth_year"), step: "1", min: "1900", max: "2100" %>
-  <%= f.number_field :end_age, label: t(".end_age"), step: "1", min: "50", max: "120", required: true %>
-  <%= f.number_field :inflation_rate_percent, label: t(".inflation_rate"), step: "0.01", min: "-99.99", max: "100", required: true %>
-  <p class="text-xs text-secondary -mt-2"><%= t(".returns_hint") %></p>
+  <%= f.select :mode, RetirementPlan::MODES.map { |mode| [ mode.to_s == "fire" ? "Retire as early as the money allows" : "Retire on my retirement date", mode ] }, label: "Plan to" %>
+  <%= f.number_field :birth_year, label: "Year of birth", step: "1", min: "1900", max: "2100" %>
+  <%= f.number_field :end_age, label: "Plan to age", step: "1", min: "50", max: "120", required: true %>
+  <%= f.number_field :inflation_rate_percent, label: "Inflation (%)", step: "0.01", min: "-99.99", max: "100", required: true %>
+  <p class="text-xs text-secondary -mt-2">The expected return is your yearly compound return before inflation. Figures are before tax.</p>
 
-  <%= f.number_field :return_volatility_percent, label: t(".return_volatility"), step: "0.1", min: "0", max: "100", required: true %>
-  <p class="text-xs text-secondary -mt-2"><%= t(".return_volatility_hint") %></p>
-  <%= f.number_field :success_target_percent, label: t(".success_target"), step: "1", min: "1", max: "100", required: true %>
+  <%= f.number_field :return_volatility_percent, label: "Return volatility (%)", step: "0.1", min: "0", max: "100", required: true %>
+  <p class="text-xs text-secondary -mt-2">How far a year's return typically strays from the expected one. 12% is roughly a balanced portfolio; shares alone vary more.</p>
+  <%= f.number_field :success_target_percent, label: "Confidence target (%)", step: "1", min: "1", max: "100", required: true %>
 
   <fieldset class="space-y-2">
-    <legend class="text-sm font-medium text-primary"><%= t(".funding_accounts") %></legend>
-    <p class="text-xs text-secondary"><%= t(".funding_accounts_hint") %></p>
+    <legend class="text-sm font-medium text-primary">Fund the plan from</legend>
+    <p class="text-xs text-secondary">Tick the accounts your plan draws on. With none ticked, it uses all your cash and investment accounts.</p>
     <%= hidden_field_tag "retirement_plan[funding_account_ids][]", "", id: nil %>
     <% ticked_ids = ticked_funding_account_ids %>
     <% retirement_plan.eligible_funding_accounts.alphabetically.each do |account| %>
@@ -56,5 +56,5 @@
     <% end %>
   </fieldset>
 
-  <%= f.submit t(".save") %>
+  <%= f.submit "Save" %>
 <% end %>

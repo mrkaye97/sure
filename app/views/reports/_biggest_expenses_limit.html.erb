@@ -1,5 +1,5 @@
 <%# locals: (limit:) %>
-<%= render DS::SegmentedControl.new(aria_label: t("reports.biggest_expenses.limit_aria")) do |sc| %>
+<%= render DS::SegmentedControl.new(aria_label: "Number of expenses to show") do |sc| %>
   <% User::REPORTS_BIGGEST_EXPENSES_LIMITS.each do |option| %>
     <% sc.with_segment(option.to_s, active: option == limit, data: {
           action: "reports-section#savePreferenceValue",

@@ -3,7 +3,7 @@ class FamilyMerchantsController < ApplicationController
   before_action :set_merchant, only: %i[edit update destroy]
 
   def index
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.merchants"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Merchants", nil ] ]
 
     # Show all merchants for this family
     @all_family_merchants = Current.family.merchants.alphabetically
@@ -43,7 +43,7 @@ class FamilyMerchantsController < ApplicationController
 
     if @family_merchant.save
       respond_to do |format|
-        format.html { redirect_to family_merchants_path, notice: t(".success") }
+        format.html { redirect_to family_merchants_path, notice: "New merchant created successfully" }
         format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, family_merchants_path) }
         format.json { render json: merchant_json(@family_merchant), status: :created }
       end
@@ -73,18 +73,18 @@ class FamilyMerchantsController < ApplicationController
       if provider_merchant_customized?
         @family_merchant = @merchant.convert_to_family_merchant_for(Current.family, merchant_params)
         respond_to do |format|
-          format.html { redirect_to family_merchants_path, notice: t(".converted_success") }
+          format.html { redirect_to family_merchants_path, notice: "Merchant converted and updated successfully" }
           format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, family_merchants_path) }
         end
       else
         respond_to do |format|
-          format.html { redirect_to updated_merchant_return_path, notice: t(".success") }
+          format.html { redirect_to updated_merchant_return_path, notice: "Merchant updated successfully" }
           format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, updated_merchant_return_path) }
         end
       end
     elsif @merchant.update(merchant_params)
       respond_to do |format|
-        format.html { redirect_to updated_merchant_return_path, notice: t(".success") }
+        format.html { redirect_to updated_merchant_return_path, notice: "Merchant updated successfully" }
         format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, updated_merchant_return_path) }
       end
     else
@@ -99,10 +99,10 @@ class FamilyMerchantsController < ApplicationController
     if @merchant.is_a?(ProviderMerchant)
       # Unlink from family's transactions only (don't delete the global merchant)
       @merchant.unlink_from_family(Current.family)
-      redirect_to family_merchants_path, notice: t(".unlinked_success")
+      redirect_to family_merchants_path, notice: "Merchant removed from your transactions"
     else
       @merchant.destroy!
-      redirect_to family_merchants_path, notice: t(".success")
+      redirect_to family_merchants_path, notice: "Merchant deleted successfully"
     end
   end
 
@@ -116,12 +116,12 @@ class FamilyMerchantsController < ApplicationController
 
     target = valid_merchants.find_by(id: params[:target_id])
     unless target
-      return redirect_to merge_family_merchants_path, alert: t(".target_not_found")
+      return redirect_to merge_family_merchants_path, alert: "Target merchant not found"
     end
 
     sources = valid_merchants.where(id: params[:source_ids])
     unless sources.any?
-      return redirect_to merge_family_merchants_path, alert: t(".invalid_merchants")
+      return redirect_to merge_family_merchants_path, alert: "Invalid merchants selected"
     end
 
     merger = Merchant::Merger.new(
@@ -131,9 +131,9 @@ class FamilyMerchantsController < ApplicationController
     )
 
     if merger.merge!
-      redirect_to family_merchants_path, notice: t(".success", count: merger.merged_count)
+      redirect_to family_merchants_path, notice: "Successfully merged #{merger.merged_count} #{"merchant".pluralize(merger.merged_count)}"
     else
-      redirect_to merge_family_merchants_path, alert: t(".no_merchants_selected")
+      redirect_to merge_family_merchants_path, alert: "No merchants selected to merge"
     end
   rescue Merchant::Merger::UnauthorizedMerchantError => e
     redirect_to merge_family_merchants_path, alert: e.message

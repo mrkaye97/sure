@@ -139,7 +139,7 @@ class RuleImport < Import
     def reject_invalid_text!(value, label:, acceptable: DatabaseTextValidator.acceptable?(value))
       return if acceptable
 
-      errors.add(:base, :invalid, message: "#{label} #{I18n.t("errors.messages.invalid")}")
+      errors.add(:base, :invalid, message: "#{label} #{"is invalid"}")
       raise ActiveRecord::RecordInvalid.new(self)
     end
 

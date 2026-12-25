@@ -57,7 +57,7 @@ class DS::Link < DS::Buttonish
       if aria[:label].blank? && merged_opts[:"aria-label"].blank?
         label = icon.to_s.tr("-_", " ").humanize
         if merged_opts[:target].to_s == "_blank"
-          label = "#{label} #{I18n.t("ds.link.opens_in_new_tab", default: "(opens in new tab)")}"
+          label = "#{label} #{"(opens in new tab)"}"
         end
         aria[:label] = label
         merged_opts[:aria] = aria

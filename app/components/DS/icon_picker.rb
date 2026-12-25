@@ -8,6 +8,6 @@ class DS::IconPicker < DesignSystemComponent
     @form = form
     @method = method
     @icons = icons
-    @placeholder = placeholder || I18n.t("ds.icon_picker.search_placeholder")
+    @placeholder = placeholder || "Search icons..."
   end
 end

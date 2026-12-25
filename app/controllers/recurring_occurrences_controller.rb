@@ -28,32 +28,32 @@ class RecurringOccurrencesController < ApplicationController
 
   def mark_paid
     allocator.mark_paid!
-    redirect_after_action t(".success")
+    redirect_after_action "Bill marked paid"
   end
 
   def skip
     @occurrence.skip!
-    redirect_after_action t(".success")
+    redirect_after_action "Bill skipped"
   end
 
   def reopen
     @occurrence.reopen!
-    redirect_after_action t(".success")
+    redirect_after_action "Bill reopened"
   end
 
   def snooze
     until_date = Date.parse(params.require(:until))
     @occurrence.snooze!(until_date)
-    redirect_after_action t(".success", date: l(until_date, format: :long))
+    redirect_after_action "Snoozed until #{until_date.strftime("%B %d, %Y")}"
   # TypeError covers non-scalar params (until[]=...), which Date.parse raises
   # on before ArgumentError gets a chance; both are the same user mistake.
   rescue ArgumentError, TypeError
-    redirect_after_action t(".invalid_date"), alert: true
+    redirect_after_action "That date could not be read", alert: true
   end
 
   def override_amount
     @occurrence.override_amount!(params[:amount])
-    redirect_after_action t(".success")
+    redirect_after_action "Expected amount updated"
   end
 
   private

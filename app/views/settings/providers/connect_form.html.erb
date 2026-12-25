@@ -8,9 +8,9 @@
       <div class="mb-4">
         <%= render DS::Alert.new(
               variant: :warning,
-              title: t("settings.providers.provider_setup_encryption_warning.title")
+              title: "Encryption keys missing"
             ) do %>
-          <p><%= t("settings.providers.provider_setup_encryption_warning.message") %></p>
+          <p>This self-hosted install has not configured explicit Active Record encryption keys. Configure primary_key, deterministic_key and key_derivation_salt before saving provider credentials in production.</p>
           <%= render "settings/encryption_migration_guide" %>
         <% end %>
       </div>
@@ -27,7 +27,7 @@
     <% end %>
 
     <p class="text-xs text-secondary mt-6 pt-3 border-t border-tertiary">
-      <%= t(@provider_setup_encryption_warning ? "settings.providers.drawer_trust_statement_encryption_unconfigured" : "settings.providers.drawer_trust_statement") %>
+      <%= @provider_setup_encryption_warning ? "Read-only access. Sure can never move money. Configure explicit encryption keys before storing provider credentials in production." : "Read-only access. Sure can never move money, and your credentials are stored encrypted." %>
     </p>
   <% end %>
 <% end %>

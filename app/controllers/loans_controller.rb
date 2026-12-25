@@ -11,7 +11,7 @@ class LoansController < ApplicationController
   def update
     attributes = account_params[:accountable_attributes]
     if attributes&.key?(:rate_changes) && attributes[:rate_schedule_snapshot].blank?
-      @error_message = t("loans.edit.stale_rate_schedule")
+      @error_message = "This form is out of date. Reload the loan and reapply your changes. Nothing has been saved."
       render :edit, status: :unprocessable_entity
     else
       super

@@ -1,16 +1,16 @@
 <div class="flex flex-wrap items-center gap-2.5 mt-5 mb-3">
   <%= render DS::SearchInput.new(
     class: "flex-1 min-w-[200px]",
-    placeholder: t("settings.providers.search_filters.placeholder"),
-    aria_label: t("settings.providers.search_filters.aria_label"),
+    placeholder: "Search providers",
+    aria_label: "Search providers",
     data: {
       providers_filter_target: "input",
       action: "input->providers-filter#filter"
     }
   ) %>
-  <%= render DS::SegmentedControl.new(aria_label: t("settings.providers.search_filters.aria_label")) do |sc| %>
-    <% %w[all bank investment].each do |kind| %>
-      <% sc.with_segment(t("settings.providers.search_filters.chips.#{kind}"),
+  <%= render DS::SegmentedControl.new(aria_label: "Search providers") do |sc| %>
+    <% { "all" => "All", "bank" => "Banks", "investment" => "Investments" }.each do |kind, label| %>
+      <% sc.with_segment(label,
            active: kind == "all",
            data: {
              "providers-filter-target": "chip",

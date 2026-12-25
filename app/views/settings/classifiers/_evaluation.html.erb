@@ -1,17 +1,16 @@
 <%# locals: (evaluation:, settings:, running:, weight:) %>
-<%# Replaced over the family's Turbo stream when BayesEvaluationJob finishes,
-    so translation keys are absolute (no request to resolve "." against). %>
+<%# Replaced over the family's Turbo stream when BayesEvaluationJob finishes. %>
 <div id="classifier_evaluation" class="space-y-4">
   <%# In the order of the table's columns. %>
   <div class="flex flex-wrap items-center gap-2">
-    <%= render DS::Button.new(text: t("settings.classifiers.evaluation.run"), href: evaluate_settings_classifier_path,
+    <%= render DS::Button.new(text: "Test my settings", href: evaluate_settings_classifier_path,
                               method: :post, variant: :outline, icon: "flask-conical", disabled: running) %>
-    <%= render DS::Button.new(text: t("settings.classifiers.evaluation.find_best"), href: find_best_settings_classifier_path,
+    <%= render DS::Button.new(text: "Find best settings", href: find_best_settings_classifier_path,
                               method: :post, icon: "search", disabled: running) %>
-    <%= render DS::Button.new(text: t("settings.classifiers.evaluation.reset"), href: settings_classifier_path, method: :patch,
+    <%= render DS::Button.new(text: "Reset to defaults", href: settings_classifier_path, method: :patch,
                               variant: :outline, icon: "rotate-ccw", params: { reset: "1" },
-                              confirm: t("settings.classifiers.evaluation.reset_confirm"), disabled: running) %>
-    <%= render DS::Tooltip.new(text: t("settings.classifiers.evaluation.buttons_hint", tuning: Family::BayesEvaluation::MONTHS - Family::BayesEvaluation::HOLDOUT_MONTHS),
+                              confirm: "Reset every classifier setting to its default, and test them?", disabled: running) %>
+    <%= render DS::Tooltip.new(text: "Test my settings scores your settings. Find best settings searches the #{Family::BayesEvaluation::MONTHS - Family::BayesEvaluation::HOLDOUT_MONTHS} months before the ones shown, so what it finds is scored on months it didn't see. It judges by ROC-AUC: how well the scores rank each category's transactions above the rest, at any threshold, keeping a change only when it's higher overall and in all but one of those #{Family::BayesEvaluation::MONTHS - Family::BayesEvaluation::HOLDOUT_MONTHS} months alone. It first picks the inputs (every combination of the merchant token, amount and account; then scoring the merchant and account apart; then the merchant's name and the notes as words), then tries one change at a time to the other settings, and last to Scoring. Defaults are the original classifier's, with your choice of categories; Reset to defaults switches to them and tests them.",
                                placement: "top-start") %>
   </div>
 
@@ -19,7 +18,7 @@
     <%# One line, its height kept while empty and long changes cut short,
         so the page doesn't move as the progress changes. %>
     <div class="text-sm text-secondary">
-      <p><%= t("settings.classifiers.evaluation.running") %></p>
+      <p>Testing… this section updates when it's done.</p>
       <p id="classifier_evaluation_progress" class="h-5 truncate"></p>
     </div>
   <% end %>
@@ -30,49 +29,46 @@
     <% changes = Family::BayesEvaluation.apply_changes(evaluation, settings, weight) %>
     <% matcher_columns = Family::BayesEvaluation.matcher_columns(evaluation, settings, weight) %>
     <% if stale %>
-      <%= render DS::Alert.new(message: t("settings.classifiers.evaluation.stale"), variant: :warning) %>
+      <%= render DS::Alert.new(message: "The settings have changed since this test.", variant: :warning) %>
     <% end %>
     <% if evaluation["short_history"] %>
-      <%= render DS::Alert.new(message: t("settings.classifiers.evaluation.short_history", months: Family::BayesEvaluation::MONTHS), variant: :warning) %>
+      <%= render DS::Alert.new(message: "Not enough history to tune the category classifier yet. This needs about #{Family::BayesEvaluation::MONTHS} months of categorized transactions, so Apply leaves its settings alone for now.", variant: :warning) %>
     <% end %>
 
     <p class="text-xs text-secondary">
-      <%= t("settings.classifiers.evaluation.ran_at",
-            time: time_ago_in_words(Time.zone.parse(evaluation["ran_at"])),
-            count: evaluation.dig("current", "n"),
-            months: evaluation["months"].values_at(0, -1).uniq.join(" – ")) %>
+      Scored <%= time_ago_in_words(Time.zone.parse(evaluation["ran_at"])) %> ago on <%= evaluation.dig("current", "n") %> transactions (<%= evaluation["months"].values_at(0, -1).uniq.join(" – ") %>).
     </p>
 
-    <% columns = [ [ t("settings.classifiers.evaluation.current"), evaluation["current"] ] ] %>
-    <% columns << [ t("settings.classifiers.evaluation.best"), best["report"] ] if best %>
-    <% columns << [ t("settings.classifiers.evaluation.defaults"), evaluation["defaults"] ] %>
-    <h3 class="text-sm font-medium text-primary"><%= t("settings.classifiers.evaluation.categories_heading") %></h3>
+    <% columns = [ [ "My settings", evaluation["current"] ] ] %>
+    <% columns << [ "Best found", best["report"] ] if best %>
+    <% columns << [ "Defaults", evaluation["defaults"] ] %>
+    <h3 class="text-sm font-medium text-primary">Category classifier</h3>
     <%= render "settings/classifiers/sweep_table", columns: columns, weight: weight %>
-    <p class="text-xs text-secondary"><%= t("settings.classifiers.evaluation.description", months: Family::BayesEvaluation::HOLDOUT_MONTHS) %></p>
+    <p class="text-xs text-secondary">Each column is scored on the last <%= Family::BayesEvaluation::HOLDOUT_MONTHS %> months as new transactions, each month trained on the history before it, then compared with your categories. Testing changes no transaction's category, and the classifier settings change only when you apply or reset.</p>
 
     <% if matcher_columns %>
       <%# Like the category table: your cutoff and number agreeing, the best
           found for the cost of a mistake (of every cutoff and number scored)
           and the defaults', each with its best similarity in bold. Apply sets
           the best found's. %>
-      <h3 class="text-sm font-medium text-primary"><%= t("settings.classifiers.evaluation.merchants_heading") %></h3>
-      <%= render "settings/classifiers/sweep_table", label: t("settings.classifiers.evaluation.similarity"),
-            weight: weight, columns: matcher_columns.map { |column, _, _, sweep| [ t("settings.classifiers.evaluation.#{column}"), { "sweep" => sweep } ] } %>
+      <h3 class="text-sm font-medium text-primary">Merchant matcher</h3>
+      <%= render "settings/classifiers/sweep_table", label: "Similarity",
+            weight: weight, columns: matcher_columns.map { |column, _, _, sweep| [ Family::BayesEvaluation::COLUMN_LABELS.fetch(column), { "sweep" => sweep } ] } %>
       <p class="text-xs text-secondary">
-        <%= t("settings.classifiers.evaluation.matcher_description", count: evaluation.dig("matcher", "n"), months: Family::BayesEvaluation::HOLDOUT_MONTHS) %>
+        Merchants the matcher fills on the same <%= Family::BayesEvaluation::HOLDOUT_MONTHS %> months: <%= evaluation.dig("matcher", "n") %> transactions with a merchant, each matched against the history before its month with its merchant hidden; right is the merchant it has. Every cutoff and number of merchants is scored; Best found is the one with the best cell for the cost of a mistake, which Apply sets. Testing fills in no merchants.
       </p>
     <% end %>
 
     <div class="space-y-2">
       <% if best && !evaluation["short_history"] && Family::BayesEvaluation.best_changes(evaluation, weight).empty? %>
-        <p class="text-sm text-secondary"><%= t("settings.classifiers.evaluation.best_no_changes") %></p>
+        <p class="text-sm text-secondary">Nothing scored better than your settings.</p>
       <% end %>
       <% if changes.any? %>
-        <p class="text-sm text-primary"><%= t("settings.classifiers.evaluation.best_changes") %></p>
+        <p class="text-sm text-primary">Best found, changed from yours:</p>
         <ul class="text-sm text-secondary space-y-0.5">
           <% changes.each do |key, value| %>
             <li>
-              <%= t("settings.classifiers.#{Family::BayesEvaluation.section_for(key)}.#{key}") %>:
+              <%= Family::BayesEvaluation::SETTING_LABELS.fetch(key.to_sym) %>:
               <span class="text-primary"><%= Family::BayesEvaluation.value_label(key, value) %></span>
             </li>
           <% end %>
@@ -82,14 +78,14 @@
         <%# Changing the cost saves it and reloads, moving the bold rows and what Apply sets. %>
         <%= form_with url: remember_weight_settings_classifier_path, method: :post, class: "flex items-center gap-2",
                       data: { controller: "auto-submit-form" } do |form| %>
-          <label for="weight_trigger" class="text-sm text-primary whitespace-nowrap"><%= t("settings.classifiers.evaluation.weight") %></label>
+          <label for="weight_trigger" class="text-sm text-primary whitespace-nowrap">A mistake costs</label>
           <div class="w-40">
             <%= render DS::Select.new(form: form, method: :weight, selected: weight,
-                                      items: Family::BayesEvaluation::WEIGHTS.map { |w| { value: w, label: t("settings.classifiers.evaluation.weight_option", count: w) } }) %>
+                                      items: Family::BayesEvaluation::WEIGHTS.map { |w| { value: w, label: "#{w} right #{"answer".pluralize(w)}" } }) %>
           </div>
-          <%= render DS::Tooltip.new(text: t("settings.classifiers.evaluation.weight_hint"), placement: "top-start") %>
+          <%= render DS::Tooltip.new(text: "Picks what Apply sets: the bold cells, where right answers minus this many per mistake is highest. Best found's threshold for categories; the cutoff, similarity and number of merchants for the matcher.", placement: "top-start") %>
         <% end %>
-        <%= render DS::Button.new(text: t("settings.classifiers.evaluation.apply_best"), href: apply_best_settings_classifier_path,
+        <%= render DS::Button.new(text: "Apply these settings", href: apply_best_settings_classifier_path,
                                   method: :patch, icon: "check", disabled: running || stale || changes.empty?) %>
       </div>
     </div>
@@ -97,23 +93,23 @@
     <% column, report, threshold = Family::BayesEvaluation.mistakes(evaluation, weight) %>
     <% mistakes = report.dig("confusions", threshold) || [] %>
     <% uncategorized = report.dig("uncategorized", threshold) || [] %>
-    <% column_name = t("settings.classifiers.evaluation.#{column}") %>
+    <% column_name = Family::BayesEvaluation::COLUMN_LABELS.fetch(column) %>
     <%= render "settings/classifiers/mistakes",
-          confusions_title: t("settings.classifiers.evaluation.confusions", column: column_name, threshold: threshold),
-          confusions: mistakes, no_confusions: t("settings.classifiers.evaluation.no_confusions"),
-          left_title: t("settings.classifiers.evaluation.uncategorized", column: column_name, threshold: threshold),
-          left: uncategorized, no_left: t("settings.classifiers.evaluation.no_uncategorized") %>
+          confusions_title: "Most common mistakes: #{column_name} at #{threshold}",
+          confusions: mistakes, no_confusions: "No mistakes at this threshold.",
+          left_title: "Most common uncategorized: #{column_name} at #{threshold}",
+          left: uncategorized, no_left: "Nothing left uncategorized at this threshold." %>
 
     <% matcher_column, similarity, matcher_row = Family::BayesEvaluation.matcher_mistakes(evaluation, settings, weight) %>
     <% if matcher_column %>
-      <% matcher_column_name = t("settings.classifiers.evaluation.#{matcher_column}") %>
+      <% matcher_column_name = Family::BayesEvaluation::COLUMN_LABELS.fetch(matcher_column) %>
       <%= render "settings/classifiers/mistakes",
-            confusions_title: t("settings.classifiers.evaluation.matcher_confusions", column: matcher_column_name, similarity: similarity),
-            confusions: matcher_row["confusions"], no_confusions: t("settings.classifiers.evaluation.no_matcher_confusions"),
-            left_title: t("settings.classifiers.evaluation.unfilled", column: matcher_column_name, similarity: similarity),
-            left: matcher_row["unfilled"], no_left: t("settings.classifiers.evaluation.no_unfilled") %>
+            confusions_title: "Most common merchant mistakes: #{matcher_column_name} at #{similarity}",
+            confusions: matcher_row["confusions"], no_confusions: "No merchant mistakes at this similarity.",
+            left_title: "Most common unfilled: #{matcher_column_name} at #{similarity}",
+            left: matcher_row["unfilled"], no_left: "Nothing left without a merchant at this similarity." %>
     <% end %>
   <% elsif !running %>
-    <p class="text-sm text-secondary"><%= t("settings.classifiers.evaluation.none") %></p>
+    <p class="text-sm text-secondary">Not tested yet.</p>
   <% end %>
 </div>

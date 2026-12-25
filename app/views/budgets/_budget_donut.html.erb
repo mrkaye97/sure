@@ -7,7 +7,7 @@
     <div data-donut-chart-target="defaultContent" class="flex flex-col items-center">
       <% if budget.initialized? %>
         <div class="text-secondary text-sm mb-2">
-          <span><%= t(".spent") %></span>
+          <span>Spent</span>
         </div>
 
         <div data-donut-chart-target="amount" class="mb-2 text-3xl font-medium privacy-sensitive whitespace-nowrap <%= budget.available_to_spend.negative? ? "text-destructive" : "text-primary" %>">
@@ -15,7 +15,7 @@
         </div>
 
         <%= render DS::Link.new(
-          text: t(".of_budget", amount: budget.budgeted_spending_money.format),
+          text: "of #{budget.budgeted_spending_money.format}",
           variant: "secondary",
           icon: "pencil",
           icon_position: "right",
@@ -28,7 +28,7 @@
         </div>
 
         <%= render DS::Link.new(
-          text: t(".new_budget"),
+          text: "New budget",
           size: "sm",
           icon: "plus",
           href: edit_budget_path(budget)
@@ -49,7 +49,7 @@
           </p>
 
           <%= render DS::Link.new(
-            text: t(".of_budget", amount: bc.budgeted_spending_money.format(precision: 0)),
+            text: "of #{bc.budgeted_spending_money.format(precision: 0)}",
             variant: "secondary",
             icon: "pencil",
             icon_position: "right",
@@ -61,7 +61,7 @@
     <% end %>
 
     <div id="segment_unused" class="hidden">
-      <p class="text-sm text-secondary text-center mb-2"><%= t(".unused") %></p>
+      <p class="text-sm text-secondary text-center mb-2">Unused</p>
 
       <p data-donut-chart-target="amount" class="text-3xl font-medium text-primary privacy-sensitive whitespace-nowrap">
         <%= format_money(budget.available_to_spend_money) %>

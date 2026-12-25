@@ -1,6 +1,6 @@
 <%# locals: (provider_key:, last_synced_at: nil) %>
 <% recently_synced = last_synced_at.present? && last_synced_at > 60.seconds.ago %>
-<% button_label = recently_synced ? t("settings.providers.recently_synced") : t("settings.providers.sync_provider") %>
+<% button_label = recently_synced ? "Synced recently. Try again in a moment." : "Sync now" %>
 <%= render DS::Button.new(
       variant: "icon",
       size: "sm",

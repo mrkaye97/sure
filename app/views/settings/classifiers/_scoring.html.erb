@@ -2,10 +2,10 @@
 <%# Most important first: the method and its smoothing, then how the fields
     and the categories' sizes weigh in. %>
 <%= classifier_section_form do %>
-  <%= render "settings/classifiers/option", key: :complement, settings: settings, label: t(".complement"), hint: t(".complement_hint") %>
+  <%= render "settings/classifiers/option", key: :complement, settings: settings, label: "Use complement naive Bayes", hint: "Scores each category by how badly the transaction fits the others, which copes better with categories of very different sizes. Off is the original multinomial." %>
   <%= render "settings/classifiers/number", key: :smoothing, settings: settings,
-        attrs: { step: "any" }, label: t(".smoothing"), hint: t(".smoothing_hint") %>
+        attrs: { step: "any" }, label: "Smoothing", hint: "Added to every count so an unseen word doesn't rule a category out (0.001–10). 1 is the original's; lower trusts what's been seen more." %>
   <%= render "settings/classifiers/option", key: :separate_fields, settings: settings, disabled: !(settings.merchant_field || settings.account_field),
-        label: t(".separate_fields"), hint: t(".separate_fields_hint") %>
-  <%= render "settings/classifiers/option", key: :prior, settings: settings, label: t(".prior"), hint: t(".prior_hint") %>
+        label: "Score the merchant and account apart from the words", hint: "Each gets its own distribution, so a long description doesn't outweigh them. Needs the merchant or the account included; the amount is always scored on its own." %>
+  <%= render "settings/classifiers/option", key: :prior, settings: settings, label: "Include how often each category is used", hint: "Leans towards the categories you use most. Off treats every category alike, as the original does." %>
 <% end %>

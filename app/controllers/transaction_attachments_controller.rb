@@ -10,13 +10,13 @@ class TransactionAttachmentsController < ApplicationController
   def create
     files = Array.wrap(params[:attachments] || params[:attachment]).compact_blank
     Transaction::AttachmentUpload.new(@transaction).call(files, deduplicate: false)
-    message = files.one? ? t("transactions.attachments.uploaded_one") : t("transactions.attachments.uploaded_many", count: files.size)
+    message = files.one? ? "Attachment uploaded successfully" : "#{files.size} attachments uploaded successfully"
     respond_to do |format|
       format.html { redirect_back_or_to transaction_path(@transaction), notice: message }
       format.turbo_stream { flash.now[:notice] = message }
     end
   rescue Transaction::AttachmentUpload::Invalid => e
-    message = e.is_a?(Transaction::AttachmentUpload::InvalidFile) ? t("transactions.attachments.failed_upload", error: e.message) : e.message
+    message = e.is_a?(Transaction::AttachmentUpload::InvalidFile) ? "Failed to upload attachment: #{e.message}" : e.message
     respond_to do |format|
       format.html { redirect_back_or_to transaction_path(@transaction), alert: message }
       format.turbo_stream { flash.now[:alert] = message }
@@ -24,14 +24,14 @@ class TransactionAttachmentsController < ApplicationController
   rescue => e
     log_attachment_failure(e)
     respond_to do |format|
-      format.html { redirect_back_or_to transaction_path(@transaction), alert: t("transactions.attachments.upload_failed") }
-      format.turbo_stream { flash.now[:alert] = t("transactions.attachments.upload_failed") }
+      format.html { redirect_back_or_to transaction_path(@transaction), alert: "Failed to upload attachment. Please try again or contact support." }
+      format.turbo_stream { flash.now[:alert] = "Failed to upload attachment. Please try again or contact support." }
     end
   end
 
   def destroy
     @transaction.purge_attachment(@attachment)
-    message = t("transactions.attachments.attachment_deleted")
+    message = "Attachment deleted successfully"
     respond_to do |format|
       format.html { redirect_back_or_to transaction_path(@transaction), notice: message }
       format.turbo_stream { flash.now[:notice] = message }
@@ -39,8 +39,8 @@ class TransactionAttachmentsController < ApplicationController
   rescue => e
     log_attachment_failure(e)
     respond_to do |format|
-      format.html { redirect_back_or_to transaction_path(@transaction), alert: t("transactions.attachments.delete_failed") }
-      format.turbo_stream { flash.now[:alert] = t("transactions.attachments.delete_failed") }
+      format.html { redirect_back_or_to transaction_path(@transaction), alert: "Failed to delete attachment. Please try again or contact support." }
+      format.turbo_stream { flash.now[:alert] = "Failed to delete attachment. Please try again or contact support." }
     end
   end
 

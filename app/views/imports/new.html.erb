@@ -1,9 +1,9 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: t(".title"), subtitle: t(".description")) %>
+  <% dialog.with_header(title: "New Import", subtitle: "Import from a financial tool or upload raw data files.") %>
 
   <% dialog.with_body do %>
     <% has_accounts = accessible_accounts.any? %>
-    <% requires_account_message = t(".requires_account") %>
+    <% requires_account_message = "Import accounts first to unlock this option." %>
 
     <% if @pending_import.present? && params[:type].nil? %>
       <div class="rounded-xl bg-container-inset p-1 mb-4">
@@ -17,7 +17,7 @@
                   </span>
                 </div>
                 <span class="text-sm text-primary group-hover:text-secondary">
-                  <%= t(".resume", type: @pending_import.type.titleize) %>
+                  Resume <%= @pending_import.type.titleize %>
                 </span>
               </div>
               <%= icon("chevron-right") %>
@@ -36,8 +36,8 @@
     %>
     <%= render DS::Tabs.new(active_tab: active_tab) do |tabs| %>
       <% tabs.with_nav do |nav| %>
-        <% nav.with_btn(id: "financial_tools", label: t(".tab_financial_tools")) %>
-        <% nav.with_btn(id: "raw_data", label: t(".tab_raw_data")) %>
+        <% nav.with_btn(id: "financial_tools", label: "Financial Tools & Files") %>
+        <% nav.with_btn(id: "raw_data", label: "Raw Data") %>
       <% end %>
 
       <% tabs.with_panel(tab_id: "financial_tools") do %>
@@ -53,7 +53,7 @@
                       </span>
                     </div>
                     <span class="text-sm text-primary group-hover:text-secondary">
-                      <%= t(".resume", type: @pending_import.type.titleize) %>
+                      Resume <%= @pending_import.type.titleize %>
                     </span>
                   </div>
                   <%= icon("chevron-right") %>
@@ -76,10 +76,10 @@
                       </div>
                       <div class="text-left">
                         <span class="text-sm text-primary group-hover:text-secondary block">
-                          <%= t(".import_sure") %>
+                          Import from Sure
                         </span>
                         <span class="text-xs text-secondary">
-                          <%= t(".import_sure_description") %>
+                          Full-export .ndjson file
                         </span>
                       </div>
                     </div>
@@ -96,7 +96,7 @@
               <%= render "imports/import_option",
                 type: "MintImport",
                 image: "mint-logo.jpeg",
-                label: t(".import_mint"),
+                label: "Import from Mint",
                 enabled: true %>
             <% end %>
 
@@ -106,7 +106,7 @@
                 icon_name: "wallet",
                 icon_bg_class: "bg-emerald-500/5",
                 icon_text_class: "text-emerald-500",
-                label: t(".import_actual"),
+                label: "Import from Actual Budget",
                 enabled: true %>
             <% end %>
 
@@ -116,7 +116,7 @@
                 icon_name: "file-clock",
                 icon_bg_class: "bg-teal-500/5",
                 icon_text_class: "text-teal-500",
-                label: t(".import_qif"),
+                label: "Import from Quicken (QIF)",
                 enabled: true %>
             <% end %>
 
@@ -124,7 +124,7 @@
               <%= render "imports/import_option",
                 type: "YnabImport",
                 image: "ynab-logo.png",
-                label: t(".import_ynab"),
+                label: "Import from YNAB",
                 enabled: true %>
             <% end %>
 
@@ -132,7 +132,7 @@
               <%= render "imports/import_option",
                 type: "MonarchImport",
                 image: "monarch-logo.png",
-                label: t(".import_monarch"),
+                label: "Import from Monarch",
                 enabled: true %>
             <% end %>
           </ul>
@@ -152,7 +152,7 @@
                       </span>
                     </div>
                     <span class="text-sm text-primary group-hover:text-secondary">
-                      <%= t(".resume", type: @pending_import.type.titleize) %>
+                      Resume <%= @pending_import.type.titleize %>
                     </span>
                   </div>
                   <%= icon("chevron-right") %>
@@ -168,7 +168,7 @@
                 icon_name: "file-spreadsheet",
                 icon_bg_class: "bg-indigo-500/5",
                 icon_text_class: "text-indigo-500",
-                label: t(".import_transactions"),
+                label: "Import transactions",
                 enabled: has_accounts,
                 disabled_message: requires_account_message %>
             <% end %>
@@ -179,7 +179,7 @@
                 icon_name: "square-percent",
                 icon_bg_class: "bg-yellow-500/5",
                 icon_text_class: "text-yellow-500",
-                label: t(".import_portfolio"),
+                label: "Import investments",
                 enabled: has_accounts,
                 disabled_message: requires_account_message %>
             <% end %>
@@ -190,7 +190,7 @@
                 icon_name: "building",
                 icon_bg_class: "bg-violet-500/5",
                 icon_text_class: "text-violet-500",
-                label: t(".import_accounts"),
+                label: "Import accounts",
                 enabled: true %>
             <% end %>
 
@@ -200,9 +200,9 @@
                 icon_name: "shapes",
                 icon_bg_class: "bg-blue-500/5",
                 icon_text_class: "text-blue-500",
-                label: t(".import_categories"),
+                label: "Import categories",
                 enabled: !Current.user&.guest?,
-                disabled_message: t("shared.require_non_guest") %>
+                disabled_message: "Guests cannot perform this action" %>
             <% end %>
 
             <% if params[:type].nil? || params[:type] == "MerchantImport" %>
@@ -211,9 +211,9 @@
                 icon_name: "store",
                 icon_bg_class: "bg-orange-500/5",
                 icon_text_class: "text-orange-500",
-                label: t(".import_merchants"),
+                label: "Import merchants",
                 enabled: !Current.user&.guest?,
-                disabled_message: t("shared.require_non_guest") %>
+                disabled_message: "Guests cannot perform this action" %>
             <% end %>
 
             <% if params[:type].nil? || params[:type] == "RuleImport" %>
@@ -222,9 +222,9 @@
                 icon_name: "workflow",
                 icon_bg_class: "bg-green-500/5",
                 icon_text_class: "text-green-500",
-                label: t(".import_rules"),
+                label: "Import rules",
                 enabled: !Current.user&.guest?,
-                disabled_message: t("shared.require_non_guest") %>
+                disabled_message: "Guests cannot perform this action" %>
             <% end %>
           </ul>
         </div>

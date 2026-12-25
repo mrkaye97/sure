@@ -6,16 +6,25 @@
       duplicate the moment the suggestion was confirmed. %>
   <%# Income is stored negative, so an inflow's covering series is income
       and the warning names it as such. %>
-  <% prefix = "recurring_transactions.new" %>
   <% suggested = series.suggested? %>
-  <% covered = series.amount.negative? ? "#{prefix}.covered_income" : "#{prefix}.covered" %>
+  <% income = series.amount.negative? %>
   <div class="mb-5">
-    <%= render DS::Alert.new(title: t(suggested ? "#{covered}_suggested_title" : "#{covered}_title"), variant: :warning, live: :polite) do %>
-      <p><%= t(suggested ? "#{covered}_suggested_body" : "#{covered}_body", name: series.display_name) %></p>
+    <%= render DS::Alert.new(title: suggested ? (income ? "Sure already suggested this income" : "Sure already suggested a bill for this payment") : (income ? "This deposit already belongs to an income" : "This transaction already belongs to a bill"), variant: :warning, live: :polite) do %>
+      <p>
+        <% if suggested && income %>
+          <%= series.display_name %> is waiting in your suggestions. Add it to start tracking it, so this deposit is not counted twice. Matching deposits are linked automatically, and you can link this one from the income.
+        <% elsif suggested %>
+          <%= series.display_name %> is waiting in your suggestions. Confirm it to start tracking it, so a new bill does not count this payment twice. Matching payments are linked automatically, and you can link this one from the bill.
+        <% elsif income %>
+          <%= series.display_name %> already tracks this deposit, so adding it again would count it twice.
+        <% else %>
+          <%= series.display_name %> already tracks this payment, so a new bill would count it twice.
+        <% end %>
+      </p>
       <div class="flex flex-wrap items-center gap-3">
         <% if suggested %>
           <%= render DS::Link.new(
-                text: t("#{covered}_confirm"),
+                text: income ? "Add income" : "Confirm bill",
                 variant: "primary",
                 href: confirm_recurring_transaction_path(series),
                 method: :post,
@@ -23,7 +32,7 @@
               ) %>
         <% end %>
         <%= render DS::Link.new(
-              text: t("#{covered}_open"),
+              text: income ? "Open income" : "Open bill",
               variant: :default,
               href: edit_recurring_transaction_path(series),
               frame: :modal
@@ -32,7 +41,7 @@
     <% end %>
   </div>
 
-  <%= render DS::Disclosure.new(title: t("#{covered}_create_anyway"), align: "left") do %>
+  <%= render DS::Disclosure.new(title: income ? "Add a separate income anyway" : "Create a separate bill anyway", align: "left") do %>
     <div class="pt-2">
       <%= render "recurring_transactions/form", recurring_transaction:, sibling_count: 0,
                  source_entry_id: source_entry&.id, allow_duplicate: true, form_frame: :modal %>

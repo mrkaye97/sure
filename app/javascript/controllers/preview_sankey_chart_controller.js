@@ -342,7 +342,7 @@ export default class extends Controller {
     return sankeyGenerator({
       nodes: nodes.map((d) => ({
         ...d,
-        // Structural labels belong to the UI locale, not the API fallback name.
+        // Structural labels come from the page, not the API fallback name.
         name: this.labelsValue[d.kind] || d.name,
       })),
       links: links.map((d) => ({ ...d })),

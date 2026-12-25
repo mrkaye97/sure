@@ -10,7 +10,7 @@ class RuleGroupsController < ApplicationController
     @rule_group = Current.family.rule_groups.new(rule_group_params)
 
     if @rule_group.save
-      redirect_to rules_path, notice: t(".success")
+      redirect_to rules_path, notice: "Group created"
     else
       redirect_with_errors
     end
@@ -21,7 +21,7 @@ class RuleGroupsController < ApplicationController
 
   def update
     if @rule_group.update(rule_group_params)
-      redirect_to rules_path, notice: t(".success")
+      redirect_to rules_path, notice: "Group renamed"
     else
       redirect_with_errors
     end
@@ -30,7 +30,7 @@ class RuleGroupsController < ApplicationController
   # The rules stay where they are, now without a group (see RuleGroup).
   def destroy
     @rule_group.destroy!
-    redirect_to rules_path, notice: t(".success")
+    redirect_to rules_path, notice: "Group deleted. Its rules stay in place without a group."
   end
 
   def reorder
@@ -47,9 +47,9 @@ class RuleGroupsController < ApplicationController
     unchanged = @rule_group.switch_rules(active)
 
     if unchanged.any?
-      redirect_to rules_path, alert: t(".partially_switched", count: unchanged.size)
+      redirect_to rules_path, alert: (unchanged.size == 1 ? "1 rule could not be switched. Open it to see why." : "#{unchanged.size} rules could not be switched. Open them to see why.")
     else
-      redirect_to rules_path, notice: t(active ? ".activated" : ".deactivated", name: @rule_group.name)
+      redirect_to rules_path, notice: "All rules in \"#{@rule_group.name}\" are #{active ? "on" : "off"}"
     end
   end
 

@@ -13,7 +13,7 @@
     on the wrong one. When nothing matches, or nothing can be compared, every
     connection at the institution stays listed as context. %>
 <% listed_items = state.in?(%i[all_connected some_connected]) ? account_overlap.matching_items : duplicate_items %>
-<% masked = ->(mask) { t(".mask", mask: mask) if mask.present? } %>
+<% masked = ->(mask) { "****#{mask}" if mask.present? } %>
 
 <%# Connections this user can take into update mode: US ones they may manage, and that
     are theirs. An admin may manage a member's connection, but update mode signs in
@@ -40,7 +40,7 @@
 <%# Close discards the held token without exchanging it. %>
 <% close_button = ->(variant) do
      render DS::Button.new(
-       text: t(".close"),
+       text: "Close",
        variant: variant,
        size: :sm,
        full_width: true,
@@ -55,7 +55,7 @@
     redirects to Accounts, which has no modal frame to fill. %>
 <% confirm_button = ->(variant) do
      render DS::Button.new(
-       text: t(".confirm"),
+       text: "Confirm this connection",
        href: plaid_items_path,
        method: :post,
        params: {
@@ -89,11 +89,11 @@
         says so -- unless the matches are all other members', in which case it is the
         accounts that are already connected, not this connection. %>
     <% title = if others_connected
-                 t(".title_others_connected", count: account_overlap.link_accounts.size)
+                 (account_overlap.link_accounts.size == 1 ? "This account is already connected" : "These accounts are already connected")
                elsif state == :all_connected
-                 t(".title_all_connected")
+                 "You've already made this connection"
                else
-                 t(".title", count: listed_items.size)
+                 (listed_items.size == 1 ? "You already have a connection for this institution" : "You already have #{listed_items.size} connections for this institution")
                end %>
     <% dialog.with_header(title: title) %>
 
@@ -107,12 +107,12 @@
           <% if others_connected %>
             <% other_owners = listed_items.filter_map(&:owner).uniq %>
             <% if other_owners.one? %>
-              <p class="text-sm text-secondary"><%= t(".overlap.others_connected", count: account_overlap.link_accounts.size, name: other_owners.first.display_name) %></p>
+              <p class="text-sm text-secondary"><%= account_overlap.link_accounts.size == 1 ? "Sure already has this account through #{other_owners.first.display_name}'s connection, so adding yours would only create a duplicate." : "Sure already has these accounts through #{other_owners.first.display_name}'s connection, so adding yours would only create duplicates." %></p>
             <% else %>
-              <p class="text-sm text-secondary"><%= t(".overlap.others_connected_several", count: account_overlap.link_accounts.size) %></p>
+              <p class="text-sm text-secondary"><%= account_overlap.link_accounts.size == 1 ? "Sure already has this account through other members' connections, so adding yours would only create a duplicate." : "Sure already has these accounts through other members' connections, so adding yours would only create duplicates." %></p>
             <% end %>
           <% elsif state == :all_connected %>
-            <p class="text-sm text-secondary"><%= t(".overlap.all_connected", count: account_overlap.link_accounts.size) %></p>
+            <p class="text-sm text-secondary"><%= account_overlap.link_accounts.size == 1 ? "The account you tried to add is already connected, so adding it again would only create a duplicate." : "The #{account_overlap.link_accounts.size} accounts you tried to add are all already connected, so adding them again would only create duplicates." %></p>
             <%# Close is the only action here, so say where the other reasons to re-link
                 go: Add accounts on the existing connection, where Plaid supports it, or
                 New account again with the other login. Link can report an institution
@@ -120,21 +120,21 @@
                 institution's name. %>
             <% institution = institution_name.presence || listed_items.first.name %>
             <% if updatable_items.any? %>
-              <p class="text-sm text-secondary"><%= t(".overlap.more_accounts", institution: institution) %></p>
+              <p class="text-sm text-secondary">To add more accounts to this connection, close this and choose Add accounts on the <%= institution %> connection.</p>
             <% end %>
-            <p class="text-sm text-secondary"><%= t(".overlap.different_login", institution: institution) %></p>
+            <p class="text-sm text-secondary">To connect a different <%= institution %> login, choose New account again, and sign in with that login through Plaid.</p>
           <% elsif state == :some_connected %>
-            <p class="text-sm text-secondary"><%= t(".overlap.some_connected.unconnected", count: account_overlap.unconnected_accounts.size) %></p>
+            <p class="text-sm text-secondary"><%= account_overlap.unconnected_accounts.size == 1 ? "One account you tried to add isn't connected yet:" : "#{account_overlap.unconnected_accounts.size} accounts you tried to add aren't connected yet:" %></p>
             <dl class="space-y-1">
               <% account_overlap.unconnected_accounts.each do |account| %>
                 <%= render DS::DetailRow.new(label: account["name"], value: masked.call(account["mask"]), align: :baseline) %>
               <% end %>
             </dl>
-            <p class="text-sm text-secondary"><%= t(".overlap.some_connected.connected", count: account_overlap.connected_count) %></p>
+            <p class="text-sm text-secondary"><%= account_overlap.connected_count == 1 ? "The other one is already connected, so adding this connection would duplicate it and count as another Plaid connection." : "The other #{account_overlap.connected_count} are already connected, so adding this connection would duplicate them and count as another Plaid connection." %></p>
           <% elsif state == :none_connected %>
-            <p class="text-sm text-secondary"><%= t(".overlap.none_connected") %></p>
+            <p class="text-sm text-secondary">None of the accounts you tried to add are connected yet, so this is likely a different login. Adding it only counts as another Plaid connection.</p>
           <% else %>
-            <p class="text-sm text-secondary"><%= t(".overlap.unknown", count: listed_items.size) %></p>
+            <p class="text-sm text-secondary">These accounts can't be checked against your existing <%= "connection".pluralize(listed_items.size) %>. If they're the same accounts, adding this connection would duplicate them and count as another Plaid connection.</p>
           <% end %>
         </div>
 
@@ -144,7 +144,7 @@
               <div class="flex items-baseline justify-between gap-2">
                 <span class="font-medium text-sm text-primary"><%= plaid_item.name %></span>
                 <span class="text-xs text-secondary whitespace-nowrap">
-                  <%= t(".linked_on", date: l(plaid_item.created_at.to_date, format: :short_with_year)) %>
+                  Linked <%= plaid_item.created_at.strftime("%b %d, %Y") %>
                 </span>
               </div>
 
@@ -153,7 +153,7 @@
                   there is someone to name. %>
               <% if plaid_item.owner.present? && !plaid_item.owned_by?(Current.user) %>
                 <p class="text-xs text-secondary">
-                  <%= t(".connected_by", name: plaid_item.owner.display_name) %>
+                  Connected by <%= plaid_item.owner.display_name %>
                 </p>
               <% end %>
 
@@ -167,7 +167,7 @@
                   <% end %>
                 </dl>
               <% else %>
-                <p class="text-xs text-secondary"><%= t(".no_accounts") %></p>
+                <p class="text-xs text-secondary">No accounts have synced from this connection yet.</p>
               <% end %>
 
               <% if card_update_items.include?(plaid_item) %>
@@ -177,9 +177,9 @@
                     institutions and directs callers to remove the Item and create a
                     new one instead, so there is no update path to offer here. Say why,
                     rather than silently dropping the action. %>
-                <p class="text-xs text-secondary"><%= t(".eu_no_add_accounts") %></p>
+                <p class="text-xs text-secondary">Plaid doesn't support adding accounts to an existing EU connection. To change which accounts are connected, remove this one and add it again.</p>
                 <%= render DS::Link.new(
-                      text: t(".manage_connection"),
+                      text: "Go to accounts",
                       href: accounts_path,
                       variant: :outline,
                       size: :sm,

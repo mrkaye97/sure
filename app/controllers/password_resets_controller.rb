@@ -26,7 +26,7 @@ class PasswordResetsController < ApplicationController
 
   def update
     if update_password_and_log_change
-      redirect_to new_session_path, notice: t(".success")
+      redirect_to new_session_path, notice: "Your password has been reset."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -57,7 +57,7 @@ class PasswordResetsController < ApplicationController
 
     def set_user_by_token
       @user = User.find_by_token_for(:password_reset, params[:token])
-      redirect_to new_password_reset_path, alert: t("password_resets.update.invalid_token") unless @user.present?
+      redirect_to new_password_reset_path, alert: "Invalid token." unless @user.present?
     end
 
     def password_params

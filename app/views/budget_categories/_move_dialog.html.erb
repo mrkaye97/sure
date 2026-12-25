@@ -16,7 +16,7 @@
       width: "sm",
       data: { budget_move_target: "dialog" }
     ) do |dialog| %>
-  <% dialog.with_header(title: t("budget_categories.move.dialog_title")) %>
+  <% dialog.with_header(title: "Move money") %>
 
   <% dialog.with_body do %>
     <%# `turbo:submit-end` rather than a blind close on submit: a rejected move
@@ -35,7 +35,7 @@
       </p>
 
       <div class="space-y-1">
-        <%= label_tag "budget_category_move_amount", t("budget_categories.move.amount_label"), class: "text-sm text-secondary" %>
+        <%= label_tag "budget_category_move_amount", "Amount", class: "text-sm text-secondary" %>
         <%= number_field_tag "budget_category_move[amount]", nil,
                              id: "budget_category_move_amount",
                              step: Money::Currency.new(budget.currency).step,
@@ -47,7 +47,7 @@
       </div>
 
       <div class="space-y-1">
-        <%= label_tag "to_id", t("budget_categories.move.to_label"), class: "text-sm text-secondary" %>
+        <%= label_tag "to_id", "To", class: "text-sm text-secondary" %>
         <%= select_tag "to_id",
                        safe_join(budget_categories.map { |bc|
                          tag.option(bc.category.display_name,
@@ -63,15 +63,15 @@
           because a parent's allocation is derived from its children's. Saying
           so beats an enabled button that can only fail. %>
       <p class="hidden text-sm text-secondary" data-budget-move-target="noDestination">
-        <%= t("budget_categories.move.no_destination") %>
+        This is the only envelope money can move between right now — a category cannot send to its own parent or child.
       </p>
 
       <div class="flex justify-end gap-2 pt-1">
-        <%= render DS::Button.new(text: t("budget_categories.move.cancel"),
+        <%= render DS::Button.new(text: "Cancel",
                                   variant: "secondary",
                                   type: "button",
                                   data: { action: "budget-move#close" }) %>
-        <%= render DS::Button.new(text: t("budget_categories.move.submit"),
+        <%= render DS::Button.new(text: "Move",
                                   type: "submit",
                                   data: { budget_move_target: "submit" }) %>
       </div>

@@ -17,28 +17,28 @@
             <div class="flex items-center gap-2">
               <%= tag.p plaid_item.name, class: "font-medium text-primary" %>
               <% if plaid_item.scheduled_for_deletion? %>
-                <p class="text-destructive text-sm animate-pulse"><%= t(".deletion_in_progress") %></p>
+                <p class="text-destructive text-sm animate-pulse">(deletion in progress...)</p>
               <% end %>
             </div>
-            <p class="text-xs text-secondary"><%= t(".provider_name") %></p>
+            <p class="text-xs text-secondary">Plaid</p>
             <% if plaid_item.syncing? %>
               <div class="text-secondary flex items-center gap-1">
                 <%= icon "loader", size: "sm", class: "animate-pulse" %>
-                <%= tag.span t(".syncing") %>
+                <%= tag.span "Syncing..." %>
               </div>
             <% elsif plaid_item.requires_update? %>
               <div class="text-warning flex items-center gap-1">
                 <%= icon "alert-triangle", size: "sm", color: "warning" %>
-                <%= tag.span t(".requires_update") %>
+                <%= tag.span "Reconnect" %>
               </div>
             <% elsif sync_error.present? %>
               <div class="text-secondary flex items-center gap-1">
                 <%= icon "alert-circle", size: "sm", color: "destructive" %>
-                <%= tag.span t(".error"), class: "text-destructive" %>
+                <%= tag.span "Error occurred while syncing data", class: "text-destructive" %>
               </div>
             <% else %>
               <p class="text-secondary">
-                <%= plaid_item.last_synced_at ? t(".status", timestamp: time_ago_in_words(plaid_item.last_synced_at)) : t(".status_never") %>
+                <%= plaid_item.last_synced_at ? "Last synced #{time_ago_in_words(plaid_item.last_synced_at)} ago" : "Requires data sync" %>
               </p>
             <% end %>
           </div>
@@ -48,7 +48,7 @@
           <div class="flex items-center gap-2">
             <% if plaid_item.requires_update? %>
               <%= render DS::Link.new(
-                text: t(".update"),
+                text: "Update",
                 icon: "refresh-cw",
                 variant: "secondary",
                 href: edit_plaid_item_path(plaid_item),
@@ -56,7 +56,7 @@
               ) %>
             <% elsif plaid_item.us? %>
               <%= render DS::Link.new(
-                text: t(".add_accounts"),
+                text: "Add accounts",
                 icon: "circle-plus",
                 variant: "secondary",
                 href: edit_plaid_item_path(plaid_item, add_accounts: true),
@@ -74,7 +74,7 @@
               <% sync_schedule_menu_item(menu, plaid_item) %>
               <% menu.with_item(
                 variant: "button",
-                text: t(".delete"),
+                text: "Delete",
                 icon: "trash-2",
                 href: plaid_item_path(plaid_item),
                 method: :delete,
@@ -111,8 +111,8 @@
 
         <% if plaid_item.accounts.empty? %>
           <div class="p-4 flex flex-col gap-3 items-center justify-center">
-            <p class="text-primary font-medium text-sm"><%= t(".no_accounts_title") %></p>
-            <p class="text-secondary text-sm"><%= t(".no_accounts_description") %></p>
+            <p class="text-primary font-medium text-sm">No accounts found</p>
+            <p class="text-secondary text-sm">We could not load any accounts from this financial institution.</p>
           </div>
         <% end %>
       </div>

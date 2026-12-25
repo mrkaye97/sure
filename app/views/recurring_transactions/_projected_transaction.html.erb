@@ -35,7 +35,7 @@
 
               <div class="flex items-center gap-1 flex-shrink-0">
                 <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-tint-10 text-link">
-                  <%= t("recurring_transactions.projected") %>
+                  Projected
                 </span>
                 <%= render "recurring_transactions/pay_action", recurring_transaction: recurring_transaction, show_add: false %>
               </div>
@@ -43,7 +43,7 @@
 
             <div class="text-secondary text-xs font-normal">
               <%= days_left = (recurring_transaction.next_expected_date.to_date - Time.zone.today).to_i
-              days_left.zero? ? t("recurring_transactions.expected_today") : t("recurring_transactions.expected_in", count: days_left) %>
+              days_left.zero? ? "Expected today" : "Expected in #{days_left} #{"day".pluralize(days_left)}" %>
             </div>
           </div>
         </div>
@@ -52,7 +52,7 @@
   </div>
 
   <div class="hidden lg:flex items-center gap-1 col-span-2">
-    <span class="text-xs text-secondary"><%= t("recurring_transactions.recurring") %></span>
+    <span class="text-xs text-secondary">Recurring</span>
   </div>
 
   <div class="col-span-2 ml-auto text-right shrink-0">

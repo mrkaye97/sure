@@ -65,7 +65,7 @@ class DS::Pill < DesignSystemComponent
   def initialize(label: nil, tone: :violet, style: :soft, size: :sm, show_dot: nil, dot_only: false, title: nil, icon: nil, marker: true, custom_color: nil,
                  truncate: false, label_testid: nil, icon_size: "xs", mono: false)
     resolved_tone = SEMANTIC_TONE_ALIASES.fetch(tone.to_sym, tone.to_sym)
-    @label = label || I18n.t("ds.pill.default_label", default: "Beta")
+    @label = label || "Preview"
     @tone = TONES.include?(resolved_tone) ? resolved_tone : :violet
     @style = STYLES.include?(style.to_sym) ? style.to_sym : :soft
     @size = SIZES.include?(size.to_sym) ? size.to_sym : :sm

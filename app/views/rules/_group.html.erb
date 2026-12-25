@@ -18,33 +18,33 @@
     data: { rules_filter_target: "disclosure", action: "toggle->rules-filter#groupToggled" }
   ) do |disclosure| %>
     <% disclosure.with_summary_content do %>
-      <%= render "rules/drag_handle", label: t("rules.index.reorder_group", name: group.name) %>
+      <%= render "rules/drag_handle", label: "Move group #{group.name}. Press Enter or Space to grab it, then use the arrow keys to move it." %>
       <div class="flex items-center gap-2 grow min-w-0 py-3" data-rules-group-header>
         <%= icon("chevron-right", size: "sm", class: "shrink-0 [details[open]>summary_&]:rotate-90 motion-safe:transition-transform motion-safe:duration-150") %>
         <%= icon("folder", size: "sm", class: "shrink-0") %>
         <span class="text-sm font-medium text-primary truncate"><%= group.name %></span>
         <span class="text-xs text-secondary whitespace-nowrap">
-          <%= t("rules.group.rules_count", count: item.rules.size) %><% if inactive_count.positive? %> &middot; <%= t("rules.group.inactive_count", count: inactive_count) %><% end %>
+          <%= pluralize(item.rules.size, "rule") %><% if inactive_count.positive? %> &middot; <%= inactive_count %> inactive<% end %>
         </span>
       </div>
       <% unless Current.user&.guest? %>
         <%= render DS::Menu.new do |menu| %>
           <% if item.rules.any? %>
-            <% menu.with_item(variant: "button", text: t("rules.group.activate_all"), href: activation_rule_group_path(group, active: true), method: :patch, icon: "toggle-right") %>
-            <% menu.with_item(variant: "button", text: t("rules.group.deactivate_all"), href: activation_rule_group_path(group, active: false), method: :patch, icon: "toggle-left") %>
+            <% menu.with_item(variant: "button", text: "Turn on all rules", href: activation_rule_group_path(group, active: true), method: :patch, icon: "toggle-right") %>
+            <% menu.with_item(variant: "button", text: "Turn off all rules", href: activation_rule_group_path(group, active: false), method: :patch, icon: "toggle-left") %>
           <% end %>
-          <% menu.with_item(variant: "link", text: t("rules.group.rename"), href: edit_rule_group_path(group), icon: "pencil", data: { turbo_frame: "modal" }) %>
+          <% menu.with_item(variant: "link", text: "Rename", href: edit_rule_group_path(group), icon: "pencil", data: { turbo_frame: "modal" }) %>
           <% menu.with_item(
             variant: "button",
-            text: t("rules.group.delete"),
+            text: "Delete group",
             href: rule_group_path(group),
             icon: "trash-2",
             method: :delete,
             confirm: CustomConfirm.new(
               destructive: true,
-              title: t("rules.group.delete_confirm_title", name: group.name),
-              body: t("rules.group.delete_confirm_body"),
-              btn_text: t("rules.group.delete")
+              title: "Delete group \"#{group.name}\"?",
+              body: "The rules stay where they are, without a group. No rule is deleted.",
+              btn_text: "Delete group"
             )) %>
         <% end %>
       <% end %>
@@ -58,7 +58,7 @@
          role="list"
          aria-label="<%= group.name %>">
       <% if item.rules.empty? %>
-        <p class="px-4 py-3 text-sm text-secondary"><%= t("rules.group.empty") %></p>
+        <p class="px-4 py-3 text-sm text-secondary">No rules in this group yet. Choose the group in a rule's form.</p>
       <% end %>
       <% item.rules.each do |rule| %>
         <%= render "rules/list_rule", rule: rule, sortable_id: rule.id, list_filter: list_filter, list: "sortable-sublist" %>

@@ -5,14 +5,14 @@ class Rule::ConditionFilter::TransactionType < Rule::ConditionFilter
 
   def options
     [
-      [ I18n.t("rules.condition_filters.transaction_type.income"), "income" ],
-      [ I18n.t("rules.condition_filters.transaction_type.expense"), "expense" ],
-      [ I18n.t("rules.condition_filters.transaction_type.transfer"), "transfer" ]
+      [ "Income", "income" ],
+      [ "Expense", "expense" ],
+      [ "Transfer", "transfer" ]
     ]
   end
 
   def operators
-    [ [ I18n.t("rules.condition_filters.transaction_type.equal_to"), "=" ] ]
+    [ [ "Equal to", "=" ] ]
   end
 
   def prepare(scope)

@@ -2,10 +2,10 @@
   <div class="space-y-1 mb-6 flex gap-4 justify-between items-center lg:items-start">
     <div class="space-y-1">
       <h1 class="text-xl lg:text-3xl font-medium text-primary">
-        <%= t("pages.dashboard.welcome", name: Current.user.first_name) %>
+        Welcome back, <%= Current.user.first_name %>
       </h1>
       <p class="text-sm lg:text-base text-secondary">
-        <%= t("pages.dashboard.subtitle") %>
+        Here's what's happening with your finances
       </p>
     </div>
 
@@ -15,7 +15,7 @@
           <%= render DS::Link.new(
             variant: "outline",
             icon: "check",
-            text: t("pages.dashboard.customize.done"),
+            text: "Done",
             href: root_path(@dashboard_view_params)
           ) %>
         <% else %>
@@ -23,8 +23,8 @@
             variant: "outline",
             icon: "layout-grid",
             href: root_path(@dashboard_view_params.merge(customize: true)),
-            aria: { label: t("pages.dashboard.customize.start") },
-            title: t("pages.dashboard.customize.start"),
+            aria: { label: "Customize" },
+            title: "Customize",
             class: "hidden lg:inline-flex"
           ) %>
 
@@ -32,7 +32,7 @@
             variant: "icon",
             icon: "layout-grid",
             href: root_path(@dashboard_view_params.merge(customize: true)),
-            aria: { label: t("pages.dashboard.customize.start") },
+            aria: { label: "Customize" },
             class: "rounded-full lg:hidden"
           ) %>
         <% end %>
@@ -40,7 +40,7 @@
 
       <%= render DS::Link.new(
         icon: "plus",
-        text: t("pages.dashboard.new"),
+        text: "New",
         href: new_account_path,
         frame: :modal,
         class: "hidden lg:inline-flex"
@@ -70,9 +70,9 @@
   <% if @customizing_dashboard && accessible_accounts.any? %>
     <%= render DS::Card.new(class: "mb-6 gap-3") do %>
       <div class="space-y-1">
-        <h2 class="text-base font-medium text-primary"><%= t("pages.dashboard.customize.hidden_title") %></h2>
+        <h2 class="text-base font-medium text-primary">Hidden widgets</h2>
         <p class="text-sm text-secondary">
-          <%= @hidden_dashboard_sections.any? ? t("pages.dashboard.customize.hidden_description") : t("pages.dashboard.customize.none_hidden") %>
+          <%= @hidden_dashboard_sections.any? ? "Add a widget back to the dashboard." : "Every widget is shown. Hide one with its eye button." %>
         </p>
       </div>
       <% if @hidden_dashboard_sections.any? %>
@@ -82,7 +82,7 @@
               variant: "outline",
               size: "sm",
               icon: "plus",
-              text: t(section[:title]),
+              text: section[:title],
               href: dashboard_section_hidden_path(section[:key]),
               method: :patch,
               params: @dashboard_view_params.merge(hidden: false),
@@ -98,14 +98,14 @@
     <%= render DS::Card.new(class: "mb-6") do %>
       <%= render DS::EmptyState.new(
         icon: "layout-grid",
-        title: t("pages.dashboard.customize.all_hidden_title"),
-        description: t("pages.dashboard.customize.all_hidden_description")
+        title: "Every widget is hidden",
+        description: "Customize the dashboard to add widgets back."
       ) do |empty_state| %>
         <% empty_state.with_action do %>
           <%= render DS::Link.new(
             variant: "outline",
             icon: "layout-grid",
-            text: t("pages.dashboard.customize.start"),
+            text: "Customize",
             href: root_path(@dashboard_view_params.merge(customize: true))
           ) %>
         <% end %>
@@ -114,7 +114,7 @@
   <% end %>
 
   <% two_column = Current.user.dashboard_two_column? %>
-  <div class="grid grid-cols-1 <%= "2xl:grid-cols-2 2xl:items-start 2xl:gap-y-0 2xl:[grid-auto-flow:row_dense] 2xl:[grid-auto-rows:1px]" if two_column %> gap-6 pb-6 lg:pb-12" data-controller="sortable-list dashboard-masonry" data-sortable-list-url-value="<%= dashboard_preferences_path %>" data-sortable-list-param-value="preferences.section_order" data-sortable-list-hold-delay-value="800" data-sortable-list-drop-target-value="nearest" data-sortable-list-own-keys-only-value="true" data-action="dragover->sortable-list#dragOver drop->sortable-list#drop turbo:before-visit@window->sortable-list#saveBeforeVisit turbo:morph@document->dashboard-masonry#refresh" role="list" aria-label="<%= t("pages.dashboard.sections_aria_label") %>">
+  <div class="grid grid-cols-1 <%= "2xl:grid-cols-2 2xl:items-start 2xl:gap-y-0 2xl:[grid-auto-flow:row_dense] 2xl:[grid-auto-rows:1px]" if two_column %> gap-6 pb-6 lg:pb-12" data-controller="sortable-list dashboard-masonry" data-sortable-list-url-value="<%= dashboard_preferences_path %>" data-sortable-list-param-value="preferences.section_order" data-sortable-list-hold-delay-value="800" data-sortable-list-drop-target-value="nearest" data-sortable-list-own-keys-only-value="true" data-action="dragover->sortable-list#dragOver drop->sortable-list#drop turbo:before-visit@window->sortable-list#saveBeforeVisit turbo:morph@document->dashboard-masonry#refresh" role="list" aria-label="Dashboard sections">
   <% if accessible_accounts.any? %>
     <% @dashboard_sections.each do |section| %>
       <section
@@ -131,7 +131,7 @@
         tabindex="0"
         role="listitem"
         aria-grabbed="false"
-        aria-label="<%= t(section[:title]) %> section. Press Enter or Space to grab for reordering, then use arrow keys to move."
+        aria-label="<%= section[:title] %> section. Press Enter or Space to grab for reordering, then use arrow keys to move."
         data-action="
           dragstart->sortable-list#dragStart
           dragend->sortable-list#dragEnd
@@ -148,12 +148,12 @@
               class="flex items-center justify-center w-6 h-6 rounded-md text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors"
               data-action="click->dashboard-section#toggle keydown->dashboard-section#handleToggleKeydown"
               data-dashboard-section-target="button"
-              aria-label="<%= t("pages.dashboard.toggle_section") %>"
+              aria-label="Toggle section visibility"
               aria-expanded="<%= !Current.user.dashboard_section_collapsed?(section[:key]) %>">
               <%= icon("chevron-down", size: "sm", class: "transition-transform", data: { dashboard_section_target: "chevron" }) %>
             </button>
             <h2 class="text-base font-medium">
-              <%= t(section[:title]) %>
+              <%= section[:title] %>
             </h2>
           </div>
           <div class="flex items-center gap-1">
@@ -165,10 +165,10 @@
                 type="button"
                 class="flex items-center justify-center w-6 h-6 rounded-md text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors opacity-0 group-hover:opacity-100"
                 data-balance-sheet-expand-all="true"
-                data-expand-label="<%= t("pages.dashboard.balance_sheet.expand_all") %>"
-                data-collapse-label="<%= t("pages.dashboard.balance_sheet.collapse_all") %>"
+                data-expand-label="Expand all"
+                data-collapse-label="Collapse all"
                 aria-expanded="false"
-                aria-label="<%= t("pages.dashboard.balance_sheet.expand_all") %>">
+                aria-label="Expand all">
                 <span data-icon="expand" aria-hidden="true"><%= icon("chevrons-up-down", size: "sm", class: "!w-3.5 !h-3.5") %></span>
                 <span data-icon="collapse" aria-hidden="true" style="display:none"><%= icon("chevrons-down-up", size: "sm", class: "!w-3.5 !h-3.5") %></span>
               </button>
@@ -178,12 +178,12 @@
                 type="button"
                 class="flex items-center justify-center w-6 h-6 rounded-md text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors opacity-100 lg:opacity-0 lg:group-hover:opacity-100 ml-auto lg:ml-0"
                 data-action="click->cashflow-expand#open"
-                aria-label="<%= t("global.expand") %>">
+                aria-label="Expand">
                 <%= icon("maximize-2", size: "sm", class: "!w-3.5 !h-3.5") %>
               </button>
             <% end %>
             <% if @customizing_dashboard %>
-              <% hide_label = t("pages.dashboard.customize.hide", title: t(section[:title])) %>
+              <% hide_label = "Hide #{section[:title]}" %>
               <%= render DS::Button.new(
                 variant: "icon",
                 size: "sm",
@@ -205,7 +205,7 @@
                 data-action="keydown->dashboard-widget-size#stopKeydown">
                 <summary
                   class="focus-ring list-none cursor-pointer flex items-center justify-center w-6 h-6 rounded-md text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors opacity-0 group-hover:opacity-100 [&::-webkit-details-marker]:hidden"
-                  aria-label="<%= t("pages.dashboard.widget_size.label") %>">
+                  aria-label="Adjust size">
                   <%= icon("sliders-horizontal", size: "sm", class: "!w-3.5 !h-3.5") %>
                 </summary>
                 <div class="absolute right-0 top-full mt-1.5 z-10 w-48 p-2.5 space-y-2.5 bg-surface rounded-xl shadow-border-xs border border-primary">
@@ -213,12 +213,12 @@
                     <div class="space-y-1.5">
                       <p class="flex items-center gap-1.5 text-xs font-medium text-secondary">
                         <%= icon("move-horizontal", size: "xs") %>
-                        <%= t("pages.dashboard.widget_size.width_label") %>
+                        Width
                       </p>
-                      <%= render DS::SegmentedControl.new(full_width: true, aria_label: t("pages.dashboard.widget_size.width_label")) do |sc| %>
-                        <% { "single" => "half", "full" => "full" }.each do |value, i18n_key| %>
+                      <%= render DS::SegmentedControl.new(full_width: true, aria_label: "Width") do |sc| %>
+                        <% { "single" => "Half", "full" => "Full" }.each do |value, label| %>
                           <% sc.with_segment(
-                               t("pages.dashboard.widget_size.#{i18n_key}"),
+                               label,
                                active: layout[:col_span] == value,
                                data: { action: "dashboard-widget-size#selectWidth", col_span: value }
                              ) %>
@@ -230,12 +230,12 @@
                     <div class="space-y-1.5">
                       <p class="flex items-center gap-1.5 text-xs font-medium text-secondary">
                         <%= icon("move-vertical", size: "xs") %>
-                        <%= t("pages.dashboard.widget_size.height_label") %>
+                        Height
                       </p>
-                      <%= render DS::SegmentedControl.new(full_width: true, aria_label: t("pages.dashboard.widget_size.height_label")) do |sc| %>
+                      <%= render DS::SegmentedControl.new(full_width: true, aria_label: "Height") do |sc| %>
                         <% PagesController::DASHBOARD_HEIGHT_PRESETS.each do |preset, px| %>
                           <% sc.with_segment(
-                               t("pages.dashboard.widget_size.#{preset}"),
+                               preset.to_s.humanize,
                                active: layout[:height_preset] == preset,
                                data: { action: "dashboard-widget-size#selectHeight", preset: preset, height: px }
                              ) %>

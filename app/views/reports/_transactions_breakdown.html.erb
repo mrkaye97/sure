@@ -19,7 +19,7 @@
       <%= link_to export_transactions_reports_path(base_params.merge(format: :csv)),
                   class: "font-medium whitespace-nowrap inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-primary border border-secondary bg-transparent hover:bg-surface-hover" do %>
         <%= icon("download", class: "w-3 h-3") %>
-        <span><%= t("reports.transactions_breakdown.export.csv") %></span>
+        <span>CSV</span>
       <% end %>
     </div>
   </div>
@@ -37,24 +37,24 @@
       sorted_by_amount = params[:sort_by] == "amount"
       next_sort_direction = sorted_by_amount && params[:sort_direction] == "desc" ? "asc" : "desc"
       amount_header = link_to report_view_path(sort_by: "amount", sort_direction: next_sort_direction), class: "inline-flex items-center gap-1 hover:text-primary" do
-        concat t("reports.trends.net")
+        concat "Net"
         concat icon(params[:sort_direction] == "desc" ? "chevron-down" : "chevron-up", class: "w-3 h-3") if sorted_by_amount
       end
     %>
 
     <div class="mb-4 flex items-center gap-2 text-lg">
-      <span><%= t("reports.trends.net") %>:</span>
+      <span>Net:</span>
       <span class="font-medium <%= net_total.negative? ? "text-primary" : "text-success" %> whitespace-nowrap privacy-sensitive"><%= Money.new(net_total, Current.family.currency).format %></span>
     </div>
 
     <%= render DS::Table.new(
           rows: rows,
           inset: true,
-          label: t("reports.transactions_breakdown.title"),
+          label: "Activity Breakdown",
           row_class: ->(_item) { "text-secondary group/category-row" },
           row_opts: ->(item) { { data: { category: "category-#{item[:category_id]}" } } }
         ) do |table| %>
-      <% table.with_column(t("reports.transactions_breakdown.table.category")) do |item| %>
+      <% table.with_column("Category") do |item| %>
         <%= render "reports/category_name", item: item %>
       <% end %>
       <% table.with_column(amount_header, numeric: true) do |item| %>
@@ -64,11 +64,11 @@
 
     <%# Summary Stats %>
     <div class="mt-4 text-xs text-subdued">
-      <%= t("reports.transactions_breakdown.pagination.showing", count: transactions.sum { |g| g[:count] }) %>
+      Showing <%= transactions.sum { |g| g[:count] } %> <%= "entry".pluralize(transactions.sum { |g| g[:count] }) %>
     </div>
   <% else %>
     <div class="text-center py-8 text-subdued">
-      <%= t("reports.transactions_breakdown.no_transactions") %>
+      No activity found for the selected period and filters
     </div>
   <% end %>
 </div>

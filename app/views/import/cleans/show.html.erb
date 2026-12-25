@@ -6,19 +6,19 @@
 
 <div class="space-y-4 mx-auto max-w-5xl">
   <div class="text-center space-y-2 max-w-[400px] mx-auto mb-4">
-    <h2 class="text-3xl text-primary font-medium"><%= t(".title") %></h2>
-    <p class="text-secondary text-sm"><%= t(".description") %></p>
+    <h2 class="text-3xl text-primary font-medium">Clean your data</h2>
+    <p class="text-secondary text-sm">Edit your data in the table below.  Red cells are invalid.</p>
   </div>
 
   <% if @import.cleaned? %>
     <div class="bg-container border border-tertiary rounded-lg p-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-2 md:gap-0">
       <div class="flex items-center gap-2">
         <%= icon "check-circle", size: "sm", color: "success" %>
-        <p class="text-success text-sm"><%= t(".data_cleaned") %></p>
+        <p class="text-success text-sm">Your data has been cleaned</p>
       </div>
 
       <%= render DS::Link.new(
-        text: t(".next_step"),
+        text: "Next step",
         variant: "primary",
         href: import_confirm_path(@import),
         frame: :_top,
@@ -29,14 +29,14 @@
     <div class="bg-container border border-tertiary rounded-lg p-3 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 md:gap-0">
       <div class="flex items-center gap-2">
         <%= icon "alert-triangle", size: "sm", color: "destructive" %>
-        <p class="text-destructive text-sm hidden md:block"><%= t(".errors_notice") %></p>
-        <p class="text-destructive text-sm md:hidden"><%= t(".errors_notice_mobile") %></p>
+        <p class="text-destructive text-sm hidden md:block">You have errors in your data.  Hover over the error to see details.</p>
+        <p class="text-destructive text-sm md:hidden">You have errors in your data.  Tap over the error tooltip to see details.</p>
       </div>
 
       <div class="flex justify-center w-full md:w-auto">
         <div class="bg-surface-inset rounded-lg inline-flex p-1 space-x-2 text-sm text-primary font-medium w-full md:w-auto">
-          <%= link_to t(".all_rows"), import_clean_path(@import, per_page: params[:per_page], view: "all"), class: "p-2 rounded-lg flex-1 md:flex-auto text-center #{params[:view] != 'errors' ? 'bg-container' : ''}" %>
-          <%= link_to t(".error_rows"), import_clean_path(@import, per_page: params[:per_page], view: "errors"), class: "p-2 rounded-lg flex-1 md:flex-auto text-center #{params[:view] == 'errors' ? 'bg-container' : ''}" %>
+          <%= link_to "All rows", import_clean_path(@import, per_page: params[:per_page], view: "all"), class: "p-2 rounded-lg flex-1 md:flex-auto text-center #{params[:view] != 'errors' ? 'bg-container' : ''}" %>
+          <%= link_to "Error rows", import_clean_path(@import, per_page: params[:per_page], view: "errors"), class: "p-2 rounded-lg flex-1 md:flex-auto text-center #{params[:view] == 'errors' ? 'bg-container' : ''}" %>
         </div>
       </div>
     </div>

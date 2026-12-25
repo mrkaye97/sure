@@ -12,22 +12,22 @@
         <%= icon "arrow-left-right", size: "sm", class: "text-secondary" %>
       <% end %>
       <% if entry.linked? %>
-        <span title="<%= t("transactions.transaction.linked_with_provider", provider: entry.account.provider_name&.titleize) %>" class="text-secondary">
+        <span title="Linked with <%= entry.account.provider_name&.titleize %>" class="text-secondary">
           <%= icon("refresh-ccw", size: "sm") %>
         </span>
       <% end %>
     </h3>
     <div class="flex flex-wrap items-center gap-2">
       <span class="text-sm text-secondary">
-        <%= entry.date ? I18n.l(entry.date, format: :long) : "—" %>
+        <%= entry.date ? entry.date.strftime("%B %d, %Y") : "—" %>
       </span>
       <% if entry.transaction.pending? %>
         <%= render DS::Pill.new(
-          label: t("transactions.transaction.pending"),
+          label: "Pending",
           tone: :neutral,
           marker: false,
           icon: "clock",
-          title: t("transactions.transaction.pending_tooltip")
+          title: "Pending transaction — may change when posted"
         ) %>
       <% end %>
       <%= render "transactions/reconcile_badge", entry: entry %>

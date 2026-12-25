@@ -2,6 +2,6 @@
 <%# The merchant's two forms: its name as words (the original), and its identity
     as one token. %>
 <%= classifier_section_form do %>
-  <%= render "settings/classifiers/option", key: :merchant_name_words, settings: settings, label: t(".merchant_name_words"), hint: t(".merchant_name_words_hint") %>
-  <%= render "settings/classifiers/option", key: :merchant_field, settings: settings, label: t(".merchant_field"), hint: t(".merchant_field_hint") %>
+  <%= render "settings/classifiers/option", key: :merchant_name_words, settings: settings, label: "Include the merchant's name as words", hint: "Read like the description, as the original does, so similar names share evidence. Overlaps with the token below." %>
+  <%= render "settings/classifiers/option", key: :merchant_field, settings: settings, label: "Include the merchant as one token, when set", hint: "Counts by identity, so a renamed merchant keeps its history." %>
 <% end %>

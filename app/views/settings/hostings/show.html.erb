@@ -1,26 +1,26 @@
-<%= content_for :page_title, t(".title") %>
+<%= content_for :page_title, "Self-Hosting" %>
 <% manages_instance_settings = Current.user.manages_instance_settings? %>
 <% unless manages_instance_settings %>
-  <%= render DS::Alert.new(message: t(".instance_settings_restricted"), variant: :info) %>
+  <%= render DS::Alert.new(message: "Provider credentials and sync settings apply to every family on this instance, so only a super admin can change them. Someone with access to the server can promote a user to super admin; the Docker self-hosting guide shows the command in its upgrade notes.", variant: :info) %>
 <% end %>
 <% if manages_instance_settings %>
-  <%= settings_section title: t(".general") do %>
+  <%= settings_section title: "General Settings" do %>
     <%= render "settings/hostings/brand_fetch_settings" %>
   <% end %>
 <% end %>
 <% if manages_instance_settings %>
-  <%= settings_section title: t(".financial_data_providers") do %>
+  <%= settings_section title: "Financial Data Providers" do %>
     <%= render "settings/hostings/yahoo_finance_settings" %>
   <% end %>
-  <%= settings_section title: t(".sync_settings") do %>
+  <%= settings_section title: "Sync Settings" do %>
     <%= render "settings/hostings/sync_settings" %>
   <% end %>
 <% end %>
 <% if Current.user.super_admin? %>
-  <%= settings_section title: t(".onboarding") do %>
+  <%= settings_section title: "Onboarding" do %>
     <%= render "settings/hostings/onboarding_settings" %>
   <% end %>
 <% end %>
-<%= settings_section title: t(".danger_zone") do %>
+<%= settings_section title: "Danger Zone" do %>
   <%= render "settings/hostings/danger_zone_settings" %>
 <% end %>

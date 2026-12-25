@@ -1,7 +1,7 @@
 module TransactionsHelper
   def transaction_transfer_subtitle(entry)
     transaction = entry.entryable
-    label = transaction.loan_payment? ? t("transactions.show.loan_payment") : t("transactions.show.transfer")
+    label = transaction.loan_payment? ? "Loan Payment" : "Transfer"
     accounts = entry.account.name
     if transaction.transfer.present?
       outflow = transaction.transfer_as_outflow.present?
@@ -17,27 +17,27 @@ module TransactionsHelper
   # @param balance_updates [Boolean] offer the filter that shows a linked
   #   account's synced balance updates (account activity feed only)
   # @return [Array<Hash>] the filters offered above the transaction list, each
-  #   with the key its partial is named for, a translated label and an icon
+  #   with the key its partial is named for, a label and an icon
   def transaction_search_filters(exclude: [], balance_updates: false)
     filters = [
-      { key: "account_filter", label: t("transactions.search.filters.account"), icon: "layers" },
-      { key: "date_filter", label: t("transactions.search.filters.date"), icon: "calendar" },
-      { key: "type_filter", label: t("transactions.search.filters.type"), icon: "tag" },
-      { key: "status_filter", label: t("transactions.search.filters.status"), icon: "clock" },
-      { key: "amount_filter", label: t("transactions.search.filters.amount"), icon: "hash" },
-      { key: "category_filter", label: t("transactions.search.filters.category"), icon: "shapes" },
-      { key: "tag_filter", label: t("transactions.search.filters.tag"), icon: "tags" },
-      { key: "merchant_filter", label: t("transactions.search.filters.merchant"), icon: "store" },
-      { key: "ai_filter", label: t("transactions.search.filters.ai"), icon: "sparkles" },
-      { key: "attachment_filter", label: t("transactions.search.filters.attachment"), icon: "paperclip" }
+      { key: "account_filter", label: "Account", icon: "layers" },
+      { key: "date_filter", label: "Date", icon: "calendar" },
+      { key: "type_filter", label: "Type", icon: "tag" },
+      { key: "status_filter", label: "Status", icon: "clock" },
+      { key: "amount_filter", label: "Amount", icon: "hash" },
+      { key: "category_filter", label: "Category", icon: "shapes" },
+      { key: "tag_filter", label: "Tag", icon: "tags" },
+      { key: "merchant_filter", label: "Merchant", icon: "store" },
+      { key: "ai_filter", label: "Automatic", icon: "sparkles" },
+      { key: "attachment_filter", label: "Attachment", icon: "paperclip" }
     ]
 
     if manual_reconciliation_filter_available?
-      filters.insert(4, { key: "reconcile_status_filter", label: t("transactions.search.filters.reconcile_status"), icon: "check-circle" })
+      filters.insert(4, { key: "reconcile_status_filter", label: "Reconciliation", icon: "check-circle" })
     end
 
     if balance_updates
-      filters << { key: "balance_updates_filter", label: t("transactions.search.filters.balance_updates"), icon: "scale" }
+      filters << { key: "balance_updates_filter", label: "Balances", icon: "scale" }
     end
 
     filters.reject { |filter| exclude.include?(filter[:key]) }
@@ -49,13 +49,6 @@ module TransactionsHelper
   def manual_reconciliation_filter_available?
     Current.family&.manual_reconciliation? &&
       (Current.user ? Current.user.accessible_accounts.manual.exists? : Current.family.accounts.manual.exists?)
-  end
-
-  # @param label [String] a stored investment_activity_label such as "Sweep In"
-  # @return [String] its name in the current locale, or the label itself when
-  #   it has no translation
-  def investment_activity_label_name(label)
-    t("transactions.activity_labels.#{label.parameterize(separator: "_")}", default: label)
   end
 
   # @param filter [Hash] one entry from transaction_search_filters
@@ -73,12 +66,12 @@ module TransactionsHelper
   # amount filter badge, so the label doesn't drift out of sync with the
   # options offered in filters/_amount_filter.html.erb.
   # @param operator [String, nil] "equal", "greater" or "less"
-  # @return [String] the translated operator label
+  # @return [String] the operator label
   def transaction_amount_operator_label(operator)
     case operator
-    when "equal" then t("transactions.searches.search.equal_to")
-    when "greater" then t("transactions.searches.search.greater_than")
-    when "less" then t("transactions.searches.search.less_than")
+    when "equal" then "equal to"
+    when "greater" then "greater than"
+    when "less" then "less than"
     else operator.to_s
     end
   end
@@ -133,7 +126,6 @@ module TransactionsHelper
     app/helpers/transactions_helper.rb
     app/helpers/categories_helper.rb
     app/components/DS/*.{rb,html.erb}
-    config/locales/**/*.yml
   ].freeze
 
   TRANSACTION_ROW_SOURCES_DIGEST = Digest::SHA256.hexdigest(
@@ -150,13 +142,13 @@ module TransactionsHelper
   # - the displayed attributes of the accounts and categories it shows, and
   #   whether an account supports trades; their
   #   record versions would change on every balance sync or category pick
-  # - per-user or per-request state (locale, user and their show-notes
+  # - per-user or per-request state (user and their show-notes
   #   setting, family display settings, whether the user may annotate the
   #   account, see the counterpart or read the transfer's note,
   #   whether the entry is a split parent, grouped rendering, view context)
   # - a digest of the row's templates, the helpers and DS components it
-  #   renders and the locale files (TRANSACTION_ROW_SOURCES), plus the image
-  #   build or app version, so a deploy with new markup or translations never
+  #   renders (TRANSACTION_ROW_SOURCES), plus the image
+  #   build or app version, so a deploy with new markup never
   #   serves old rows, also for source builds without BUILD_COMMIT_SHA; skip_digest is on because the ERB
   #   dependency tracker cannot digest DS::* components (see
   #   account_sidebar_tabs)
@@ -212,7 +204,7 @@ module TransactionsHelper
     return transaction.category&.name if provenance.current?
 
     Current.family.categories.find_by(id: provenance.category_id)&.name ||
-      t("transactions.category_provenance.deleted_category")
+      "a category that no longer exists"
   end
 
   # Memoized per request so reading the row cache key does not run one
@@ -276,13 +268,13 @@ module TransactionsHelper
       if plaid.is_a?(Hash)
         if plaid["payment_meta"].is_a?(Hash) && plaid["payment_meta"].present?
           plaid["payment_meta"].each do |k, v|
-            extras.concat(provider_extra_rows(t("transactions.show.plaid_payment_meta_label", name: provider_extra_field_label(k)), v))
+            extras.concat(provider_extra_rows("Payment meta · #{provider_extra_field_label(k)}", v))
           end
         end
 
         if plaid["counterparties"].is_a?(Array) && plaid["counterparties"].present?
           plaid["counterparties"].each_with_index do |counterparty, index|
-            extras.concat(provider_extra_rows(t("transactions.show.plaid_counterparty_label", index: index + 1), counterparty))
+            extras.concat(provider_extra_rows("Counterparty #{index + 1}", counterparty))
           end
         end
       end
@@ -311,10 +303,9 @@ module TransactionsHelper
 
   # Flatten hashes into labeled rows; pretty-print remaining nested structures.
   #
-  # `key` arrives already presentable — localized by the caller, or run through
-  # provider_extra_field_label here. Nothing downstream reformats it, because a
-  # composed label is part translation and part provider identifier and
-  # `humanize` would lowercase the translated half.
+  # `key` arrives already presentable: worded by the caller, or run through
+  # provider_extra_field_label here. Nothing downstream reformats it, because
+  # `humanize` would lowercase part of a composed label.
   #
   # An empty value yields no row. A row with nothing opposite its label is noise,
   # and it made the extras non-blank, which defeated the guard that keeps an
@@ -346,8 +337,7 @@ module TransactionsHelper
   end
 
   # Builds one row for the view. The key arrives already presentable and is not
-  # reformatted here, since a composed label is part translation and part
-  # provider identifier.
+  # reformatted here.
   #
   # @param key [String] the label to show
   # @param value [Object] the provider value
@@ -367,22 +357,13 @@ module TransactionsHelper
     }
   end
 
-  # Provider field names are schema identifiers (reference_number,
-  # confidence_level), so they get a translation where we know the field and
-  # `humanize` otherwise — the set is open-ended and a provider can add to it
-  # without us, which is better served by a readable fallback than a missing key.
-  #
-  # The key becomes part of an i18n lookup, so a blank or dotted one would be read
-  # as a scope rather than a field name: "" resolves to the whole
-  # provider_extra_fields hash, which then rendered as the label. Those fall back
-  # to the humanized key, as does any lookup that comes back as something other
-  # than a string.
-  def provider_extra_field_label(key)
-    fallback = key.to_s.humanize
-    return fallback if key.to_s.strip.empty? || key.to_s.include?(".")
+  PROVIDER_EXTRA_FIELD_LABELS = { "entity_id" => "Entity ID", "logo_url" => "Logo URL", "ppd_id" => "PPD ID" }.freeze
 
-    label = t("transactions.show.provider_extra_fields.#{key}", default: fallback)
-    label.is_a?(String) ? label : fallback
+  # Provider field names are schema identifiers (reference_number,
+  # confidence_level), and the set is open-ended, so anything not listed above
+  # is humanized.
+  def provider_extra_field_label(key)
+    PROVIDER_EXTRA_FIELD_LABELS.fetch(key.to_s) { key.to_s.humanize }
   end
 
   # Nothing worth a row: nil, an empty or whitespace-only string, or an empty

@@ -1,4 +1,4 @@
-<%= render layout: "accounts/new/container", locals: { title: t(".title") } do %>
+<%= render layout: "accounts/new/container", locals: { title: "What would you like to add?" } do %>
   <div class="text-sm">
     <% unless params[:classification] == "liability" %>
       <%= render "account_type", accountable: Depository.new %>
@@ -29,7 +29,7 @@
           hex_color: "#F79009",
         ) %>
 
-        <%= t("accounts.new.import_accounts") %>
+        Import accounts
       <% end %>
     <% end %>
   </div>

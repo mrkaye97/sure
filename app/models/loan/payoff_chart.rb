@@ -28,6 +28,7 @@ class Loan
   # draw a flat line asserting the balance never moves again.
   class PayoffChart
     SERIES = %i[actual scheduled projected].freeze
+    SERIES_LABELS = { actual: "Recorded balance", scheduled: "Original schedule", projected: "Projected from today", extra: "With extra repayment" }.freeze
 
     # The accessible description quotes interest's share of the first and the
     # final year's repayments; a shorter schedule would overlap the two.
@@ -82,9 +83,6 @@ class Loan
 
       {
         today: as_of.iso8601,
-        # The tooltip formats dates and money in this locale. The layout
-        # hard-codes `lang="en"`, so the document cannot tell the chart.
-        locale: I18n.locale.to_s,
         currency: currency,
         # The split is shown to the currency's own precision, as the Schedule
         # tab shows it. Intl's default can differ from the app's (BTC).
@@ -232,21 +230,19 @@ class Loan
         dates.first < domain_end && dates.last > domain_start
       end
 
-      # The chart controller reads `interactive_chart` for the SVG's
-      # aria-roledescription; without it every locale gets its English default.
       def labels
-        series_keys.index_with { |key| I18n.t("UI.account.chart.loan.#{key}") }
+        SERIES_LABELS.slice(*series_keys)
           .merge(
             # The Schedule tab's column labels, so the tooltip and the table
             # name the same figures the same way.
-            principal: I18n.t("loans.tabs.schedule.principal"),
-            interest: I18n.t("loans.tabs.schedule.interest"),
+            principal: "Principal",
+            interest: "Interest",
             # The legend's names for the shading under the scheduled line.
             # Shares, because the heights are shares of each repayment.
-            interest_share: I18n.t("UI.account.chart.loan.interest_share"),
-            principal_share: I18n.t("UI.account.chart.loan.principal_share"),
-            today: I18n.t("UI.account.chart.loan.today"),
-            interactive_chart: I18n.t("UI.account.chart.loan.interactive_chart")
+            interest_share: "Interest share",
+            principal_share: "Principal share",
+            today: "Today",
+            interactive_chart: "interactive chart"
           )
       end
 
@@ -256,26 +252,15 @@ class Loan
       # a scheduled payment to split.
       def aria_description(series)
         actual, scheduled = series.values_at(:actual, :scheduled)
-        description = I18n.t(
-          "UI.account.chart.loan.aria_description",
-          current_balance: projection.current_balance.format,
-          scheduled_payoff_date: long_date(schedule.payoff_date, I18n.t("loans.tabs.overview.unknown")),
-          projected_payoff_date: long_date(projection.payoff_date, I18n.t("UI.account.chart.loan.no_payoff"))
-        )
+        description = "Loan balance chart. Recorded balance #{projection.current_balance.format}. Original scheduled payoff #{long_date(schedule.payoff_date, "Unknown")}. Projected payoff from today's balance #{long_date(projection.payoff_date, "not on the current repayment")}."
 
         if extra_projection
-          description = [ description, I18n.t(
-            "UI.account.chart.loan.aria_extra_payoff",
-            date: long_date(extra_projection.payoff_date, I18n.t("UI.account.chart.loan.no_payoff"))
-          ) ].join(" ")
+          description = [ description, "Projected payoff with the extra repayment #{long_date(extra_projection.payoff_date, "not on the current repayment")}." ].join(" ")
         end
 
         actual_start_date = actual.first && Date.iso8601(actual.first[:date])
         if actual_start_date && actual_start_date > domain_start
-          description = [ description, I18n.t(
-            "UI.account.chart.loan.aria_actual_history_starts",
-            date: I18n.l(actual_start_date, format: :long)
-          ) ].join(" ")
+          description = [ description, "Recorded balance history begins #{actual_start_date.strftime("%B %d, %Y")}." ].join(" ")
         end
 
         description = [ description, interest_share_sentence ].join(" ") if visible?(scheduled)
@@ -285,11 +270,7 @@ class Loan
         # reach one.
         return description unless split_reachable?(series)
 
-        [ description, I18n.t(
-          "UI.account.chart.loan.aria_composition",
-          principal: I18n.t("loans.tabs.schedule.principal"),
-          interest: I18n.t("loans.tabs.schedule.interest")
-        ) ].join(" ")
+        [ description, "The tooltip on each scheduled payment splits it into Principal and Interest." ].join(" ")
       end
 
       # Whether the tooltip shows a split at any of its stops, read as the
@@ -324,10 +305,9 @@ class Loan
       def interest_share_sentence
         rows = schedule.payments
         if rows.size < FIRST_AND_FINAL_YEAR_MINIMUM
-          I18n.t("UI.account.chart.loan.aria_interest_share_overall", share: interest_percent(rows))
+          "Across all the repayments about #{interest_percent(rows)}% of the amount paid is interest."
         else
-          I18n.t("UI.account.chart.loan.aria_interest_share",
-                 first: interest_percent(rows.first(12)), last: interest_percent(rows.last(12)))
+          "Across the first year's repayments about #{interest_percent(rows.first(12))}% of the amount paid is interest; across the final year's, about #{interest_percent(rows.last(12))}%."
         end
       end
 
@@ -338,7 +318,7 @@ class Loan
       end
 
       def long_date(date, fallback)
-        date ? I18n.l(date, format: :long) : fallback
+        date ? date.strftime("%B %d, %Y") : fallback
       end
   end
 end

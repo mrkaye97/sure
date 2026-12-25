@@ -1,26 +1,26 @@
 <%= render DS::Dialog.new(reload_on_close: params[:reload_on_close].present?) do |dialog| %>
   <%
     title = if @rule.name.present?
-              t(".title_with_name", name: @rule.name)
+              "Confirm changes to \"#{@rule.name}\""
             else
-              t(".title")
+              "Confirm changes"
             end
   %>
   <% dialog.with_header(title: title) %>
 
   <% dialog.with_body do %>
     <p class="text-secondary text-sm mb-4">
-      <%= t(".apply_notice_html", count: @rule.affected_resource_count, resource: @rule.resource_type.pluralize) %>
+      You are about to apply this rule to <span class="text-primary font-medium"><%= @rule.affected_resource_count %> <%= @rule.resource_type.pluralize %></span> that meet the specified rule criteria.  Please confirm if you wish to proceed with this change.
     </p>
 
     <% if @active_rules_above_count.positive? %>
       <p class="text-secondary text-sm mb-4">
-        <%= t(".rules_above_notice", count: @active_rules_above_count) %>
+        <%= @active_rules_above_count == 1 ? "The active rule above it runs first, so the result is the same as in the full run." : "The #{@active_rules_above_count} active rules above it run first, so the result is the same as in the full run." %>
       </p>
     <% end %>
 
     <%= render DS::Button.new(
-      text: t(".confirm_changes"),
+      text: "Confirm changes",
       href: apply_rule_path(@rule),
       method: :post,
       full_width: true,

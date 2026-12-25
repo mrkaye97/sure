@@ -12,7 +12,7 @@
         <%= render DS::Alert.new(message: @error_message, variant: :error) %>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".overview"), open: true) do %>
+    <% dialog.with_section(title: "Overview", open: true) do %>
       <div class="pb-4">
         <%= styled_form_with model: entry,
               url: confirm_update_valuation_path(entry),
@@ -20,14 +20,14 @@
               data: { turbo_frame: :modal },
               class: "space-y-4" do |f| %>
           <%= f.date_field :date,
-                label: t(".date_label"),
+                label: "Date",
                 max: Date.current %>
           <%= f.money_field :amount,
-                label: t(".amount_label"),
+                label: "Account value on date",
                 disable_currency: true %>
           <div class="flex justify-end">
             <%= render DS::Button.new(
-              text: t(".update_value"),
+              text: "Update value",
               variant: :primary,
               type: "submit"
             ) %>
@@ -35,7 +35,7 @@
         <% end %>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".details")) do %>
+    <% dialog.with_section(title: "Details") do %>
       <div class="pb-4">
         <%= styled_form_with model: entry,
               url: valuation_path(entry),
@@ -43,22 +43,22 @@
               class: "space-y-2",
               data: { controller: "auto-submit-form", auto_submit_form_trigger_event_value: "blur" } do |f| %>
           <%= f.text_area :notes,
-                label: t(".note_label"),
-                placeholder: t(".note_placeholder"),
+                label: "Notes",
+                placeholder: "Add any additional details about this entry",
                 rows: 5,
                 "data-auto-submit-form-target": "auto" %>
         <% end %>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".settings")) do %>
+    <% dialog.with_section(title: "Settings") do %>
       <div class="pb-4">
         <!-- Delete Valuation Form -->
         <div class="flex items-center justify-between gap-2 p-3">
           <div class="text-sm space-y-1">
-            <h4 class="text-primary"><%= t(".delete_title") %></h4>
-            <p class="text-secondary"><%= t(".delete_subtitle") %></p>
+            <h4 class="text-primary">Delete Entry</h4>
+            <p class="text-secondary">This action cannot be undone</p>
           </div>
-          <%= button_to t(".delete"),
+          <%= button_to "Delete",
                 entry_path(entry),
                 method: :delete,
                 class: "rounded-lg px-3 py-2 text-red-500 text-sm font-medium border border-secondary",

@@ -126,9 +126,7 @@ class RecurringTransaction
           # occurrence lock, because its own pre-lock check is advisory only:
           # two concurrent payments can both read the same stale remainder.
           if cap_at_remaining && allocated > occurrence.remaining_amount
-            raise OverAllocationError, I18n.t("recurring_transactions.allocator.exceeds_remaining",
-              amount: Money.new(allocated, occurrence.currency).format,
-              remaining: Money.new(occurrence.remaining_amount, occurrence.currency).format)
+            raise OverAllocationError, "#{Money.new(allocated, occurrence.currency).format} exceeds the #{Money.new(occurrence.remaining_amount, occurrence.currency).format} remaining on this cycle"
           end
 
           allocation = occurrence.allocations.create!(
@@ -433,8 +431,7 @@ class RecurringTransaction
               [ converted, source, entry.currency ]
             end
           else
-            raise MissingRateError, I18n.t("recurring_transactions.allocator.missing_rate",
-                                           from: entry.currency, to: occurrence.currency)
+            raise MissingRateError, "no exchange rate from #{entry.currency} to #{occurrence.currency}; enter an amount explicitly"
           end
         end
       end
@@ -565,14 +562,13 @@ class RecurringTransaction
         # out. Otherwise the parent could pay one bill and a child another,
         # counting more than the bank charged.
         if active_allocations_for(entry.split_counterparts).exists?
-          raise SplitCounterpartAllocatedError, I18n.t("recurring_transactions.allocator.split_counterpart_allocated")
+          raise SplitCounterpartAllocatedError, "this transaction is split, and the original charge or one of its parts is already applied to a bill"
         end
 
         if source_amount.nil? || unmeasurable_entry?(entry)
           return if active_allocations_for(entry).none?
 
-          raise OverAllocationError, I18n.t("recurring_transactions.allocator.unmeasurable",
-                                            currency: entry.currency, date: entry.date)
+          raise OverAllocationError, "this transaction carries an allocation that cannot be converted to #{entry.currency}, so what is left of it cannot be measured. Add an exchange rate for #{entry.date} or remove the existing payment first"
         end
 
         capacity = entry_capacity(entry, entry.amount.abs)
@@ -586,16 +582,14 @@ class RecurringTransaction
           # a stale tab). With capacity left the unique index reports that as
           # already allocated, and "other payments due" would be untrue here.
           if occurrence.allocations.exists?(entry: entry)
-            raise AlreadyAllocatedError, I18n.t("recurring_transactions.allocator.already_allocated")
+            raise AlreadyAllocatedError, "this transaction is already applied to this bill"
           end
 
-          raise EntryExhaustedError, I18n.t("recurring_transactions.allocator.entry_exhausted")
+          raise EntryExhaustedError, "this transaction's full amount is already applied to other payments due"
         end
 
         if source_amount > capacity + RecurringOccurrence::CLOSE_EPSILON
-          raise OverAllocationError, I18n.t("recurring_transactions.allocator.over_allocated",
-                                            amount: source_amount, capacity: capacity,
-                                            currency: entry.currency)
+          raise OverAllocationError, "allocating #{source_amount} exceeds the transaction's remaining #{capacity} #{entry.currency}"
         end
       end
   end

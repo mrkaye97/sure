@@ -38,7 +38,7 @@ class Rule::ActionExecutor::SplitTransaction < Rule::ActionExecutor
     config = self.class.parse_config(value)
     return nil unless config
 
-    I18n.t("rules.actions.split.summary", count: config["splits"].size)
+    "#{config["splits"].size} #{"split".pluralize(config["splits"].size)}"
   end
 
   def execute(transaction_scope, value: nil, ignore_attribute_locks: false, rule_run: nil)

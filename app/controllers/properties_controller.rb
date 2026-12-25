@@ -47,11 +47,11 @@ class PropertiesController < ApplicationController
 
   def update_balances
     if balance_params[:currency].present? && !known_currency?(balance_params[:currency])
-      return render_balances_error(t(".invalid_currency"))
+      return render_balances_error("Choose a currency from the list.")
     end
 
     if @account.draft? && !purchase_value.valid_date?
-      return render_balances_error(t(".invalid_purchase_date"))
+      return render_balances_error("Enter a purchase date that isn't in the future or more than 30 years ago.")
     end
 
     result = nil

@@ -217,12 +217,9 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     projection = loan.payoff_projection(as_of: @today)
 
     assert_includes payload[:aria_description], projection.current_balance.format
-    assert_includes payload[:aria_description], I18n.l(schedule.payoff_date, format: :long)
-    assert_includes payload[:aria_description], I18n.l(projection.payoff_date, format: :long)
-    assert_not_includes payload[:aria_description], I18n.t(
-      "UI.account.chart.loan.aria_actual_history_starts",
-      date: I18n.l(loan.origination_date, format: :long)
-    )
+    assert_includes payload[:aria_description], schedule.payoff_date.strftime("%B %d, %Y")
+    assert_includes payload[:aria_description], projection.payoff_date.strftime("%B %d, %Y")
+    assert_not_includes payload[:aria_description], "Recorded balance history begins #{loan.origination_date.strftime("%B %d, %Y")}."
   end
 
   # The tooltip on each scheduled payment splits it into principal and interest
@@ -291,10 +288,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     payload = Loan::PayoffChart.new(loan.reload, as_of: @today).payload
 
     assert_equal first_recorded_date.iso8601, payload[:actual].first[:date]
-    assert_includes payload[:aria_description], I18n.t(
-      "UI.account.chart.loan.aria_actual_history_starts",
-      date: I18n.l(first_recorded_date, format: :long)
-    )
+    assert_includes payload[:aria_description], "Recorded balance history begins #{first_recorded_date.strftime("%B %d, %Y")}."
   end
 
   # A borrower too far behind has no payoff date. The description must say so
@@ -306,7 +300,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     payload = Loan::PayoffChart.new(loan, as_of: @today).payload
 
     assert_nil payload[:projected_payoff_date]
-    assert_match I18n.t("UI.account.chart.loan.no_payoff"), payload[:aria_description]
+    assert_match "not on the current repayment", payload[:aria_description]
     # The balloon travels with the payload for the notice; on a loan that does
     # pay off it is nil, so a card is never quoted a figure of zero.
     assert_operator payload[:balloon], :>, 0
@@ -320,7 +314,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
 
     assert_equal %i[actual scheduled projected], Loan::PayoffChart::SERIES
     assert_equal %i[
-      today locale currency currency_precision domain_start domain_end actual scheduled projected visible
+      today currency currency_precision domain_start domain_end actual scheduled projected visible
       scheduled_payoff_date projected_payoff_date months_saved interest_saved balloon labels aria_description
     ], payload.keys
     assert_equal %i[actual scheduled projected], payload[:visible]
@@ -340,10 +334,8 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     assert_equal extra.payoff_date.iso8601, payload[:extra].last[:date]
     assert_equal extra.payoff_date.iso8601, payload[:extra_payoff_date]
     assert_includes payload[:visible], :extra
-    assert_equal I18n.t("UI.account.chart.loan.extra"), payload[:labels][:extra]
-    assert_includes payload[:aria_description], I18n.t(
-      "UI.account.chart.loan.aria_extra_payoff", date: I18n.l(extra.payoff_date, format: :long)
-    )
+    assert_equal "With extra repayment", payload[:labels][:extra]
+    assert_includes payload[:aria_description], "Projected payoff with the extra repayment #{extra.payoff_date.strftime("%B %d, %Y")}."
     # The other series do not move for it.
     plain = Loan::PayoffChart.new(loan, as_of: @today, period: @all_time, projection: projection).payload
     assert_equal plain[:projected], payload[:projected]
@@ -360,9 +352,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     payload = Loan::PayoffChart.new(loan, as_of: @today, extra_projection: extra).payload
 
     assert_nil payload[:extra_payoff_date]
-    assert_includes payload[:aria_description], I18n.t(
-      "UI.account.chart.loan.aria_extra_payoff", date: I18n.t("UI.account.chart.loan.no_payoff")
-    )
+    assert_includes payload[:aria_description], "Projected payoff with the extra repayment not on the current repayment."
   end
 
   # Owner review of #3474: the chart has no data table any more; the Schedule
@@ -477,8 +467,8 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
   test "the payload labels the split with the schedule table's own words" do
     payload = Loan::PayoffChart.new(on_contract_loan, as_of: @today).payload
 
-    assert_equal I18n.t("loans.tabs.schedule.principal"), payload[:labels][:principal]
-    assert_equal I18n.t("loans.tabs.schedule.interest"), payload[:labels][:interest]
+    assert_equal "Principal", payload[:labels][:principal]
+    assert_equal "Interest", payload[:labels][:interest]
   end
 
   # The shading under the scheduled line splits it by each
@@ -494,7 +484,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
 
     description = Loan::PayoffChart.new(loan, as_of: @today, period: @all_time).payload[:aria_description]
 
-    assert_includes description, I18n.t("UI.account.chart.loan.aria_interest_share", first: first, last: last)
+    assert_includes description, "Across the first year's repayments about #{first}% of the amount paid is interest; across the final year's, about #{last}%."
   end
 
   # Under 24 payments the first and final years would overlap, so one clause
@@ -509,10 +499,10 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     short_description = Loan::PayoffChart.new(short, as_of: @today, period: @all_time).payload[:aria_description]
     long_description = Loan::PayoffChart.new(long, as_of: @today, period: @all_time).payload[:aria_description]
 
-    assert_includes short_description, I18n.t("UI.account.chart.loan.aria_interest_share_overall", share: interest_percent(short_rows))
-    assert_not_includes short_description, I18n.t("UI.account.chart.loan.aria_interest_share", first: interest_percent(short_rows.first(12)), last: interest_percent(short_rows.last(12)))
-    assert_includes long_description, I18n.t("UI.account.chart.loan.aria_interest_share", first: interest_percent(long_rows.first(12)), last: interest_percent(long_rows.last(12)))
-    assert_not_includes long_description, I18n.t("UI.account.chart.loan.aria_interest_share_overall", share: interest_percent(long_rows))
+    assert_includes short_description, "Across all the repayments about #{interest_percent(short_rows)}% of the amount paid is interest."
+    assert_not_includes short_description, "Across the first year's repayments about #{interest_percent(short_rows.first(12))}% of the amount paid is interest; across the final year's, about #{interest_percent(short_rows.last(12))}%."
+    assert_includes long_description, "Across the first year's repayments about #{interest_percent(long_rows.first(12))}% of the amount paid is interest; across the final year's, about #{interest_percent(long_rows.last(12))}%."
+    assert_not_includes long_description, "Across all the repayments about #{interest_percent(long_rows)}% of the amount paid is interest."
   end
 
   # The shading reads the scheduled points the payload already carries; it
@@ -520,7 +510,7 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
   test "the payload's keys and series are unchanged by the shading" do
     payload = Loan::PayoffChart.new(on_contract_loan, as_of: @today, period: @all_time).payload
 
-    assert_equal %i[today locale currency currency_precision domain_start domain_end actual scheduled projected visible
+    assert_equal %i[today currency currency_precision domain_start domain_end actual scheduled projected visible
                     scheduled_payoff_date projected_payoff_date months_saved interest_saved balloon labels aria_description],
                  payload.keys
     assert_equal %i[actual scheduled projected], Loan::PayoffChart::SERIES
@@ -529,8 +519,8 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
   test "the payload labels the two shares for the legend" do
     payload = Loan::PayoffChart.new(on_contract_loan, as_of: @today).payload
 
-    assert_equal I18n.t("UI.account.chart.loan.interest_share"), payload[:labels][:interest_share]
-    assert_equal I18n.t("UI.account.chart.loan.principal_share"), payload[:labels][:principal_share]
+    assert_equal "Interest share", payload[:labels][:interest_share]
+    assert_equal "Principal share", payload[:labels][:principal_share]
   end
 
   # The chart draws every point and clips to the window, so a series with one
@@ -586,14 +576,11 @@ class Loan::PayoffChartTest < ActiveSupport::TestCase
     # The description's sentence saying each payment's tooltip splits it into
     # principal and interest.
     def composition_sentence
-      I18n.t("UI.account.chart.loan.aria_composition",
-             principal: I18n.t("loans.tabs.schedule.principal"),
-             interest: I18n.t("loans.tabs.schedule.interest"))
+      "The tooltip on each scheduled payment splits it into Principal and Interest."
     end
 
     def interest_share_clause(rows)
-      I18n.t("UI.account.chart.loan.aria_interest_share",
-             first: interest_percent(rows.first(12)), last: interest_percent(rows.last(12)))
+      "Across the first year's repayments about #{interest_percent(rows.first(12))}% of the amount paid is interest; across the final year's, about #{interest_percent(rows.last(12))}%."
     end
 
     def interest_percent(rows)

@@ -7,12 +7,12 @@
 <% if @import.is_a?(SureImport) %>
   <div class="space-y-4" data-controller="drag-and-drop-import">
     <!-- Overlay -->
-    <%= render "imports/drag_drop_overlay", title: t("import.uploads.sure_import.drop_title"), subtitle: t("import.uploads.sure_import.drop_subtitle") %>
+    <%= render "imports/drag_drop_overlay", title: "Drop NDJSON to upload", subtitle: "Your file will be uploaded automatically" %>
 
     <div class="space-y-4 mx-auto max-w-md">
       <div class="text-center space-y-2">
-        <h1 class="text-3xl text-primary font-medium"><%= t("import.uploads.sure_import.title") %></h1>
-        <p class="text-secondary text-sm"><%= t("import.uploads.sure_import.description") %></p>
+        <h1 class="text-3xl text-primary font-medium">Import from export</h1>
+        <p class="text-secondary text-sm">Upload the all.ndjson file from your data export to restore your accounts, transactions, categories, and more.</p>
       </div>
 
       <%= styled_form_with model: @import, scope: :import, url: import_upload_path(@import), multipart: true, class: "space-y-2", data: { drag_and_drop_import_target: "form" } do |form| %>
@@ -21,7 +21,7 @@
             <div data-file-upload-target="uploadText" class="flex flex-col items-center">
               <%= icon("database", size: "lg", class: "mb-4 mx-auto") %>
               <p class="mb-2 text-md text-gray text-center">
-                <span class="font-medium text-primary"><%= t("import.uploads.sure_import.browse") %></span> <%= t("import.uploads.sure_import.browse_hint") %>
+                <span class="font-medium text-primary">Browse</span> to add your all.ndjson file here
               </p>
             </div>
 
@@ -36,58 +36,56 @@
           </div>
         </div>
 
-        <%= form.submit t("import.uploads.sure_import.upload_button"), disabled: @import.complete? %>
+        <%= form.submit "Upload NDJSON", disabled: @import.complete? %>
       <% end %>
     </div>
 
     <div class="flex justify-center">
       <span class="text-secondary text-sm">
-        <%= t("import.uploads.sure_import.hint_html") %>
+        Upload the <strong>all.ndjson</strong> file from your data export ZIP
       </span>
     </div>
   </div>
 <% elsif @import.is_a?(MonarchImport) %>
   <div class="space-y-4 mx-auto max-w-md">
     <div class="text-center space-y-2">
-      <h1 class="text-3xl text-primary font-medium"><%= t(".monarch_title") %></h1>
-      <p class="text-secondary text-sm"><%= t(".monarch_description") %></p>
+      <h1 class="text-3xl text-primary font-medium">Upload your Monarch exports</h1>
+      <p class="text-secondary text-sm">Bring your accounts, transactions and balance history over from Monarch.</p>
     </div>
 
-    <%= render DS::Alert.new(variant: :info, title: t(".monarch_export_title")) do %>
+    <%= render DS::Alert.new(variant: :info, title: "Download your data from Monarch") do %>
       <ol class="list-decimal pl-4 space-y-1">
-        <li><%= t(".monarch_export_step_settings_html",
-                  link: link_to(t(".monarch_export_settings_link"), "https://app.monarch.com/settings/data",
-                                target: "_blank", rel: "noopener noreferrer", class: "text-link underline")) %></li>
-        <li><%= t(".monarch_export_step_download") %></li>
-        <li><%= t(".monarch_export_step_upload") %></li>
+        <li>Log in to Monarch on the web and open <%= link_to("Settings → Data", "https://app.monarch.com/settings/data",
+                                target: "_blank", rel: "noopener noreferrer", class: "text-link underline") %>.</li>
+        <li>Download your transactions and your account balance history, each as a CSV file.</li>
+        <li>Choose the files below.</li>
       </ol>
       <p class="text-secondary">
-        <%= t(".monarch_export_help_html",
-              link: link_to(t(".monarch_export_help_link"), "https://help.monarch.com/hc/en-us/articles/15526600975764-Downloading-Transaction-or-Account-History",
-                            target: "_blank", rel: "noopener noreferrer", class: "text-link underline")) %>
+        Monarch explains each download in <%= link_to("its help article", "https://help.monarch.com/hc/en-us/articles/15526600975764-Downloading-Transaction-or-Account-History",
+                            target: "_blank", rel: "noopener noreferrer", class: "text-link underline") %>.
       </p>
     <% end %>
 
     <%= styled_form_with model: @import, scope: :import, url: import_upload_path(@import), multipart: true, class: "space-y-4" do |form| %>
-      <%= form.file_field :balances_file, label: t(".monarch_balances_label"), accept: ".csv,text/csv", required: true %>
-      <%= form.file_field :transactions_file, label: t(".monarch_transactions_label"), accept: ".csv,text/csv" %>
-      <p class="text-xs text-secondary"><%= t(".monarch_transactions_hint") %></p>
+      <%= form.file_field :balances_file, label: "Balances export", accept: ".csv,text/csv", required: true %>
+      <%= form.file_field :transactions_file, label: "Transactions export", accept: ".csv,text/csv" %>
+      <p class="text-xs text-secondary">Leave the transactions export out to import balance history only.</p>
 
-      <%= form.submit t(".monarch_upload_button"), disabled: @import.complete? %>
+      <%= form.submit "Upload exports", disabled: @import.complete? %>
     <% end %>
   </div>
 <% elsif @import.is_a?(QifImport) %>
   <%# ── QIF upload – fixed format, account required ── %>
   <div class="space-y-4 mx-auto max-w-md">
     <div class="text-center space-y-2">
-      <h1 class="text-3xl text-primary font-medium"><%= t(".qif_title") %></h1>
-      <p class="text-secondary text-sm"><%= t(".qif_description") %></p>
+      <h1 class="text-3xl text-primary font-medium">Upload QIF file</h1>
+      <p class="text-secondary text-sm">Select an account for single-account files, or leave blank when your QIF export includes account names.</p>
     </div>
 
     <%= styled_form_with model: @import, scope: :import, url: import_upload_path(@import), multipart: true, class: "space-y-4" do |form| %>
       <%= form.select :account_id,
             Current.user.accessible_accounts.visible.alphabetically.pluck(:name, :id),
-            { label: t(".qif_account_label"), include_blank: t(".qif_account_placeholder"), selected: @import.account_id },
+            { label: "Account", include_blank: "Select an account…", selected: @import.account_id },
             required: false %>
 
       <label for="import_import_file" class="flex flex-col items-center justify-center w-full h-64 border border-secondary border-dashed rounded-xl cursor-pointer" data-controller="file-upload" data-file-upload-target="uploadArea">
@@ -95,9 +93,9 @@
           <div data-file-upload-target="uploadText" class="flex flex-col items-center">
             <%= icon("plus", size: "lg", class: "mb-4 mx-auto") %>
             <p class="mb-2 text-md text-gray text-center">
-              <span class="font-medium text-primary"><%= t(".browse") %></span> <%= t(".qif_file_prompt") %>
+              <span class="font-medium text-primary">Browse</span> to add your QIF file here
             </p>
-            <p class="text-xs text-secondary"><%= t(".qif_file_hint") %></p>
+            <p class="text-xs text-secondary">.qif files only</p>
           </div>
 
           <div class="flex flex-col gap-4 items-center hidden mb-2" data-file-upload-target="fileName">
@@ -115,7 +113,7 @@
         </div>
       </label>
 
-      <%= form.submit t(".qif_submit"), disabled: @import.complete? %>
+      <%= form.submit "Upload QIF", disabled: @import.complete? %>
     <% end %>
   </div>
 
@@ -123,18 +121,18 @@
   <%# ── Standard CSV upload ── %>
   <div class="space-y-4" data-controller="drag-and-drop-import">
     <!-- Overlay -->
-    <%= render "imports/drag_drop_overlay", title: t(".drop_csv_title"), subtitle: t(".drop_csv_subtitle") %>
+    <%= render "imports/drag_drop_overlay", title: "Drop CSV to upload", subtitle: "Your file will be uploaded automatically" %>
 
     <div class="space-y-4 mx-auto max-w-md">
       <div class="text-center space-y-2">
-        <h1 class="text-3xl text-primary font-medium"><%= t(".title") %></h1>
-        <p class="text-secondary text-sm"><%= t(".description") %></p>
+        <h1 class="text-3xl text-primary font-medium">Import your data</h1>
+        <p class="text-secondary text-sm">Paste or upload your CSV file below.  Please review the instructions in the table below before beginning.</p>
       </div>
 
       <%= render DS::Tabs.new(active_tab: params[:tab] || "csv-upload", url_param_key: "tab", testid: "import-tabs") do |tabs| %>
         <% tabs.with_nav do |nav| %>
-          <% nav.with_btn(id: "csv-upload", label: t(".upload_csv_tab")) %>
-          <% nav.with_btn(id: "csv-paste", label: t(".copy_paste_tab")) %>
+          <% nav.with_btn(id: "csv-upload", label: "Upload CSV") %>
+          <% nav.with_btn(id: "csv-paste", label: "Copy & Paste") %>
         <% end %>
 
         <% tabs.with_panel(tab_id: "csv-upload") do %>
@@ -142,7 +140,7 @@
             <%= form.select :col_sep, Import.separator_options, label: true %>
 
             <% if @import.type == "TransactionImport" || @import.type == "TradeImport" %>
-              <%= form.select :account_id, Current.user.accessible_accounts.visible.alphabetically.pluck(:name, :id), { label: t(".account_optional_label"), include_blank: t(".multi_account_import"), selected: @import.account_id } %>
+              <%= form.select :account_id, Current.user.accessible_accounts.visible.alphabetically.pluck(:name, :id), { label: "Account (optional)", include_blank: "Multi-account import", selected: @import.account_id } %>
             <% end %>
 
             <label for="import_import_file_csv" class="flex flex-col items-center justify-center w-full h-64 border border-secondary border-dashed rounded-xl cursor-pointer" data-controller="file-upload" data-file-upload-target="uploadArea">
@@ -150,7 +148,7 @@
                 <div data-file-upload-target="uploadText" class="flex flex-col items-center">
                   <%= icon("plus", size: "lg", class: "mb-4 mx-auto") %>
                   <p class="mb-2 text-md text-gray text-center">
-                    <span class="font-medium text-primary"><%= t(".browse") %></span> <%= t(".csv_file_prompt") %>
+                    <span class="font-medium text-primary">Browse</span> to add your CSV file here
                   </p>
                 </div>
 
@@ -165,7 +163,7 @@
               </div>
             </label>
 
-            <%= form.submit t(".upload_csv_button"), disabled: @import.complete? %>
+            <%= form.submit "Upload CSV", disabled: @import.complete? %>
           <% end %>
         <% end %>
 
@@ -174,16 +172,16 @@
             <%= form.select :col_sep, Import.separator_options, label: true %>
 
             <% if @import.type == "TransactionImport" || @import.type == "TradeImport" %>
-              <%= form.select :account_id, Current.user.accessible_accounts.visible.alphabetically.pluck(:name, :id), { label: t(".account_optional_label"), include_blank: t(".multi_account_import"), selected: @import.account_id } %>
+              <%= form.select :account_id, Current.user.accessible_accounts.visible.alphabetically.pluck(:name, :id), { label: "Account (optional)", include_blank: "Multi-account import", selected: @import.account_id } %>
             <% end %>
 
             <%= form.text_area :raw_file_str,
                          rows: 10,
                          required: true,
-                         placeholder: t(".paste_csv_placeholder"),
+                         placeholder: "Paste your CSV file contents here",
                          "data-auto-submit-form-target": "auto" %>
 
-            <%= form.submit t(".upload_csv_button"), disabled: @import.complete? %>
+            <%= form.submit "Upload CSV", disabled: @import.complete? %>
           <% end %>
         <% end %>
       <% end %>
@@ -192,7 +190,7 @@
     <% if @import.respond_to?(:csv_template) %>
       <div class="flex justify-center">
         <span class="text-secondary text-sm">
-          <%= link_to t(".download_sample_csv"), "/imports/#{@import.id}/upload/sample_csv", class: "text-primary underline", data: { turbo: false } %> <%= t(".to_see_format") %>
+          <%= link_to "Download a sample CSV", "/imports/#{@import.id}/upload/sample_csv", class: "text-primary underline", data: { turbo: false } %> to see the required CSV format
         </span>
       </div>
     <% end %>

@@ -16,6 +16,13 @@
 # calls are eager-loaded in `initialize` and wrapped in a defensive
 # rescue — a degraded Redis must never crash a page render.
 class SidekiqHealth
+  REASON_MESSAGES = {
+    redis_unreachable: "The app can't reach Redis. Check your REDIS_URL and that Redis is running.",
+    no_worker_processes: "No Sidekiq worker process is connected. Start the worker container or systemd unit.",
+    stale_heartbeat: "The Sidekiq worker hasn't reported a heartbeat recently. It may be stuck or crashed.",
+    queue_backed_up: "The oldest enqueued job has been waiting beyond the latency budget. The worker is alive but falling behind."
+  }.freeze
+
   # A worker is considered alive if it published a heartbeat within this
   # window. Sidekiq's default heartbeat interval is 5s, so 2 minutes is
   # conservative — covers a temporarily-paused worker, deploy restart, or
@@ -87,8 +94,7 @@ class SidekiqHealth
     reason.nil?
   end
 
-  # Most-specific failure first; nil when healthy. Stable symbol so the
-  # banner i18n keys can switch on it.
+  # Most-specific failure first; nil when healthy.
   def reason
     return :redis_unreachable if @load_failure
     return :no_worker_processes if processes_count.zero?

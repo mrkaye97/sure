@@ -57,11 +57,11 @@ class Trade::CreateForm
     end
 
     def create_trade
-      return entry_with_error("trades.form.trade_requires_security") unless ticker_present?
+      return entry_with_error("A security (ticker) is required for buy and sell trades") unless ticker_present?
 
       save_entry do
         sec = security
-        next entry_with_error("trades.form.trade_requires_security") unless sec
+        next entry_with_error("A security (ticker) is required for buy and sell trades") unless sec
 
         signed_qty = sell_side_trade? ? -qty.to_d.abs : qty.to_d.abs
         signed_amount = signed_qty * price.to_d + fee.to_d
@@ -86,7 +86,7 @@ class Trade::CreateForm
 
     # Dividends are always a Trade. Security is required.
     def create_dividend_income
-      return entry_with_error("trades.form.dividend_requires_security") unless ticker_present?
+      return entry_with_error("Security is required for dividends") unless ticker_present?
 
       entry = save_entry_in_transaction do
         # Only resolution is rescued. The transaction's commit callbacks run
@@ -102,7 +102,7 @@ class Trade::CreateForm
           Rails.logger.warn("Dividend security resolution failed: #{e.class} - #{e.message}")
           nil
         end
-        next entry_with_error("trades.form.dividend_requires_security") unless sec
+        next entry_with_error("Security is required for dividends") unless sec
 
         label = CASH_TRADE_LABELS.fetch("dividend")
         build_income_trade(sec: sec, label: label, name: "#{label}: #{sec.ticker}")
@@ -124,7 +124,7 @@ class Trade::CreateForm
     def create_interest_income
       save_entry do
         sec = ticker_present? ? security : Security.cash_for(account, currency: currency)
-        next entry_with_error("trades.form.security_required") unless sec
+        next entry_with_error("A security (ticker) is required") unless sec
 
         label = CASH_TRADE_LABELS.fetch("interest")
         name = sec.cash? ? label : "#{label}: #{sec.ticker}"
@@ -135,7 +135,7 @@ class Trade::CreateForm
     def create_fee
       save_entry do
         sec = ticker_present? ? security : Security.cash_for(account, currency: currency)
-        next entry_with_error("trades.form.security_required") unless sec
+        next entry_with_error("A security (ticker) is required") unless sec
 
         label = CASH_TRADE_LABELS.fetch("fee")
         name = sec.cash? ? label : "#{label}: #{sec.ticker}"
@@ -194,9 +194,9 @@ class Trade::CreateForm
       account.sync_later
     end
 
-    def entry_with_error(message_key)
+    def entry_with_error(message)
       entry = account.entries.build(entryable: Trade.new)
-      entry.errors.add(:base, I18n.t(message_key))
+      entry.errors.add(:base, message)
       entry
     end
 

@@ -1,10 +1,10 @@
 <%# locals: (transactions:, projected_recurring:, q:, pagy:, toolbar: true) %>
 <div id="transactions"
   data-controller="bulk-select checkbox-toggle<%= " drag-and-drop-import" if toolbar %>"
-  data-bulk-select-singular-label-value="<%= t(".transaction") %>"
-  data-bulk-select-plural-label-value="<%= t(".transactions") %>"
-  data-bulk-select-selected-label-value="<%= t("transactions.selection_bar.selected") %>"
-  data-bulk-select-edit-label-value="<%= t("transactions.selection_bar.edit") %>"
+  data-bulk-select-singular-label-value="transaction"
+  data-bulk-select-plural-label-value="transactions"
+  data-bulk-select-selected-label-value="selected"
+  data-bulk-select-edit-label-value="Edit"
   class="flex flex-col bg-container rounded-xl shadow-border-xs px-3 py-4 lg:p-4 relative group">
 
   <% if toolbar %>
@@ -13,7 +13,7 @@
       <%= f.file_field "import[import_file]", class: "hidden", data: { drag_and_drop_import_target: "input" }, accept: ".csv" %>
     <% end %>
 
-    <%= render "imports/drag_drop_overlay", title: t(".drag_drop_title"), subtitle: t(".drag_drop_subtitle") %>
+    <%= render "imports/drag_drop_overlay", title: "Drop CSV to import", subtitle: "Upload transactions directly" %>
 
     <%= render "transactions/searches/search" %>
   <% else %>
@@ -21,7 +21,7 @@
       <%= render DS::Button.new(
         variant: :outline,
         icon: "list-todo",
-        aria: { label: t("transactions.searches.form.toggle_selection_checkboxes") },
+        aria: { label: "Toggle all checkboxes" },
         data: { action: "click->checkbox-toggle#toggle", checkbox_toggle_target: "toggleButton" }
       ) %>
     </div>
@@ -42,12 +42,12 @@
                   action: "bulk-select#togglePageSelection",
                   checkbox_toggle_target: "selectionEntry"
                 } %>
-            <p><%= t(".transaction") %></p>
+            <p>transaction</p>
           </div>
 
-          <p class="col-span-3 md:block hidden"><%= t("transactions.form.category_label") %></p>
-          <p class="col-span-2 md:block hidden"><%= t("transactions.form.tags_label") %></p>
-          <p class="col-span-2 col-start-11 md:col-start-auto justify-self-end md:block"><%= t("transactions.show.amount") %></p>
+          <p class="col-span-3 md:block hidden">Category</p>
+          <p class="col-span-2 md:block hidden">Tags</p>
+          <p class="col-span-2 col-start-11 md:col-start-auto justify-self-end md:block">Amount</p>
         </div>
       <% end %>
 

@@ -218,13 +218,9 @@ class Budget < ApplicationRecord
 
   def name
     if family.uses_custom_month_start?
-      I18n.t(
-        "budgets.name.custom_range",
-        start: I18n.l(start_date, format: :short),
-        end_date: I18n.l(end_date, format: :long)
-      )
+      "#{start_date.strftime("%b %d")} - #{end_date.strftime("%B %d, %Y")}"
     else
-      I18n.t("budgets.name.month_year", month: I18n.l(start_date, format: :month_year))
+      start_date.strftime("%B %Y").to_s
     end
   end
 

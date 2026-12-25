@@ -1,11 +1,11 @@
 <%= render DS::EmptyState.new(
       icon: "briefcase",
-      title: t("portfolios.empty_state.title"),
-      description: t("portfolios.empty_state.description")
+      title: "No investment accounts to show",
+      description: "Brokerage and retirement accounts you include in your finances and reports are listed here with their balance."
     ) do |empty_state| %>
   <% empty_state.with_action do %>
     <%= render DS::Link.new(
-          text: t("portfolios.empty_state.add_account"),
+          text: "Add an investment account",
           href: new_account_path,
           frame: :modal,
           icon: "plus"

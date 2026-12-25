@@ -19,19 +19,19 @@
     </div>
   <% end %>
   <% dialog.with_body do %>
-    <% dialog.with_section(title: t(".overview"), open: true) do %>
+    <% dialog.with_section(title: "Overview", open: true) do %>
       <div class="pb-4 px-3 pt-2 text-sm space-y-3 text-primary">
         <div class="space-y-3">
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".from") %></dt>
+            <dt class="text-secondary">From</dt>
             <dd class="flex items-center gap-2 font-medium">
               <%= render "accounts/logo", account: @transfer.from_account, size: "sm" %>
               <%= link_to @transfer.from_account.name, account_path(@transfer.from_account), data: { turbo_frame: "_top" } %>
             </dd>
           </dl>
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".date") %></dt>
-            <dd class="font-medium"><%= l(@transfer.outflow_transaction.entry.date, format: :long) %></dd>
+            <dt class="text-secondary">Date</dt>
+            <dd class="font-medium"><%= @transfer.outflow_transaction.entry.date.strftime("%B %d, %Y") %></dd>
           </dl>
           <%# Each side's own name, beside its amount: what tells a suggested match
               (the transaction list's "Match?" pill opens this) apart from another.
@@ -39,20 +39,20 @@
               full on a phone too. %>
           <% if @transfer.from_account %>
             <dl>
-              <%= render DS::DetailRow.new(label: t(".transaction"), value: @transfer.outflow_transaction.entry.name, value_class: "font-medium") %>
+              <%= render DS::DetailRow.new(label: "Transaction", value: @transfer.outflow_transaction.entry.name, value_class: "font-medium") %>
             </dl>
           <% end %>
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".transfer_amount") %></dt>
+            <dt class="text-secondary">Transfer amount</dt>
             <dd class="font-medium text-destructive privacy-sensitive"><%= format_money @transfer.outflow_transaction.entry.amount_money * -1 %></dd>
           </dl>
           <% if @transfer.has_source_fee? %>
             <dl class="flex items-center gap-2 justify-between">
-              <dt class="text-secondary"><%= t(".source_fee") %></dt>
+              <dt class="text-secondary">Source fee</dt>
               <dd class="font-medium text-destructive privacy-sensitive"><%= format_money Money.new(@transfer.derived_source_fee_amount, @transfer.from_account.currency) * -1 %></dd>
             </dl>
             <dl class="flex items-center gap-2 justify-between pt-1 border-t border-alpha-black-50">
-              <dt class="text-secondary font-medium"><%= t(".total") %></dt>
+              <dt class="text-secondary font-medium">Total</dt>
               <dd class="font-medium text-destructive privacy-sensitive">
                 <%= format_money (@transfer.outflow_transaction.entry.amount_money + Money.new(@transfer.derived_source_fee_amount, @transfer.from_account.currency)) * -1 %>
               </dd>
@@ -62,46 +62,46 @@
         <%= render "shared/ruler", classes: "my-2" %>
         <div class="space-y-3">
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".to") %></dt>
+            <dt class="text-secondary">To</dt>
             <dd class="flex items-center gap-2 font-medium">
               <%= render "accounts/logo", account: @transfer.to_account, size: "sm" %>
               <%= link_to @transfer.to_account.name, account_path(@transfer.to_account), data: { turbo_frame: "_top" } %>
             </dd>
           </dl>
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".date") %></dt>
-            <dd class="font-medium"><%= l(@transfer.inflow_transaction.entry.date, format: :long) %></dd>
+            <dt class="text-secondary">Date</dt>
+            <dd class="font-medium"><%= @transfer.inflow_transaction.entry.date.strftime("%B %d, %Y") %></dd>
           </dl>
           <% if @transfer.to_account %>
             <dl>
-              <%= render DS::DetailRow.new(label: t(".transaction"), value: @transfer.inflow_transaction.entry.name, value_class: "font-medium") %>
+              <%= render DS::DetailRow.new(label: "Transaction", value: @transfer.inflow_transaction.entry.name, value_class: "font-medium") %>
             </dl>
           <% end %>
           <dl class="flex items-center gap-2 justify-between">
-            <dt class="text-secondary"><%= t(".transfer_amount") %></dt>
+            <dt class="text-secondary">Transfer amount</dt>
             <dd class="font-medium text-success privacy-sensitive">+<%= format_money @transfer.inflow_transaction.entry.amount_money * -1 %></dd>
           </dl>
           <% if @transfer.has_destination_fee? %>
             <dl class="flex items-center gap-2 justify-between">
-              <dt class="text-secondary"><%= t(".destination_fee") %></dt>
+              <dt class="text-secondary">Destination fee</dt>
               <dd class="font-medium text-destructive privacy-sensitive"><%= format_money Money.new(@transfer.derived_destination_fee_amount, @transfer.to_account.currency) * -1 %></dd>
             </dl>
             <dl class="flex items-center gap-2 justify-between pt-1 border-t border-alpha-black-50">
-              <dt class="text-secondary font-medium"><%= t(".total") %></dt>
+              <dt class="text-secondary font-medium">Total</dt>
               <dd class="font-medium text-success privacy-sensitive">+<%= format_money (@transfer.inflow_transaction.entry.amount_money * -1) - Money.new(@transfer.derived_destination_fee_amount, @transfer.to_account.currency) %></dd>
             </dl>
           <% end %>
         </div>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".details")) do %>
+    <% dialog.with_section(title: "Details") do %>
       <div class="space-y-2">
         <%# Separate forms: the investment contribution switch reloads the page, so
             it must not be submitted along with every category or notes edit. %>
         <% if @transfer.categorizable? %>
           <%= styled_form_with model: @transfer, data: { controller: "auto-submit-form" } do |f| %>
             <%= compact_row_context_fields %>
-            <%= f.collection_select :category_id, @categories, :id, :name, { label: t(".category"), include_blank: t(".uncategorized"), selected: @transfer.outflow_transaction.category&.id, variant: :badge, searchable: true }, "data-auto-submit-form-target": "auto" %>
+            <%= f.collection_select :category_id, @categories, :id, :name, { label: "Category", include_blank: "Uncategorized", selected: @transfer.outflow_transaction.category&.id, variant: :badge, searchable: true }, "data-auto-submit-form-target": "auto" %>
           <% end %>
         <% end %>
         <% if @can_switch_investment_contribution %>
@@ -109,8 +109,8 @@
                 data: { controller: "auto-submit-form" },
                 class: "flex items-center justify-between gap-4 py-1" do |f| %>
             <div class="space-y-1">
-              <p class="text-sm text-primary"><%= t(".investment_contribution_title") %></p>
-              <p class="text-xs text-secondary"><%= t(".investment_contribution_subtitle") %></p>
+              <p class="text-sm text-primary">Investment contribution</p>
+              <p class="text-xs text-secondary">Count this transfer as spending in budgets and reports. Turn it off when the brokerage account only converts the money into another currency.</p>
             </div>
             <%= f.toggle :investment_contribution, data: { auto_submit_form_target: "auto" } %>
           <% end %>
@@ -126,23 +126,23 @@
                 update_url: tags_transfer_path(@transfer)
               ) %>
           <%= f.text_area :notes,
-                    label: t(".note_label"),
-                    placeholder: t(".note_placeholder"),
+                    label: "Notes",
+                    placeholder: "Add a note to this transfer",
                     rows: 5,
                     "data-auto-submit-form-target": "auto" %>
         <% end %>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".settings")) do %>
+    <% dialog.with_section(title: "Settings") do %>
       <div class="pb-4">
         <% if @can_mark_as_recurring_transfer %>
           <div class="flex items-center justify-between gap-2 p-3">
             <div class="text-sm space-y-1">
-              <h4 class="text-primary"><%= t(".mark_recurring_title") %></h4>
-              <p class="text-secondary"><%= t(".mark_recurring_subtitle") %></p>
+              <h4 class="text-primary">Mark transfer as recurring</h4>
+              <p class="text-secondary">Track this transfer as a recurring pattern in the upcoming feed and recurring page.</p>
             </div>
             <%= render DS::Button.new(
-              text: t(".mark_recurring"),
+              text: "Mark as recurring",
               variant: "outline",
               icon: "repeat",
               href: mark_as_recurring_transfer_path(@transfer),
@@ -153,18 +153,18 @@
         <% end %>
         <div class="flex items-center justify-between gap-2 p-3">
           <div class="text-sm space-y-1">
-            <h4 class="text-primary"><%= t(".delete_title") %></h4>
-            <p class="text-secondary"><%= t(".delete_subtitle") %></p>
+            <h4 class="text-primary">Remove transfer?</h4>
+            <p class="text-secondary">This removes the transfer.  It will not delete the underlying transactions.</p>
           </div>
           <%= render DS::Button.new(
-                text: t(".delete"),
+                text: "Remove transfer",
                 variant: :outline_destructive,
                 size: :md,
                 href: transfer_path(@transfer),
                 method: :delete,
                 confirm: CustomConfirm.new(
-                  title: t(".delete_title"),
-                  body: t(".delete_subtitle"),
+                  title: "Remove transfer?",
+                  body: "This removes the transfer.  It will not delete the underlying transactions.",
                   destructive: true
                 ),
                 frame: "_top"

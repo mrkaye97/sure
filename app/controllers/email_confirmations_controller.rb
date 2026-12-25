@@ -10,9 +10,9 @@ class EmailConfirmationsController < ApplicationController
       email: @user.unconfirmed_email,
       unconfirmed_email: nil
     )
-      redirect_to new_session_path, notice: t(".success_login")
+      redirect_to new_session_path, notice: "Your email has been confirmed. Please log in with your new email address."
     else
-      redirect_to root_path, alert: t(".invalid_token")
+      redirect_to root_path, alert: "Invalid or expired confirmation link."
     end
   end
 end

@@ -161,9 +161,9 @@ class Family < ApplicationRecord
   def moniker_label
     case moniker.presence
     when nil, "Family"
-      I18n.t("shared.family_moniker.singular", default: "Family")
+      "Family"
     when "Group"
-      I18n.t("shared.family_moniker.group_singular", default: "Group")
+      "Group"
     else
       moniker
     end
@@ -172,9 +172,9 @@ class Family < ApplicationRecord
   def moniker_label_plural
     case moniker.presence
     when nil, "Family"
-      I18n.t("shared.family_moniker.plural", default: "Families")
+      "Families"
     when "Group"
-      I18n.t("shared.family_moniker.group_plural", default: "Groups")
+      "Groups"
     else
       "#{moniker}s"
     end
@@ -343,7 +343,7 @@ class Family < ApplicationRecord
   CLASSIFIER_ACTION_TYPES = %w[fill_similar_merchants bayes_categorize].freeze
 
   def self.classifier_rule_name(action_type)
-    action_type == "bayes_categorize" ? I18n.t("rules.classifier_rules.category_classifier") : I18n.t("rules.classifier_rules.merchant_matcher")
+    action_type == "bayes_categorize" ? "Category classifier" : "Merchant matcher"
   end
 
   def classifier_rules(action_type)

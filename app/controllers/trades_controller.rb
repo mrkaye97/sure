@@ -32,7 +32,7 @@ class TradesController < ApplicationController
         @model.mark_user_modified!
       end
 
-      flash[:notice] = t("entries.create.success")
+      flash[:notice] = "Entry created"
 
       respond_to do |format|
         format.html { redirect_back_or_to account_path(@account) }
@@ -53,7 +53,7 @@ class TradesController < ApplicationController
       @entry.reload
 
       respond_to do |format|
-        format.html { redirect_back_or_to account_path(@entry.account), notice: t("entries.update.success") }
+        format.html { redirect_back_or_to account_path(@entry.account), notice: "Entry updated" }
         format.turbo_stream do
           is_compact = Current.user.preview_features_enabled? && Current.user.transactions_compact?
           is_flat_compact = is_compact && !Current.user.transactions_group_by_date?
@@ -98,7 +98,7 @@ class TradesController < ApplicationController
 
   def unlock
     @entry.unlock_for_sync!
-    flash[:notice] = t("entries.unlock.success")
+    flash[:notice] = "Entry unlocked. It may be updated on next sync."
 
     redirect_back_or_to account_path(@entry.account)
   end

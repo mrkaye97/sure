@@ -8,6 +8,22 @@
 # (nothing to fund from the retirement year on) or :unconverted (only spending
 # with no exchange rate yet).
 class RetirementPlans::PlannerComponent < ViewComponent::Base
+  MISSING_INPUT_MESSAGES = {
+    birth_year: "Add your year of birth in settings to see your plan year by year.",
+    retirement_date: "Add a retirement date in settings, or switch to retiring as early as the money allows.",
+    retirement_spending: "Add the spending your retirement has to fund to see when the money lasts. With nothing to spend, any year would.",
+    spending_unconverted: "Your retirement spending is waiting for an exchange rate into your currency, so there is nothing to plan yet.",
+    years: "Your settings leave no years to plan. Check your year of birth, the age you plan to and your retirement date."
+  }.freeze
+
+  MILESTONE_NAMES = {
+    fi_25: "25% of your FI number",
+    fi_50: "50% of your FI number",
+    fi_75: "75% of your FI number",
+    fi_100: "Financial independence",
+    coast: "Coast FI"
+  }.freeze
+
   attr_reader :plan, :simulation, :solution, :currency, :milestones, :spending, :as_of
 
   def initialize(plan:, simulation:, solution:, currency:, as_of:, spending: :present, milestones: [])
@@ -76,23 +92,20 @@ class RetirementPlans::PlannerComponent < ViewComponent::Base
 
   def fi_before_fi_number_note
     rate = plan.safe_withdrawal_rate
-    t("retirement_plans.planner.milestones.fire_before_fi_number",
-      multiple: helpers.number_with_precision(1 / rate, precision: 1, strip_insignificant_zeros: true),
-      rate: helpers.number_to_percentage(rate * 100, precision: 2, strip_insignificant_zeros: true),
-      year: solution.retirement_year, end_age: plan.end_age)
+    "Your FI number is #{helpers.number_with_precision(1 / rate, precision: 1, strip_insignificant_zeros: true)} times a year of spending, the #{helpers.number_to_percentage(rate * 100, precision: 2, strip_insignificant_zeros: true)} rule. Retiring in #{solution.retirement_year} only needs the money to last to #{plan.end_age}, counting income such as a pension, so it can come before you reach that number."
   end
 
   def milestone_name(milestone)
-    t("retirement_plans.planner.milestones.names.#{milestone.key}")
+    MILESTONE_NAMES.fetch(milestone.key.to_sym)
   end
 
   def milestone_when(milestone)
     if milestone.reached_already
-      t("retirement_plans.planner.milestones.reached")
+      "Reached"
     elsif milestone.year
-      t("retirement_plans.planner.milestones.in_year", year: milestone.year, age: milestone.age)
+      "#{milestone.year}, at #{milestone.age}"
     else
-      t("retirement_plans.planner.milestones.not_reached")
+      "Not within the plan"
     end
   end
 

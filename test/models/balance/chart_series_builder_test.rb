@@ -852,11 +852,11 @@ class Balance::ChartSeriesBuilderTest < ActiveSupport::TestCase
     Current.stubs(:family).returns(account.family)
 
     builder = contributions_builder(account)
-    labels = I18n.with_locale(:en) { builder.net_contributions_series.values.map(&:date_formatted) }
+    labels = builder.net_contributions_series.values.map(&:date_formatted)
 
     expected = (@day_one..@day_one + 3).map { |date| date.strftime("%Y-%m-%d") }
     assert_equal expected, labels
-    assert_equal I18n.with_locale(:en) { builder.balance_series.values.map(&:date_formatted) }, labels
+    assert_equal builder.balance_series.values.map(&:date_formatted), labels
   end
 
   test "a withdrawal lowers net contributions by its amount on its date" do

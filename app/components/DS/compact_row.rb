@@ -24,8 +24,8 @@ class DS::CompactRow < DesignSystemComponent
   # the optional Notes and Labels cells additionally wait for 64rem (@5xl).
   #
   #   <%= render DS::CompactRow.new(header: true, show_date: true) do |row| %>
-  #     <% row.with_date { t("transactions.show.date_label") } %>
-  #     <% row.with_primary { t("transactions.list.transaction") } %>
+  #     <% row.with_date { "Date label" } %>
+  #     <% row.with_primary { "Transaction" } %>
   #     ...
   #   <% end %>
   renders_one :checkbox

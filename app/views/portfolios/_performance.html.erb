@@ -21,13 +21,13 @@
       enter the money-weighted series. %>
   <% if performance.rate_missing? || performance.suppressed_dates.any? %>
     <div class="px-4">
-      <%= render DS::Alert.new(title: t("portfolios.performance.incomplete_title"), variant: :warning) do %>
+      <%= render DS::Alert.new(title: "Some figures could not be computed", variant: :warning) do %>
         <ul class="text-xs text-secondary space-y-1">
           <% if performance.rate_missing? %>
-            <li><%= t("portfolios.performance.rate_missing") %></li>
+            <li>An exchange rate was missing for part of this period, so affected figures are withheld rather than converted at parity.</li>
           <% end %>
           <% if performance.suppressed_dates.any? %>
-            <li><%= t("portfolios.performance.suppressed_days", count: performance.suppressed_dates.count) %></li>
+            <li><%= performance.suppressed_dates.count == 1 ? "One day was counted as a zero return because it could not be measured." : "#{performance.suppressed_dates.count} days were counted as a zero return because they could not be measured." %></li>
           <% end %>
         </ul>
       <% end %>
@@ -45,17 +45,17 @@
         scope the same figure is a change in value and is labelled as one. %>
     <%= render "portfolios/kpi_card",
           icon: "trending-up",
-          label: performance.flows_known? ? t("portfolios.performance.twr") : t("portfolios.performance.value_return"),
+          label: performance.flows_known? ? "Time-weighted return" : "Value return",
           money: nil,
           rate: returns[:twr],
-          hint: performance.flows_known? ? t("portfolios.performance.twr_hint") : t("portfolios.performance.value_return_hint") %>
+          hint: performance.flows_known? ? "What the investments did, with the effect of your contributions removed. Daily, net of fees, with each contribution counted from the start of its day." : "The change in value, net of fees. Some accounts have no record of the money paid into or taken out of them, so that money is not removed and counts as return." %>
 
     <%= render "portfolios/kpi_card",
           icon: "calendar",
-          label: performance.flows_known? ? t("portfolios.performance.annualized_twr") : t("portfolios.performance.annualized_value_return"),
+          label: performance.flows_known? ? "Annualised time-weighted" : "Annualised value return",
           money: nil,
           rate: returns[:annualized_twr],
-          hint: t("portfolios.performance.annualized_hint") %>
+          hint: "Extrapolated to a full year, over calendar days; not shown for periods under a year." %>
 
     <%# Withheld entirely for a valuation-only scope: without trade or
         transfer records the external flows are unknown, and an XIRR over them
@@ -65,33 +65,33 @@
         figure is still shown, and both cards say it may be one of several.
         The annualised card says so only when it shows a figure: under a year
         it withholds one and keeps just the hint explaining why. %>
-    <% mwr_ambiguous_hint = t("portfolios.performance.mwr_ambiguous_hint") if performance.money_weighted_return_ambiguous? %>
+    <% mwr_ambiguous_hint = "The money paid in and taken out changes direction more than once, so more than one rate can fit these flows. This is one of them." if performance.money_weighted_return_ambiguous? %>
     <%= render "portfolios/kpi_card",
           icon: "user",
-          label: t("portfolios.performance.mwr"),
+          label: "Money-weighted return (period)",
           money: nil,
           rate: returns[:mwr],
-          hint: [ t("portfolios.performance.mwr_hint"), mwr_ambiguous_hint ].compact.join(" ") %>
+          hint: [ "Money-weighted, over the period. It reflects when money was invested, so money that arrived part-way through is expressed over the whole period — which is why this can differ from a broker's holding-period figure.", mwr_ambiguous_hint ].compact.join(" ") %>
 
     <%= render "portfolios/kpi_card",
           icon: "calendar-clock",
-          label: t("portfolios.performance.annualized_mwr"),
+          label: "Annualised money-weighted",
           money: nil,
           rate: returns[:annualized_mwr],
-          hint: [ t("portfolios.performance.annualized_hint"), (mwr_ambiguous_hint if returns[:annualized_mwr]) ].compact.join(" ") %>
+          hint: [ "Extrapolated to a full year, over calendar days; not shown for periods under a year.", (mwr_ambiguous_hint if returns[:annualized_mwr]) ].compact.join(" ") %>
 
     <%= render "portfolios/kpi_card",
           icon: "activity",
-          label: t("portfolios.performance.volatility"),
+          label: "Volatility",
           money: nil,
           rate: returns[:volatility],
-          hint: t("portfolios.performance.volatility_hint") %>
+          hint: "Annualised standard deviation of daily returns, over calendar days rather than trading days." %>
 
     <%= render "portfolios/kpi_card",
           icon: "trending-down",
-          label: t("portfolios.performance.max_drawdown"),
+          label: "Max drawdown",
           money: nil,
           rate: returns[:max_drawdown],
-          hint: t("portfolios.performance.max_drawdown_hint") %>
+          hint: "Largest peak-to-trough fall within the period." %>
   </div>
 </div>

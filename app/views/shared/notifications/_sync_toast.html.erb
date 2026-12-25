@@ -10,9 +10,9 @@
   </div>
 
   <div class="space-y-2 flex-1 min-w-0">
-    <p class="text-primary text-sm font-medium"><%= t("shared.sync_toast.message") %></p>
+    <p class="text-primary text-sm font-medium">New data available</p>
     <%= render DS::Button.new(
-      text: t("shared.sync_toast.refresh"),
+      text: "Refresh",
       variant: "secondary",
       size: "sm",
       icon: "refresh-cw",
@@ -27,7 +27,7 @@
       size: "sm",
       icon: "x",
       type: "button",
-      "aria-label": t("defaults.common.close"),
+      "aria-label": "Close",
       data: { action: "click->element-removal#remove" }
     ) %>
   </div>

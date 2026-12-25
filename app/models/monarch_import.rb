@@ -277,8 +277,7 @@ class MonarchImport < Import
         .where.not(id: Import::MonarchAccountMapping.target_accounts_for(self).select(:id))
       return if unsupported.none?
 
-      raise I18n.t("activerecord.errors.models.monarch_import.target_not_supported",
-        accounts: unsupported.order(:name).pluck(:name).to_sentence)
+      raise "Sure can't import into #{unsupported.order(:name).pluck(:name).to_sentence} anymore. Destinations must be manual accounts without holdings or trades. Choose other destinations and publish again."
     end
 
     def ndjson(records)
@@ -299,7 +298,7 @@ class MonarchImport < Import
         # Locked, and checked against what the conversion read, so an edit
         # made since then isn't overwritten.
         entry.lock!
-        raise I18n.t("activerecord.errors.models.monarch_import.opening_balance_changed", account: move.account.name) if opening_values(entry) != before
+        raise "The opening balance of #{move.account.name} changed while importing. Review the import and publish it again." if opening_values(entry) != before
 
         entry.update!(date: move.date, amount: move.balance, currency: move.account.currency)
         { "entry_id" => entry.id, "account_id" => move.account.id, "account" => move.account.name,

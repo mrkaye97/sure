@@ -5,7 +5,7 @@ class Import::CleansController < ApplicationController
 
   def show
     unless @import.configured?
-      return redirect_to import_configuration_path(@import), alert: t(".not_configured")
+      return redirect_to import_configuration_path(@import), alert: "Please configure your import before proceeding."
     end
 
     rows = @import.rows_ordered

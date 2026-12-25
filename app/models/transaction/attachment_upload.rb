@@ -13,9 +13,9 @@ class Transaction::AttachmentUpload
   end
 
   def call(files, deduplicate: true)
-    raise Invalid, I18n.t("transactions.attachments.no_files_selected") if files.empty?
+    raise Invalid, "No files selected for upload" if files.empty?
     if files.size > MAX_UPLOAD_PARTS && deduplicate
-      raise Invalid, I18n.t("transactions.attachments.too_many_parts", count: MAX_UPLOAD_PARTS)
+      raise Invalid, "Send at most #{MAX_UPLOAD_PARTS} files per request"
     end
     check_count!(files.size) unless deduplicate
     uploads = files.map.with_index(1) { |file, index| prepare(file, index) }
@@ -58,12 +58,12 @@ class Transaction::AttachmentUpload
   private
     def check_count!(count)
       limit = Transaction::MAX_ATTACHMENTS_PER_TRANSACTION
-      raise Invalid, I18n.t("transactions.attachments.cannot_exceed", count: limit) if count > limit
+      raise Invalid, "Cannot exceed #{limit} attachments per transaction" if count > limit
     end
 
     def prepare(file, index)
       unless file.is_a?(ActionDispatch::Http::UploadedFile)
-        raise Invalid, I18n.t("transactions.attachments.no_files_selected")
+        raise Invalid, "No files selected for upload"
       end
 
       invalid_file!(:empty_file, index:) if file.size.zero?

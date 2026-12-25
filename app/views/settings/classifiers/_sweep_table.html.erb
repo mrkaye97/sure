@@ -1,4 +1,4 @@
-<%# locals: (columns:, weight:, label: t("settings.classifiers.evaluation.threshold")) %>
+<%# locals: (columns:, weight:, label: "Threshold") %>
 <%# columns: [[heading, report]]; label heads the first column, the value
     each row is at. Each cell is right / wrong; each column's best row for the
     cost of a mistake, weight, is bold. %>
@@ -17,5 +17,5 @@
       <% end %>
     <% end %>
   <% end %>
-  <p class="text-xs text-secondary"><%= t("settings.classifiers.evaluation.right_wrong") %></p>
+  <p class="text-xs text-secondary">Each cell is right / wrong.</p>
 </div>

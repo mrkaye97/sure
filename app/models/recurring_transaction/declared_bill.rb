@@ -64,7 +64,7 @@ class RecurringTransaction
       # out loud, not silently dropped: a read-only share or a foreign id
       # would otherwise become an accountless bill in the family currency.
       if attrs[:account_id].present? && account.nil?
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.account_invalid"))
+        recurring.errors.add(:base, "Pick an account you can add bills to, or leave it blank")
         return recurring
       end
 
@@ -73,23 +73,23 @@ class RecurringTransaction
       # would save as an uncategorised bill. A paycheck takes no category, so
       # whatever was posted for one is ignored.
       if !is_income && attrs[:category_id].present? && recurring.category_id.nil?
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.category_invalid"))
+        recurring.errors.add(:base, "Pick one of your categories, or leave it blank")
         return recurring
       end
 
       if amount.nil?
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.amount_invalid"))
+        recurring.errors.add(:base, "Enter the amount as a plain number")
         return recurring
       end
 
       # Checked on the input: assigning it already rounded to the column.
       unless RecurringTransaction.storable_amount?(amount)
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.amount_too_precise"))
+        recurring.errors.add(:base, "Use at most 4 decimal places")
         return recurring
       end
 
       if due.nil?
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.due_date_required"))
+        recurring.errors.add(:base, "Enter the bill's next due date")
         return recurring
       end
 
@@ -127,7 +127,7 @@ class RecurringTransaction
       # family's recurring commitments. No partial index can express this, so
       # the check lives here.
       if recurring.account_id.nil? && account_less_duplicate?(recurring)
-        recurring.errors.add(:base, I18n.t("recurring_transactions.create.already_exists"))
+        recurring.errors.add(:base, "This bill already exists")
         return false
       end
 
@@ -136,7 +136,7 @@ class RecurringTransaction
       # inside that one would abort it before the rescue below could answer.
       RecurringTransaction.transaction(requires_new: true) { recurring.save }
     rescue ActiveRecord::RecordNotUnique
-      recurring.errors.add(:base, I18n.t("recurring_transactions.create.already_exists"))
+      recurring.errors.add(:base, "This bill already exists")
       false
     end
 

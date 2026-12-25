@@ -91,7 +91,6 @@ group :development, :test do
   gem "brakeman", require: false
   gem "bundler-audit", "~> 0.9", require: false
   gem "rubocop-rails-omakase", require: false
-  gem "i18n-tasks"
   gem "erb_lint"
   gem "dotenv-rails"
 end

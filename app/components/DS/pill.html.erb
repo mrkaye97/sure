@@ -5,8 +5,8 @@
   <span role="img"
         class="inline-block shrink-0 align-middle rounded-full"
         style="width: <%= dot_size_px %>px; height: <%= dot_size_px %>px; background-color: <%= dot_color %>;"
-        aria-label="<%= title || t("ds.pill.aria_label", label: label) %>"
-        title="<%= title || t("ds.pill.aria_label", label: label) %>"></span>
+        aria-label="<%= title || label.to_s %>"
+        title="<%= title || label.to_s %>"></span>
 <% else %>
   <span class="<%= container_classes %>" style="<%= container_styles %>" title="<%= title || label %>">
     <% if icon %>

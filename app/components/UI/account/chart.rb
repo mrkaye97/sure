@@ -156,9 +156,9 @@ class UI::Account::Chart < ApplicationComponent
   # notice instead, with the balloon it would leave.
   def loan_schedule_comparison
     months = loan_chart[:months_saved].to_i
-    return I18n.t("UI.account.chart.loan.on_schedule") if months.zero?
+    return "On schedule" if months.zero?
 
-    I18n.t("UI.account.chart.loan.months_saved", count: months)
+    "#{months} #{"month".pluralize(months)} sooner than scheduled"
   end
 
   def loan_balloon_money
@@ -221,27 +221,27 @@ class UI::Account::Chart < ApplicationComponent
     when "Investment"
       case view
       when "balance"
-        I18n.t("UI.account.chart.title.total_account_value")
+        "Total account value"
       when "holdings_balance"
-        I18n.t("UI.account.chart.title.holdings_value")
+        "Holdings value"
       when "cash_balance"
-        I18n.t("UI.account.chart.title.cash_value")
+        "Cash value"
       when "gains"
-        I18n.t("UI.account.chart.title.total_gains")
+        "Total gains"
       end
     when "Property"
-      I18n.t("UI.account.chart.title.estimated_property_value")
+      "Estimated property value"
     when "Vehicle"
-      I18n.t("UI.account.chart.title.estimated_vehicle_value")
+      "Estimated vehicle value"
     when "CreditCard", "OtherLiability"
-      I18n.t("UI.account.chart.title.debt_balance")
+      "Debt balance"
     when "Loan"
       # The loan balance chart plots what is still owed, principal and any
       # capitalised interest, so its title drops "principal". A loan without
       # a schedule keeps the chart, and the title, it always had.
-      loan_chart? ? I18n.t("UI.account.chart.title.loan_remaining_balance") : I18n.t("UI.account.chart.title.remaining_principal_balance")
+      loan_chart? ? "Remaining balance" : "Remaining principal balance"
     else
-      I18n.t("UI.account.chart.title.balance")
+      "Balance"
     end
   end
 
@@ -306,13 +306,13 @@ class UI::Account::Chart < ApplicationComponent
   end
 
   # The chart's data. With the comparison line, the tooltip sets the value
-  # line's percentage beside the difference's, so both are written in the
-  # page's locale (#localized_percent).
+  # line's percentage beside the difference's, so both are written the
+  # same way (#formatted_percent).
   def chart_data_json
     data = chart_data
     return data.to_json unless show_net_contributions?
 
-    data.merge(values: data[:values].map { |value| value.merge(trend: localized_trend(value[:trend])) }).to_json
+    data.merge(values: data[:values].map { |value| value.merge(trend: trend_with_formatted_percent(value[:trend])) }).to_json
   end
 
   # The legend under the chart names both lines. The value line takes its
@@ -321,8 +321,8 @@ class UI::Account::Chart < ApplicationComponent
   # line in. Style as well as hue tells them apart, as on the loan legend.
   def net_contributions_legend
     [
-      { label: I18n.t("UI.account.chart.views.total_value"), swatch_class: "border-solid", color: series.trend&.color },
-      { label: I18n.t("UI.account.chart.net_contributions.label"), swatch_class: "border-dashed border-current text-secondary", color: nil }
+      { label: "Total value", swatch_class: "border-solid", color: series.trend&.color },
+      { label: "Net contributions", swatch_class: "border-dashed border-current text-secondary", color: nil }
     ]
   end
 
@@ -389,13 +389,13 @@ class UI::Account::Chart < ApplicationComponent
   end
 
   def comparison_label
-    return I18n.t("UI.account.chart.loan.since_start") if loan_chart?
+    return "since the loan started" if loan_chart?
 
     start_date = series.start_date
     return period.comparison_label if start_date.blank?
 
     if start_date > period.start_date
-      I18n.t("UI.account.chart.vs_available_history")
+      "vs. available history"
     else
       period.comparison_label
     end
@@ -418,14 +418,13 @@ class UI::Account::Chart < ApplicationComponent
       end
 
       {
-        label: I18n.t("UI.account.chart.net_contributions.label"),
-        difference_label: I18n.t("UI.account.chart.net_contributions.difference"),
+        label: "Net contributions",
+        difference_label: "Difference",
         values: points
       }
     end
 
-    # The Trend as the tooltip reads it, with its percentage signed and in the
-    # page's locale. Zero over zero has no ratio, so no percentage, where
+    # The Trend as the tooltip reads it, with its percentage signed. Zero over zero has no ratio, so no percentage, where
     # Trend#percent says 0.0, and neither has a negative base (more taken out
     # than put in), which Trend would divide by its magnitude. A zero base
     # under a non-zero value stays infinite: `percent` serializes as null and
@@ -435,19 +434,19 @@ class UI::Account::Chart < ApplicationComponent
       return json.merge(percent: nil, percent_formatted: nil) if trend.previous.negative? || (trend.previous.zero? && trend.current.zero?)
       return json unless trend.percent.finite?
 
-      formatted = localized_percent(trend.percent)
+      formatted = formatted_percent(trend.percent)
       json.merge(percent_formatted: trend.percent.positive? ? "+#{formatted}" : formatted)
     end
 
-    # The value line's point trend with its percentage in the page's locale,
-    # unsigned as the tooltip has always shown it.
-    def localized_trend(trend)
+    # The value line's point trend with its percentage unsigned,
+    # as the tooltip has always shown it.
+    def trend_with_formatted_percent(trend)
       return trend unless trend.respond_to?(:percent) && trend.percent.finite?
 
-      trend.as_json.merge(percent_formatted: localized_percent(trend.percent))
+      trend.as_json.merge(percent_formatted: formatted_percent(trend.percent))
     end
 
-    def localized_percent(percent)
+    def formatted_percent(percent)
       ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1)
     end
 

@@ -9,10 +9,10 @@
       <div class="w-full max-w-full overflow-hidden mb-4">
         <div class="overflow-x-auto">
           <div class="flex items-center justify-between p-4 gap-4 text-secondary bg-red-100 border border-red-200 rounded-lg w-[650px] min-w-0 mx-auto">
-            <%= tag.p t(".no_accounts"), class: "text-sm" %>
+            <%= tag.p "You don't have any accounts yet. Please create an account that we can use for (unassigned) rows in your CSV or go back to the Clean step and provide an account name we can use.", class: "text-sm" %>
 
             <%= render DS::Link.new(
-              text: t(".create_account"),
+              text: "Create account",
               variant: "primary",
               href: new_account_path(return_to: import_confirm_path(import)),
               frame: :modal
@@ -24,9 +24,9 @@
       <div class="w-full max-w-full overflow-hidden mb-4">
         <div class="overflow-x-auto">
           <div class="flex items-center justify-between p-4 gap-4 text-secondary bg-warning/10 border border-warning/20 rounded-lg w-[650px] min-w-0 mx-auto">
-            <%= tag.p t(".unassigned_account"), class: "text-sm" %>
+            <%= tag.p "Need to create a new account for unassigned rows?", class: "text-sm" %>
             <%= render DS::Link.new(
-              text: t(".create_account"),
+              text: "Create account",
               variant: "primary",
               href: new_account_path(return_to: import_confirm_path(import)),
               frame: :modal
@@ -42,9 +42,9 @@
       <div class="overflow-x-auto">
         <div class="bg-container-inset rounded-xl p-1 space-y-1 w-[650px] min-w-0 mx-auto">
           <div class="grid grid-cols-3 gap-2 text-xs font-medium text-secondary uppercase px-5 py-3">
-            <p><%= t(".csv_mapping_label", mapping: mapping_label(mapping_class)) %></p>
-            <p><%= t(".sure_mapping_label", mapping: mapping_label(mapping_class), product_name: product_name) %></p>
-            <p class="justify-self-end"><%= t(".rows_label") %></p>
+            <p><%= mapping_label(mapping_class) %> in CSV</p>
+            <p><%= mapping_label(mapping_class) %> in <%= product_name %></p>
+            <p class="justify-self-end">Rows</p>
           </div>
 
           <div class="shadow-border-xs rounded-md divide-y divide-alpha-black-100 text-sm">
@@ -60,7 +60,7 @@
 
     <div class="flex justify-center w-full">
       <%= render DS::Link.new(
-        text: t(".next"),
+        text: "Next",
         variant: "primary",
         href: is_last_step ? import_path(import) : url_for(step: step_idx + 2),
         icon: "arrow-right",

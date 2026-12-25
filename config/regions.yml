@@ -13,9 +13,7 @@
 #   north_america, europe, asia_pacific, latin_america, middle_east_africa
 #
 # Stored as snake_case keys rather than display text, matching ASSET_CLASSES
-# and ASSET_SUB_CLASSES. The label a user sees is a translation of the key,
-# so renaming "Middle East & Africa" to "EMEA" is a locale edit and not a
-# data migration, and a non-English UI is not stuck with English regions.
+# and ASSET_SUB_CLASSES.
 #
 # `development` follows the broad developed/emerging split the major index
 # families agree on. Where they disagree -- South Korea is developed to MSCI's

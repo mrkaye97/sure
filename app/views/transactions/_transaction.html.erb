@@ -134,17 +134,17 @@
                     class: "hover:opacity-80",
                     data: { turbo_frame: "modal" } do %>
                 <%= render DS::Pill.new(
-                  label: t("transactions.transaction.transfer_hint"),
+                  label: "Transfer?",
                   tone: :info,
                   marker: false,
                   icon: "refresh-cw",
-                  title: t("transactions.transaction.transfer_hint_tooltip")
+                  title: "A matching transaction in another account looks like the other side of a transfer — click to match them"
                 ) %>
               <% end %>
               <%= button_to transaction_transfer_match_path(entry),
                     method: :delete,
                     class: "text-subdued hover:text-primary flex items-center justify-center cursor-pointer",
-                    title: t("transactions.transaction.transfer_hint_dismiss") do %>
+                    title: "Not a transfer" do %>
                 <%= icon "x", size: "sm", color: "current" %>
               <% end %>
             </span>
@@ -152,7 +152,7 @@
 
           <div class="ml-auto flex min-w-0 max-w-full flex-col-reverse items-end justify-end gap-1 lg:flex-row lg:flex-wrap-reverse lg:items-center lg:gap-2 <%= "opacity-50" if entry.excluded %>">
             <% if transaction.pending? %>
-              <%= render DS::Pill.new(label: t("transactions.transaction.pending"), tone: :neutral, marker: false, icon: "clock", title: t("transactions.transaction.pending_tooltip")) %>
+              <%= render DS::Pill.new(label: "Pending", tone: :neutral, marker: false, icon: "clock", title: "Pending transaction — may change when posted") %>
             <% end %>
 
             <div class="shrink-0 flex items-center justify-end gap-2">
@@ -161,7 +161,7 @@
                 <%= link_to entry_path(entry, drawer_params),
                       data: { turbo_frame: "drawer", turbo_prefetch: false },
                       class: "invisible group-hover:visible transition-opacity",
-                      title: t("entries.protection.tooltip") do %>
+                      title: "Protected from sync" do %>
                   <%= icon "lock", size: "sm", class: "text-secondary" %>
                 <% end %>
               <% end %>

@@ -5,15 +5,15 @@
      data-category-select-disabled-value="<%= disabled %>"
      data-category-select-auto-submit-value="<%= auto_submit %>"
      data-category-select-locked-value="<%= locked %>"
-     data-category-select-create-label-value="<%= helpers.t("transactions.form.create_category", name: "__CATEGORY_NAME__") %>"
-     data-category-select-create-error-message-value="<%= helpers.t("transactions.form.create_category_error") %>"
-     data-category-select-parent-picker-label-value="<%= helpers.t("transactions.form.choose_parent", name: "__CATEGORY_NAME__") %>"
+     data-category-select-create-label-value="Create &quot;__CATEGORY_NAME__&quot;"
+     data-category-select-create-error-message-value="Could not create category"
+     data-category-select-parent-picker-label-value="Create &quot;__CATEGORY_NAME__&quot; under:"
      data-action="click@window->category-select#handleOutsideClick">
 
   <div class="form-field">
     <div class="form-field__body">
       <%= form.label :category_id,
-                     helpers.t("transactions.form.category"),
+                     "Category",
                      class: "form-field__label" %>
 
       <button type="button"
@@ -34,7 +34,7 @@
             <%= render partial: "categories/badge",
                        locals: { category: selected } %>
           <% else %>
-            <%= helpers.t("transactions.form.category_prompt") %>
+            Select a Category
           <% end %>
         </span>
       </button>
@@ -55,7 +55,7 @@
 
       <%= render DS::SearchInput.new(
         variant: :embedded,
-        placeholder: helpers.t("transactions.form.category_search_placeholder"),
+        placeholder: "Search categories",
         data: {
           category_select_target: "search",
           action: "input->category-select#filter keydown->category-select#handleSearchKeydown"
@@ -114,7 +114,7 @@
 
         <%# Hidden by the controller while there is no top-level category to nest under. %>
         <%= render DS::ActionRow.new(
-              text: helpers.t("transactions.form.create_as_subcategory"),
+              text: "Add as a subcategory…",
               icon: "corner-down-right",
               tone: :secondary,
               hidden: true,
@@ -126,7 +126,7 @@
            data-category-select-target="createError"></p>
 
         <p class="hidden px-3 py-1 text-xs text-secondary"
-           data-category-select-target="emptyMessage"><%= helpers.t("transactions.form.no_matching_categories") %></p>
+           data-category-select-target="emptyMessage">No matching categories</p>
       </div>
 
       <%# Shown in place of the list after "Add as a subcategory…": pick a top-level parent. %>
@@ -138,7 +138,7 @@
         <%# Back and the label sit above the scrolling rows, so Back stays in reach with many parents. %>
         <div class="flex flex-col">
           <%= render DS::ActionRow.new(
-                text: helpers.t("transactions.form.back_to_categories"),
+                text: "Back",
                 icon: "arrow-left",
                 tone: :secondary,
                 data: { action: "click->category-select#hideParentPicker" }

@@ -26,7 +26,7 @@ When touching ERB, view components or CSS, follow the [design system guide](docs
 - Use functional tokens from `app/assets/tailwind/sure-design-system.css`, such as `bg-container`, `text-primary`, `border-primary`, `bg-warning/10` and `text-destructive`. No raw Tailwind palette classes or hex literals.
 - Check `app/components/DS/` first for alerts, badges, buttons, disclosures, dialogs and inputs. Use existing `DS::*` primitives.
 - If the same hand-built shape appears at least twice in a diff with no DS equivalent, propose a new `DS::*` primitive before the second copy lands.
-- Use the `icon` helper, never `lucide_icon` directly; no raw SVG outside DS primitives. Use `t()` for user-facing strings and scale tokens instead of arbitrary pixel values when a scale token fits.
+- Use the `icon` helper, never `lucide_icon` directly; no raw SVG outside DS primitives. Write user-facing text inline in English and use scale tokens instead of arbitrary pixel values when a scale token fits.
 - Adding styles to `app/assets/tailwind/sure-design-system.css` or `app/assets/tailwind/application.css` requires explicit permission.
 - When changing Transactions or Account Activity, verify both classic and compact layouts on desktop and mobile. To test Compact table, enable preview features under **Settings → Preferences**, then enable **Compact table** under **Settings → Appearance → Transactions**.
 

@@ -9,9 +9,9 @@ class DS::DetailRow < DesignSystemComponent
   # The value may be given as a string or, when it needs its own markup (a link,
   # a logo, a privacy-sensitive figure), as a block:
   #
-  #   <%= render DS::DetailRow.new(label: t(".payee"), value: sf[:payee]) %>
+  #   <%= render DS::DetailRow.new(label: "Payee", value: sf[:payee]) %>
   #
-  #   <%= render DS::DetailRow.new(label: t(".account")) do |row| %>
+  #   <%= render DS::DetailRow.new(label: "Account") do |row| %>
   #     <% row.with_value { link_to account.name, account } %>
   #   <% end %>
   renders_one :value

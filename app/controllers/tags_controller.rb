@@ -18,12 +18,12 @@ class TagsController < ApplicationController
 
     if @tag.save
       respond_to do |format|
-        format.html { redirect_to tags_path, notice: t(".created") }
+        format.html { redirect_to tags_path, notice: "Tag created" }
         format.json { render json: tag_json(@tag), status: :created }
       end
     else
       respond_to do |format|
-        format.html { redirect_to tags_path, alert: t(".error", error: @tag.errors.full_messages.to_sentence) }
+        format.html { redirect_to tags_path, alert: "Error creating tag: #{@tag.errors.full_messages.to_sentence}" }
         format.json { render json: { errors: @tag.errors.full_messages }, status: :unprocessable_entity }
       end
     end
@@ -34,17 +34,17 @@ class TagsController < ApplicationController
 
   def update
     @tag.update!(tag_params)
-    redirect_to tags_path, notice: t(".updated")
+    redirect_to tags_path, notice: "Tag updated"
   end
 
   def destroy
     @tag.destroy!
-    redirect_to tags_path, notice: t(".deleted")
+    redirect_to tags_path, notice: "Tag deleted"
   end
 
   def destroy_all
     Current.family.tags.destroy_all
-    redirect_back_or_to tags_path, notice: t(".all_deleted")
+    redirect_back_or_to tags_path, notice: "All tags deleted"
   end
 
   private

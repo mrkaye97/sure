@@ -1,6 +1,6 @@
-<%= content_for :page_title, t(".page_title") %>
+<%= content_for :page_title, "Appearance" %>
 
-<%= settings_section title: t(".theme_title"), subtitle: t(".theme_subtitle") do %>
+<%= settings_section title: "Theme", subtitle: "Choose a preferred theme for the app" do %>
   <div data-controller="theme" data-theme-user-preference-value="<%= @user.theme %>">
     <%= form_with model: @user, class: "flex flex-col md:flex-row justify-between items-center gap-4", id: "theme_form",
         data: { controller: "auto-submit-form", auto_submit_form_trigger_event_value: "change" } do |form| %>
@@ -19,7 +19,7 @@
             <div class="<%= theme[:value] == "system" ? "flex items-center gap-2 justify-center" : "text-sm font-medium text-primary" %>">
               <%= form.radio_button :theme, theme[:value], checked: @user.theme == theme[:value], class: "sr-only",
                 data: { auto_submit_form_target: "auto", autosubmit_trigger_event: "change", action: "theme#updateTheme" } %>
-              <%= t(".theme_#{theme[:value]}") %>
+              <%= theme[:value].humanize %>
             </div>
           </div>
         <% end %>
@@ -28,14 +28,14 @@
   </div>
 <% end %>
 
-<%= settings_section title: t(".dashboard_title"), subtitle: t(".dashboard_subtitle") do %>
+<%= settings_section title: "Dashboard", subtitle: "Customize how the dashboard is displayed" do %>
   <div>
     <%= styled_form_with model: @user, url: settings_appearance_path, method: :patch,
           class: "p-3",
           data: { controller: "auto-submit-form" } do |form| %>
       <%= form.select :default_account_order,
           AccountOrder.all.map { |order| [ order.label, order.key ] },
-          { label: t("settings.preferences.show.default_account_order"), help_text: t("settings.preferences.show.default_account_order_hint") },
+          { label: "Default Account Order", help_text: "With Manual, drag accounts in the sidebar to set their order." },
           { data: { auto_submit_form_target: "auto" } } %>
     <% end %>
     <%= form_with url: settings_appearance_path, method: :patch,
@@ -43,8 +43,8 @@
           data: { controller: "auto-submit-form" } do |f| %>
       <div class="flex cursor-pointer items-center gap-4 justify-between">
         <div class="text-sm space-y-1">
-          <p class="text-primary font-medium"><%= t(".dashboard_two_column_title") %></p>
-          <p class="text-secondary"><%= t(".dashboard_two_column_description") %></p>
+          <p class="text-primary font-medium">Two-column layout</p>
+          <p class="text-secondary">Display dashboard widgets in two columns on large screens, with per-widget width and height controls in each widget's header. When off, widgets stack in a single column.</p>
         </div>
         <%= render DS::Toggle.new(
               id: "user_dashboard_two_column",
@@ -56,8 +56,8 @@
 
       <div class="border-t border-primary pt-4">
         <div class="text-sm space-y-1 mb-3">
-          <p class="text-primary font-medium"><%= t(".dashboard_account_groups_title") %></p>
-          <p class="text-secondary"><%= t(".dashboard_account_groups_description") %></p>
+          <p class="text-primary font-medium">Start expanded by default</p>
+          <p class="text-secondary">These account sections will start expanded on the dashboard and in the account sidebar. You can still collapse them manually at any time.</p>
         </div>
         <div class="grid gap-2 sm:grid-cols-2">
           <% selected = @user.always_expanded_account_groups %>
@@ -80,15 +80,15 @@
   </div>
 <% end %>
 
-<%= settings_section title: t(".modals_title"), subtitle: t(".modals_subtitle") do %>
+<%= settings_section title: "Modals", subtitle: "Customize modal behavior" do %>
   <div>
     <%= form_with url: settings_appearance_path, method: :patch,
           class: "p-3",
           data: { controller: "auto-submit-form" } do |f| %>
       <div class="flex cursor-pointer items-center gap-4 justify-between">
         <div class="text-sm space-y-1">
-          <h4 class="text-primary"><%= t(".disable_modal_click_outside_title") %></h4>
-          <p class="text-secondary"><%= t(".disable_modal_click_outside_description") %></p>
+          <h4 class="text-primary">Keep modals open on outside click</h4>
+          <p class="text-secondary">Prevent modals from closing when clicking outside. Useful to avoid accidentally losing unsaved changes.</p>
         </div>
         <%= render DS::Toggle.new(
               id: "user_disable_modal_click_outside",
@@ -101,7 +101,7 @@
   </div>
 <% end %>
 
-<%= settings_section title: t(".transactions_title"), subtitle: t(".transactions_subtitle") do %>
+<%= settings_section title: "Transactions", subtitle: "Customize how transactions are displayed" do %>
   <div>
     <div>
       <%= form_with url: settings_appearance_path, method: :patch,
@@ -109,8 +109,8 @@
             data: { controller: "auto-submit-form" } do |f| %>
         <div class="flex cursor-pointer items-center gap-4 justify-between">
           <div class="text-sm space-y-1">
-            <p class="text-primary font-medium"><%= t(".split_grouped_title") %></p>
-            <p class="text-secondary"><%= t(".split_grouped_description") %></p>
+            <p class="text-primary font-medium">Group split transactions</p>
+            <p class="text-secondary">Show split transactions grouped under their parent in the transaction list. When off, split children appear as individual rows.</p>
           </div>
           <%= render DS::Toggle.new(
                 id: "user_show_split_grouped",
@@ -127,7 +127,7 @@
       <%= form_with url: settings_appearance_path, method: :patch,
             class: "p-3",
             data: { controller: "auto-submit-form" } do |f| %>
-        <%= render DS::SettingRow.new(label: t(".show_notes_title"), hint: t(".show_notes_description")) do |row| %>
+        <%= render DS::SettingRow.new(label: "Show notes", hint: "Also show each transaction's notes in the transaction lists: as an extra line in the standard list, as a column in the compact table. When off, notes only appear in the transaction details.") do |row| %>
           <%= render DS::Toggle.new(
                 id: "user_transactions_show_notes",
                 name: "user[transactions_show_notes]",
@@ -149,10 +149,10 @@
           <div class="flex cursor-pointer items-center gap-4 justify-between">
             <div class="text-sm space-y-1">
               <div class="flex items-center gap-2">
-                <p class="text-primary font-medium"><%= t(".compact_title") %></p>
-                <%= render DS::Pill.new(label: t("shared.preview"), tone: :neutral) %>
+                <p class="text-primary font-medium">Compact table</p>
+                <%= render DS::Pill.new(label: "Preview", tone: :neutral) %>
               </div>
-              <p class="text-secondary"><%= t(".compact_description") %></p>
+              <p class="text-secondary">Use a denser row layout so more transactions are visible at once. Applies to the transactions page and account activity feeds. Requires preview features.</p>
             </div>
             <%= render DS::Toggle.new(
                   id: "user_transactions_compact",
@@ -172,8 +172,8 @@
                 data: { controller: "auto-submit-form" } do |f| %>
             <div class="flex cursor-pointer items-center gap-4 justify-between">
               <div class="text-sm space-y-1">
-                <p class="text-primary font-medium"><%= t(".group_by_date_title") %></p>
-                <p class="text-secondary"><%= t(".group_by_date_description") %></p>
+                <p class="text-primary font-medium">Group by date</p>
+                <p class="text-secondary">In the compact table, group transactions by day with date headers. When off, transactions appear in a flat list on both pages.</p>
               </div>
               <%= render DS::Toggle.new(
                     id: "user_transactions_group_by_date",
@@ -193,14 +193,14 @@
               data: { controller: "auto-submit-form" } do |f| %>
           <div class="flex cursor-pointer items-center gap-4 justify-between">
             <div class="text-sm space-y-1">
-              <p class="text-primary font-medium"><%= t(".per_page_title") %></p>
-              <p class="text-secondary"><%= t(".per_page_description") %></p>
+              <p class="text-primary font-medium">Transactions per page</p>
+              <p class="text-secondary">Default number of transactions shown per page on both pages. You can still change this on either page.</p>
             </div>
             <div class="shrink-0">
               <%= select_tag "user[transactions_per_page]",
                     options_for_select(User::TRANSACTIONS_PER_PAGE_OPTIONS.map { |value| [ value.to_s, value ] }, @user.transactions_per_page || 50),
                     class: "text-sm text-primary font-medium bg-container border border-primary rounded-lg px-3 py-1.5 focus:border-primary focus:ring-primary",
-                    aria: { label: t(".per_page_title") },
+                    aria: { label: "Transactions per page" },
                     data: { auto_submit_form_target: "auto" } %>
             </div>
           </div>
@@ -214,8 +214,8 @@
             data: { controller: "auto-submit-form" } do |f| %>
         <div class="flex cursor-pointer items-center gap-4 justify-between">
           <div class="text-sm space-y-1">
-            <p class="text-primary font-medium"><%= t(".auto_generate_transaction_names_title") %></p>
-            <p class="text-secondary"><%= t(".auto_generate_transaction_names_description") %></p>
+            <p class="text-primary font-medium">Auto-generate transaction names</p>
+            <p class="text-secondary">When a manually entered transaction's name is left blank, fill it in from the selected category and merchant (e.g. "Entertainment - Netflix"). A name is still required if neither is selected. Applies to the whole family, and only affects new transactions.</p>
           </div>
           <%= render DS::Toggle.new(
                 id: "family_auto_generate_transaction_names",

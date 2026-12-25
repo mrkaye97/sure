@@ -2,30 +2,30 @@
 <% running = console.running?(operation) %>
 <tr>
   <td class="px-4 py-3 text-sm text-primary whitespace-nowrap">
-    <%= operation.is_a?(Sync) ? t(".sync_label", type: operation.syncable_type) : operation.class.name %>
+    <%= operation.is_a?(Sync) ? "Sync · #{operation.syncable_type}" : operation.class.name %>
     <p class="text-xs text-secondary font-mono" title="<%= operation.id %>"><%= operation.id.to_s.split("-").first %></p>
   </td>
-  <td class="px-4 py-3 text-sm text-primary whitespace-nowrap"><%= family&.name || t(".missing_value") %></td>
+  <td class="px-4 py-3 text-sm text-primary whitespace-nowrap"><%= family&.name || "-" %></td>
   <td class="px-4 py-3 text-sm text-primary whitespace-nowrap"><%= operation.status %></td>
   <td class="px-4 py-3 text-sm text-secondary whitespace-nowrap">
-    <%= t(".ago", time: time_ago_in_words(operation.updated_at)) %>
+    <%= time_ago_in_words(operation.updated_at) %> ago
   </td>
   <td class="px-4 py-3 text-sm whitespace-nowrap">
     <% if running %>
       <span class="flex items-center gap-2 text-primary">
         <span class="animate-spin h-3 w-3 border-2 border-secondary border-t-transparent rounded-full"></span>
-        <%= t(".running") %>
+        Running
       </span>
     <% elsif console.redis_error? %>
-      <span class="text-secondary"><%= t(".unknown") %></span>
+      <span class="text-secondary">Unknown</span>
     <% elsif console.enqueued?(operation) %>
-      <span class="text-secondary"><%= t(".queued") %></span>
+      <span class="text-secondary">Queued</span>
     <% elsif operation.updated_at > BackgroundJobConsole::STUCK_AFTER.ago %>
-      <span class="text-secondary"><%= t(".recent") %></span>
+      <span class="text-secondary">Recent</span>
     <% else %>
       <span class="flex items-center gap-2 text-primary">
         <%= icon "alert-triangle", class: "w-4 h-4 text-warning" %>
-        <%= t(".stuck") %>
+        Stuck — presumed lost
       </span>
     <% end %>
   </td>
@@ -38,11 +38,11 @@
       <%= button_to cancel_settings_background_jobs_path(record_type: operation.class.base_class.name, id: operation.id),
                     method: :post,
                     class: "text-sm text-destructive hover:underline",
-                    data: { turbo_confirm: t(".confirm"), turbo_frame: "_top" } do %>
-        <%= t(".actions.#{action_key}") %>
+                    data: { turbo_confirm: "Mark this operation as lost? The record is moved to a terminal status so it can be retried. The underlying data is not touched.", turbo_frame: "_top" } do %>
+        <%= action_key.to_s.humanize %>
       <% end %>
     <% else %>
-      <span class="text-xs text-secondary"><%= t(".missing_value") %></span>
+      <span class="text-xs text-secondary">-</span>
     <% end %>
   </td>
 </tr>

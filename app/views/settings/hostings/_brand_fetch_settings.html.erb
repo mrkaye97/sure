@@ -1,22 +1,22 @@
 <div class="space-y-4">
   <div>
-    <h2 class="font-medium mb-1"><%= t(".title") %></h2>
+    <h2 class="font-medium mb-1">Brandfetch Settings</h2>
     <% if ENV["BRAND_FETCH_CLIENT_ID"].present? %>
-      <p class="text-sm text-secondary"><%= t(".env_configured_message") %></p>
+      <p class="text-sm text-secondary">You have successfully configured your Brandfetch Client ID through the BRAND_FETCH_CLIENT_ID environment variable.</p>
     <% else %>
       <div class="text-secondary text-sm mb-4">
-        <span><%= t(".description") %></span>
+        <span>Enter the Client ID provided by Brandfetch</span>
         <details class="inline">
-          <summary class="cursor-pointer font-medium text-secondary underline inline"> <%= t(".show_details") %></summary>
+          <summary class="cursor-pointer font-medium text-secondary underline inline"> (show details)</summary>
           <ol class="text-sm text-secondary mt-2 list-decimal ml-6 space-y-2">
             <li>
-              <%= t(".setup_step_1_html") %>
+              Visit <a href="https://brandfetch.com/developers" target="_blank" rel="noopener noreferrer" class="underline">brandfetch.com</a> and create a free Brandfetch Developer account.
             </li>
             <li>
-              <%= t(".setup_step_2_html") %>
+              Go to the <a href="https://developers.brandfetch.com/dashboard/logo-api" target="_blank" rel="noopener noreferrer" class="underline">Logo API</a> page.
             </li>
             <li>
-              <%= t(".setup_step_3") %>
+              Tap the eye icon under the "Your Client ID" section to reveal your Client ID and paste it below.
             </li>
           </ol>
         </details>
@@ -32,10 +32,10 @@
                          "auto-submit-form-trigger-event-value": "blur"
                        } do |form| %>
     <%= form.text_field :brand_fetch_client_id,
-                        label: t(".label"),
+                        label: "Client ID",
                         type: "password",
                         autocomplete: "new-password",
-                        placeholder: t(".placeholder"),
+                        placeholder: "Enter your Client ID here",
                         value: ENV.fetch("BRAND_FETCH_CLIENT_ID", Setting.brand_fetch_client_id),
                         disabled: ENV["BRAND_FETCH_CLIENT_ID"].present?,
                         data: { "auto-submit-form-target": "auto" } %>
@@ -43,8 +43,8 @@
 
   <div class="flex items-center justify-between mt-4">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".high_res_label") %></p>
-      <p class="text-secondary text-sm"><%= t(".high_res_description") %></p>
+      <p class="text-sm">Enable high-resolution logos</p>
+      <p class="text-secondary text-sm">When enabled, logos will be retrieved at 120x120 resolution instead of 40x40. This provides sharper images on high-DPI displays.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,

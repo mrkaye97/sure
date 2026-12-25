@@ -4,7 +4,7 @@
     changes one. turbo_prefetch is off because GET edit mints an update-mode link token
     as a side effect, so a hover would call /link/token/create. %>
 <%= render DS::Link.new(
-      text: t("plaid_items.duplicate_warning.update_existing"),
+      text: "Update existing connection",
       href: edit_plaid_item_path(plaid_item, add_accounts: true),
       variant: variant,
       size: :sm,

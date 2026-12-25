@@ -75,10 +75,10 @@ class BudgetCategoriesController < ApplicationController
     Budget::RolloverCalculator.new(family: @budget.family).recompute!
 
     @budget.reload
-    flash.now[:notice] = t(".success")
+    flash.now[:notice] = "Money moved."
     respond_to do |format|
       format.turbo_stream
-      format.html { redirect_to budget_budget_categories_path(@budget), notice: t(".success") }
+      format.html { redirect_to budget_budget_categories_path(@budget), notice: "Money moved." }
     end
   rescue BudgetCategory::InvalidMove => e
     flash.now[:alert] = e.message
@@ -93,7 +93,7 @@ class BudgetCategoriesController < ApplicationController
 
   private
     # A blank or non-numeric amount is a zero move, which move_allocation!
-    # refuses with the localized "enter an amount greater than zero".
+    # refuses with "enter an amount greater than zero".
     def move_amount_param
       params.require(:budget_category_move).permit(:amount).fetch(:amount, nil).to_d
     end

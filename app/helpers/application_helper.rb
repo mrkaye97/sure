@@ -93,7 +93,7 @@ module ApplicationHelper
   def plan_nav_item
     if preview_features_enabled?
       {
-        name: t("layouts.application.nav.plan"),
+        name: "Plan",
         path: plan_path,
         icon: "compass",
         icon_custom: false,
@@ -102,7 +102,7 @@ module ApplicationHelper
       }
     else
       {
-        name: t("layouts.application.nav.budgets"),
+        name: "Budgets",
         path: budgets_path,
         icon: "map",
         icon_custom: false,
@@ -118,7 +118,7 @@ module ApplicationHelper
   def portfolio_nav_item
     preview_gated_nav_item(
       {
-        name: t("layouts.application.nav.portfolio"),
+        name: "Portfolio",
         path: portfolio_path,
         icon: "briefcase",
         icon_custom: false,
@@ -128,22 +128,14 @@ module ApplicationHelper
     )
   end
 
-  # Wrapper around I18n.l to support custom date formats
-  def format_date(object, format = :default, options = {})
-    date = object.to_date
-
-    format_code = options[:format_code] || Current.family&.date_format
-
-    if format_code.present?
-      date.strftime(format_code)
-    else
-      I18n.l(date, format: format, **options)
-    end
+  # Formats a date the way the family chose in its preferences.
+  def format_date(object)
+    object.to_date.strftime(Current.family&.date_format.presence || "%Y-%m-%d")
   end
 
 
   def family_moniker
-    Current.family&.moniker_label || I18n.t("shared.family_moniker.singular")
+    Current.family&.moniker_label || "Family"
   end
 
   def family_moniker_downcase
@@ -151,7 +143,7 @@ module ApplicationHelper
   end
 
   def family_moniker_plural
-    Current.family&.moniker_label_plural || I18n.t("shared.family_moniker.plural")
+    Current.family&.moniker_label_plural || "Families"
   end
 
   def family_moniker_plural_downcase

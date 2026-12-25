@@ -19,19 +19,19 @@
   data-onboarding-currency-override-value="<%= currency_override.present? || saved_currency.present? %>">
   <div>
     <div class="space-y-1 mb-6">
-      <h1 class="text-2xl font-medium"><%= t(".title") %></h1>
-      <p class="text-secondary text-sm"><%= t(".subtitle") %></p>
+      <h1 class="text-2xl font-medium">Configure your preferences</h1>
+      <p class="text-secondary text-sm">Let's configure your preferences.</p>
     </div>
 
     <div class="p-1 bg-alpha-black-25 mb-2 rounded-lg">
       <div class="bg-container p-4 rounded-lg flex gap-8 shadow-border-xs">
         <div class="space-y-2">
-          <%= tag.p t(".example"), class: "text-secondary text-sm" %>
+          <%= tag.p "Example account", class: "text-secondary text-sm" %>
           <%= tag.p format_money(Money.new(2325.25, selected_currency)), class: "text-primary font-medium text-2xl" %>
           <p class="text-sm">
             <span class="text-green-500 font-medium">+<%= format_money(Money.new(78.90, selected_currency)) %></span>
             <span class="text-green-500 font-medium">(+<%= format_money(Money.new(6.39, selected_currency)) %>)</span>
-            <span class="text-secondary">as of <%= format_date(Date.parse("2024-10-23"), :default, format_code: params[:date_format] || @user.family.date_format) %></span>
+            <span class="text-secondary">as of <%= Date.new(2024, 10, 23).strftime(params[:date_format] || @user.family.date_format) %></span>
           </p>
         </div>
 
@@ -69,14 +69,14 @@
       </div>
     </div>
 
-    <p class="text-secondary text-xs mb-4"><%= t(".preview") %></p>
+    <p class="text-secondary text-xs mb-4">Preview how data displays based on preferences.</p>
 
     <%= styled_form_with model: @user, data: { turbo: false } do |form| %>
       <%= form.hidden_field :set_onboarding_preferences_at, value: Time.current %>
       <%= form.hidden_field :redirect_to, value: "tools" %>
 
       <div class="mb-4">
-        <%= form.select :theme, [[t(".theme_system"), "system"], [t(".theme_light"), "light"], [t(".theme_dark"), "dark"]], { label: t(".color_theme") }, data: { action: "onboarding#setTheme" } %>
+        <%= form.select :theme, [["System", "system"], ["Light", "light"], ["Dark", "dark"]], { label: "Color theme" }, data: { action: "onboarding#setTheme" } %>
       </div>
 
       <div class="space-y-4 mb-4">
@@ -84,18 +84,18 @@
 
           <%= family_form.select :currency,
                                  Money::Currency.as_options.map { |currency| [ "#{currency.name} (#{currency.iso_code})", currency.iso_code ] },
-                                 { label: t(".currency"), required: true, selected: selected_currency },
+                                 { label: "Currency", required: true, selected: selected_currency },
                                  { data: { action: "onboarding#setCurrency", onboarding_target: "currencyField" } } %>
 
           <%= family_form.select :date_format,
                                  Family::DATE_FORMATS,
-                                 { label: t(".date_format"), required: true, selected: params[:date_format] || @user.family.date_format },
+                                 { label: "Date format", required: true, selected: params[:date_format] || @user.family.date_format },
                                  { data: { action: "onboarding#setDateFormat" } } %>
 
         <% end %>
       </div>
 
-      <%= form.submit t(".submit") %>
+      <%= form.submit "Complete" %>
     <% end %>
   </div>
 </div>

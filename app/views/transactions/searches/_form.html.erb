@@ -11,7 +11,7 @@
       <div class="flex items-center px-3 py-2 gap-2 border border-secondary rounded-lg focus-within:ring-secondary focus-within:border-secondary">
         <%= icon("search") %>
         <%= form.text_field :search,
-                            placeholder: t(".search_placeholder"),
+                            placeholder: "Search transactions ...",
                             value: @q[:search],
                             class: "form-field__input placeholder:text-sm placeholder:text-secondary",
                             "data-auto-submit-form-target": "auto" %>
@@ -22,7 +22,7 @@
       <% popover.with_button(
         id: "transaction-filters-button",
         type: "button",
-        text: t(".filter"),
+        text: "Filter",
         variant: "outline",
         icon: "list-filter"
       ) %>
@@ -45,7 +45,7 @@
 
     <%= button_tag type: "button",
         id: "toggle-checkboxes-button",
-        aria: { label: t(".toggle_selection_checkboxes") },
+        aria: { label: "Toggle all checkboxes" },
         class: "#{@compact_view ? "@3xl/compact-table:hidden" : "lg:hidden"} font-medium whitespace-nowrap inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm text-primary border border-secondary hover:bg-surface-hover",
         data: {
           action: "click->checkbox-toggle#toggle",

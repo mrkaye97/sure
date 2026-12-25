@@ -5,15 +5,15 @@
 <% if candidates.any? %>
   <div data-controller="transfer-match" class="space-y-2">
     <p class="text-sm text-secondary">
-      <%= t(".select_method") %>
+      Select a method for matching your transactions.
     </p>
 
     <%= form.select :method,
               [
-                [t(".match_existing_recommended"), "existing"],
-                [t(".create_new_transaction"), "new"]
+                ["Match existing transaction (recommended)", "existing"],
+                ["Create new transaction", "new"]
               ],
-              { selected: "existing", label: t(".matching_method") },
+              { selected: "existing", label: "Matching method" },
               data: { action: "change->transfer-match#update" } %>
 
     <div data-transfer-match-target="existingSelect">
@@ -23,7 +23,7 @@
             items: candidates.map { |candidate| { value: candidate.id, label: entry_name_detailed(candidate), object: candidate.account } },
             selected: candidates.first.id,
             variant: :logo,
-            label: t(".matching_transaction")
+            label: "Matching transaction"
           ) %>
     </div>
 
@@ -35,13 +35,13 @@
             selected: account_items.first&.dig(:value),
             variant: :logo,
             searchable: true,
-            label: t(".target_account")
+            label: "Target account"
           ) %>
     </div>
   </div>
 <% else %>
   <p class="text-sm text-secondary">
-    <%= t(".no_matching_transactions") %>
+    We couldn't find any transactions to match from your other accounts. Please select an account and we will create a new inflow transaction for you.
   </p>
 
   <%= form.hidden_field :method, value: "new" %>
@@ -53,6 +53,6 @@
         selected: account_items.first&.dig(:value),
         variant: :logo,
         searchable: true,
-        label: t(".target_account")
+        label: "Target account"
       ) %>
 <% end %>

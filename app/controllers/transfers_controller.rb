@@ -58,7 +58,7 @@ class TransfersController < ApplicationController
   rescue Money::ConversionError
     @transfer ||= Transfer.new
     @transfer.tag_ids = transfer_params[:tag_ids]
-    @transfer.errors.add(:base, t(".exchange_rate_unavailable"))
+    @transfer.errors.add(:base, "Exchange rate unavailable for selected currencies and date")
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
     @tags = Current.family.tags.alphabetically
@@ -66,7 +66,7 @@ class TransfersController < ApplicationController
   rescue ArgumentError
     @transfer ||= Transfer.new
     @transfer.tag_ids = transfer_params[:tag_ids]
-    @transfer.errors.add(:date, t(".date_invalid"))
+    @transfer.errors.add(:date, "is invalid")
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
     @tags = Current.family.tags.alphabetically
@@ -74,7 +74,7 @@ class TransfersController < ApplicationController
   rescue Transfer::Creator::StaleIdempotencyKeyError
     @transfer ||= Transfer.new
     @transfer.tag_ids = transfer_params[:tag_ids]
-    @transfer.errors.add(:base, t(".stale_form"))
+    @transfer.errors.add(:base, "This form was already submitted with different details. Please refresh the page and try again.")
     @from_account_id = transfer_params[:from_account_id]
     set_accounts
     @tags = Current.family.tags.alphabetically
@@ -97,10 +97,10 @@ class TransfersController < ApplicationController
         update_investment_contribution
       end
     rescue Transfer::Removed
-      return redirect_after_unsaved_update(t(".removed"))
+      return redirect_after_unsaved_update("This transfer was replaced or removed, so your changes weren't saved.")
     rescue ActiveRecord::LockWaitTimeout, ActiveRecord::Deadlocked => e
       Rails.logger.error("Failed to update transfer #{@transfer.id}: #{e.message}")
-      return redirect_after_unsaved_update(t(".busy"))
+      return redirect_after_unsaved_update("This transfer is being updated elsewhere, so nothing was saved. Please try again.")
     end
 
     # Compact-aware row replaces (mirrors TransactionsController#update): a
@@ -123,7 +123,7 @@ class TransfersController < ApplicationController
     end
 
     respond_to do |format|
-      format.html { redirect_back_or_to transactions_url, notice: t(".success") }
+      format.html { redirect_back_or_to transactions_url, notice: "Transfer updated" }
       format.turbo_stream do
         # The switch moves the amount in or out of the page's expense totals,
         # which the row replacements in update.turbo_stream would leave stale.
@@ -155,12 +155,12 @@ class TransfersController < ApplicationController
     # provider's linker pairs the same two transactions again. Locked first, in
     # Reject's order, so the two cannot deadlock on the row and the rejection.
     @transfer.with_lock { @transfer.reject! }
-    redirect_back_or_to transactions_url, notice: t(".success")
+    redirect_back_or_to transactions_url, notice: "Transfer removed"
   end
 
   def mark_as_recurring
     if Current.family.recurring_transactions_disabled?
-      flash[:alert] = t("recurring_transactions.transfer_feature_disabled")
+      flash[:alert] = "Recurring transactions are disabled for this family"
       redirect_back_or_to transactions_path
       return
     end
@@ -169,13 +169,13 @@ class TransfersController < ApplicationController
     destination_account = @transfer.to_account
 
     if source_account.nil? || destination_account.nil?
-      flash[:alert] = t("recurring_transactions.unexpected_error")
+      flash[:alert] = "An unexpected error occurred while creating the recurring transaction"
       redirect_back_or_to transactions_path
       return
     end
 
     if RecurringTransaction.transfer_series_for(@transfer)
-      flash[:alert] = t("recurring_transactions.transfer_already_exists")
+      flash[:alert] = "A recurring transfer already exists for this account pair"
       respond_to do |format|
         format.html { redirect_back_or_to transactions_path }
       end
@@ -184,7 +184,7 @@ class TransfersController < ApplicationController
 
     begin
       RecurringTransaction.create_from_transfer(@transfer)
-      flash[:notice] = t("recurring_transactions.transfer_marked_as_recurring")
+      flash[:notice] = "Transfer marked as recurring"
       respond_to do |format|
         format.html { redirect_back_or_to transactions_path }
       end
@@ -194,9 +194,9 @@ class TransfersController < ApplicationController
       # the colliding series is the one we were creating, a concurrent request
       # won the insert, which is the same outcome as marking it twice.
       flash[:alert] = if RecurringTransaction.transfer_series_for(@transfer)
-        t("recurring_transactions.transfer_already_exists")
+        "A recurring transfer already exists for this account pair"
       else
-        t("recurring_transactions.transfer_creation_failed")
+        "Failed to create recurring transfer. Please check the transfer details and try again."
       end
       respond_to do |format|
         format.html { redirect_back_or_to transactions_path }
@@ -206,7 +206,7 @@ class TransfersController < ApplicationController
         "transfers#mark_as_recurring failed: #{e.class} #{e.message} " \
         "(transfer=#{@transfer&.id} family=#{Current.family&.id} user=#{Current.user&.id})"
       )
-      flash[:alert] = t("recurring_transactions.unexpected_error")
+      flash[:alert] = "An unexpected error occurred while creating the recurring transaction"
       respond_to do |format|
         format.html { redirect_back_or_to transactions_path }
       end
@@ -233,14 +233,14 @@ class TransfersController < ApplicationController
           rejection_redraws_in_place?.tap { @transfer.reject! }
         end
       rescue Transfer::Removed
-        return redirect_after_unsaved_update(t(".removed"))
+        return redirect_after_unsaved_update("This transfer was replaced or removed, so your changes weren't saved.")
       rescue ActiveRecord::LockWaitTimeout, ActiveRecord::Deadlocked => e
         Rails.logger.error("Failed to reject transfer #{@transfer.id}: #{e.message}")
-        return redirect_after_unsaved_update(t(".busy"))
+        return redirect_after_unsaved_update("This transfer is being updated elsewhere, so nothing was saved. Please try again.")
       end
 
       respond_to do |format|
-        format.html { redirect_back_or_to transactions_url, notice: t(".success") }
+        format.html { redirect_back_or_to transactions_url, notice: "Transfer updated" }
         format.turbo_stream do
           @redrawn_entries = in_place ? redrawn_entries : []
           if @redrawn_entries.any?
@@ -452,7 +452,7 @@ class TransfersController < ApplicationController
         fee_tx = @transfer.fee_transactions.find { |t| t.entry.account_id == account.id }
         fee_tx&.destroy!
       elsif old_fee == 0 && new_fee > 0
-        fee_category = account.family.categories.find_or_create_by!(name: I18n.t("models.category.defaults.fees"))
+        fee_category = account.family.categories.find_or_create_by!(name: "Fees")
         fee_tx = Transaction.new(
           kind: "standard",
           category: fee_category,

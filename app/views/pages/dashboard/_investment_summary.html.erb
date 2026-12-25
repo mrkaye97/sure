@@ -5,7 +5,7 @@
     <div class="flex justify-between gap-4 px-4">
       <div class="space-y-2">
         <div class="flex items-center gap-2">
-          <h2 class="text-lg font-medium"><%= t(".title") %></h2>
+          <h2 class="text-lg font-medium">Investments</h2>
         </div>
 
         <p class="text-primary text-3xl font-medium privacy-sensitive">
@@ -15,7 +15,7 @@
         <% trend = investment_statement.unrealized_gains_trend %>
         <% if trend %>
           <div class="flex items-center gap-2 text-sm">
-            <span class="text-secondary"><%= t(".total_return") %>:</span>
+            <span class="text-secondary">Total Return:</span>
             <span class="font-medium privacy-sensitive" style="color: <%= trend.color %>">
               <%= format_money(Money.new(trend.value, Current.family.currency)) %>
               (<%= trend.percent_formatted %>)
@@ -27,11 +27,11 @@
 
     <% holdings = investment_statement.top_holdings(limit: 5) %>
     <% if holdings.any? %>
-      <%= render DS::Table.new(rows: holdings, inset: true, label: t(".top_holdings_label"), class: "@container mx-4") do |table| %>
+      <%= render DS::Table.new(rows: holdings, inset: true, label: "Top holdings", class: "@container mx-4") do |table| %>
         <%# w-full gives the column the table's spare width. The text block's
             w-0 min-w-14 makes the column's minimum the avatar plus 3.5rem, not
             the full name, so a long name truncates instead of widening the table. %>
-        <% table.with_column(t(".holding"), row_header: true, class: "w-full") do |holding| %>
+        <% table.with_column("Holding", row_header: true, class: "w-full") do |holding| %>
           <div class="flex items-center gap-3">
             <% if holding.security.logo_url.present? %>
               <img src="<%= holding.security.logo_url %>" alt="<%= holding.ticker %>" class="w-8 h-8 shrink-0 rounded-full border border-secondary">
@@ -50,18 +50,18 @@
                     <span class="truncate rounded focus-ring" tabindex="0" aria-describedby="<%= tooltip.tooltip_id %>"><%= holding.name %></span>
                   <% end %>
                 <% end %>
-                <span class="@md:hidden shrink-0 whitespace-nowrap privacy-sensitive">· <span class="sr-only"><%= t(".weight") %></span> <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : t("shared.holding_value.unavailable") %></span>
+                <span class="@md:hidden shrink-0 whitespace-nowrap privacy-sensitive">· <span class="sr-only">Weight</span> <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : "—" %></span>
               </div>
             </div>
           </div>
         <% end %>
-        <% table.with_column(t(".weight"), numeric: true, hide_below: :md, class: "font-medium text-secondary privacy-sensitive") do |holding| %>
-          <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : t("shared.holding_value.unavailable") %>
+        <% table.with_column("Weight", numeric: true, hide_below: :md, class: "font-medium text-secondary privacy-sensitive") do |holding| %>
+          <%= holding.weight ? number_to_percentage(holding.weight, precision: 1) : "—" %>
         <% end %>
-        <% table.with_column(t(".value"), numeric: true, class: "font-medium privacy-sensitive") do |holding| %>
+        <% table.with_column("Value", numeric: true, class: "font-medium privacy-sensitive") do |holding| %>
           <%= render "shared/holding_value", amount: holding.amount, unvalued_positions: holding.unvalued_positions %>
           <p class="@md:hidden text-xs">
-            <span class="sr-only"><%= t(".return") %></span>
+            <span class="sr-only">Return</span>
             <% if holding.trend %>
               <span style="color: <%= holding.trend.color %>"><%= holding.trend.percent_formatted %></span>
             <% else %>
@@ -69,7 +69,7 @@
             <% end %>
           </p>
         <% end %>
-        <% table.with_column(t(".return"), numeric: true, hide_below: :md, class: "font-medium") do |holding| %>
+        <% table.with_column("Return", numeric: true, hide_below: :md, class: "font-medium") do |holding| %>
           <% if holding.trend %>
             <span class="privacy-sensitive" style="color: <%= holding.trend.color %>">
               <%= holding.trend.percent_formatted %>
@@ -86,7 +86,7 @@
     <% if totals.trades_count > 0 || totals.contributions.to_f > 0 || totals.withdrawals.to_f > 0 %>
       <div class="bg-container-inset rounded-xl p-1 mx-4">
         <div class="px-4 py-2 flex items-center uppercase text-xs font-medium text-secondary">
-          <%= t(".period_activity", period: period.label) %>
+          <%= period.label %> Activity
         </div>
         <div class="@container shadow-border-xs rounded-lg bg-container font-medium text-sm">
             <div class="p-4 grid grid-cols-1 @lg:grid-cols-3 gap-4">
@@ -95,7 +95,7 @@
                 <%= icon "trending-up", size: "sm", color: "green" %>
               </div>
               <div>
-                <p class="text-xs text-secondary"><%= t(".contributions") %></p>
+                <p class="text-xs text-secondary">Contributions</p>
                 <p class="font-medium text-primary privacy-sensitive"><%= format_money(totals.contributions) %></p>
               </div>
             </div>
@@ -104,7 +104,7 @@
                 <%= icon "trending-down", size: "sm", color: "orange" %>
               </div>
               <div>
-                <p class="text-xs text-secondary"><%= t(".withdrawals") %></p>
+                <p class="text-xs text-secondary">Withdrawals</p>
                 <p class="font-medium text-primary privacy-sensitive"><%= format_money(totals.withdrawals) %></p>
               </div>
             </div>
@@ -113,7 +113,7 @@
                 <%= icon "arrow-left-right", size: "sm", color: "blue" %>
               </div>
               <div>
-                <p class="text-xs text-secondary"><%= t(".trades") %></p>
+                <p class="text-xs text-secondary">Trades</p>
                 <p class="font-medium text-primary"><%= totals.trades_count %></p>
               </div>
             </div>

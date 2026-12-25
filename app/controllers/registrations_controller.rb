@@ -14,9 +14,9 @@ class RegistrationsController < ApplicationController
     @user.family = Family.new
 
     if sign_up!
-      redirect_to root_path, notice: t(".success")
+      redirect_to root_path, notice: "You have signed up successfully."
     else
-      render :new, status: :unprocessable_entity, alert: t(".failure")
+      render :new, status: :unprocessable_entity, alert: "There was a problem signing up."
     end
   end
 
@@ -42,6 +42,6 @@ class RegistrationsController < ApplicationController
     def ensure_signup_open
       return unless Setting.onboarding_state == "closed"
 
-      redirect_to new_session_path, alert: t("registrations.closed")
+      redirect_to new_session_path, alert: "Signups are currently closed."
     end
 end

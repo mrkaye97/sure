@@ -8,7 +8,7 @@ class Tag::DeletionsController < ApplicationController
 
   def create
     @tag.replace_and_destroy! @replacement_tag
-    redirect_back_or_to tags_path, notice: t(".deleted")
+    redirect_back_or_to tags_path, notice: "Tag deleted"
   end
 
   private

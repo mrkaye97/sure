@@ -15,9 +15,9 @@ class SyncsController < ApplicationController
     end
 
     if sync.request_cancel!
-      redirect_back_or_to accounts_path, notice: t(".cancelled")
+      redirect_back_or_to accounts_path, notice: "Sync cancelled. Anything already synced is kept; queued work was stopped."
     else
-      redirect_back_or_to accounts_path, alert: t(".not_cancellable")
+      redirect_back_or_to accounts_path, alert: "This sync has already finished."
     end
   end
 end

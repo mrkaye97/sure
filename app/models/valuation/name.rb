@@ -16,25 +16,13 @@ class Valuation::Name
     end
   end
 
-  # Returns the I18n key suffix for this valuation type and account type.
-  def translation_key
-    case valuation_kind
-    when "opening_anchor"
-      opening_anchor_translation_key
-    when "current_anchor"
-      current_anchor_translation_key
-    else
-      reconciliation_translation_key
-    end
-  end
-
-  # Returns the I18n key suffix for a reconciliation that a provider sync left
+  # Returns the name for a reconciliation that a provider sync left
   # behind (see Account::CurrentBalanceManager#preserve_anchor_as_reconciliation_if_stale).
-  def synced_translation_key
+  def synced_name
     case accountable_type
-    when "Property", "Investment", "Vehicle", "OtherAsset" then :synced_value
-    when "Loan" then :synced_principal
-    else :synced_balance
+    when "Property", "Investment", "Vehicle", "OtherAsset" then "Synced value"
+    when "Loan" then "Synced principal"
+    else "Synced balance"
     end
   end
 
@@ -78,35 +66,6 @@ class Valuation::Name
         "Manual principal update"
       else
         "Manual balance update"
-      end
-    end
-
-    # Selects the translation key for an opening balance valuation.
-    def opening_anchor_translation_key
-      case accountable_type
-      when "Property", "Vehicle" then :original_purchase_price
-      when "Loan" then :original_principal
-      when "Investment", "OtherAsset" then :opening_account_value
-      else :opening_balance
-      end
-    end
-
-    # Selects the translation key for a provider-managed current valuation.
-    def current_anchor_translation_key
-      case accountable_type
-      when "Property", "Vehicle" then :current_market_value
-      when "Loan" then :current_loan_balance
-      when "Investment", "OtherAsset" then :current_account_value
-      else :current_balance
-      end
-    end
-
-    # Selects the translation key for a manual reconciliation valuation.
-    def reconciliation_translation_key
-      case accountable_type
-      when "Property", "Investment", "Vehicle", "OtherAsset" then :manual_value_update
-      when "Loan" then :manual_principal_update
-      else :manual_balance_update
       end
     end
 end

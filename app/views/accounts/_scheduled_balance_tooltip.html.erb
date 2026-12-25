@@ -2,11 +2,11 @@
 
 <%= render DS::Tooltip.new(placement: "right", offset: 10, cross_axis: 50) do %>
   <div>
-    <%= t(".description") %>
+    Your balance once all scheduled transactions have posted
   </div>
   <div class="flex pt-3">
     <div class="opacity-70">
-      <%= t(".current") %>
+      Current balance
     </div>
     <div class="ml-auto privacy-sensitive">
       <%= format_money(account.balance_money, precision: 0) %>
@@ -14,7 +14,7 @@
   </div>
   <div class="flex">
     <div class="opacity-70">
-      <%= t(".scheduled") %>
+      Scheduled
     </div>
     <div class="ml-auto privacy-sensitive">
       <%= "#{'+' if account.scheduled_entries_total_money.amount.positive?}#{format_money(account.scheduled_entries_total_money, precision: 0)}" %>
@@ -25,7 +25,7 @@
 
   <div class="flex">
     <div class="font-bold opacity-70">
-      <%= t(".projected") %>
+      Projected balance
     </div>
     <div class="font-bold ml-auto privacy-sensitive">
       <%= format_money(account.projected_balance_money, precision: 0) %>

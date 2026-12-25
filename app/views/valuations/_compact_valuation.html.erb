@@ -22,7 +22,7 @@
             <span class="@3xl/compact-table:hidden shrink-0 text-secondary text-xs"><%= format_date(entry.date) %> • </span>
           <% end %>
           <%= link_to(
-                valuation.opening_anchor? ? t("valuations.show.opening_balance") : entry.name,
+                valuation.opening_anchor? ? "Opening balance" : entry.name,
                 entry_path(entry),
                 data: { turbo_frame: "drawer", turbo_prefetch: false, clickable_row_target: "link" },
                 class: "hover:underline truncate"
@@ -39,7 +39,7 @@
           <% if running_balance.present? %>
             <span class="privacy-sensitive text-sm font-medium text-primary truncate" title="<%= format_money(running_balance) %>"><%= format_money(running_balance) %></span>
           <% else %>
-            <span class="text-secondary opacity-40 text-sm" title="<%= t("transactions.show.balance_unavailable") %>">—</span>
+            <span class="text-secondary opacity-40 text-sm" title="Balance not available yet">—</span>
           <% end %>
         <% end %>
       <% end %>

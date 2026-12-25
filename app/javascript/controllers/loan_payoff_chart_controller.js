@@ -275,12 +275,9 @@ export default class extends Controller {
       .y1((d) => y(d.balance))
       .curve(d3.curveMonotoneX);
 
-    // The request's locale travels in the payload: the layout hard-codes
-    // lang="en", so the document cannot say. d3's default time ticks print
-    // English month names, so the x-axis formats its own: the same choice of
-    // unit as d3's (a year on 1 January, a month on the 1st, a day otherwise),
-    // in that locale.
-    const locale = data.locale || undefined;
+    // The same choice of unit as d3's default ticks: a year on 1 January, a
+    // month on the 1st, a day otherwise.
+    const locale = "en";
     const tickYear = new Intl.DateTimeFormat(locale, { year: "numeric" });
     const tickMonth = new Intl.DateTimeFormat(locale, { month: "short" });
     const tickDay = new Intl.DateTimeFormat(locale, {
@@ -459,10 +456,7 @@ export default class extends Controller {
       if (!b) return a;
       return date - a.date <= b.date - date ? a : b;
     };
-    // The request's locale travels in the payload: the layout hard-codes
-    // lang="en", so the document cannot say. Both the date and the money in
-    // the tooltip follow it.
-    const locale = data.locale || undefined;
+    const locale = "en";
     const monthYear = new Intl.DateTimeFormat(locale, {
       month: "short",
       year: "numeric",

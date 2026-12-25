@@ -48,22 +48,22 @@ module PortfoliosHelper
   # announce itself reads as a whole one.
   def kpi_hint(label, unconvertible_count, unpriced_count = 0)
     parts = [ label ]
-    parts << t("portfolios.kpi_row.unconvertible_accounts", count: unconvertible_count) unless unconvertible_count.to_i.zero?
-    parts << t("portfolios.kpi_row.unpriced_journal_accounts", count: unpriced_count) unless unpriced_count.to_i.zero?
+    parts << (unconvertible_count == 1 ? "excludes 1 account with no exchange rate" : "excludes #{unconvertible_count} accounts with no exchange rate") unless unconvertible_count.to_i.zero?
+    parts << (unpriced_count == 1 ? "excludes 1 account with an unpriced transfer out" : "excludes #{unpriced_count} accounts with an unpriced transfer out") unless unpriced_count.to_i.zero?
     parts.join(" · ")
   end
 
   # The day change card's hint, only when some positions are left out of it.
   def kpi_day_change_hint((covered, total))
-    t("portfolios.kpi_row.day_change_partial", covered: covered, total: total) if covered < total
+    "#{covered} of #{total} positions" if covered < total
   end
 
   # The unrealised P&L card's hint, only when a position is left out of it:
   # for want of a cost basis, or of an exchange rate.
   def kpi_unrealized_hint(missing_cost_basis_count, unconvertible_count = 0)
     parts = []
-    parts << t("portfolios.kpi_row.unrealized_missing_cost_basis", count: missing_cost_basis_count) if missing_cost_basis_count.positive?
-    parts << t("portfolios.kpi_row.unrealized_unconvertible", count: unconvertible_count) if unconvertible_count.positive?
+    parts << (missing_cost_basis_count == 1 ? "excludes 1 position with no cost basis" : "excludes #{missing_cost_basis_count} positions with no cost basis") if missing_cost_basis_count.positive?
+    parts << (unconvertible_count == 1 ? "excludes 1 position with no exchange rate" : "excludes #{unconvertible_count} positions with no exchange rate") if unconvertible_count.positive?
     parts.join(" · ").presence
   end
 end

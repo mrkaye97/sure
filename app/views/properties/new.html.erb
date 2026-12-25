@@ -1,5 +1,5 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: t(".title")) %>
+  <% dialog.with_header(title: "Enter property manually") %>
   <% dialog.with_body do %>
     <div class="flex flex-col md:flex-row gap-4">
       <!-- Tabs: a row above the form on small screens, a sidebar from md up -->
@@ -16,7 +16,7 @@
           <!-- Create button -->
           <div class="flex justify-end mt-4">
             <%= render DS::Button.new(
-              text: t(".next"),
+              text: "Next",
               variant: "primary",
               type: :submit,
             ) %>

@@ -13,5 +13,5 @@
   tone: tone,
   marker: false,
   show_dot: false,
-  title: t("accounts.tax_treatment_descriptions.#{treatment}")
+  title: TaxTreatable::TAX_TREATMENT_DESCRIPTIONS.fetch(treatment.to_sym)
 ) %>

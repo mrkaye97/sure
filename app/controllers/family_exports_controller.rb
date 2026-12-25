@@ -13,9 +13,9 @@ class FamilyExportsController < ApplicationController
     FamilyDataExportJob.perform_later(@export)
 
     respond_to do |format|
-      format.html { redirect_to family_exports_path, notice: t("family_exports.create.success") }
+      format.html { redirect_to family_exports_path, notice: "Export started. You'll be able to download it shortly." }
       format.turbo_stream {
-        stream_redirect_to family_exports_path, notice: t("family_exports.create.success")
+        stream_redirect_to family_exports_path, notice: "Export started. You'll be able to download it shortly."
       }
     end
   end
@@ -23,8 +23,8 @@ class FamilyExportsController < ApplicationController
   def index
     @pagy, @exports = pagy(Current.family.family_exports.ordered, limit: safe_per_page)
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.exports"), family_exports_path ]
+      [ "Home", root_path ],
+      [ "Exports", family_exports_path ]
     ]
 
     respond_to do |format|
@@ -37,20 +37,20 @@ class FamilyExportsController < ApplicationController
     if @export.downloadable?
       redirect_to @export.export_file, allow_other_host: true
     else
-      redirect_to family_exports_path, alert: t("family_exports.export_not_ready")
+      redirect_to family_exports_path, alert: "Export not ready for download"
     end
   end
 
   def destroy
     @export.destroy
-    redirect_to family_exports_path, notice: t("family_exports.destroy.success")
+    redirect_to family_exports_path, notice: "Export deleted successfully"
   end
 
   def cancel
     if @export.force_fail!
-      redirect_to family_exports_path, notice: t(".cancelled")
+      redirect_to family_exports_path, notice: "Export marked as failed. You can create a new export right away."
     else
-      redirect_to family_exports_path, alert: t(".not_cancellable")
+      redirect_to family_exports_path, alert: "This export can't be marked as failed right now — its job may still be running. Try again once it has been inactive for an hour."
     end
   end
 
@@ -62,7 +62,7 @@ class FamilyExportsController < ApplicationController
 
     def require_admin
       unless Current.user.admin?
-        redirect_to root_path, alert: t("family_exports.access_denied")
+        redirect_to root_path, alert: "Access denied"
       end
     end
 end

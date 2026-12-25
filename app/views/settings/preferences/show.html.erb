@@ -1,5 +1,5 @@
-<%= content_for :page_title, t(".page_title") %>
-<%= settings_section title: t(".general_title"), subtitle: t(".general_subtitle") do %>
+<%= content_for :page_title, "Preferences" %>
+<%= settings_section title: "General", subtitle: "Configure your preferences" do %>
   <div>
     <%= styled_form_with model: @user, class: "space-y-4", data: { controller: "auto-submit-form" } do |form| %>
       <%= form.hidden_field :redirect_to, value: "preferences" %>
@@ -8,23 +8,23 @@
             timezone_options(family_form.object.timezone),
             :last,
             :first,
-            { label: t(".timezone"), searchable: true },
+            { label: "Timezone", searchable: true },
             { data: { auto_submit_form_target: "auto" } } %>
         <%= family_form.select :date_format,
             Family::DATE_FORMATS,
-            { label: t(".date_format") },
+            { label: "Date format" },
             { data: { auto_submit_form_target: "auto" } } %>
         <%= family_form.collection_select :country,
             country_options,
             :last,
             :first,
-            { label: t(".country"), searchable: true },
+            { label: "Country", searchable: true },
             { data: { auto_submit_form_target: "auto" } } %>
       <% end %>
       <div class="flex items-center justify-between gap-4">
         <div class="space-y-1">
-          <p class="text-sm" id="rule_suggestions_label"><%= t(".rule_suggestions") %></p>
-          <p class="text-secondary text-sm"><%= t(".rule_suggestions_hint") %></p>
+          <p class="text-sm" id="rule_suggestions_label">Rule suggestions</p>
+          <p class="text-secondary text-sm">Offer to create a rule after you change a transaction's category</p>
         </div>
         <%= render DS::Toggle.new(id: "user_rule_suggestions", name: "user[rule_prompts_disabled]",
               checked: !@user.rule_prompts_disabled, checked_value: "false", unchecked_value: "true",
@@ -32,8 +32,8 @@
       </div>
       <div class="flex items-center justify-between gap-4">
         <div class="space-y-1">
-          <p class="text-sm" id="show_balance_updates_label"><%= t(".show_balance_updates") %></p>
-          <p class="text-secondary text-sm"><%= t(".show_balance_updates_hint") %></p>
+          <p class="text-sm" id="show_balance_updates_label">Synced balance updates</p>
+          <p class="text-secondary text-sm">Always list the daily balances that bank syncing records in the activity of linked accounts</p>
         </div>
         <%= render DS::Toggle.new(id: "user_show_balance_updates", name: "user[show_balance_updates]",
               checked: @user.show_balance_updates?, checked_value: "true", unchecked_value: "false",
@@ -43,7 +43,7 @@
   </div>
 <% end %>
 <% if Current.user.admin? && preview_features_enabled? %>
-  <%= settings_section title: t(".transactions_title"), subtitle: t(".transactions_subtitle") do %>
+  <%= settings_section title: "Transactions", subtitle: "Configure how transactions behave" do %>
     <div>
       <%= styled_form_with model: @user, class: "space-y-4", data: { controller: "auto-submit-form" } do |form| %>
         <%= form.hidden_field :redirect_to, value: "preferences" %>
@@ -51,10 +51,10 @@
           <div class="flex items-center justify-between gap-4">
             <div class="space-y-1">
               <p class="text-sm flex items-center gap-1.5" id="manual_reconciliation_label">
-                <%= t(".manual_reconciliation") %>
-                <%= render DS::Pill.new(label: t("shared.preview"), size: :sm) %>
+                Manual reconciliation
+                <%= render DS::Pill.new(label: "Preview", size: :sm) %>
               </p>
-              <p class="text-secondary text-sm"><%= t(".manual_reconciliation_hint") %></p>
+              <p class="text-secondary text-sm">Show reconcile controls on manually-entered accounts. Accounts with a bank sync use statement reconciliation instead.</p>
             </div>
             <%= family_form.toggle :manual_reconciliation,
                 "aria-labelledby": "manual_reconciliation_label",
@@ -65,23 +65,23 @@
     </div>
   <% end %>
 <% end %>
-<%= settings_section title: t(".budget_title"), subtitle: t(".budget_subtitle") do %>
+<%= settings_section title: "Budget", subtitle: "Configure how your budgets behave" do %>
   <div>
     <%= styled_form_with model: @user, class: "space-y-4", data: { controller: "auto-submit-form" } do |form| %>
       <%= form.hidden_field :redirect_to, value: "preferences" %>
       <%= form.fields_for :family do |family_form| %>
         <%= family_form.select :month_start_day,
             (1..28).map { |day| [day.ordinalize, day] },
-            { label: t(".month_start_day"), hint: t(".month_start_day_hint") },
+            { label: "Budget month starts on", hint: "Set when your budget month starts (e.g., payday)" },
             { data: { auto_submit_form_target: "auto" } } %>
         <% if @user.family.uses_custom_month_start? %>
-          <%= render DS::Alert.new(message: t(".month_start_day_warning"), variant: :warning) %>
+          <%= render DS::Alert.new(message: "Your budgets and MTD calculations will use this custom start day instead of the 1st of each month.", variant: :warning) %>
         <% end %>
         <% if Current.user.admin? %>
           <div class="flex items-center justify-between gap-4">
             <div class="space-y-1">
-              <p class="text-sm" id="investment_contributions_as_spending_label"><%= t(".investment_contributions_as_spending") %></p>
-              <p class="text-secondary text-sm"><%= t(".investment_contributions_as_spending_hint") %></p>
+              <p class="text-sm" id="investment_contributions_as_spending_label">Count investing as spending</p>
+              <p class="text-secondary text-sm">Money moved into investment accounts counts as spending in budgets, reports and the cash flow chart. Turn off to show it as invested instead.</p>
             </div>
             <%= family_form.toggle :investment_contributions_as_spending,
                 "aria-labelledby": "investment_contributions_as_spending_label",
@@ -93,26 +93,23 @@
   </div>
 <% end %>
 <% if Current.user.admin? %>
-  <%= settings_section title: t(".currencies_title", moniker: family_moniker), subtitle: t(".currencies_subtitle", moniker: family_moniker_downcase) do %>
-    <% selected_count_translations = t(".selected_currencies_count") %>
+  <%= settings_section title: "#{family_moniker} Currencies", subtitle: "Choose which currencies appear in money fields for your #{family_moniker_downcase}" do %>
     <div class="space-y-4"
          data-controller="currency-preferences"
-         data-currency-preferences-base-currency-value="<%= @user.family.primary_currency_code %>"
-         data-currency-preferences-locale-value="<%= I18n.locale %>"
-         data-currency-preferences-selected-count-translations-value="<%= selected_count_translations.to_json %>">
+         data-currency-preferences-base-currency-value="<%= @user.family.primary_currency_code %>">
       <% additional_preview_currencies = @user.family.secondary_enabled_currency_objects.first(6) %>
       <% additional_currency_count = @user.family.secondary_enabled_currency_objects.count %>
       <div class="rounded-xl border border-secondary p-4 bg-container-inset">
         <div class="grid gap-4 md:grid-cols-2">
           <div>
-            <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".base_currency_label") %></p>
+            <p class="text-xs font-medium uppercase tracking-wide text-secondary">Base currency</p>
             <div class="mt-2">
               <p class="text-sm font-medium text-primary"><%= @user.family.primary_currency_code %></p>
               <p class="text-sm text-secondary"><%= currency_label(@user.family.primary_currency_code) %></p>
             </div>
           </div>
           <div class="md:border-l md:border-secondary md:pl-4">
-            <p class="text-xs font-medium uppercase tracking-wide text-secondary"><%= t(".additional_currencies_label") %></p>
+            <p class="text-xs font-medium uppercase tracking-wide text-secondary">Additional currencies</p>
             <% if additional_preview_currencies.any? %>
               <div class="mt-2 flex flex-wrap gap-2">
                 <% additional_preview_currencies.each do |currency| %>
@@ -120,21 +117,21 @@
                 <% end %>
                 <% if additional_currency_count > additional_preview_currencies.count %>
                   <%= render DS::Pill.new(
-                        label: t(".currencies_more", count: additional_currency_count - additional_preview_currencies.count),
+                        label: "+#{additional_currency_count - additional_preview_currencies.count} more",
                         tone: :neutral,
                         marker: false
                       ) %>
                 <% end %>
               </div>
             <% else %>
-              <p class="mt-2 text-sm text-secondary"><%= t(".no_additional_currencies") %></p>
+              <p class="mt-2 text-sm text-secondary">None selected</p>
             <% end %>
           </div>
         </div>
       </div>
       <div class="flex justify-end">
         <%= render DS::Button.new(
-          text: t(".manage_currencies"),
+          text: "Manage currencies",
           type: :button,
           class: "md:w-auto w-full justify-center",
           data: { action: "currency-preferences#open" }
@@ -147,7 +144,7 @@
         width: "md",
         data: { currency_preferences_target: "dialog" }
       ) do |dialog| %>
-        <% dialog.with_header(title: t(".manage_currencies"), subtitle: t(".manage_currencies_subtitle")) %>
+        <% dialog.with_header(title: "Manage currencies", subtitle: "Deselect the currencies you never use, or reduce the list down to just a few.") %>
         <% dialog.with_body do %>
           <% primary_currency_code = @user.family.primary_currency_code %>
           <% selected_currency_codes = @user.family.enabled_currency_codes %>
@@ -160,14 +157,14 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div class="flex flex-wrap gap-2">
                 <%= render DS::Button.new(
-                  text: t(".select_all_currencies"),
+                  text: "Select all",
                   type: :button,
                   variant: :ghost,
                   size: :sm,
                   data: { action: "currency-preferences#selectAll" }
                 ) %>
                 <%= render DS::Button.new(
-                  text: t(".select_base_only"),
+                  text: "Base currency only",
                   type: :button,
                   variant: :ghost,
                   size: :sm,
@@ -182,7 +179,7 @@
             </div>
             <div data-controller="list-filter" class="space-y-3">
               <%= render DS::SearchInput.new(
-                placeholder: t(".currency_search_placeholder"),
+                placeholder: "Search currencies",
                 data: {
                   list_filter_target: "input",
                   action: "input->list-filter#filter"
@@ -190,7 +187,7 @@
               ) %>
               <div data-list-filter-target="list" class="max-h-80 overflow-auto rounded-xl border border-secondary divide-y divide-alpha-black-100 theme-dark:divide-alpha-white-100">
                 <p class="hidden px-4 py-3 text-sm text-secondary" data-list-filter-target="emptyMessage">
-                  <%= t(".no_matching_currencies") %>
+                  No currencies found
                 </p>
                 <% currency_rows.each do |currency| %>
                   <% checked = selected_currency_codes.include?(currency.iso_code) %>
@@ -216,7 +213,7 @@
                           <div class="flex items-center gap-2">
                             <span class="text-sm font-medium text-primary"><%= currency.iso_code %></span>
                             <% if base_currency %>
-                              <%= render DS::Pill.new(label: t(".base_currency_badge"), tone: :neutral, marker: false) %>
+                              <%= render DS::Pill.new(label: "Base currency", tone: :neutral, marker: false) %>
                             <% end %>
                           </div>
                           <p class="mt-0.5 text-sm text-secondary"><%= currency.name %></p>
@@ -228,8 +225,8 @@
               </div>
             </div>
             <div class="flex justify-end gap-2">
-              <%= render DS::Button.new(text: t("shared.cancel"), type: :button, variant: :ghost, data: { action: "DS--dialog#close" }) %>
-              <%= render DS::Button.new(text: t(".save_currencies"), type: :submit) %>
+              <%= render DS::Button.new(text: "Cancel", type: :button, variant: :ghost, data: { action: "DS--dialog#close" }) %>
+              <%= render DS::Button.new(text: "Save currencies", type: :submit) %>
             </div>
           <% end %>
         <% end %>
@@ -251,8 +248,8 @@
         affordance on the container is honest. %>
     <label for="user_preview_features_enabled" class="flex cursor-pointer items-center gap-4 justify-between">
       <div class="text-sm space-y-1">
-        <p class="text-primary font-medium"><%= t(".preview.title") %></p>
-        <p class="text-secondary"><%= t(".preview.description") %></p>
+        <p class="text-primary font-medium">Enable preview features</p>
+        <p class="text-secondary">Opt in to in-progress features tagged preview or canary.</p>
       </div>
       <%= render DS::Toggle.new(
             id: "user_preview_features_enabled",

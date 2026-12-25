@@ -78,7 +78,7 @@ class DS::Alert < DesignSystemComponent
     end
 
     def variant_label
-      I18n.t("ds.alert.variants.#{variant}")
+      variant == :destructive ? "Error" : variant.to_s.humanize
     end
 
     def title_id

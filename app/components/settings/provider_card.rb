@@ -1,12 +1,11 @@
 class Settings::ProviderCard < ApplicationComponent
   MATURITY_LABELS = {
-    beta: "settings.providers.maturity.beta",
-    alpha: "settings.providers.maturity.alpha"
+    beta: "Beta",
+    alpha: "Alpha"
   }.freeze
 
   def self.maturity_label(maturity)
-    key = MATURITY_LABELS[maturity&.to_sym]
-    I18n.t(key) if key
+    MATURITY_LABELS[maturity&.to_sym]
   end
 
   def initialize(provider_key:, name:, tagline: nil, region: nil, kinds: nil, tier: nil, maturity: :stable, external_link: nil)

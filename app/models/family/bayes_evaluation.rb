@@ -29,7 +29,33 @@ class Family::BayesEvaluation
   # The matcher's settings: not searched; picked on the page from its own
   # table (matcher_changes).
   MATCHER_KEYS = %i[similar_threshold similar_min_neighbours similar_common_share].freeze
-  # The settings it tunes, by page section (for their labels): the on/off
+  SETTING_LABELS = {
+    account_field: "Include the account as one token",
+    amount_by_direction: "Include the direction, money in or out",
+    amount_field: "Include the amount",
+    exclude_transfers: "Exclude transfers",
+    skip_self_labels: "Don't learn from Bayes' own guesses until confirmed or this many days old",
+    threshold: "Threshold",
+    similar_threshold: "Similarity",
+    similar_common_share: "Cutoff",
+    similar_min_neighbours: "Merchants agreeing",
+    merchant_field: "Include the merchant as one token, when set",
+    merchant_name_words: "Include the merchant's name as words",
+    complement: "Use complement naive Bayes",
+    prior: "Include how often each category is used",
+    separate_fields: "Score the merchant and account apart from the words",
+    smoothing: "Smoothing",
+    bigrams: "Include word pairs",
+    binary: "Exclude repeated words",
+    drop_codes: "Exclude reference codes",
+    drop_numbers: "Exclude numbers",
+    include_notes: "Include notes",
+    keep_single_chars: "Include one-character words",
+    spread_filter: "Exclude words every category uses alike",
+    word_split: "Words are made of"
+  }.freeze
+  COLUMN_LABELS = { "current" => "My settings", "best" => "Best found", "defaults" => "Defaults" }.freeze
+  # The settings it tunes, by page section: the on/off
   # ones, and the word split and smoothing at SEARCH_STEPS. Not grace days:
   # they're measured from today, not each month, so the evaluation can't
   # judge them.
@@ -239,20 +265,11 @@ class Family::BayesEvaluation
     Rails.cache.delete(self.class.running_key(family))
   end
 
-  # The page section whose strings label key.
-  def self.section_for(key)
-    key = key.to_sym
-    return :matcher if key == :similar_threshold
-    return :matcher_tuning if MATCHER_KEYS.include?(key)
-
-    SEARCH_KEYS.find { |_, keys| keys.include?(key) }&.first || :classifier
-  end
-
   # How a value reads on the page: on/off, a choice's label, or the number.
   def self.value_label(key, value)
     case value
-    when true, false then I18n.t("settings.classifiers.evaluation.#{value ? "on" : "off"}")
-    when String then I18n.t("settings.classifiers.#{section_for(key)}.#{key}_#{value}")
+    when true, false then value ? "on" : "off"
+    when String then Family::BayesSettings::WORD_SPLIT_LABELS.fetch(value)
     else value
     end
   end

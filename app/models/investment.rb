@@ -115,8 +115,17 @@ class Investment < ApplicationRecord
       "chart-line"
     end
 
+    REGION_LABELS = {
+      "us" => "United States",
+      "uk" => "United Kingdom",
+      "ca" => "Canada",
+      "au" => "Australia",
+      "eu" => "Europe",
+      "in" => "India"
+    }.freeze
+
     def region_label_for(region)
-      I18n.t("accounts.subtype_regions.#{region || 'generic'}")
+      region ? REGION_LABELS.fetch(region) : "General"
     end
 
     # Maps currency codes to regions for prioritizing user's likely region

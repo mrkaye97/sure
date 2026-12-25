@@ -47,7 +47,7 @@
       <div class="flex items-center bg-container rounded-lg mb-1 focus-ring-within transition-shadow">
         <%= render DS::SearchInput.new(
           variant: :embedded,
-          placeholder: t("helpers.select.search_placeholder"),
+          placeholder: "Search",
           data: {
             list_filter_target: "input",
             action: "input->list-filter#filter input->select#syncTabindex"

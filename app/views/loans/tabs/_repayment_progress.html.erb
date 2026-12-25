@@ -17,7 +17,7 @@
   <div class="grid grid-cols-1 <%= grid_columns %> gap-4 mt-4">
     <% if segments.present? %>
       <%= render DS::Card.new do %>
-        <p class="text-sm text-secondary mb-2"><%= t(".repaid") %></p>
+        <p class="text-sm text-secondary mb-2">Repaid</p>
 
         <%# The paid arc is declared as the controller's pass-through segment so
             its `var(--color-warning)` reaches the SVG fill as written. Every
@@ -34,7 +34,7 @@
               <p class="text-3xl font-medium text-primary privacy-sensitive">
                 <%= number_to_percentage(loan.balance_paid_ratio * 100, precision: 0) %>
               </p>
-              <p class="text-sm text-secondary privacy-sensitive"><%= t(".of_original", amount: format_money(loan.original_balance)) %></p>
+              <p class="text-sm text-secondary privacy-sensitive">of <%= format_money(loan.original_balance) %></p>
             </div>
           </div>
         </div>
@@ -44,13 +44,13 @@
     <% if breakdown.present? %>
       <%= render DS::Card.new do %>
         <p class="text-sm text-secondary mb-2">
-          <%= t(".instalment", number: breakdown[:number], date: l(breakdown[:date], format: :long)) %>
+          Payment <%= breakdown[:number] %> · <%= breakdown[:date].strftime("%B %d, %Y") %>
         </p>
 
         <dl class="space-y-2">
           <% [ :principal, :interest, :insurance ].each do |part| %>
             <% next if part == :insurance && breakdown[:insurance].zero? %>
-            <%= render DS::DetailRow.new(label: t(".#{part}"), value_class: "privacy-sensitive tabular-nums") do |row| %>
+            <%= render DS::DetailRow.new(label: part.to_s.humanize, value_class: "privacy-sensitive tabular-nums") do |row| %>
               <% row.with_value do %>
                 <%= format_money(breakdown[part]) %>
                 <span class="text-secondary"><%= number_to_percentage(breakdown[:ratios][part] * 100, precision: 0) %></span>
@@ -59,7 +59,7 @@
           <% end %>
 
           <%= render DS::DetailRow.new(
-                label: t(".total"),
+                label: "Total",
                 value_class: "font-medium privacy-sensitive tabular-nums",
                 class: "pt-2 border-t border-primary"
               ) do |row| %>
@@ -72,12 +72,12 @@
     <% if show_paid %>
       <%= render DS::Card.new do %>
         <p class="text-sm text-secondary mb-2">
-          <%= t(".paid_so_far", date: l(as_of, format: :long)) %>
+          Paid so far · <%= as_of.strftime("%B %d, %Y") %>
         </p>
 
         <dl class="space-y-2">
           <% [ :principal, :interest ].each do |part| %>
-            <%= render DS::DetailRow.new(label: t(".#{part}"), value_class: "privacy-sensitive tabular-nums") do |row| %>
+            <%= render DS::DetailRow.new(label: part.to_s.humanize, value_class: "privacy-sensitive tabular-nums") do |row| %>
               <% row.with_value do %>
                 <%= format_money(paid.public_send(part)) %>
                 <span class="text-secondary"><%= number_to_percentage(paid.ratios[part] * 100, precision: 0) %></span>
@@ -86,7 +86,7 @@
           <% end %>
 
           <%= render DS::DetailRow.new(
-                label: t(".principal_and_interest"),
+                label: "Principal + interest",
                 value_class: "font-medium privacy-sensitive tabular-nums",
                 class: "pt-2 border-t border-primary"
               ) do |row| %>
@@ -95,11 +95,11 @@
         </dl>
 
         <% if paid.incomplete? %>
-          <p class="text-xs text-secondary mt-2"><%= t(".incomplete_data") %></p>
+          <p class="text-xs text-secondary mt-2">Some payments could not be converted to the loan's currency, so these totals may be incomplete.</p>
         <% end %>
 
         <% if paid.estimated_interest? %>
-          <p class="text-xs text-secondary mt-2"><%= t(".estimated_interest") %></p>
+          <p class="text-xs text-secondary mt-2">Interest is estimated from the schedule.</p>
         <% end %>
       <% end %>
     <% end %>

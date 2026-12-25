@@ -69,6 +69,6 @@ class DS::Popover < DesignSystemComponent
   # `:button` variants fall back to DS::Button's icon-derived label and
   # the slot's own text respectively.
   def trigger_aria_label
-    @aria_label || (variant == :avatar ? I18n.t("ds.popover.avatar_default_label", default: "Open menu") : nil)
+    @aria_label || (variant == :avatar ? "Open menu" : nil)
   end
 end

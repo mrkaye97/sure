@@ -6,20 +6,20 @@
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
   <%= render "portfolios/kpi_card",
         icon: "briefcase",
-        label: t("portfolios.kpi_row.value"),
+        label: "Value",
         money: kpis[:value],
-        hint: kpi_hint(t("portfolios.kpi_row.as_of", date: l(as_of, format: :long)), kpis[:value_unconvertible]) %>
+        hint: kpi_hint("As of #{as_of.strftime("%B %d, %Y")}", kpis[:value_unconvertible]) %>
 
   <%= render "portfolios/kpi_card",
         icon: "activity",
-        label: t("portfolios.kpi_row.day_change"),
+        label: "Day change",
         money: nil,
         trend: kpis[:day_change],
         hint: kpi_day_change_hint(kpis[:day_change_coverage]) %>
 
   <%= render "portfolios/kpi_card",
         icon: "trending-up",
-        label: t("portfolios.kpi_row.unrealized_pnl"),
+        label: "Unrealised P&L",
         money: nil,
         trend: kpis[:unrealized],
         hint: kpi_unrealized_hint(kpis[:unrealized_missing_cost_basis], kpis[:unrealized_unconvertible]) %>
@@ -31,20 +31,20 @@
       whole one. %>
   <%= render "portfolios/kpi_card",
         icon: "bar-chart-2",
-        label: t("portfolios.kpi_row.period_return"),
+        label: "Period return",
         money: nil,
         trend: kpis[:period_return],
         hint: kpi_hint(period.comparison_label, kpis[:period_return_unconvertible], kpis[:period_return_unpriced]) %>
 
   <%= render "portfolios/kpi_card",
         icon: "wallet",
-        label: t("portfolios.kpi_row.net_contributions"),
+        label: "Net contributions",
         money: kpis[:net_contributions],
         hint: period.comparison_label %>
 
   <%= render "portfolios/kpi_card",
         icon: "coins",
-        label: t("portfolios.kpi_row.income"),
+        label: "Income",
         money: kpis[:income],
-        hint: t("portfolios.kpi_row.income_hint") %>
+        hint: "Dividends and interest" %>
 </div>

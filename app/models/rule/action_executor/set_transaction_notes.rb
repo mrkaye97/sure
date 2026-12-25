@@ -1,6 +1,6 @@
 class Rule::ActionExecutor::SetTransactionNotes < Rule::ActionExecutor
   def label
-    I18n.t("rules.action_executors.set_transaction_notes")
+    "Set transaction notes"
   end
 
   def type

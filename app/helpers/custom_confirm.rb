@@ -10,8 +10,7 @@ class CustomConfirm
     end
 
     # For a fixed English noun such as "rule": title case in the heading and
-    # button, lower case in the body. `titleize` / `downcase` are English-shaped;
-    # a locale that needs different casing can absorb it in its own string.
+    # button, lower case in the body.
     def for_noun_deletion(noun, high_severity: false)
       deletion(noun.titleize, noun.downcase, high_severity:)
     end
@@ -21,9 +20,9 @@ class CustomConfirm
         new(
           destructive: true,
           high_severity: high_severity,
-          title: I18n.t("shared.custom_confirm.resource_deletion_title", resource: heading_name),
-          body: I18n.t("shared.custom_confirm.resource_deletion_body", resource: body_name),
-          btn_text: I18n.t("shared.custom_confirm.resource_deletion_btn_text", resource: heading_name)
+          title: "Delete #{heading_name}?",
+          body: "Are you sure you want to delete #{body_name}? This is not reversible.",
+          btn_text: "Delete #{heading_name}"
         )
       end
   end
@@ -53,14 +52,14 @@ class CustomConfirm
     end
 
     def default_title
-      I18n.t("shared.custom_confirm.default_title")
+      "Are you sure?"
     end
 
     def default_body
-      I18n.t("shared.custom_confirm.default_body")
+      "This is not reversible."
     end
 
     def default_btn_text
-      I18n.t("shared.custom_confirm.default_btn_text")
+      "Confirm"
     end
 end

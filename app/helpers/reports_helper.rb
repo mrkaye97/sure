@@ -128,7 +128,7 @@ module ReportsHelper
 
   private
     def spending_treemap_node(comparison, row, start_date:, end_date:, parent: nil, direct_label: false)
-      name = row.direct && direct_label ? t("reports.spending_vs_normal.direct", category: row.category.name) : row.category.name
+      name = row.direct && direct_label ? "#{row.category.name} (no subcategory)" : row.category.name
 
       comparison.row_json(row).merge(
         name: name,
@@ -138,25 +138,25 @@ module ReportsHelper
         ratio: row.ratio&.to_f,
         change_sign: row.change && (row.change.negative? ? -1 : 1),
         has_normal: comparison.comparable? && !row.normal.nil?,
-        description: spending_description(comparison, row, parent && name != parent.category.name ? t("reports.spending_vs_normal.tooltip.path", parent: parent.category.name, category: name) : name),
+        description: spending_description(comparison, row, parent && name != parent.category.name ? "#{parent.category.name} › #{name}" : name),
         href: spending_category_href(row.category, start_date:, end_date:)
       )
     end
 
     def spending_description(comparison, row, name)
-      lines = [ t("reports.spending_vs_normal.tooltip.total", category: name, amount: spending_money(row.total)) ]
+      lines = [ "#{name}: #{spending_money(row.total)}" ]
       unless comparison.comparable? && row.normal
-        return lines << t("reports.spending_vs_normal.tooltip.no_normal")
+        return lines << "No earlier history to compare against"
       end
 
-      lines << t("reports.spending_vs_normal.tooltip.normal", amount: spending_money(row.normal))
+      lines << "Normal: #{spending_money(row.normal)}"
       if row.change.abs >= IncomeStatement::SpendingComparison::MIN_CHANGE
         direction = row.change.negative? ? "less" : "more"
         amount = spending_money(row.change.abs)
         lines << if row.ratio
-          t("reports.spending_vs_normal.tooltip.#{direction}", amount: amount, percent: number_to_percentage(row.ratio.abs * 100, precision: 0))
+          "#{amount} #{direction} than normal (#{number_to_percentage(row.ratio.abs * 100, precision: 0)})"
         else
-          t("reports.spending_vs_normal.tooltip.#{direction}_no_percent", amount: amount)
+          "#{amount} #{direction} than normal"
         end
       end
       lines

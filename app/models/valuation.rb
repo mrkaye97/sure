@@ -31,7 +31,6 @@ class Valuation < ApplicationRecord
 
     # A reconciliation on a linked account was left by a sync, not typed in,
     # so it isn't called "manual" there.
-    key = reconciliation? && entry.account.linked? ? name.synced_translation_key : name.translation_key
-    I18n.t("valuations.names.#{key}")
+    reconciliation? && entry.account.linked? ? name.synced_name : name.to_s
   end
 end

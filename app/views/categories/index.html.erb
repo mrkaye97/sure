@@ -1,4 +1,4 @@
-<%= content_for :page_title, t(".categories") %>
+<%= content_for :page_title, "Categories" %>
 <%= content_for :page_actions do %>
   <% unless Current.user&.guest? %>
     <%= render DS::Menu.new do |menu| %>
@@ -6,20 +6,20 @@
         <% locked = Current.family.categories_locked? %>
         <% menu.with_item(
             variant: "button",
-            text: locked ? t(".unlock_categories") : t(".lock_categories"),
+            text: locked ? "Unlock category creation" : "Lock category creation",
             href: toggle_lock_categories_path(locked: !locked),
             method: :patch,
             icon: locked ? "lock-open" : "lock") %>
       <% end %>
       <% menu.with_item(
           variant: "link",
-          text: t(".merge"),
+          text: "Merge categories",
           href: merge_categories_path,
           frame: :modal,
           icon: "combine") %>
       <% menu.with_item(
           variant: "button",
-          text: t(".delete_all"),
+          text: "Delete all",
           href: destroy_all_categories_path,
           method: :delete,
           icon: "trash-2",
@@ -28,7 +28,7 @@
 
     <% unless Current.family.categories_locked? %>
       <%= render DS::Link.new(
-        text: t(".new"),
+        text: "New category",
         variant: "primary",
         icon: "plus",
         href: new_category_path,
@@ -41,14 +41,14 @@
 <div class="bg-container rounded-xl shadow-border-xs p-4">
   <% if Current.family.categories_locked? %>
     <div class="mb-4">
-      <%= render DS::Alert.new(message: t(".locked_message"), variant: :info) %>
+      <%= render DS::Alert.new(message: "Category creation is locked. Imports and bank syncs can still add categories.", variant: :info) %>
     </div>
   <% end %>
 
   <% if @categories.any? %>
     <div class="space-y-4">
       <%= render "categories/category_list_group",
-                 title: t(".categories"),
+                 title: "Categories",
                  categories: @categories,
                  family: Current.family,
                  category_groups: @category_groups,
@@ -57,16 +57,16 @@
   <% else %>
     <div class="flex justify-center items-center py-20">
       <div class="text-center flex flex-col items-center max-w-[500px]">
-        <p class="text-sm text-secondary mb-4"><%= t(".empty") %></p>
+        <p class="text-sm text-secondary mb-4">No categories found</p>
         <% unless Current.family.categories_locked? || Current.user&.guest? %>
           <div class="flex items-center gap-2">
             <%= render DS::Button.new(
-              text: t(".bootstrap"),
+              text: "Use defaults (recommended)",
               href: bootstrap_categories_path,
             ) %>
 
             <%= render DS::Link.new(
-              text: t(".new"),
+              text: "New category",
               variant: "outline",
               icon: "plus",
               href: new_category_path,

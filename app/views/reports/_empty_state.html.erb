@@ -2,23 +2,23 @@
   <%= icon("chart-bar", class: "w-16 h-16 text-subdued mx-auto mb-6") %>
 
   <h3 class="text-xl font-medium text-primary mb-3">
-    <%= t("reports.empty_state.title") %>
+    No Data Available
   </h3>
 
   <p class="text-base text-secondary mb-6 max-w-md mx-auto">
-    <%= t("reports.empty_state.description") %>
+    Start tracking your finances by adding transactions or connecting your accounts to see comprehensive reports
   </p>
 
   <div class="flex gap-3 justify-center">
     <%= render DS::Link.new(
-      text: t("reports.empty_state.add_transaction"),
+      text: "Add Transaction",
       href: new_transaction_path,
       variant: "primary",
       frame: :modal
     ) %>
 
     <%= render DS::Link.new(
-      text: t("reports.empty_state.add_account"),
+      text: "Add Account",
       href: new_account_path,
       variant: "secondary",
       frame: :modal

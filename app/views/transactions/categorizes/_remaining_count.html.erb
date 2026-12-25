@@ -1,5 +1,5 @@
 <%= turbo_frame_tag "categorize_remaining" do %>
   <span class="text-sm text-secondary">
-    <%= t("transactions.categorizes.show.remaining", count: total_uncategorized) %>
+    <%= total_uncategorized %> uncategorized <%= "transaction".pluralize(total_uncategorized) %> remaining
   </span>
 <% end %>

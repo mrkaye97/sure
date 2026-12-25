@@ -7,10 +7,10 @@
         <h3 class="min-w-0 break-words font-medium text-md"><%= rule.name %></h3>
       <% end %>
       <% if rule.stop_processing? %>
-        <%= render DS::Pill.new(label: t(".stop_processing"), tone: :neutral, marker: false, title: t(".stop_processing_hint")) %>
+        <%= render DS::Pill.new(label: "Stop", tone: :neutral, marker: false, title: "Rules further down don't change transactions matched by this rule.") %>
       <% end %>
       <% if rule.apply_immediately? %>
-        <%= render DS::Pill.new(label: t(".apply_immediately"), tone: :info, marker: false, title: t(".apply_immediately_hint")) %>
+        <%= render DS::Pill.new(label: "Immediately", tone: :info, marker: false, title: "Also runs right after a transaction is created or edited by hand, in a bulk edit, in Categorize or via the API, together with the active rules above it.") %>
       <% end %>
     </div>
   <% end %>
@@ -29,11 +29,11 @@
             <% if displayed_condition.present? %>
               <%= displayed_condition.filter.label %> <%= displayed_condition.operator %> <%= displayed_condition.value_display %>
             <% else %>
-              <%= t("rules.no_condition") %>
+              No condition
             <% end %>
           </span>
           <% if additional_condition_count.positive? %>
-            <%= t(".and_more_conditions", count: additional_condition_count) %>
+            <%= additional_condition_count == 1 ? "and 1 more condition" : "and #{additional_condition_count} more conditions" %>
           <% end %>
         </p>
       <% end %>
@@ -41,23 +41,23 @@
     <div id="<%= dom_id(rule, :details) %>" class="space-y-1.5" data-rule-details>
       <div class="flex items-center gap-2 mt-1">
         <div class="flex items-center gap-1 text-secondary w-16 shrink-0">
-          <span class="font-mono text-xs"><%= t(".then") %></span>
+          <span class="font-mono text-xs">THEN</span>
         </div>
         <p class="flex min-w-0 items-center flex-wrap gap-x-1.5 gap-y-1 m-0">
           <span class="max-w-full truncate px-2 py-1 border border-secondary rounded-full">
             <% displayed_action = rule.displayed_action %>
             <% if displayed_action.nil? %>
-              <%= t("rules.no_action") %>
+              No Action
             <% else %>
               <% if displayed_action.value && displayed_action.options %>
-                <%= t(".action_label_to", label: displayed_action.executor.label, value: displayed_action.value_display) %>
+                <%= displayed_action.executor.label %> to <%= displayed_action.value_display %>
               <% else %>
                 <%= displayed_action.executor.label %>
               <% end %>
             <% end %>
           </span>
           <% if rule.actions.size > 1 %>
-            <%= t(".and_more_actions", count: rule.actions.size - 1) %>
+            and <%= rule.actions.size - 1 %> more <%= "action".pluralize(rule.actions.size - 1) %>
           <% end %>
         </p>
       </div>
@@ -68,9 +68,9 @@
         <p class="flex min-w-0 items-center flex-wrap gap-x-1.5 gap-y-1 m-0">
           <span class="max-w-full truncate px-2 py-1 border border-secondary rounded-full">
             <% if rule.effective_date.nil? %>
-              <%= t(".all_past_and_future", resource: rule.resource_type.pluralize) %>
+              All past and future <%= rule.resource_type.pluralize %>
             <% else %>
-              <%= t(".on_or_after", resource: rule.resource_type.pluralize, date: rule.effective_date.strftime("%b %-d, %Y")) %>
+              <%= rule.resource_type.pluralize %> on or after <%= rule.effective_date.strftime("%b %-d, %Y") %>
             <% end %>
           </span>
         </p>
@@ -83,11 +83,11 @@
     <% end %>
     <% unless Current.user&.guest? %>
       <%= render DS::Menu.new do |menu| %>
-        <% menu.with_item(variant: "link", text: t(".edit"), href: edit_rule_path(rule), icon: "pencil", data: { turbo_frame: "modal" }) %>
-        <% menu.with_item(variant: "link", text: t(".re_apply_rule"), href: confirm_rule_path(rule), icon: "refresh-cw", data: { turbo_frame: "modal" }) %>
+        <% menu.with_item(variant: "link", text: "Edit", href: edit_rule_path(rule), icon: "pencil", data: { turbo_frame: "modal" }) %>
+        <% menu.with_item(variant: "link", text: "Re-apply rule", href: confirm_rule_path(rule), icon: "refresh-cw", data: { turbo_frame: "modal" }) %>
         <% menu.with_item(
           variant: "button",
-          text: t(".delete"),
+          text: "Delete",
           href: rule_path(rule),
           icon: "trash-2",
           method: :delete,

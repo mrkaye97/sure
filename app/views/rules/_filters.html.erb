@@ -11,8 +11,8 @@
       <%= render DS::SearchInput.new(
         name: "q",
         value: params[:q],
-        aria_label: t("rules.filters.search_label"),
-        placeholder: t("rules.filters.search_placeholder"),
+        aria_label: "Search rules",
+        placeholder: "Search name, conditions and actions",
         data: { rules_filter_target: "input", filter_param: "q", action: "input->rules-filter#filter" }
       ) %>
     </div>
@@ -21,7 +21,7 @@
       <% popover.with_button(
         id: "rule-filters-button",
         type: "button",
-        text: t("rules.filters.button"),
+        text: "Filter",
         variant: "outline",
         icon: "list-filter",
         data: { rules_filter_target: "filterButton" }
@@ -73,7 +73,7 @@
               <div class="flex justify-between items-center gap-2 bg-container p-3 shrink-0">
                 <div>
                   <%= render DS::Link.new(
-                    text: t("rules.filters.reset"),
+                    text: "Reset",
                     variant: "ghost",
                     href: rules_path,
                     class: "hidden",
@@ -81,7 +81,7 @@
                   ) %>
                 </div>
                 <%= render DS::Button.new(
-                  text: t("rules.filters.done"),
+                  text: "Done",
                   type: "button",
                   data: { action: "DS--popover#close rules-filter#focusFilterButton" }
                 ) %>
@@ -95,7 +95,7 @@
 
   <%# Rendered from the URL, then kept in step by the controller. %>
   <ul class="<%= class_names("flex items-center flex-wrap gap-2", "hidden" => active_filters.empty?) %>"
-      aria-label="<%= t("rules.filters.active_label") %>"
+      aria-label="Active filters"
       data-rules-filter-target="badges">
     <% filters.each do |filter| %>
       <% chosen = filter[:items].find { |item| item[:value] == filter[:selected] } if filter[:selected].present? %>
@@ -108,7 +108,7 @@
             icon: "x",
             size: "sm",
             type: "button",
-            aria_label: t("rules.filters.remove", filter: filter[:label]),
+            aria_label: "Remove filter #{filter[:label]}",
             data: { action: "rules-filter#clearFilter", rules_filter_name_param: filter[:name] }
           ) %>
         </div>

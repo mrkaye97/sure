@@ -69,6 +69,11 @@ class Family::BayesSettings
     lock_results: false
   }.freeze
 
+  WORD_SPLIT_LABELS = {
+    "ascii" => "a–z and 0–9",
+    "unicode" => "Letters and digits, any script",
+    "symbols" => "Letters, digits, inner symbols"
+  }.freeze
   CHOICES = { word_split: %w[ascii unicode symbols] }.freeze
   # The matcher's similarities and cutoffs scored in Auto-tune, and the
   # numbers agreeing its table and the Merchant matcher tuning section offer.

@@ -6,15 +6,15 @@
   <%= fields "#{form.object_name}[split_rows][#{idx}]", builder: StyledFormBuilder do |row| %>
     <%= row.text_field :name,
           value: split["name"],
-          placeholder: t("rules.actions.split.name_placeholder"),
+          placeholder: "Split name",
           autocomplete: "off",
-          aria: { label: t("rules.actions.split.name_placeholder") } %>
+          aria: { label: "Split name" } %>
 
     <div class="flex items-center gap-2">
       <%= row.select :type,
-            [ [ t("rules.actions.split.type_fixed"), "fixed" ], [ t("rules.actions.split.type_percentage"), "percentage" ] ],
+            [ [ "Fixed amount", "fixed" ], [ "Percentage", "percentage" ] ],
             { selected: split["type"] == "fixed" ? "fixed" : "percentage", container_class: "flex-1 min-w-0" },
-            aria: { label: t("rules.actions.split.type_label") },
+            aria: { label: "Split type" },
             data: { rule__split_action_target: "typeSelect", action: "change->rule--split-action#updateSummary" } %>
 
       <%= row.number_field :share,
@@ -24,34 +24,34 @@
             placeholder: "0.00",
             autocomplete: "off",
             container_class: "w-28 shrink-0",
-            aria: { label: t("rules.actions.split.share_label") },
+            aria: { label: "Split amount or percentage" },
             data: { rule__split_action_target: "shareInput", action: "input->rule--split-action#updateSummary" } %>
 
       <%= icon(
         "trash-2",
         size: "sm",
         as_button: true,
-        aria: { label: t("rules.actions.split.remove_split") },
+        aria: { label: "Remove split" },
         data: { action: "rule--split-action#removeRow" }) %>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
       <%= row.select :category_id,
             categories,
-            { selected: split["category_id"], include_blank: t("splits.new.uncategorized"), container_class: "min-w-0" },
-            aria: { label: t("rules.actions.split.category_label") } %>
+            { selected: split["category_id"], include_blank: "(uncategorized)", container_class: "min-w-0" },
+            aria: { label: "Split category" } %>
 
       <%= row.select :merchant_id,
             merchants,
-            { selected: split["merchant_id"], include_blank: t("splits.new.no_merchant"), container_class: "min-w-0" },
-            aria: { label: t("rules.actions.split.merchant_label") } %>
+            { selected: split["merchant_id"], include_blank: "(transaction's merchant)", container_class: "min-w-0" },
+            aria: { label: "Split merchant" } %>
     </div>
 
     <%= render DS::TagSelect.new(
           form: row,
           tags: tags,
           selected_ids: Array(split["tag_ids"]),
-          label: t("rules.actions.split.tags_label"),
+          label: "Split tags",
           show_label: false,
           compact: true
         ) %>

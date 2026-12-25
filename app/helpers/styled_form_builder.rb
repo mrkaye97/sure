@@ -70,7 +70,7 @@ class StyledFormBuilder < ActionView::Helpers::FormBuilder
       elsif @object.respond_to?(method)
         @object.public_send(method)
       end
-    placeholder = options[:prompt] || options[:include_blank] || options[:placeholder] || I18n.t("helpers.select.default_label")
+    placeholder = options[:prompt] || options[:include_blank] || options[:placeholder] || "Select..."
 
     @template.render(
       DS::Select.new(

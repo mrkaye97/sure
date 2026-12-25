@@ -322,20 +322,16 @@ class SureImport::Preflight
     def validate_reference(record, type, mapping_key, field, value)
       return if value.blank?
       return if @source_ids[mapping_key].include?(value.to_s)
-      interpolations = {
-        line: record[:line_number],
-        type: type,
-        field: field,
-        value: value.inspect
-      }
+
+      line = record[:line_number]
       if SOFT_REFERENCE_TYPES.include?(type)
-        add_warning(:skipped_missing_reference, I18n.t("sure_import.preflight.skipped_missing_reference", **interpolations))
+        add_warning(:skipped_missing_reference, "Line #{line} #{type} references missing #{field} #{value.inspect}. It will be skipped during import.")
       elsif unnamed_recurring_without_merchant?(record, type, field)
-        add_warning(:skipped_unnamed_recurring, I18n.t("sure_import.preflight.skipped_unnamed_recurring", **interpolations))
+        add_warning(:skipped_unnamed_recurring, "Line #{line} #{type} has no name and references a merchant (#{value.inspect}) that isn't included in this export. It will be skipped during import.")
       elsif SOFT_REFERENCE_FIELDS.fetch(type, []).include?(field)
-        add_warning(:skipped_missing_merchant_reference, I18n.t("sure_import.preflight.skipped_missing_merchant_reference", **interpolations))
+        add_warning(:skipped_missing_merchant_reference, "Line #{line} #{type} references a merchant (#{value.inspect}) that isn't included in this export. This can happen with an export taken before provider-assigned merchants were added to Sure exports. It will import without that merchant.")
       else
-        add_error(:missing_reference, I18n.t("sure_import.preflight.missing_reference", **interpolations))
+        add_error(:missing_reference, "Line #{line} #{type} references missing #{field} #{value.inspect}.")
       end
     end
 
@@ -407,12 +403,7 @@ class SureImport::Preflight
 
         add_warning(
           :provider_merchant_diff,
-          I18n.t(
-            "sure_import.preflight.provider_merchant_diff",
-            line: record[:line_number],
-            name: data["name"],
-            fields: diff.pluck(:field).join(", ")
-          ),
+          "Line #{record[:line_number]} ProviderMerchant #{data["name"]} already exists with a different #{diff.pluck(:field).join(", ")}. The existing merchant will be kept.",
           details: { merchant_name: data["name"], diff: diff }
         )
       end

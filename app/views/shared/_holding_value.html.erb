@@ -5,9 +5,9 @@
 <% if amount %>
   <%= format_money(amount) %>
   <% if unvalued_positions.positive? %>
-    <%= tag.span t("shared.holding_value.unvalued_positions", count: unvalued_positions), class: note_class, data: { holding_value_note: true } %>
+    <%= tag.span "#{pluralize(unvalued_positions, "position")} without an exchange rate", class: note_class, data: { holding_value_note: true } %>
   <% end %>
 <% else %>
-  <%= t("shared.holding_value.unavailable") %>
-  <%= tag.span t("shared.holding_value.no_exchange_rate"), class: note_class, data: { holding_value_note: true } %>
+  —
+  <%= tag.span "no exchange rate", class: note_class, data: { holding_value_note: true } %>
 <% end %>

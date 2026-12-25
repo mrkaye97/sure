@@ -277,7 +277,7 @@ class Setting < RailsSettings::Base
   def self.validate_onboarding_state!(state)
     return if ONBOARDING_STATES.include?(state)
 
-    raise ValidationError, I18n.t("settings.hostings.update.invalid_onboarding_state")
+    raise ValidationError, "Invalid onboarding state"
   end
 
   class << self

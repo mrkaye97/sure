@@ -42,7 +42,7 @@
 
   <div class="ml-auto">
     <%= render DS::Link.new(
-        text: t(".today"),
+        text: "Today",
         variant: "outline",
         href: budget_path(Budget.date_to_param(Date.current)),
     ) %>

@@ -5,9 +5,9 @@
       <%= icon "calendar" %>
       <p>
         <% if param_key == "start_date" %>
-          <%= t(".on_or_after", date: param_value) %>
+          on or after <%= param_value %>
         <% else %>
-          <%= t(".on_or_before", date: param_value) %>
+          on or before <%= param_value %>
         <% end %>
       </p>
     </div>
@@ -34,12 +34,12 @@
                                           when "expense" then "bg-red-500"
                                           when "transfer" then "bg-blue-500"
                                           end %>"></div>
-      <p><%= t(".#{param_value.downcase}") %></p>
+      <p><%= param_value.humanize %></p>
     </div>
   <% elsif param_key == "status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon(param_value.downcase == "pending" ? "clock" : "check", size: "sm") %>
-      <p><%= t(".#{param_value.downcase}") %></p>
+      <p><%= param_value.humanize %></p>
     </div>
   <% elsif param_key == "merchants" && param_value == Merchant::NO_MERCHANT_FILTER_VALUE %>
     <div class="flex items-center gap-2 px-1">
@@ -52,7 +52,7 @@
   <% elsif param_key == "reconcile_status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon(reconcile_status_icon(param_value), size: "sm") %>
-      <p><%= t("transactions.reconcile.statuses.#{param_value}") %></p>
+      <p><%= param_value.humanize %></p>
     </div>
   <% elsif param_key == "categories" && param_value == Category::UNCATEGORIZED_FILTER_VALUE %>
     <div class="flex items-center gap-2 px-1">
@@ -61,22 +61,22 @@
   <% elsif param_key == "balance_updates" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon("scale", size: "sm") %>
-      <p><%= t(".balance_updates") %></p>
+      <p>Synced balances</p>
     </div>
   <% elsif param_key == "ai_status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon(param_value == "current" ? "sparkles" : "history", size: "sm") %>
-      <p><%= t(".ai_#{param_value}") %></p>
+      <p><%= param_value == "current" ? "Automatic" : "Was automatic" %></p>
     </div>
   <% elsif param_key == "budget_id" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon("map", size: "sm") %>
-      <p><%= t(".budget", name: @budget_filter&.name) %></p>
+      <p>Budget: <%= @budget_filter&.name %></p>
     </div>
   <% elsif param_key == "attachment_status" %>
     <div class="flex items-center gap-2 px-1">
       <%= icon("paperclip", size: "sm") %>
-      <p><%= t(".attachment_#{param_value}") %></p>
+      <p><%= "#{param_value.humanize} attachment" %></p>
     </div>
   <% else %>
     <div class="flex items-center gap-2 px-1">

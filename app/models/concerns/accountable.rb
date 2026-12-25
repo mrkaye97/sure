@@ -31,17 +31,10 @@ module Accountable
     end
 
     # Given a subtype, look up the label for this accountable type
-    # Uses i18n with fallback to hardcoded SUBTYPES values
     def subtype_label_for(subtype, format: :short)
       return nil if subtype.nil?
 
-      label_type = format == :long ? :long : :short
-      fallback = self::SUBTYPES.dig(subtype, label_type)
-
-      I18n.t(
-        "#{name.underscore.pluralize}.subtypes.#{subtype}.#{label_type}",
-        default: fallback
-      )
+      self::SUBTYPES.dig(subtype, format == :long ? :long : :short)
     end
 
     # Convenience method for getting the short label
@@ -63,26 +56,11 @@ module Accountable
     end
 
     def singular_display_name
-      I18n.t("accounts.types.#{name.underscore}", default: legacy_singular_display_name)
+      name == "Depository" ? "Cash" : name.titleize
     end
 
     def display_name
-      I18n.t("accounts.types_plural.#{name.underscore}", default: -> { legacy_display_name })
-    end
-
-    def legacy_display_name
-      return singular_display_name if name == "Depository"
-
-      singular_display_name.pluralize
-    end
-
-    def legacy_singular_display_name
-      case name
-      when "Depository"
-        "Cash"
-      else
-        name.underscore.humanize
-      end
+      name == "Depository" ? "Cash" : name.titleize.pluralize
     end
 
     # Sums the balances of all active accounts of this type, converting foreign currencies to the family's currency.

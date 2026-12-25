@@ -24,18 +24,18 @@
       and then onto a second line instead of overflowing the card. %>
   <div class="flex flex-wrap items-center justify-between gap-3">
     <p class="text-sm text-secondary hidden sm:block">
-      <%= t(".date_range", start_date: l(period.date_range.begin, format: :long), end_date: l(period.date_range.end, format: :long)) %>
+      <%= period.date_range.begin.strftime("%B %d, %Y") %> to <%= period.date_range.end.strftime("%B %d, %Y") %>
     </p>
     <p class="text-sm text-secondary sm:hidden">
       <%= date_range_short %>
     </p>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%= render DS::Tooltip.new(text: t(".period_scope_hint"), placement: "top-start") %>
+      <%= render DS::Tooltip.new(text: "Shows the month you pick here — independent of the dashboard's time period at the top.", placement: "top-start") %>
 
       <%= render DS::Menu.new(variant: :button, placement: "bottom-end", max_height: "18rem") do |menu| %>
-        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: t(".month_picker_aria_label") }) do %>
-          <span class="capitalize"><%= I18n.l(data[:month], format: :month_year) %></span>
+        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: "Select month" }) do %>
+          <span class="capitalize"><%= data[:month].strftime("%B %Y") %></span>
           <%= icon("chevron-down", size: "sm") %>
         <% end %>
 
@@ -43,7 +43,7 @@
           <% month = Date.current.beginning_of_month - i.months %>
           <% menu.with_item(
                variant: :link,
-               text: I18n.l(month, format: :month_year).capitalize,
+               text: month.strftime("%B %Y").capitalize,
                href: root_path(other_view_params.merge(spending_month: month.iso8601, spending_category_ids: data[:category_ids]).compact),
                frame: "dashboard_sections",
                selected: month == data[:month],
@@ -53,15 +53,15 @@
       <% end %>
 
       <%= render DS::Menu.new(variant: :button, placement: "bottom-end") do |menu| %>
-        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: t(".compare_picker_aria_label") }) do %>
-          <span><%= t(".compare_months", count: data[:compare_months]) %></span>
+        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: "Select months to compare" }) do %>
+          <span><%= data[:compare_months] == 1 ? "vs last month" : "vs last #{data[:compare_months]} months" %></span>
           <%= icon("chevron-down", size: "sm") %>
         <% end %>
 
         <% PagesController::SPENDING_COMPARE_MONTHS.each do |months| %>
           <% menu.with_item(
                variant: :link,
-               text: t(".compare_months", count: months),
+               text: (months == 1 ? "vs last month" : "vs last #{months} months"),
                href: root_path(other_view_params.merge(spending_month: data[:month].iso8601, spending_compare_months: (months if months > PagesController::SPENDING_COMPARE_MONTHS.min), spending_category_ids: data[:category_ids]).compact),
                frame: "dashboard_sections",
                selected: months == data[:compare_months],
@@ -71,9 +71,9 @@
       <% end %>
 
       <%= render layout: "pages/dashboard/filter_popover", locals: {
-            button_text: data[:category_ids] ? t(".filter_categories", count: data[:selected_category_count]) : t(".filter_categories_all"),
-            search_label: t(".search_categories"),
-            apply_text: t(".apply"),
+            button_text: data[:category_ids] ? "Filter categories (#{data[:selected_category_count]})" : "All categories",
+            search_label: "Search categories",
+            apply_text: "Apply",
             hidden_fields: other_view_params.merge(spending_month: data[:month].iso8601),
             list_controllers: "list-filter category-filter"
           } do %>
@@ -108,7 +108,7 @@
     <div class="flex items-center gap-3 min-w-0">
       <span class="w-1 h-10 rounded-full bg-success shrink-0"></span>
       <div class="min-w-0">
-        <p class="text-sm text-primary capitalize truncate"><%= I18n.l(data[:month], format: :month_year) %></p>
+        <p class="text-sm text-primary capitalize truncate"><%= data[:month].strftime("%B %Y") %></p>
         <p class="flex flex-wrap items-baseline gap-x-2">
           <span class="font-medium text-lg tabular-nums text-primary privacy-sensitive whitespace-nowrap"><%= format_money data[:current_total] %></span>
           <span class="text-sm tabular-nums privacy-sensitive whitespace-nowrap <%= data[:delta].negative? ? "text-success" : (data[:delta].zero? ? "text-secondary" : "text-destructive") %>">
@@ -126,7 +126,7 @@
           <%# While the selected month is still running, the figure below covers %>
           <%# the same elapsed days rather than the whole previous month. %>
           <% if previous_comparison_day %>
-            <span class="text-xs"><%= t(".previous_comparison_days", end_day: previous_comparison_day) %></span>
+            <span class="text-xs">(1-<%= previous_comparison_day %>)</span>
           <% end %>
         </p>
         <p class="font-medium text-lg tabular-nums text-secondary privacy-sensitive whitespace-nowrap"><%= format_money data[:previous_total] %></p>
@@ -140,11 +140,11 @@
       data-controller="spending-chart"
       data-spending-chart-data-value="<%= chart_data.to_json %>"
       data-spending-chart-currency-value="<%= Current.family.currency %>"
-      data-spending-chart-current-label-value="<%= I18n.l(data[:month], format: :month_year).capitalize %>">
+      data-spending-chart-current-label-value="<%= data[:month].strftime("%B %Y").capitalize %>">
     </div>
   <% else %>
     <div class="w-full h-52 flex items-center justify-center">
-      <p class="text-secondary text-sm"><%= t(".no_data") %></p>
+      <p class="text-secondary text-sm">No spending data for this month</p>
     </div>
   <% end %>
 </div>

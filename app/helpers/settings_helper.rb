@@ -1,23 +1,23 @@
 module SettingsHelper
   SETTINGS_ORDER = [
     # General section
-    { name: -> { t("settings.settings_nav.accounts_label") }, path: :accounts_path },
-    { name: -> { t("settings.settings_nav.bank_sync_label") }, path: :settings_providers_path, condition: :admin_user? },
-    { name: -> { t("settings.settings_nav.preferences_label") }, path: :settings_preferences_path },
-    { name: -> { t("settings.settings_nav.appearance_label") }, path: :settings_appearance_path },
-    { name: -> { t("settings.settings_nav.profile_label") }, path: :settings_profile_path },
-    { name: -> { t("settings.settings_nav.payment_label") }, path: :settings_payment_path, condition: :not_self_hosted? },
+    { name: -> { "Accounts" }, path: :accounts_path },
+    { name: -> { "Bank sync" }, path: :settings_providers_path, condition: :admin_user? },
+    { name: -> { "Preferences" }, path: :settings_preferences_path },
+    { name: -> { "Appearance" }, path: :settings_appearance_path },
+    { name: -> { "Profile Info" }, path: :settings_profile_path },
+    { name: -> { "Payment" }, path: :settings_payment_path, condition: :not_self_hosted? },
     # Transactions section
-    { name: -> { t("settings.settings_nav.categories_label") }, path: :categories_path },
-    { name: -> { t("settings.settings_nav.tags_label") }, path: :tags_path },
-    { name: -> { t("settings.settings_nav.rules_label") }, path: :rules_path },
-    { name: -> { t("settings.settings_nav.merchants_label") }, path: :family_merchants_path },
-    { name: -> { t("settings.settings_nav.recurring_transactions_label") }, path: :recurring_transactions_path },
+    { name: -> { "Categories" }, path: :categories_path },
+    { name: -> { "Tags" }, path: :tags_path },
+    { name: -> { "Rules" }, path: :rules_path },
+    { name: -> { "Merchants" }, path: :family_merchants_path },
+    { name: -> { "Recurring" }, path: :recurring_transactions_path },
     # Advanced section
-    { name: -> { t("settings.settings_nav.classifier_label") }, path: :settings_classifier_path, condition: :admin_user? },
-    { name: -> { t("settings.settings_nav.self_hosting_label") }, path: :settings_hosting_path, condition: :self_hosted_and_admin? },
-    { name: -> { t("settings.settings_nav.imports_label") }, path: :imports_path, condition: :admin_user? },
-    { name: -> { t("settings.settings_nav.exports_label") }, path: :family_exports_path, condition: :admin_user? }
+    { name: -> { "Classifier" }, path: :settings_classifier_path, condition: :admin_user? },
+    { name: -> { "Self-Hosting" }, path: :settings_hosting_path, condition: :self_hosted_and_admin? },
+    { name: -> { "Imports" }, path: :imports_path, condition: :admin_user? },
+    { name: -> { "Exports" }, path: :family_exports_path, condition: :admin_user? }
   ]
 
   def adjacent_setting(current_path, offset)
@@ -90,20 +90,25 @@ module SettingsHelper
         unavailable: "bg-destructive",
         unknown: "bg-surface-inset"
       }.fetch(status),
-      status_text: t("settings.hostings.yahoo_finance_settings.status_#{status}")
+      status_text: {
+        healthy: "The public AAPL chart is available. Verify authenticated quotes separately.",
+        rate_limited: "Yahoo Finance is temporarily rate limiting requests.",
+        unavailable: "The public AAPL chart check failed.",
+        unknown: "Yahoo Finance status is being checked."
+      }.fetch(status)
     }
 
     presentation[:alert] = case status
     when :rate_limited
       {
-        title: t("settings.hostings.yahoo_finance_settings.rate_limited_title"),
-        message: t("settings.hostings.yahoo_finance_settings.rate_limited_message"),
+        title: "Yahoo Finance rate limit reached.",
+        message: "No action is required. Sure will avoid additional health checks for 30 minutes. Price and exchange-rate operations continue independently.",
         variant: :warning
       }
     when :unavailable
       {
-        title: t("settings.hostings.yahoo_finance_settings.unavailable_title"),
-        message: t("settings.hostings.yahoo_finance_settings.unavailable_message"),
+        title: "Other requests may still work.",
+        message: "Check the affected quote, price or exchange rate separately.",
         variant: :warning
       }
     end
@@ -147,11 +152,11 @@ module SettingsHelper
       last_synced_at = health[:last_synced_at]
 
       base = if health[:error]
-        { status: :err, meta: t("settings.providers.meta.sync_error") }
+        { status: :err, meta: "Sync error" }
       elsif health[:stale]
-        { status: :warn, meta: t("settings.providers.meta.no_recent_sync") }
+        { status: :warn, meta: "Sync overdue" }
       elsif last_synced_at.present?
-        { status: :ok, meta: t("settings.providers.meta.last_synced", time: concise_time_ago(last_synced_at)) }
+        { status: :ok, meta: "Synced #{concise_time_ago(last_synced_at)} ago" }
       else
         { status: :ok }
       end

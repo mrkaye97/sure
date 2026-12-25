@@ -1,11 +1,11 @@
 <%# locals: (holding:, lots:, provider_cost: false) %>
 
 <div class="space-y-2 pt-1">
-  <p class="text-xs text-secondary"><%= t("holdings.lots.title") %></p>
+  <p class="text-xs text-secondary">Lots</p>
   <% if provider_cost %>
     <p class="text-xs text-secondary">
-      <%= t("holdings.lots.provider_cost_hint") %>
-      <%= t("holdings.lots.provider_cost_clear_hint") if lots.any?(&:manual_cost?) %>
+      Your provider supplies this position's cost, so its lot costs cannot be set.
+      <%= "A cost you set earlier can still be cleared." if lots.any?(&:manual_cost?) %>
     </p>
   <% end %>
   <ul class="space-y-2">
@@ -25,7 +25,7 @@
                     class: "space-y-3",
                     data: { turbo_frame: "_top" } do |f| %>
                 <%= f.money_field :total_cost_basis,
-                      label: t("holdings.lots.total_cost_label"),
+                      label: "Total paid for this lot",
                       hide_currency: true,
                       currency_value_override: lot.currency,
                       value: lot.manual_total_cost,
@@ -35,8 +35,8 @@
                       input_class: "privacy-sensitive privacy-sensitive-interactive",
                       step: "any",
                       min: 0 %>
-                <p class="text-xs text-secondary"><%= t("holdings.lots.total_cost_hint") %></p>
-                <%= f.submit t("holdings.lots.save") %>
+                <p class="text-xs text-secondary">What the whole parcel cost when you acquired it. Deleting its trade removes the lot and the cost you set.</p>
+                <%= f.submit "Save" %>
               <% end %>
               <% if lot.manual_cost? %>
                 <%= render "holdings/lot_unlock", holding: holding, lot: lot %>

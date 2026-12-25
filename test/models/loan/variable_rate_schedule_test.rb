@@ -8,7 +8,7 @@ class Loan::VariableRateScheduleTest < ActiveSupport::TestCase
   end
 
   test "repeated form reads do not duplicate snapshot validation errors" do
-    message = I18n.t("activerecord.errors.models.loan.invalid_rate_schedule_snapshot")
+    message = "The rate changes could not be compared with the saved schedule. Reload the loan and reapply your changes."
     [ "{broken", "[]", "null", "5" ].each do |snapshot|
       account = build_loan(rate_type: "variable").account
       account.assign_attributes(accountable_attributes: { rate_schedule_snapshot: snapshot, rate_changes: [] })
@@ -51,8 +51,8 @@ class Loan::VariableRateScheduleTest < ActiveSupport::TestCase
     loan = build_loan(rate_type: "variable")
     loan.assign_attributes(rate_schedule_snapshot: "[]", rate_changes: [ { effective_date: "", rate: "9" } ])
     expected = {
-      I18n.t("activerecord.errors.models.loan.invalid_rate_change") => 1,
-      I18n.t("activerecord.errors.models.loan.invalid_rate_schedule_snapshot") => 1
+      "Rate change rows need both an effective date and a rate." => 1,
+      "The rate changes could not be compared with the saved schedule. Reload the loan and reapply your changes." => 1
     }
 
     2.times do

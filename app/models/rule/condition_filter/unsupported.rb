@@ -9,7 +9,7 @@ class Rule::ConditionFilter::Unsupported < Rule::ConditionFilter
   end
 
   def label
-    I18n.t("rule.conditions.unsupported_label", type: @condition_type)
+    "Unsupported (#{@condition_type})"
   end
 
   def apply(scope, _operator, _value)

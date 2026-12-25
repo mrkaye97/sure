@@ -12,11 +12,6 @@ class Security::ComboboxOption
   end
 
   def to_combobox_display
-    I18n.t(
-      "securities.combobox.display",
-      symbol: symbol,
-      name: name,
-      exchange: exchange_name
-    )
+    "#{symbol} - #{name} (#{exchange_name})"
   end
 end

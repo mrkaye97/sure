@@ -3,12 +3,11 @@ class Tag < ApplicationRecord
 
   UNCATEGORIZED_COLOR = "#737373"
 
-  # Tag name key for i18n
-  UNTAGGED_NAME_KEY = "models.tag.untagged"
+  UNTAGGED_NAME = "Untagged"
 
-  # Stable, non-localized filter value for the synthetic "Untagged" option.
-  # Using an opaque sentinel (rather than the translated display name) means a real
-  # tag can never collide with it, regardless of name or locale.
+  # Stable filter value for the synthetic "Untagged" option.
+  # Using an opaque sentinel (rather than the display name) means a real
+  # tag can never collide with it.
   UNTAGGED_FILTER_VALUE = "__untagged__"
 
   belongs_to :family
@@ -24,12 +23,11 @@ class Tag < ApplicationRecord
 
   class << self
     def untagged
-      new(name: I18n.t(UNTAGGED_NAME_KEY), color: UNCATEGORIZED_COLOR)
+      new(name: UNTAGGED_NAME, color: UNCATEGORIZED_COLOR)
     end
 
-    # Helper to get the localized name for "Untagged"
     def untagged_name
-      I18n.t(UNTAGGED_NAME_KEY)
+      UNTAGGED_NAME
     end
 
     # The given tags that are on at least one of the family's transactions, as

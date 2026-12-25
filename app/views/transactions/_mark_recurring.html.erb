@@ -2,11 +2,11 @@
 <% if entry.transaction.splittable? %>
   <div class="flex items-center justify-between gap-4 p-3">
     <div class="text-sm space-y-1">
-      <h4 class="text-primary"><%= t("transactions.show.amortize_title", year: entry.date.year) %></h4>
-      <p class="text-secondary"><%= t("transactions.show.amortize_subtitle") %></p>
+      <h4 class="text-primary">Amortize over <%= entry.date.year %></h4>
+      <p class="text-secondary">Count a twelfth of this in each month of the year.</p>
     </div>
     <%= render DS::Button.new(
-      text: t("transactions.show.amortize"),
+      text: "Amortize",
       variant: "outline",
       icon: "calendar",
       href: transaction_split_path(entry, amortize_over_year: true),
@@ -17,14 +17,14 @@
 <% end %>
 <div class="flex items-center justify-between gap-2 p-3" id="<%= dom_id(entry, :mark_recurring) %>">
   <div class="text-sm space-y-1">
-    <h4 class="text-primary"><%= t("transactions.show.mark_recurring_title") %></h4>
+    <h4 class="text-primary">Recurring Transaction</h4>
     <p class="<%= @mark_recurring_subtitle_class %>">
       <%= @mark_recurring_subtitle %>
     </p>
   </div>
   <div class="flex items-center gap-2">
     <%= render DS::Button.new(
-      text: t("transactions.show.mark_recurring"),
+      text: "Mark as Recurring",
       variant: "outline",
       icon: "repeat",
       href: @mark_recurring_href,
@@ -40,7 +40,7 @@
     <% if preview_features_enabled? %>
       <%# A link, not DS::Button: button_to POSTs, and the dialog is GET only. %>
       <%= render DS::Link.new(
-        text: t("transactions.show.create_bill"),
+        text: "Create a bill",
         variant: "outline",
         icon: "receipt",
         href: new_recurring_transaction_path(entry_id: entry.id),

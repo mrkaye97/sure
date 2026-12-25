@@ -5,7 +5,7 @@
       <%= render "pages/dashboard/cashflow_sankey_chart", sankey_data: sankey_data, period: period %>
     </div>
     <%= render DS::Dialog.new(id: "cashflow-expanded-dialog", auto_open: false, width: "expanded", disable_frame: true, data: { action: "close->cashflow-expand#restore" }) do |dialog| %>
-      <% dialog.with_header(title: t("pages.dashboard.cashflow_sankey.title")) %>
+      <% dialog.with_header(title: "Cashflow") %>
       <% dialog.with_body do %>
         <div class="w-full h-[85dvh] max-h-[90dvh] overflow-y-auto overscroll-contain">
           <%= render "pages/dashboard/cashflow_sankey_chart", sankey_data: sankey_data, period: period %>
@@ -19,10 +19,10 @@
           variant: :container,
           icon: "activity" # cashflow placeholder icon
         ) %>
-        <p class="text-sm font-medium text-primary"><%= t("pages.dashboard.cashflow_sankey.no_data_title") %></p>
-        <p class="text-secondary text-sm"><%= t("pages.dashboard.cashflow_sankey.no_data_description") %></p>
+        <p class="text-sm font-medium text-primary">No cash flow data for this time period</p>
+        <p class="text-secondary text-sm">Add transactions to display cash flow data or expand the time period</p>
         <%= render DS::Link.new(
-          text: t("pages.dashboard.cashflow_sankey.add_transaction"),
+          text: "Add transaction",
           icon: "plus",
           href: new_transaction_path,
           frame: :modal

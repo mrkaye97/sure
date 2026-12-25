@@ -2,18 +2,18 @@
   <header class="flex flex-wrap items-start justify-between gap-3">
     <div>
       <div class="flex items-center gap-2">
-        <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
-        <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+        <h1 class="text-2xl font-semibold text-primary">Retirement planner</h1>
+        <%= render DS::Pill.new(label: "Preview", size: :md) %>
       </div>
-      <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+      <p class="text-sm text-secondary mt-1">Your portfolio year by year, to the age you plan to.</p>
     </div>
-    <%= render DS::Link.new(text: t(".settings"), variant: "secondary", size: "sm",
+    <%= render DS::Link.new(text: "Settings", variant: "secondary", size: "sm",
                             icon: "settings-2", href: edit_retirement_plan_path, frame: :modal) %>
   </header>
 
   <% @unconverted.each do |kind, count| %>
     <%= tag.div data: { unconverted: kind } do %>
-      <%= render DS::Alert.new(variant: :warning, message: t(".unconverted_#{kind}", count: count)) %>
+      <%= render DS::Alert.new(variant: :warning, message: "#{pluralize(count, kind.to_s == "streams" ? "spending or income line" : "account")} #{count == 1 ? "is left out of the plan because it has" : "are left out of the plan because they have"} no exchange rate for today.") %>
     <% end %>
   <% end %>
 
@@ -26,47 +26,47 @@
 
   <% if @monte_carlo_available %>
     <%= render DS::Card.new do %>
-      <h2 class="text-sm font-medium text-primary mb-3"><%= t(".monte_carlo") %></h2>
+      <h2 class="text-sm font-medium text-primary mb-3">Chance of success</h2>
       <%= turbo_frame_tag "retirement-plan-monte-carlo-frame", src: monte_carlo_retirement_plan_path(as_of: @as_of.iso8601), loading: :lazy do %>
-        <p class="text-sm text-secondary"><%= t(".monte_carlo_loading", paths: number_with_delimiter(RetirementPlan::MONTE_CARLO_PATHS)) %></p>
+        <p class="text-sm text-secondary">Running <%= number_with_delimiter(RetirementPlan::MONTE_CARLO_PATHS) %> simulations of your plan.</p>
       <% end %>
     <% end %>
   <% end %>
 
   <%= render DS::Card.new do %>
     <div class="flex items-center justify-between gap-2 mb-3">
-      <h2 class="text-sm font-medium text-primary"><%= t(".streams") %></h2>
-      <%= render DS::Link.new(text: t(".add_stream"), variant: "secondary", size: "sm", icon: "plus",
+      <h2 class="text-sm font-medium text-primary">Spending and income</h2>
+      <%= render DS::Link.new(text: "Add", variant: "secondary", size: "sm", icon: "plus",
                               href: new_retirement_plan_stream_path, frame: :modal) %>
     </div>
 
     <% if @streams.any? %>
-      <p class="text-sm text-secondary mb-3"><%= t(".streams_explainer") %></p>
-      <%= render DS::Table.new(rows: @streams, id: "retirement-plan-streams", inset: true, label: t(".streams"),
+      <p class="text-sm text-secondary mb-3">These lines drive your plan year by year. Your financial independence number is worked out from your spending over the last 12 months, so changing a line here moves the plan but not that number.</p>
+      <%= render DS::Table.new(rows: @streams, id: "retirement-plan-streams", inset: true, label: "Spending and income",
                                row_opts: ->(stream) { { data: { stream_id: stream.id } } }) do |table| %>
-        <% table.with_column(t(".columns.name"), row_header: true) { |stream| stream.name } %>
-        <% table.with_column(t(".columns.kind")) { |stream| t(".stream_kinds.#{stream.kind}") } %>
-        <% table.with_column(t(".columns.years")) do |stream| %>
+        <% table.with_column("Name", row_header: true) { |stream| stream.name } %>
+        <% table.with_column("Type") { |stream| { "expense" => "Spending", "income" => "Income", "one_off" => "One-off" }.fetch(stream.kind) } %>
+        <% table.with_column("Years") do |stream| %>
           <% if stream.kind == "one_off" %>
-            <%= t(".stream_once", year: stream.start_year || t(".now")) %>
+            once, <%= stream.start_year || "now" %>
           <% else %>
-            <%= t(".stream_years", from: stream.start_year || t(".now"), to: stream.end_year || t(".end_age")) %>
+            each year, <%= stream.start_year || "now" %> to <%= stream.end_year || "end of plan" %>
           <% end %>
-          <% unless stream.indexed %><span class="text-xs text-subdued"><%= t(".fixed") %></span><% end %>
+          <% unless stream.indexed %><span class="text-xs text-subdued">fixed amount</span><% end %>
         <% end %>
-        <% table.with_column(t(".columns.amount"), numeric: true, class: "privacy-sensitive") { |stream| Money.new(stream.annual_amount, stream.currency).format(precision: 0) } %>
+        <% table.with_column("Amount", numeric: true, class: "privacy-sensitive") { |stream| Money.new(stream.annual_amount, stream.currency).format(precision: 0) } %>
         <% table.with_column("", align: :right) do |stream| %>
           <%= render DS::Menu.new do |menu| %>
-            <% menu.with_item(variant: "link", text: t(".edit"), icon: "pencil-line",
+            <% menu.with_item(variant: "link", text: "Edit", icon: "pencil-line",
                               href: edit_retirement_plan_stream_path(stream), data: { turbo_frame: :modal }) %>
-            <% menu.with_item(variant: "button", text: t(".delete"), icon: "trash-2",
+            <% menu.with_item(variant: "button", text: "Delete", icon: "trash-2",
                               href: retirement_plan_stream_path(stream), method: :delete, destructive: true,
-                              confirm: t(".confirm_delete", name: stream.name)) %>
+                              confirm: "Delete #{stream.name}?") %>
           <% end %>
         <% end %>
       <% end %>
     <% else %>
-      <p class="text-sm text-secondary"><%= t(".no_streams") %></p>
+      <p class="text-sm text-secondary">Nothing added yet. Your living costs and loan repayments are added the first time you save your settings.</p>
     <% end %>
   <% end %>
 </div>

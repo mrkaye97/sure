@@ -7,7 +7,7 @@ class SplitsController < ApplicationController
 
   def create
     unless @entry.transaction.splittable?
-      redirect_back_or_to transactions_path, alert: t("splits.create.not_splittable")
+      redirect_back_or_to transactions_path, alert: "This transaction cannot be split."
       return
     end
 
@@ -15,16 +15,16 @@ class SplitsController < ApplicationController
     # here; split_once! re-checks under a lock.
     amortize = params[:amortize_over_year].present?
     unless @entry.split_once!(amortize ? @entry.parts_amortized_over_year : build_splits)
-      redirect_back_or_to transactions_path, alert: t("splits.create.not_splittable")
+      redirect_back_or_to transactions_path, alert: "This transaction cannot be split."
       return
     end
     @entry.sync_account_later
 
     if amortize
       # The parts aren't on the date the user was looking at.
-      redirect_to transactions_path(q: { search: @entry.name }), notice: t("splits.create.amortized", year: @entry.date.year)
+      redirect_to transactions_path(q: { search: @entry.name }), notice: "Amortized over #{@entry.date.year}"
     else
-      redirect_back_or_to transactions_path, notice: t("splits.create.success")
+      redirect_back_or_to transactions_path, notice: "Transaction split successfully"
     end
   rescue ActiveRecord::RecordInvalid => e
     redirect_back_or_to transactions_path, alert: e.message
@@ -34,7 +34,7 @@ class SplitsController < ApplicationController
     resolve_to_parent!
 
     unless @entry.split_parent?
-      redirect_to transactions_path, alert: t("splits.edit.not_split")
+      redirect_to transactions_path, alert: "This transaction is not split."
       return
     end
 
@@ -46,7 +46,7 @@ class SplitsController < ApplicationController
     resolve_to_parent!
 
     unless @entry.split_parent?
-      redirect_to transactions_path, alert: t("splits.edit.not_split")
+      redirect_to transactions_path, alert: "This transaction is not split."
       return
     end
 
@@ -54,15 +54,15 @@ class SplitsController < ApplicationController
 
     # A concurrent unsplit or edit can land between the check above and here.
     unless @entry.resplit!(splits)
-      redirect_to transactions_path, alert: t("splits.edit.not_split")
+      redirect_to transactions_path, alert: "This transaction is not split."
       return
     end
 
     @entry.sync_account_later
 
-    redirect_to transactions_path, notice: t("splits.update.success")
+    redirect_to transactions_path, notice: "Split updated successfully"
   rescue Entry::SplitPartTransferredError
-    redirect_to transactions_path, alert: t("splits.edit.part_transferred")
+    redirect_to transactions_path, alert: "A part of this split is linked as a transfer. Remove that transfer before you edit or unsplit the split."
   rescue ActiveRecord::RecordInvalid => e
     redirect_to transactions_path, alert: e.message
   end
@@ -71,19 +71,19 @@ class SplitsController < ApplicationController
     resolve_to_parent!
 
     unless @entry.split_parent?
-      redirect_to transactions_path, alert: t("splits.edit.not_split")
+      redirect_to transactions_path, alert: "This transaction is not split."
       return
     end
 
     unless @entry.unsplit_once!
-      redirect_to transactions_path, alert: t("splits.edit.not_split")
+      redirect_to transactions_path, alert: "This transaction is not split."
       return
     end
     @entry.sync_account_later
 
-    redirect_to transactions_path, notice: t("splits.destroy.success")
+    redirect_to transactions_path, notice: "Transaction unsplit successfully"
   rescue Entry::SplitPartTransferredError
-    redirect_to transactions_path, alert: t("splits.edit.part_transferred")
+    redirect_to transactions_path, alert: "A part of this split is linked as a transfer. Remove that transfer before you edit or unsplit the split."
   end
 
   private

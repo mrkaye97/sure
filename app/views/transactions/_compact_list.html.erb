@@ -1,10 +1,10 @@
 <%# locals: (transactions:, projected_recurring:, q:, pagy:) %>
 <div id="transactions"
   data-controller="bulk-select checkbox-toggle drag-and-drop-import"
-  data-bulk-select-singular-label-value="<%= t("transactions.list.transaction") %>"
-  data-bulk-select-plural-label-value="<%= t("transactions.list.transactions") %>"
-  data-bulk-select-selected-label-value="<%= t("transactions.selection_bar.selected") %>"
-  data-bulk-select-edit-label-value="<%= t("transactions.selection_bar.edit") %>"
+  data-bulk-select-singular-label-value="transaction"
+  data-bulk-select-plural-label-value="transactions"
+  data-bulk-select-selected-label-value="selected"
+  data-bulk-select-edit-label-value="Edit"
   class="@container/compact-table flex flex-col bg-container rounded-xl shadow-border-xs px-2 py-3 lg:p-3 relative group">
 
   <%= form_with url: imports_path, method: :post, class: "hidden", data: { drag_and_drop_import_target: "form", turbo: false } do |f| %>
@@ -12,7 +12,7 @@
     <%= f.file_field "import[import_file]", class: "hidden", data: { drag_and_drop_import_target: "input" }, accept: ".csv" %>
   <% end %>
 
-  <%= render "imports/drag_drop_overlay", title: t("transactions.list.drag_drop_title"), subtitle: t("transactions.list.drag_drop_subtitle") %>
+  <%= render "imports/drag_drop_overlay", title: "Drop CSV to import", subtitle: "Upload transactions directly" %>
 
   <%= render "transactions/searches/search" %>
 
@@ -21,7 +21,7 @@
   </div>
 
   <% if @pagy.count > 0 || (@projected_recurring.any? && @q.blank?) %>
-    <div class="grow" role="table" aria-label="<%= t("transactions.list.transactions") %>">
+    <div class="grow" role="table" aria-label="transactions">
       <% if @transactions.any? %>
         <div class="bg-container-inset rounded-xl px-2 py-2 mb-2">
           <% if @group_by_date == false %>
@@ -34,12 +34,12 @@
                       checkbox_toggle_target: "selectionEntry"
                     } %>
               <% end %>
-              <% row.with_date { t("transactions.show.date_label") } %>
-              <% row.with_primary { t("transactions.list.transaction") } %>
-              <% row.with_notes { t("transactions.show.notes") } if Current.user.transactions_show_notes? %>
-              <% row.with_category { t("transactions.form.category_label") } %>
-              <% row.with_labels { t("transactions.show.labels") } %>
-              <% row.with_amount { t("transactions.show.amount") } %>
+              <% row.with_date { "Date" } %>
+              <% row.with_primary { "transaction" } %>
+              <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
+              <% row.with_category { "Category" } %>
+              <% row.with_labels { "Tags" } %>
+              <% row.with_amount { "Amount" } %>
             <% end %>
           <% else %>
             <%= render DS::CompactRow.new(header: true, show_notes: Current.user.transactions_show_notes?) do |row| %>
@@ -51,11 +51,11 @@
                       checkbox_toggle_target: "selectionEntry"
                     } %>
               <% end %>
-              <% row.with_primary { t("transactions.list.transaction") } %>
-              <% row.with_notes { t("transactions.show.notes") } if Current.user.transactions_show_notes? %>
-              <% row.with_category { t("transactions.form.category_label") } %>
-              <% row.with_labels { t("transactions.show.labels") } %>
-              <% row.with_amount { t("transactions.show.amount") } %>
+              <% row.with_primary { "transaction" } %>
+              <% row.with_notes { "Notes" } if Current.user.transactions_show_notes? %>
+              <% row.with_category { "Category" } %>
+              <% row.with_labels { "Tags" } %>
+              <% row.with_amount { "Amount" } %>
             <% end %>
           <% end %>
         </div>

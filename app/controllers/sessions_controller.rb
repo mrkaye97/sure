@@ -18,21 +18,21 @@ class SessionsController < ApplicationController
     user = User.authenticate_by_email(email: params[:email], password: params[:password])
 
     if user.nil?
-      flash.now[:alert] = t(".invalid_credentials")
+      flash.now[:alert] = "Invalid email or password."
       render :new, status: :unprocessable_entity
     elsif !user.active?
-      flash.now[:alert] = t(".account_deactivated")
+      flash.now[:alert] = "This account has been deactivated. Please contact an administrator."
       render :new, status: :unprocessable_entity
     elsif (@session = create_session_for(user, password_fingerprint: user.password_fingerprint))
       redirect_to root_path
     else
-      redirect_to new_session_path, alert: t("sessions.create.account_deactivated")
+      redirect_to new_session_path, alert: "This account has been deactivated. Please contact an administrator."
     end
   end
 
   def destroy
     @session.destroy
-    redirect_to new_session_path, notice: t(".logout_successful")
+    redirect_to new_session_path, notice: "You have signed out successfully."
   end
 
   private

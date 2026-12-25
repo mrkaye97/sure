@@ -21,27 +21,19 @@ class Import < ApplicationRecord
   # reaps records stuck past this longer window (see Import.clean).
   STUCK_AFTER = 6.hours
 
-  # User-facing (shown as the import's error in the UI), so resolved through
-  # i18n at call time rather than frozen at boot.
+  # Shown as the import's error in the UI.
   def self.lost_error_message
-    I18n.t(
-      "imports.errors.presumed_lost",
-      default: "Marked as failed after the background job was presumed lost. The imported data was rolled back — you can safely try again."
-    )
+    "Marked as failed after the background job was presumed lost. The imported data was rolled back — you can safely try again."
   end
 
-  # User-facing (shown as the import's error in the UI). Resolved at reap
-  # time; the sweep runs from cron so this snapshots the default locale.
+  # Shown as the import's error in the UI.
   def self.interrupted_error_message
-    I18n.t(
-      "imports.errors.interrupted",
-      default: "The background worker was interrupted before this finished. Imported data was rolled back — you can safely try again."
-    )
+    "The background worker was interrupted before this finished. Imported data was rolled back — you can safely try again."
   end
 
   # User-facing (shown as the import's error and as the publish request's alert).
   def self.blank_date_error_message
-    I18n.t("imports.errors.blank_dates", default: "Enter a date for every row before publishing.")
+    "Enter a date for every row before publishing."
   end
 
   # Shared CSV upload/content limit for web and API imports, including preflight.
@@ -59,8 +51,8 @@ class Import < ApplicationRecord
 
   def self.separator_options
     [
-      [ I18n.t("activerecord.attributes.import.col_seps.comma"), "," ],
-      [ I18n.t("activerecord.attributes.import.col_seps.semicolon"), ";" ]
+      [ "Comma (,)", "," ],
+      [ "Semicolon (;)", ";" ]
     ]
   end
 
@@ -851,7 +843,7 @@ class Import < ApplicationRecord
       return unless amount_type_strategy == "custom_column"
 
       if amount_type_inflow_value.blank?
-        errors.add(:base, I18n.t("imports.errors.custom_column_requires_inflow"))
+        errors.add(:base, "Custom column imports require an inflow column to be selected")
       end
     end
 

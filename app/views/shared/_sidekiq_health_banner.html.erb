@@ -18,13 +18,13 @@
       <%= icon "alert-triangle", size: "sm", color: "warning" %>
     </div>
     <div class="flex-1 space-y-1">
-      <p class="font-semibold"><%= t("shared.sidekiq_health_banner.title") %></p>
-      <p class="text-secondary"><%= t("shared.sidekiq_health_banner.body") %></p>
+      <p class="font-semibold">Some data may be out of date</p>
+      <p class="text-secondary">Background jobs aren't being processed, so balances, net worth, and account syncs may be stale or missing.</p>
       <p class="text-secondary">
-        <%= t("shared.sidekiq_health_banner.reasons.#{reason_key}") if reason_key %>
+        <%= SidekiqHealth::REASON_MESSAGES.fetch(reason_key.to_sym) if reason_key %>
       </p>
       <%= render DS::Link.new(
-        text: t("shared.sidekiq_health_banner.cta"),
+        text: "View background jobs",
         variant: "ghost",
         href: settings_background_jobs_path,
         icon: "arrow-right"

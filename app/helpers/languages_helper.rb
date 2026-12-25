@@ -199,12 +199,7 @@ module LanguagesHelper
   }.freeze
 
   def country_options
-    COUNTRY_MAPPING.keys.map do |key|
-      english = COUNTRY_MAPPING[key]
-      emoji, name = english.split(" ", 2)
-      label = I18n.t("countries.#{key}", default: name)
-      [ "#{emoji} #{label}", key.to_s ]
-    end
+    COUNTRY_MAPPING.map { |key, label| [ label, key.to_s ] }
   end
 
   # tzdata renamed these zones but Rails still maps to the old spelling.

@@ -744,7 +744,7 @@ class InvestmentStatement
     #   allow for.
     # - the history trim (every kind): it decides the series' first point, and
     #   nothing else in the key moves when only the trim does.
-    # - the date format and locale (every kind): a cached series holds its
+    # - the date format (every kind): a cached series holds its
     #   formatted date strings.
     #
     # The family currency and the accounts' status version come from
@@ -872,7 +872,7 @@ class InvestmentStatement
     HoldingAllocation = Data.define(:security, :amount, :weight, :trend, :unvalued_positions) do
       def cash? = security.nil?
       def ticker = cash? ? CASH_TICKER : security.ticker
-      def name = cash? ? I18n.t("models.investment_statement.cash") : (security.name.presence || ticker)
+      def name = cash? ? "Cash" : (security.name.presence || ticker)
       def amount_money = amount
     end
 
@@ -893,7 +893,7 @@ class InvestmentStatement
       segments = holdings_rolled_up_by_security.map do |security, value, _holdings|
         [ security.id, security.name.presence || security.ticker, value ]
       end
-      segments << [ "cash", I18n.t("models.investment_statement.cash"), account_cash_total ]
+      segments << [ "cash", "Cash", account_cash_total ]
       build_segments(segments)
     end
 
@@ -998,7 +998,7 @@ class InvestmentStatement
       return [] unless cash_bucket.present? && bucket == cash_bucket
       return [] unless parent.nil? || parent == CASH_ASSET_CLASS
 
-      [ [ "cash", I18n.t("models.investment_statement.cash"), account_cash_total ] ]
+      [ [ "cash", "Cash", account_cash_total ] ]
     end
 
     # Each investment account with cash, and that cash in the family currency.

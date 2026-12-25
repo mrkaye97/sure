@@ -63,8 +63,8 @@ class PlaidItemsController < ApplicationController
     # a redirect by itself, and that discarded GET would consume the flash before the
     # page navigates.
     respond_to do |format|
-      format.html { redirect_to accounts_path, notice: t(".success") }
-      format.turbo_stream { stream_redirect_to(accounts_path, notice: t(".success")) }
+      format.html { redirect_to accounts_path, notice: "Account linked successfully.  Please wait for accounts to sync." }
+      format.turbo_stream { stream_redirect_to(accounts_path, notice: "Account linked successfully.  Please wait for accounts to sync.") }
     end
   rescue Plaid::ApiError => e
     handle_exchange_error(e)
@@ -72,7 +72,7 @@ class PlaidItemsController < ApplicationController
 
   def destroy
     @plaid_item.destroy_later
-    redirect_to accounts_path, notice: t(".success")
+    redirect_to accounts_path, notice: "Accounts scheduled for deletion."
   end
 
   def sync
@@ -100,7 +100,7 @@ class PlaidItemsController < ApplicationController
       .select { |pa| pa.account_provider.nil? && pa.account.nil? } # Not linked via new or legacy system
 
     if @available_plaid_accounts.empty?
-      redirect_to account_path(@account), alert: t(".no_available_accounts")
+      redirect_to account_path(@account), alert: "No available Plaid accounts to link. Please connect a new Plaid account first."
     end
   end
 
@@ -113,13 +113,13 @@ class PlaidItemsController < ApplicationController
     # to attach a connection someone else owns.
     unless Current.family.plaid_items.include?(plaid_account.plaid_item) &&
            plaid_account.plaid_item.manageable_by?(Current.user)
-      redirect_to account_path(@account), alert: t(".invalid_account")
+      redirect_to account_path(@account), alert: "Invalid Plaid account selected"
       return
     end
 
     # Verify the Plaid account is not already linked
     if plaid_account.account_provider.present? || plaid_account.account.present?
-      redirect_to account_path(@account), alert: t(".already_linked")
+      redirect_to account_path(@account), alert: "This Plaid account is already linked"
       return
     end
 
@@ -129,7 +129,7 @@ class PlaidItemsController < ApplicationController
       provider: plaid_account
     )
 
-    redirect_to accounts_path, notice: t(".success")
+    redirect_to accounts_path, notice: "Account successfully linked to Plaid"
   end
 
   private
@@ -206,7 +206,7 @@ class PlaidItemsController < ApplicationController
     # Accounts with the reason instead, and its token is never exchanged.
     def render_duplicate_warning(duplicate_items)
       respond_to do |format|
-        format.html { redirect_to accounts_path, alert: t("plaid_items.create.already_connected") }
+        format.html { redirect_to accounts_path, alert: "You already have a connection for this institution, so this one wasn't added." }
         format.turbo_stream do
           render turbo_stream: turbo_stream.replace(
             "modal",
@@ -251,7 +251,7 @@ class PlaidItemsController < ApplicationController
         }
       )
 
-      alert = token_expired ? t("plaid_items.create.token_expired") : t("plaid_items.create.exchange_failed")
+      alert = token_expired ? "This connection expired before it was added. Connect the institution again." : "We couldn't add this connection. Try again, and if the problem continues, check the server logs."
 
       respond_to do |format|
         format.html { redirect_to accounts_path, alert: alert }
@@ -307,9 +307,9 @@ class PlaidItemsController < ApplicationController
 
     def friendly_link_token_alert(error_code, error_message)
       if SHOWABLE_PLAID_ERROR_CODES.include?(error_code) && error_message.present?
-        t("plaid_items.errors.link_token_with_message", message: error_message)
+        "Plaid couldn't open the connection: #{error_message}"
       else
-        t("plaid_items.errors.link_token_generic")
+        "We couldn't open Plaid right now. Please try again, and if the problem persists check the server logs for details."
       end
     end
 

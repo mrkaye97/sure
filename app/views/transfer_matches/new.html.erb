@@ -1,5 +1,5 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: t(".header.title"), subtitle: t(".header.subtitle")) %>
+  <% dialog.with_header(title: "Match transfer or payment", subtitle: "Match the corresponding transaction in another account or create one if it doesn't exist.") %>
   <% dialog.with_body do %>
     <%= styled_form_with(
           url: transaction_transfer_match_path(@entry),
@@ -10,7 +10,7 @@
       <section class="space-y-4">
         <div class="space-y-2">
           <h2 class="text-sm font-medium text-secondary">
-            <%= @entry.amount.positive? ? t(".from_account_named", name: @entry.account.name) : t(".from_account") %>
+            <%= @entry.amount.positive? ? "From account: #{@entry.account.name}" : "From account" %>
           </h2>
 
           <% if @entry.amount.positive? %>
@@ -21,7 +21,7 @@
                   selected: @entry.id,
                   variant: :logo,
                   disabled: true,
-                  label: t(".outflow_transaction")
+                  label: "Outflow transaction"
                 ) %>
           <% else %>
             <%= render "transfer_matches/matching_fields",
@@ -37,7 +37,7 @@
       <section class="space-y-4">
         <div class="space-y-2">
           <h2 class="text-sm font-medium text-secondary">
-            <%= @entry.amount.negative? ? t(".to_account_named", name: @entry.account.name) : t(".to_account") %>
+            <%= @entry.amount.negative? ? "To account: #{@entry.account.name}" : "To account" %>
           </h2>
 
           <% if @entry.amount.negative? %>
@@ -48,7 +48,7 @@
                   selected: @entry.id,
                   variant: :logo,
                   disabled: true,
-                  label: t(".inflow_transaction")
+                  label: "Inflow transaction"
                 ) %>
           <% else %>
             <%= render "transfer_matches/matching_fields",
@@ -57,7 +57,7 @@
         </div>
       </section>
 
-      <%= f.submit t(".create_transfer_match") %>
+      <%= f.submit "Create transfer match" %>
     <% end %>
   <% end %>
 <% end %>

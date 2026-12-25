@@ -1,31 +1,31 @@
-<%= content_for :page_title, t("settings.providers.bank_sync.page_title") %>
+<%= content_for :page_title, "Bank sync" %>
 
 <div class="space-y-4">
   <% if @encryption_error %>
     <%= render DS::Alert.new(
           variant: :error,
-          title: t("settings.providers.encryption_error.title"),
-          message: t("settings.providers.encryption_error.message")
+          title: "Encryption keys missing",
+          message: "Bank sync needs Active Record encryption configured. Set primary_key, deterministic_key and key_derivation_salt in your Rails credentials or environment variables."
         ) %>
   <% else %>
     <% if @provider_setup_compromised_secret_warning %>
       <%= render DS::Alert.new(
             variant: :warning,
-            title: t("settings.providers.show.compromised_secret_warning.title"),
-            message: t("settings.providers.show.compromised_secret_warning.intro")
+            title: "Encryption keys are not actually secret",
+            message: "This install's encryption keys were auto-derived from a publicly known SECRET_KEY_BASE value (a default or placeholder from this project's example files or hosting guides). Anyone who knows that value can compute the same encryption keys, so this data is not actually protected."
           ) %>
     <% end %>
     <div class="flex items-center justify-between gap-4">
-      <p class="text-secondary"><%= t("settings.providers.bank_sync.lede") %></p>
+      <p class="text-secondary">Connect external accounts so transactions, balances and holdings flow into Sure automatically.</p>
       <% if @can_sync_all %>
         <% sync_all_disabled = Current.family.last_sync_all_attempted_at.present? && Current.family.last_sync_all_attempted_at > 30.seconds.ago %>
         <%= render DS::Button.new(
-              text: t("settings.providers.sync_all"),
+              text: "Sync all",
               icon: "refresh-cw",
               variant: "outline",
               href: sync_all_settings_providers_path,
               method: :post,
-              title: sync_all_disabled ? t("settings.providers.sync_all_recently") : nil,
+              title: sync_all_disabled ? "Sync already in progress. Try again in a moment." : nil,
               disabled: sync_all_disabled
             ) %>
       <% end %>
@@ -43,7 +43,7 @@
       <% end %>
 
       <%= render "settings/providers/group_heading",
-                 title: t("settings.providers.groups.your_connections"),
+                 title: "Your connections",
                  count: all_connections.size %>
 
       <div class="space-y-2">
@@ -63,7 +63,7 @@
 
         <div id="available" class="flex items-baseline justify-between gap-3 mt-6 mb-1.5 px-1">
           <h2 class="text-xs font-medium text-secondary uppercase flex items-baseline gap-2">
-            <%= t("settings.providers.groups.available") %>
+            Available
             <span class="text-subdued font-normal normal-case tabular-nums">
               · <span data-providers-filter-target="count"><%= @available.size %></span>
             </span>
@@ -71,9 +71,9 @@
         </div>
 
         <div data-providers-filter-target="empty" class="hidden text-sm text-secondary px-1 py-2 flex items-center gap-2">
-          <span><%= t("settings.providers.empty_filter") %></span>
+          <span>No providers match your filter.</span>
           <button type="button" data-action="click->providers-filter#clear" class="text-primary underline">
-            <%= t("settings.providers.clear_filter") %>
+            Clear filters
           </button>
         </div>
 
@@ -83,7 +83,7 @@
             <%= render Settings::ProviderCard.new(
                   provider_key: entry[:provider_key],
                   name:         entry[:title],
-                  tagline:      t("settings.providers.taglines.#{entry[:provider_key]}", default: nil),
+                  tagline:      { "plaid" => "Connect thousands of US financial institutions via Plaid.", "plaid_eu" => "Connect European financial institutions via Plaid (PSD2 / Open Banking)." }[entry[:provider_key].to_s],
                   region:       meta[:region],
                   kinds:        meta[:kinds],
                   tier:         meta[:tier],
@@ -95,10 +95,10 @@
       </div>
     <% else %>
       <%= render "settings/providers/group_heading",
-                 title: t("settings.providers.groups.available"),
+                 title: "Available",
                  count: 0,
                  anchor: "available" %>
-      <p class="text-sm text-secondary px-1 py-2"><%= t("settings.providers.groups.empty_available") %></p>
+      <p class="text-sm text-secondary px-1 py-2">All available providers are connected.</p>
     <% end %>
   <% end %>
 </div>

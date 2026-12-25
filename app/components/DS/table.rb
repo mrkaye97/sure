@@ -7,8 +7,8 @@ class DS::Table < DesignSystemComponent
   # padding and borders can't drift from one table to the next.
   #
   #   <%= render DS::Table.new(rows: payments) do |table| %>
-  #     <% table.with_column(t(".date")) { |payment| l(payment.date, format: :long) } %>
-  #     <% table.with_column(t(".amount"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.amount) } %>
+  #     <% table.with_column("Date") { |payment| payment.date.strftime("%B %d, %Y") } %>
+  #     <% table.with_column("Amount", numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.amount) } %>
   #   <% end %>
   #
   # A column's block is called with each row and its index. It has to output

@@ -31,11 +31,10 @@ class Account::HealthStatus
       return unless sync
       return unless sync.failed? || sync.stale? || (sync.in_progress? && !sync.visible?)
 
-      key = sync.failed? ? :sync_failed : :sync_stale
       Issue.new(
         severity: sync.failed? ? :error : :warning,
-        message: I18n.t("accounts.health_status.#{key}.message"),
-        hint: I18n.t("accounts.health_status.sync_hint")
+        message: sync.failed? ? "The last sync failed" : "The last sync did not finish",
+        hint: "The figures here may be out of date. Sync again to bring them up to date."
       )
     end
 
@@ -45,10 +44,10 @@ class Account::HealthStatus
 
       Issue.new(
         severity: :warning,
-        message: I18n.t("accounts.health_status.negative_positions.message"),
+        message: "Some positions went below zero",
         details: positions,
-        hint: I18n.t("accounts.health_status.negative_positions.hint"),
-        link: { text: I18n.t("accounts.health_status.negative_positions.link"), href: Rails.application.routes.url_helpers.account_path(account, tab: "holdings") }
+        hint: "A purchase or transfer is probably missing. Add it, or correct the trades that took the position below zero.",
+        link: { text: "Review holdings", href: Rails.application.routes.url_helpers.account_path(account, tab: "holdings") }
       )
     end
 end

@@ -1,10 +1,15 @@
 module LoansHelper
-  # The two policies Loan::Insurance knows how to charge. Listed here rather
-  # than built from the constant so each one carries a translated label.
+  DAY_COUNT_CONVENTION_LABELS = {
+    "thirty_360" => "30/360 (a flat twelfth)",
+    "actual_365" => "Actual/365",
+    "actual_actual" => "Actual/actual"
+  }.freeze
+
+  # The two policies Loan::Insurance knows how to charge.
   def loan_insurance_rate_type_options
     [
-      [ t("loans.form.insurance_rate_type_level_term"), Loan::Insurance::LEVEL_TERM ],
-      [ t("loans.form.insurance_rate_type_decreasing_life"), Loan::Insurance::DECREASING_LIFE ]
+      [ "Level term", Loan::Insurance::LEVEL_TERM ],
+      [ "Decreasing", Loan::Insurance::DECREASING_LIFE ]
     ]
   end
 
@@ -24,23 +29,18 @@ module LoansHelper
   # field silently turns an "arm" loan into a fixed one.
   def loan_rate_type_options(loan)
     options = [
-      [ t("loans.form.rate_type_fixed"), Loan::FIXED_RATE_TYPE ],
-      [ t("loans.form.rate_type_variable"), "variable" ],
-      [ t("loans.form.rate_type_adjustable"), "adjustable" ]
+      [ "Fixed", Loan::FIXED_RATE_TYPE ],
+      [ "Variable", "variable" ],
+      [ "Adjustable", "adjustable" ]
     ]
     return options if loan.rate_type.blank? || options.any? { |_, value| value == loan.rate_type }
 
     options << [ loan.rate_type.titleize, loan.rate_type ]
   end
 
-  # Built from the model constant rather than listed here, so a convention the
-  # engine gains cannot be offered without a label. `raise: true` is what makes
-  # that true: `config.i18n.raise_on_missing_translations` is not enabled in
-  # development or test, so without it a missing key would quietly render the
-  # literal "translation missing" string instead of failing.
   def loan_day_count_convention_options
     Loan::DAY_COUNT_CONVENTIONS.map do |convention|
-      [ t("loans.form.day_count_convention_#{convention}", raise: true), convention ]
+      [ DAY_COUNT_CONVENTION_LABELS.fetch(convention), convention ]
     end
   end
 end

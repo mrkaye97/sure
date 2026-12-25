@@ -114,10 +114,10 @@ class Reports::CategoryTrend
     end
 
     def bucket_label(start)
-      granularity == "year" ? start.year.to_s : I18n.l(start, format: :short_month_year)
+      granularity == "year" ? start.year.to_s : start.strftime("%b %Y")
     end
 
     def bucket_short_label(start)
-      granularity == "year" ? start.year.to_s : I18n.l(start, format: "%b")
+      granularity == "year" ? start.year.to_s : start.strftime("%b")
     end
 end

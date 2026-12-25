@@ -170,8 +170,8 @@ class DS::Dialog < DesignSystemComponent
       size: :sm,
       class: "ml-auto shrink-0",
       icon: "x",
-      title: I18n.t("ds.dialog.close"),
-      aria_label: I18n.t("ds.dialog.close"),
+      title: "Close",
+      aria_label: "Close",
       data: { action: "DS--dialog#close" }
     )
   end

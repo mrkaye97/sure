@@ -12,7 +12,7 @@
           <%= render "categories/badge", category: category %>
         </div>
         <% if set_on_outflow %>
-          <%= render DS::Tooltip.new(text: t("transactions.transaction_category.set_on_outflow")) %>
+          <%= render DS::Tooltip.new(text: "The category belongs to the outgoing side of this transfer and can only be changed there") %>
         <% end %>
       </div>
     <% end %>

@@ -20,7 +20,7 @@ class Loan
     attr_reader :input, :currency, :frequency
 
     validate :amount_is_a_plain_non_negative_decimal
-    validates :frequency, inclusion: { in: FREQUENCIES, message: ->(*) { I18n.t("loans.tabs.extra_repayments.invalid_frequency") } }
+    validates :frequency, inclusion: { in: FREQUENCIES, message: ->(*) { "Choose weekly, fortnightly or monthly." } }
 
     def initialize(amount:, currency:, frequency: nil)
       @input = amount.to_s.strip
@@ -59,7 +59,7 @@ class Loan
       def amount_is_a_plain_non_negative_decimal
         return if input.blank? || input.match?(AMOUNT_FORMAT)
 
-        errors.add(:amount, I18n.t("loans.tabs.extra_repayments.invalid_amount"))
+        errors.add(:amount, "Enter an amount of zero or more, in digits.")
       end
 
       def currency_precision

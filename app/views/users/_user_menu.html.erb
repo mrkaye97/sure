@@ -11,7 +11,7 @@
         initials: user.initials,
         placement: placement,
         offset: offset,
-        aria_label: t(".aria_label", default: "Open account menu")
+        aria_label: "Open account menu"
       ) do |popover| %>
     <%= popover.with_header do %>
       <div class="px-4 py-3 flex items-center gap-3">
@@ -30,7 +30,7 @@
       <% if self_hosted? %>
         <div class="px-4 py-3 border-t border-tertiary">
           <p class="text-sm">
-            <span class="font-medium text-primary"><%= t(".version") %>:</span>
+            <span class="font-medium text-primary">Version:</span>
             <%= link_to Sure.version.to_release_tag, "https://github.com/we-promise/sure/releases/tag/#{Sure.version.to_release_tag}", target: "_blank", class: "hover:underline" %>
 
             <% if Sure.commit_sha.present? %>
@@ -48,13 +48,13 @@
       <%= render DS::MenuItem.new(
         variant: "link",
         roving: false,
-        text: t(".settings"),
+        text: "Settings",
         href: accounts_path(return_to: request.fullpath)
       ) %>
 
       <%= render DS::MenuItem.new(variant: "divider") %>
 
-      <%= render DS::MenuItem.new(variant: "button", roving: false, text: t(".log_out"), icon: "log-out", href: session_path(Current.session), method: :delete) %>
+      <%= render DS::MenuItem.new(variant: "button", roving: false, text: "Log out", icon: "log-out", href: session_path(Current.session), method: :delete) %>
     <% end %>
   <% end %>
 </div>

@@ -18,7 +18,7 @@ class MonarchImport::Exports
   def initialize(balances_csv:, transactions_csv: nil)
     @balances = parse_balances(balances_csv)
     @transactions = transactions_csv.present? ? parse_transactions(transactions_csv) : []
-    raise Error, I18n.t("activerecord.errors.models.monarch_import.no_accounts") if account_names.empty?
+    raise Error, "The exports don't contain any accounts. Check that you exported the right files from Monarch." if account_names.empty?
   end
 
   def balances_only?
@@ -62,7 +62,7 @@ class MonarchImport::Exports
     def parse_transactions(csv)
       parse_csv(csv, TRANSACTION_COLUMNS, :transactions).map do |row|
         {
-          id: row["Id"].to_s.strip.presence || raise(Error, I18n.t("activerecord.errors.models.monarch_import.blank_transaction_id")),
+          id: row["Id"].to_s.strip.presence || raise(Error, "A transaction has no Id. Check that the file is a Monarch transactions export."),
           date: parse_date(row["Date"]),
           account: parse_account(row["Account"]),
           amount: parse_amount(row["Amount"]),
@@ -77,15 +77,14 @@ class MonarchImport::Exports
     end
 
     def parse_csv(csv, required, file)
-      label = I18n.t("activerecord.errors.models.monarch_import.files.#{file}")
       text = csv.to_s.dup.force_encoding(Encoding::UTF_8).scrub.delete_prefix("\uFEFF")
       table = CSV.parse(text, headers: true)
       missing = required - table.headers.compact
-      raise Error, I18n.t("activerecord.errors.models.monarch_import.missing_columns", file: label, columns: missing.join(", ")) if missing.any?
+      raise Error, "The #{file} file is missing the columns #{missing.join(", ")}. Is it the right Monarch export?" if missing.any?
 
       table
     rescue CSV::MalformedCSVError => e
-      raise Error, I18n.t("activerecord.errors.models.monarch_import.malformed_csv", file: label, error: e.message)
+      raise Error, "The #{file} file isn't a readable CSV: #{e.message}"
     end
 
     def parse_amount(value)
@@ -97,7 +96,7 @@ class MonarchImport::Exports
 
       amount
     rescue ArgumentError
-      raise Error, I18n.t("activerecord.errors.models.monarch_import.invalid_number", value: value)
+      raise Error, "#{value} isn't a number"
     end
 
     # Limited to the dates other imports accept, which also bounds how many
@@ -106,16 +105,16 @@ class MonarchImport::Exports
       date = Date.iso8601(value.to_s)
       range = Import.reasonable_date_range
       unless range.cover?(date)
-        raise Error, I18n.t("activerecord.errors.models.monarch_import.date_out_of_range", value: value, from: range.begin.iso8601, to: range.end.iso8601)
+        raise Error, "#{value} is outside the dates Sure imports (#{range.begin.iso8601} to #{range.end.iso8601})"
       end
 
       date
     rescue Date::Error
-      raise Error, I18n.t("activerecord.errors.models.monarch_import.invalid_date", value: value)
+      raise Error, "#{value} isn't a date in the form 2024-01-31"
     end
 
     def parse_account(value)
-      value.to_s.strip.presence || raise(Error, I18n.t("activerecord.errors.models.monarch_import.blank_account"))
+      value.to_s.strip.presence || raise(Error, "A row has no account name. Check that the file is a Monarch export.")
     end
 
     def suggest(name, history, transaction_dates)

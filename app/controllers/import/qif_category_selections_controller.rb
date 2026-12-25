@@ -76,7 +76,7 @@ class Import::QifCategorySelectionsController < ApplicationController
       @import.sync_mappings
     end
 
-    redirect_to import_clean_path(@import), notice: t(".success")
+    redirect_to import_clean_path(@import), notice: "Categories and tags saved."
   end
 
   private

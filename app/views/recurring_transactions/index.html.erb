@@ -1,17 +1,17 @@
-<%= content_for :page_title, t("recurring_transactions.title") %>
+<%= content_for :page_title, "Recurring Transactions" %>
 <%= content_for :page_actions do %>
   <% unless @family.recurring_transactions_disabled? %>
     <%= render DS::Menu.new do |menu| %>
       <% menu.with_item(
           variant: "button",
-          text: t("recurring_transactions.cleanup_stale"),
+          text: "Clean Up Stale",
           href: cleanup_recurring_transactions_path,
           method: :post,
           icon: "trash-2") %>
     <% end %>
 
     <%= render DS::Link.new(
-      text: t("recurring_transactions.identify_patterns"),
+      text: "Identify Patterns",
       icon: "search",
       variant: "outline",
       href: identify_recurring_transactions_path,
@@ -23,8 +23,8 @@
 <div class="space-y-4 flex flex-col">
   <div class="bg-container rounded-xl shadow-border-xs p-4">
     <%= render DS::SettingRow.new(
-      label: t("recurring_transactions.settings.enable_label"),
-      hint: t("recurring_transactions.settings.enable_description")
+      label: "Enable Recurring Transactions",
+      hint: "Automatically detect recurring transaction patterns and show upcoming projected transactions."
     ) do |row| %>
       <%= form_with url: update_settings_recurring_transactions_path, method: :patch, data: { turbo_frame: "_top", controller: "auto-submit-form" } do |f| %>
         <%= f.hidden_field :recurring_transactions_disabled, value: @family.recurring_transactions_disabled? ? "false" : "true" %>
@@ -41,13 +41,12 @@
   </div>
 
   <% unless @family.recurring_transactions_disabled? %>
-    <%= render DS::Alert.new(title: t("recurring_transactions.info.title"), variant: :info) do %>
-      <p><%= t("recurring_transactions.info.manual_description") %></p>
-      <p><%= t("recurring_transactions.info.automatic_description") %></p>
+    <%= render DS::Alert.new(title: "Automatic Pattern Detection", variant: :info) do %>
+      <p>You can manually identify patterns or clean up stale recurring transactions using the buttons above.</p>
+      <p>Automatic identification also runs after:</p>
       <ul class="list-disc list-inside space-y-0.5">
-        <% t("recurring_transactions.info.triggers").each do |trigger| %>
-          <li><%= trigger %></li>
-        <% end %>
+        <li>CSV imports complete (transactions, trades, accounts, etc.)</li>
+          <li>A bank sync completes</li>
       </ul>
     <% end %>
 

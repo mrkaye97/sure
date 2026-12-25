@@ -15,15 +15,15 @@
      data-rule-accounts="<%= list_filter.account_ids(rule).join(" ") %>"
      data-rule-group="<%= rule.rule_group_id || "none" %>">
   <% rule_label = rule.name.presence || rule.primary_condition_title %>
-  <%= render "rules/drag_handle", list: list, label: t("rules.index.reorder_rule", name: rule_label) %>
+  <%= render "rules/drag_handle", list: list, label: "Move rule #{rule_label}. Press Enter or Space to grab it, then use the arrow keys to move it." %>
   <%# A rule outside a group folds to one line, like a group does. %>
   <% if foldable %>
     <%= render DS::Button.new(
       variant: "icon",
       size: "sm",
       icon: "chevron-down",
-      title: t("rules.index.fold_rule", name: rule_label),
-      aria_label: t("rules.index.fold_rule", name: rule_label),
+      title: "Fold or unfold rule #{rule_label}",
+      aria_label: "Fold or unfold rule #{rule_label}",
       class: "shrink-0 motion-safe:transition-transform",
       aria: { expanded: "true", controls: dom_id(rule, :details) },
       data: { rules_filter_target: "ruleToggle", action: "rules-filter#toggleRule" }

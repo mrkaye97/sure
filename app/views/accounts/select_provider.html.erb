@@ -1,9 +1,9 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: t("accounts.select_provider.title")) %>
+  <% dialog.with_header(title: "Select a provider to link") %>
 
   <% dialog.with_body do %>
     <p class="text-secondary text-sm mb-4">
-      <%= t("accounts.select_provider.description", account_name: @account.name) %>
+      Choose which provider you want to use to link <%= @account.name %>
     </p>
 
     <div class="space-y-2">

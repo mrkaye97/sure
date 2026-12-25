@@ -331,7 +331,7 @@ class Rule < ApplicationRecord
 
   def primary_condition_title
     condition = displayed_condition
-    return I18n.t("rules.no_condition") if condition.blank?
+    return "No condition" if condition.blank?
 
     "If #{condition.filter.label.downcase} #{condition.operator} #{condition.value_display}"
   end

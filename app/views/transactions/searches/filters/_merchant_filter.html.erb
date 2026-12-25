@@ -3,8 +3,8 @@
 <div data-controller="list-filter">
   <%= render DS::SearchInput.new(
         variant: :embedded,
-        placeholder: t(".filter_merchants"),
-        aria_label: t(".filter_merchants"),
+        placeholder: "Filter merchants",
+        aria_label: "Filter merchants",
         data: {
           list_filter_target: "input",
           action: "input->list-filter#filter"

@@ -31,17 +31,19 @@ class RetirementPlans::StreamsController < ApplicationController
 
   def destroy
     @stream.destroy!
-    redirect_to retirement_plan_path, notice: t(".success")
+    redirect_to retirement_plan_path, notice: "Deleted"
   end
 
   private
     # Saved from the modal: a refusal re-renders the form inside it, and a
     # save sends the planner back to itself.
     def saved
+      notice = action_name == "create" ? "Added" : "Saved"
+
       respond_to do |format|
-        format.html { redirect_to retirement_plan_path, notice: t(".success") }
+        format.html { redirect_to retirement_plan_path, notice: notice }
         format.turbo_stream do
-          flash[:notice] = t(".success")
+          flash[:notice] = notice
           render turbo_stream: turbo_stream.action(:redirect, retirement_plan_path)
         end
       end

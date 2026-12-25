@@ -19,12 +19,12 @@ class Transactions::BulkUpdatesController < ApplicationController
     # arbitrary user input, so it needs the same graceful-failure handling.
     reconciled_status = bulk_update_params[:reconciled_status]
     if reconciled_status.present? && !Current.family.manual_reconciliation?
-      redirect_back_or_to transactions_path, alert: t("transactions.reconcile.unavailable")
+      redirect_back_or_to transactions_path, alert: "Reconciliation is not enabled for this family"
       return
     end
 
     if reconciled_status.present? && !Entry.reconciled_statuses.key?(reconciled_status)
-      redirect_back_or_to transactions_path, alert: t("transactions.reconcile.failure")
+      redirect_back_or_to transactions_path, alert: "Could not update reconciliation status"
       return
     end
 
@@ -56,7 +56,7 @@ class Transactions::BulkUpdatesController < ApplicationController
         entry_ids: bulk_update_params[:entry_ids]
       }
     )
-    redirect_back_or_to transactions_path, alert: t("transactions.reconcile.failure")
+    redirect_back_or_to transactions_path, alert: "Could not update reconciliation status"
   end
 
   private

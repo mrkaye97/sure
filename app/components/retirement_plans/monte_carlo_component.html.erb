@@ -1,41 +1,41 @@
 <div id="retirement-plan-monte-carlo" class="space-y-4">
   <% if result.nil? %>
-    <p class="text-sm text-secondary" data-monte-carlo-unavailable><%= t("retirement_plans.monte_carlo.unavailable") %></p>
+    <p class="text-sm text-secondary" data-monte-carlo-unavailable>This plan can't be simulated. Check your year of birth, the age you plan to and your retirement date.</p>
   <% else %>
     <div class="grid grid-cols-1 @xl:grid-cols-3 gap-3">
       <%= render DS::Stat.new(
-        label: t("retirement_plans.monte_carlo.success_rate"), value: percent(result[:success_rate]),
+        label: "Chance the money lasts", value: percent(result[:success_rate]),
         tone: target_met? ? :success : :warning, value_opts: { data: { success_rate: result[:success_rate] } },
-        hint: t("retirement_plans.monte_carlo.success_rate_hint", paths: helpers.number_with_delimiter(RetirementPlan::MONTE_CARLO_PATHS), year: result[:retirement_year])
+        hint: "Share of #{helpers.number_with_delimiter(RetirementPlan::MONTE_CARLO_PATHS)} simulated markets in which the money lasts to the end of the plan, retiring in #{result[:retirement_year]}."
       ) %>
       <%= render DS::Stat.new(
-        label: t("retirement_plans.monte_carlo.stress"), value: percent(result[:stress_success_rate]),
-        value_opts: { data: { stress_rate: true } }, hint: t("retirement_plans.monte_carlo.stress_hint")
+        label: "If the worst years come first", value: percent(result[:stress_success_rate]),
+        value_opts: { data: { stress_rate: true } }, hint: "The same returns, with each simulation's worst years at the start of retirement."
       ) %>
       <% if fire? && result[:confident_year] %>
         <%= render DS::Stat.new(
-          label: t("retirement_plans.monte_carlo.confident_year", target: percent(plan.success_target)), value: result[:confident_year].to_s,
-          value_opts: { data: { confident_year: result[:confident_year] } }, hint: t("retirement_plans.monte_carlo.at_age", age: confident_age)
+          label: "Earliest retirement at #{percent(plan.success_target)} confidence", value: result[:confident_year].to_s,
+          value_opts: { data: { confident_year: result[:confident_year] } }, hint: "at #{confident_age}"
         ) %>
       <% elsif fire? %>
-        <%= render DS::Stat.new(label: t("retirement_plans.monte_carlo.confident_year", target: percent(plan.success_target))) do |stat| %>
+        <%= render DS::Stat.new(label: "Earliest retirement at #{percent(plan.success_target)} confidence") do |stat| %>
           <% stat.with_value do %>
-            <p class="text-sm text-warning" data-confident-year="none"><%= t("retirement_plans.monte_carlo.no_confident_year", end_age: plan.end_age) %></p>
+            <p class="text-sm text-warning" data-confident-year="none">No retirement year reaches the target before <%= plan.end_age %>.</p>
           <% end %>
         <% end %>
       <% end %>
     </div>
 
     <div>
-      <p class="text-xs text-secondary mb-2"><%= t("retirement_plans.monte_carlo.heatmap") %></p>
-      <%= render DS::Table.new(rows: result[:heatmap], id: "retirement-plan-heatmap", label: t("retirement_plans.monte_carlo.heatmap")) do |table| %>
-        <% table.with_column(t("retirement_plans.monte_carlo.heatmap_axes"), row_header: true) { |row| return_label(row) } %>
+      <p class="text-xs text-secondary mb-2">Chance of success by expected return (rows) and savings rate (columns)</p>
+      <%= render DS::Table.new(rows: result[:heatmap], id: "retirement-plan-heatmap", label: "Chance of success by expected return (rows) and savings rate (columns)") do |table| %>
+        <% table.with_column("Return / savings", row_header: true) { |row| return_label(row) } %>
         <% heatmap_columns.each do |column| %>
           <% table.with_column(savings_label(column), numeric: true) { |row| cell(row, column) } %>
         <% end %>
       <% end %>
     </div>
 
-    <p class="text-xs text-subdued"><%= t("retirement_plans.monte_carlo.assumptions", volatility: percent(plan.return_volatility)) %></p>
+    <p class="text-xs text-subdued">Yearly returns vary around the expected return with <%= percent(plan.return_volatility) %> volatility, independently each year. Before tax.</p>
   <% end %>
 </div>

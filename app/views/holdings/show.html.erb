@@ -16,12 +16,12 @@
     </div>
   <% end %>
   <% dialog.with_body do %>
-    <% dialog.with_section(title: t(".overview"), open: true) do %>
+    <% dialog.with_section(title: "Overview", open: true) do %>
       <div class="pb-4">
         <% if @holding.security.provider_status == :provider_unavailable %>
           <div class="px-3 pt-2">
             <%= render DS::Alert.new(
-              message: t(".provider_disabled_warning", provider: @holding.security.price_provider&.humanize || "Unknown"),
+              message: "Price updates paused: the #{@holding.security.price_provider&.humanize || "Unknown"} provider is no longer available. Remap the holding to a security priced by Yahoo Finance.",
               variant: :warning
             ) %>
           </div>
@@ -31,7 +31,7 @@
               earliest_trade_date < first_on %>
           <div class="px-3 pt-2">
             <%= render DS::Alert.new(
-              message: t(".truncated_history_warning", date: l(first_on, format: :long)),
+              message: "Price history is only available from #{first_on.strftime("%B %d, %Y")} onwards. Earlier dates have no data from the selected provider — this can happen when the asset was listed after your trade date, or when the provider only offers a limited historical window on its current plan.",
               variant: :warning
             ) %>
           </div>
@@ -39,19 +39,19 @@
         <dl class="space-y-3 px-3 py-2">
           <div data-controller="holding-security-remap">
             <div class="flex items-center justify-between text-sm">
-              <dt class="text-secondary"><%= t(".security_label") %></dt>
+              <dt class="text-secondary">Security</dt>
               <dd class="text-primary flex items-center gap-2">
                 <%= @holding.ticker %>
                 <% if @holding.security_remapped? && @holding.account.linked? %>
                   <span class="text-xs text-secondary">
-                    (<%= t(".originally", ticker: @holding.provider_security.ticker) %>)
+                    (was <%= @holding.provider_security.ticker %>)
                   </span>
                   <%= icon "lock", size: "xs", class: "text-secondary" %>
                 <% end %>
                 <button type="button"
                         data-action="click->holding-security-remap#toggle"
                   class="text-secondary hover:text-primary"
-                  aria-label="<%= t(".edit_security") %>">
+                  aria-label="Edit security">
                   <%= icon "pencil", size: "xs" %>
                 </button>
               </dd>
@@ -62,52 +62,52 @@
                   <div class="form-field combobox">
                     <%= f.combobox :security_id,
                                   securities_path(country_code: Current.family.country),
-                                  label: t(".search_security"),
-                                  placeholder: t(".search_security_placeholder"),
+                                  label: "Search security",
+                                  placeholder: "Search by ticker or name",
                                   required: true %>
                   </div>
                   <div class="flex justify-end gap-2">
                     <button type="button"
                             class="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-primary button-bg-secondary-strong hover:button-bg-secondary-strong-hover"
                             data-action="click->holding-security-remap#toggle">
-                      <%= t(".cancel") %>
+                      Cancel
                     </button>
-                    <%= f.submit t(".remap_security") %>
+                    <%= f.submit "Save" %>
                   </div>
                 <% end %>
               <% else %>
-                <p class="text-xs text-secondary"><%= t(".no_security_provider") %></p>
+                <p class="text-xs text-secondary">Security provider not configured. Cannot search for securities.</p>
               <% end %>
             </div>
           </div>
           <div class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".current_market_price_label") %></dt>
+            <dt class="text-secondary">Current Market Price</dt>
             <dd id="<%= dom_id(@holding, :current_market_price) %>" class="text-primary">
               <% begin %>
-                <%= @holding.security.current_price ? current_price_with_quote(@holding.security, @holding.currency) : t(".unknown") %>
+                <%= @holding.security.current_price ? current_price_with_quote(@holding.security, @holding.currency) : "Unknown" %>
                 <% rescue ActiveRecord::RecordInvalid %>
-                <%= t(".unknown") %>
+                Unknown
                 <% rescue StandardError => e %>
                 <% logger.error "Error fetching current price for security #{@holding.security.id}: #{e.message}" %>
                 <% logger.error e.backtrace.first(5).join("\n") %>
-                <%= t(".unknown") %>
+                Unknown
               <% end %>
             </dd>
           </div>
           <div class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".shares_label") %></dt>
+            <dt class="text-secondary">Shares</dt>
             <dd id="<%= dom_id(@holding, :shares) %>" class="text-primary"><%= format_quantity(@holding.qty, exact: true) %></dd>
           </div>
           <div class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".portfolio_weight_label") %></dt>
-            <dd class="text-primary"><%= @holding.weight ? number_to_percentage(@holding.weight, precision: 2) : t(".unknown") %></dd>
+            <dt class="text-secondary">Portfolio Weight</dt>
+            <dd class="text-primary"><%= @holding.weight ? number_to_percentage(@holding.weight, precision: 2) : "Unknown" %></dd>
           </div>
           <%# Average Cost with inline editor %>
           <div data-controller="drawer-cost-basis">
             <div class="flex items-center justify-between text-sm">
-              <dt class="text-secondary"><%= t(".avg_cost_label") %></dt>
+              <dt class="text-secondary">Average Cost</dt>
               <dd class="text-primary flex items-center gap-1">
-                <%= @holding.avg_cost ? format_money(@holding.avg_cost) : t(".unknown") %>
+                <%= @holding.avg_cost ? format_money(@holding.avg_cost) : "Unknown" %>
                 <% if @holding.cost_basis_locked? %>
                   <%= icon "lock", size: "xs", class: "text-secondary" %>
                 <% end %>
@@ -122,7 +122,7 @@
             <%# Inline cost basis editor (hidden by default) %>
             <div class="hidden mt-3 space-y-3" data-drawer-cost-basis-target="form">
               <p class="text-xs text-secondary">
-                <%= t("holdings.cost_basis_cell.set_cost_basis_header", ticker: @holding.ticker) %>
+                Set cost basis for <%= @holding.ticker %>
               </p>
               <%= render "holdings/cost_basis_form", holding: @holding, context: :drawer, cancel_action: "drawer-cost-basis#toggle" %>
             </div>
@@ -131,30 +131,30 @@
             <%= render "holdings/lots", holding: @holding, lots: @lots, provider_cost: @lots_provider_cost %>
           <% end %>
           <div class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".book_value_label") %></dt>
+            <dt class="text-secondary">Book Value</dt>
             <dd class="text-primary">
               <% book_value = @holding.avg_cost ? @holding.avg_cost * @holding.qty : nil %>
-              <%= book_value ? format_money(book_value) : t(".unknown") %>
+              <%= book_value ? format_money(book_value) : "Unknown" %>
             </dd>
           </div>
           <div id="<%= dom_id(@holding, :market_value) %>" class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".market_value_label") %></dt>
+            <dt class="text-secondary">Market Value</dt>
             <dd class="text-primary"><%= format_money(@holding.amount_money) %></dd>
           </div>
           <div id="<%= dom_id(@holding, :total_return) %>" class="flex items-center justify-between text-sm">
-            <dt class="text-secondary"><%= t(".total_return_label") %></dt>
+            <dt class="text-secondary">Total Return</dt>
             <% if @holding.trend %>
               <dd style="color: <%= @holding.trend.color %>;">
                 <%= render("shared/trend_change", trend: @holding.trend) %>
               </dd>
             <% else %>
-              <dd class="text-secondary"><%= t(".unknown") %></dd>
+              <dd class="text-secondary">Unknown</dd>
             <% end %>
           </div>
         </dl>
       </div>
     <% end %>
-    <% dialog.with_section(title: t(".history"), open: true) do %>
+    <% dialog.with_section(title: "History", open: true) do %>
       <div class="space-y-2">
         <div class="px-3 py-4">
           <% if @holding.trades.any? %>
@@ -168,43 +168,38 @@
                     <% end %>
                   </div>
                   <div>
-                    <p class="text-secondary text-xs uppercase"><%= l(trade_entry.date, format: :long) %></p>
-                    <p class="text-primary"><%= t(
-                      ".trade_history_entry",
-                      qty: trade_entry.trade.qty,
-                      security: trade_entry.trade.security.ticker,
-                      price: trade_entry.trade.price_money.format
-                    ) %></p>
+                    <p class="text-secondary text-xs uppercase"><%= trade_entry.date.strftime("%B %d, %Y") %></p>
+                    <p class="text-primary"><%= trade_entry.trade.qty %> shares of <%= trade_entry.trade.security.ticker %> at <%= trade_entry.trade.price_money.format %></p>
                   </div>
                 </li>
               <% end %>
             </ul>
           <% else %>
-            <p class="text-secondary"><%= t(".no_trade_history") %></p>
+            <p class="text-secondary">No trade history available for this holding.</p>
           <% end %>
         </div>
       </div>
     <% end %>
     <% if @holding.cost_basis_locked? || (@holding.security_remapped? && @holding.account.linked?) || @holding.account.can_delete_holdings? || !@holding.security.offline? || @holding.security.provider_status == :provider_unavailable %>
-      <% dialog.with_section(title: t(".settings"), open: true) do %>
+      <% dialog.with_section(title: "Settings", open: true) do %>
         <div class="pb-4">
           <% if @holding.security.provider_status == :provider_unavailable %>
             <div class="flex items-center justify-between gap-2 p-3 border-b border-tertiary">
               <div class="text-sm space-y-1 flex-1">
-                <h4 class="text-primary"><%= t(".switch_provider_label") %></h4>
-                <p class="text-secondary"><%= t(".switch_provider_description", provider: @holding.security.price_provider&.humanize || "Unknown") %></p>
+                <h4 class="text-primary">Switch provider</h4>
+                <p class="text-secondary"><%= @holding.security.price_provider&.humanize || "Unknown" %> is disabled. Search for this security from another enabled provider.</p>
                 <% if Security.providers.any? %>
                   <%= form_with url: remap_security_holding_path(@holding), method: :patch, data: { controller: "auto-submit-form", "auto-submit-form-trigger-event-value": "change" } do |f| %>
                     <div class="form-field combobox mt-2">
                       <%= f.combobox :security_id,
                                     securities_path(country_code: Current.family.country),
                                     id: "switch_provider_security_id",
-                                    placeholder: t(".search_security_placeholder"),
+                                    placeholder: "Search by ticker or name",
                                     data: { "auto-submit-form-target": "auto" } %>
                     </div>
                   <% end %>
                 <% else %>
-                  <p class="text-xs text-secondary mt-2"><%= t(".no_security_provider") %></p>
+                  <p class="text-xs text-secondary mt-2">Security provider not configured. Cannot search for securities.</p>
                 <% end %>
               </div>
             </div>
@@ -212,18 +207,18 @@
           <% if @holding.security_remapped? && @holding.account.linked? %>
             <div class="flex items-center justify-between gap-2 p-3 border-b border-tertiary">
               <div class="text-sm space-y-1">
-                <h4 class="text-primary"><%= t(".security_remapped_label") %></h4>
-                <p class="text-secondary"><%= t(".provider_sent", ticker: @holding.provider_security.ticker) %></p>
+                <h4 class="text-primary">Security remapped</h4>
+                <p class="text-secondary">Provider sent: <%= @holding.provider_security.ticker %></p>
               </div>
               <%= render DS::Button.new(
-                    text: t(".reset_to_provider"),
+                    text: "Reset to provider",
                     variant: :secondary,
                     href: reset_security_holding_path(@holding),
                     method: :post,
                     form: { data: { turbo_frame: "_top" } },
                     confirm: CustomConfirm.new(
-                      title: t(".reset_confirm_title"),
-                      body: t(".reset_confirm_body", current: @holding.security.ticker, original: @holding.provider_security.ticker)
+                      title: "Reset security to provider?",
+                      body: "This will change the security from #{@holding.security.ticker} back to #{@holding.provider_security.ticker} and move all associated trades."
                     )
                   ) %>
             </div>
@@ -231,13 +226,13 @@
           <% unless @holding.security.offline? %>
             <div id="<%= dom_id(@holding, :market_data_section) %>" class="flex items-center justify-between gap-2 p-3 border-b border-tertiary">
               <div class="text-sm space-y-1">
-                <h4 class="text-primary"><%= t(".market_data_label") %></h4>
+                <h4 class="text-primary">Market data</h4>
                 <p class="text-secondary">
-                  <%= t(".last_price_update") %>: <%= @last_price_updated ? l(@last_price_updated, format: :long) : t(".never") %>
+                  Last price update: <%= @last_price_updated ? @last_price_updated.strftime("%B %d, %Y %H:%M") : "Never" %>
                 </p>
               </div>
               <%= render DS::Button.new(
-                    text: t(".market_data_sync_button"),
+                    text: "Refresh",
                     variant: :secondary,
                     href: sync_prices_holding_path(@holding),
                     method: :post,
@@ -245,7 +240,7 @@
                     form: { data: {
                       controller: "loading-button",
                       action: "submit->loading-button#showLoading",
-                      loading_button_loading_text_value: t(".syncing")
+                      loading_button_loading_text_value: "Syncing..."
                     } }
                   ) %>
             </div>
@@ -253,26 +248,26 @@
           <% if @holding.cost_basis_locked? %>
             <div class="flex items-center justify-between gap-2 p-3 border-b border-tertiary">
               <div class="text-sm space-y-1">
-                <h4 class="text-primary"><%= t(".cost_basis_locked_label") %></h4>
-                <p class="text-secondary"><%= t(".cost_basis_locked_description") %></p>
+                <h4 class="text-primary">Cost basis is locked</h4>
+                <p class="text-secondary">Your manually set cost basis won't be changed by syncs.</p>
               </div>
               <%= render DS::Button.new(
-                    text: t(".unlock_cost_basis"),
+                    text: "Unlock",
                     variant: :secondary,
                     href: unlock_cost_basis_holding_path(@holding),
                     method: :post,
                     form: { data: { turbo_frame: "_top" } },
-                    confirm: CustomConfirm.new(title: t(".unlock_confirm_title"), body: t(".unlock_confirm_body"))
+                    confirm: CustomConfirm.new(title: "Unlock cost basis?", body: "This will allow the cost basis to be updated by provider syncs or trade calculations. Any cost basis you set on an earlier date for this holding is unlocked too.")
                   ) %>
             </div>
           <% end %>
           <% if @holding.account.can_delete_holdings? %>
             <div class="flex items-center justify-between gap-2 p-3">
               <div class="text-sm space-y-1">
-                <h4 class="text-primary"><%= t(".delete_title") %></h4>
-                <p class="text-secondary"><%= t(".delete_subtitle") %></p>
+                <h4 class="text-primary">Delete holding</h4>
+                <p class="text-secondary">This will delete the holding and all your associated trades on this account.  This action cannot be undone.</p>
               </div>
-              <%= button_to t(".delete"),
+              <%= button_to "Delete",
                   holding_path(@holding),
                   method: :delete,
                   class: "rounded-lg px-3 py-2 text-red-500 text-sm font-medium border border-secondary",

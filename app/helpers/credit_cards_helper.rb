@@ -5,7 +5,7 @@ module CreditCardsHelper
 
   def credit_card_day_count_convention_options
     CreditCard::DAY_COUNT_BASES.keys.map do |convention|
-      [ t("credit_cards.form.day_count_convention_#{convention}", raise: true), convention ]
+      [ convention.humanize.tr(" ", "/"), convention ]
     end
   end
 
@@ -14,21 +14,25 @@ module CreditCardsHelper
   # grace applies, so it is shown bare. Residual interest, left by an earlier
   # carried statement, accrues however this statement is paid.
   def credit_card_interest_if_unpaid(interest, due_date:, today:, residual: false)
-    return t("credit_cards.tabs.overview.unknown") if interest.nil?
+    return "Unknown" if interest.nil?
 
     amount = format_money(interest)
     return amount if interest.zero?
-    return t("credit_cards.tabs.overview.interest_residual", amount: amount) if residual
-    return t("credit_cards.tabs.overview.interest_if_not_paid", amount: amount) if due_date.nil?
+    return "#{amount}, residual interest from an earlier statement not paid in full" if residual
+    return "#{amount} if the statement is not paid in full" if due_date.nil?
 
-    key = due_date < today ? "interest_not_paid_by" : "interest_if_not_paid_by"
-    t("credit_cards.tabs.overview.#{key}", amount: amount, date: l(due_date, format: :short_with_year))
+    date = due_date.strftime("%b %d, %Y")
+    due_date < today ? "#{amount}, not paid in full by #{date}" : "#{amount} if not paid in full by #{date}"
   end
 
   def credit_card_due_countdown(days)
     return nil if days.nil?
-    return t("credit_cards.due.overdue", count: days.abs) if days.negative?
+    return (days.abs == 1 ? "Due yesterday" : "#{days.abs} days overdue") if days.negative?
 
-    t("credit_cards.due.in_days", count: days)
+    case days
+    when 0 then "Due today"
+    when 1 then "Due tomorrow"
+    else "Due in #{days} days"
+    end
   end
 end

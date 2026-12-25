@@ -71,8 +71,8 @@
             size: :sm,
             style: "display:none",
             class: "shrink-0 cursor-grab active:cursor-grabbing touch-none [-webkit-touch-callout:none]",
-            aria_label: t("accounts.sidebar.reorder_account", account: account.name),
-            title: t("accounts.sidebar.reorder_hint"),
+            aria_label: "Move #{account.name}",
+            title: "Drag to reorder. With the keyboard, press Enter, then the arrow keys.",
             data: {
               account_sort_mode_target: "handle",
               action: "touchstart->sortable-list#touchStart touchmove->sortable-list#touchMove touchend->sortable-list#touchEnd touchcancel->sortable-list#touchCancel contextmenu->sortable-list#suppressContextMenu keydown->sortable-list#handleKeyDown"
@@ -119,7 +119,7 @@
     <div class="my-2">
       <%= render DS::Link.new(
       href: new_polymorphic_path(account_group.key, step: "method_select"),
-      text: t("accounts.sidebar.new_account_group", account_group: account_group.accountable_type.singular_display_name.downcase),
+      text: "New #{account_group.accountable_type.singular_display_name.downcase}",
       icon: "plus",
       full_width: true,
       variant: "ghost",

@@ -405,7 +405,7 @@ class RetirementPlan < ApplicationRecord
       return unless annual.positive?
 
       streams.create!(kind: "expense", source: "seeded_living_costs", indexed: true, valued_on: as_of,
-                      name: I18n.t("retirement_plans.streams.seeded.living_costs"), annual_amount: annual)
+                      name: "Living costs", annual_amount: annual)
     end
 
     # Each loan's repayment, at the payment in force on the reference date,

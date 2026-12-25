@@ -5,7 +5,7 @@ class DS::SettingRow < DesignSystemComponent
   # `label_id`, and at its hint through `hint_id`, so assistive tech reads them
   # as the switch's name and description:
   #
-  #   <%= render DS::SettingRow.new(label: t(".enable"), hint: t(".enable_hint")) do |row| %>
+  #   <%= render DS::SettingRow.new(label: "Enable", hint: "Enable hint") do |row| %>
   #     <%= form.toggle :enabled, "aria-labelledby": row.label_id, "aria-describedby": row.hint_id %>
   #   <% end %>
   attr_reader :label, :hint, :label_id, :opts

@@ -25,7 +25,7 @@
 
   <div class="flex flex-wrap items-center gap-2">
     <%= render DS::Button.new(
-          text: t("accounts.logo_field.pick"),
+          text: "Pick icon",
           variant: :outline,
           size: :sm,
           icon: "images",
@@ -33,11 +33,11 @@
           form: dom_id(account, :logo_options),
           # The account form opts out of Turbo; this submit must stay in it to fill the logo frame.
           data: { turbo: true, action: "account-logo-picker#search", account_logo_picker_target: "pick",
-                  turbo_submits_with: t("accounts.logo_field.searching") }
+                  turbo_submits_with: "Searching…" }
         ) %>
     <% if account.logo.attached? %>
       <%= render DS::Button.new(
-            text: t("accounts.logo_field.remove"),
+            text: "Remove",
             variant: :outline,
             size: :sm,
             icon: "trash-2",
@@ -47,12 +47,12 @@
     <% end %>
   </div>
 
-  <p class="text-xs text-secondary hidden" data-account-logo-picker-target="pickHint"><%= t("accounts.logo_field.domain_needed") %></p>
+  <p class="text-xs text-secondary hidden" data-account-logo-picker-target="pickHint">Enter the institution domain, such as tbank.ru, to pick an icon.</p>
 
   <% if candidates %>
     <% options = account_logo_options(account, candidates) %>
     <% if options.empty? %>
-      <p class="text-xs text-secondary"><%= t("accounts.logo_field.empty") %></p>
+      <p class="text-xs text-secondary">No icons found for this domain. Upload your own below.</p>
     <% else %>
       <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
         <% options.each do |option| %>
@@ -67,7 +67,7 @@
             <%= render "accounts/logo", account: account, size: "lg", url: option.src %>
             <span class="text-xs text-primary truncate w-full text-center"><%= option.label %></span>
             <span class="text-xs text-secondary truncate w-full text-center">
-              <%= option.current ? t("accounts.logo_field.current") : option.detail %>
+              <%= option.current ? "current" : option.detail %>
             </span>
           <% end %>
         <% end %>

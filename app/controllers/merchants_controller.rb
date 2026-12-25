@@ -6,8 +6,8 @@ class MerchantsController < ApplicationController
     @q = search_params
 
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.merchants"), family_merchants_path ],
+      [ "Home", root_path ],
+      [ "Merchants", family_merchants_path ],
       [ @merchant.name, nil ]
     ]
 

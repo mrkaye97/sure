@@ -27,7 +27,7 @@
 
             <% if account.exclude_from_reports? %>
               <%= render DS::Tooltip.new(
-                    text: t("accounts.account.excluded_from_reports_indicator"),
+                    text: "Excluded from reports",
                     trigger_content: icon("eye-off", class: "w-3.5 h-3.5 text-secondary")
                   ) %>
             <% end %>
@@ -40,7 +40,7 @@
             <p class="text-sm text-secondary truncate"><%= account.long_subtype_label %></p>
           <% end %>
           <% if account.supports_default? && is_default %>
-            <p class="text-xs text-secondary opacity-50"><%= t("accounts.account.default_label") %></p>
+            <p class="text-xs text-secondary opacity-50">Default</p>
           <% end %>
           <% if account.institution_name.present? %>
             <p class="sm:hidden text-sm text-secondary truncate"><%= account.institution_name %></p>
@@ -61,46 +61,46 @@
 
       <% if account.draft? %>
         <%= render DS::Link.new(
-          text: t(".complete_setup"),
+          text: "Complete setup",
           href: edit_account_path(account, return_to: return_to),
           variant: :outline,
           frame: :modal
         ) %>
       <% elsif !account.pending_deletion? %>
         <%= render DS::Menu.new(icon_vertical: true, mobile_fullwidth: false, max_width: "280px") do |menu| %>
-          <% menu.with_item(variant: "link", text: t("accounts.account.edit"), href: edit_account_path(account, return_to: return_to), icon: "pencil-line", data: { turbo_frame: :modal }) %>
+          <% menu.with_item(variant: "link", text: "Edit", href: edit_account_path(account, return_to: return_to), icon: "pencil-line", data: { turbo_frame: :modal }) %>
 
           <% if Current.user&.admin? %>
             <% if !account.linked? && %w[Depository CreditCard Investment].include?(account.accountable_type) %>
-              <% menu.with_item(variant: "link", text: t("accounts.account.link_provider"), href: select_provider_account_path(account), icon: "link", data: { turbo_frame: :modal }) %>
+              <% menu.with_item(variant: "link", text: "Link with provider", href: select_provider_account_path(account), icon: "link", data: { turbo_frame: :modal }) %>
             <% elsif account.linked? %>
-              <% menu.with_item(variant: "link", text: t("accounts.account.unlink_provider"), href: confirm_unlink_account_path(account), icon: "unlink", data: { turbo_frame: :modal }) %>
+              <% menu.with_item(variant: "link", text: "Unlink from provider", href: confirm_unlink_account_path(account), icon: "unlink", data: { turbo_frame: :modal }) %>
             <% end %>
           <% end %>
 
           <% menu.with_item(variant: "divider") %>
 
           <% if account.active? %>
-            <% menu.with_item(variant: "button", text: t("accounts.account.disable"), href: toggle_active_account_path(account), method: :patch, icon: "toggle-right", data: { turbo_frame: :_top }) %>
+            <% menu.with_item(variant: "button", text: "Disable account", href: toggle_active_account_path(account), method: :patch, icon: "toggle-right", data: { turbo_frame: :_top }) %>
           <% elsif account.disabled? %>
-            <% menu.with_item(variant: "button", text: t("accounts.account.enable"), href: toggle_active_account_path(account), method: :patch, icon: "toggle-left", data: { turbo_frame: :_top }) %>
+            <% menu.with_item(variant: "button", text: "Enable account", href: toggle_active_account_path(account), method: :patch, icon: "toggle-left", data: { turbo_frame: :_top }) %>
 
             <% if account.exclude_from_reports? %>
-              <% menu.with_item(variant: "button", text: t("accounts.account.include_in_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
+              <% menu.with_item(variant: "button", text: "Include in reports", href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
             <% else %>
-              <% menu.with_item(variant: "button", text: t("accounts.account.exclude_from_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
+              <% menu.with_item(variant: "button", text: "Exclude from all reports", href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
             <% end %>
           <% end %>
 
           <% if is_default %>
-            <% menu.with_item(variant: "button", text: t("accounts.account.remove_default"), href: remove_default_account_path(account), method: :patch, icon: "star-off", data: { turbo_frame: :_top }) %>
+            <% menu.with_item(variant: "button", text: "Unset default", href: remove_default_account_path(account), method: :patch, icon: "star-off", data: { turbo_frame: :_top }) %>
           <% elsif account.eligible_for_transaction_default? %>
-            <% menu.with_item(variant: "button", text: t("accounts.account.set_default"), href: set_default_account_path(account), method: :patch, icon: "star", data: { turbo_frame: :_top }) %>
+            <% menu.with_item(variant: "button", text: "Set as default", href: set_default_account_path(account), method: :patch, icon: "star", data: { turbo_frame: :_top }) %>
           <% end %>
 
           <% if !account.linked? %>
             <% menu.with_item(variant: "divider") %>
-            <% menu.with_item(variant: "button", text: t("accounts.account.delete"), href: account_path(account), method: :delete, icon: "trash-2", confirm: CustomConfirm.for_noun_deletion("account", high_severity: true), data: { turbo_frame: :_top }) %>
+            <% menu.with_item(variant: "button", text: "Delete account", href: account_path(account), method: :delete, icon: "trash-2", confirm: CustomConfirm.for_noun_deletion("account", high_severity: true), data: { turbo_frame: :_top }) %>
           <% end %>
         <% end %>
       <% end %>

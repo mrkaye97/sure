@@ -23,8 +23,8 @@
       <% if @budget.initialized? && @budget.available_to_allocate.positive? %>
         <%= render DS::Tabs.new(active_tab: params[:tab].presence || "budgeted") do |tabs| %>
           <% tabs.with_nav do |nav| %>
-            <% nav.with_btn(id: "budgeted", label: t("budgets.show.tabs.budgeted")) %>
-            <% nav.with_btn(id: "actuals", label: t("budgets.show.tabs.actual")) %>
+            <% nav.with_btn(id: "budgeted", label: "Budgeted") %>
+            <% nav.with_btn(id: "actuals", label: "Actual") %>
           <% end %>
 
           <% tabs.with_panel(tab_id: "budgeted") do %>
@@ -57,7 +57,7 @@
       data: (has_over_budget ? { controller: "budget-filter" } : {}) do %>
       <div class="flex items-center mb-4 flex-nowrap justify-between">
         <h2 class="text-lg font-medium shrink-0">
-          <%= t("budgets.show.categories.title") %>
+          Categories
         </h2>
 
         <% if has_over_budget %>
@@ -69,7 +69,7 @@
         <div class="<%= has_over_budget ? "shrink-0 flex justify-end whitespace-nowrap" : "ml-auto" %>">
           <% if @budget.initialized? %>
             <%= render DS::Link.new(
-              text: t("budgets.show.categories.edit"),
+              text: "Edit",
               variant: "secondary",
               icon: "settings-2",
               href: budget_budget_categories_path(@budget)

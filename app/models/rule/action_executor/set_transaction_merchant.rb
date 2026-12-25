@@ -16,11 +16,11 @@ class Rule::ActionExecutor::SetTransactionMerchant < Rule::ActionExecutor
     return if value.blank?
 
     label = if assignable_merchant(value)
-      I18n.t("rule.actions.set_transaction_merchant.not_accessible")
+      "Merchant on an account you can't access"
     elsif (unlinked = FamilyMerchantAssociation.find_by(family: family, merchant_id: value)&.merchant)
-      I18n.t("rule.actions.set_transaction_merchant.unassigned", name: unlinked.name)
+      "#{unlinked.name} (no longer assigned)"
     else
-      I18n.t("rule.actions.set_transaction_merchant.unavailable")
+      "Merchant no longer available"
     end
     [ label, value ]
   end

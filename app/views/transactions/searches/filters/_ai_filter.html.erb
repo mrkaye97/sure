@@ -11,8 +11,8 @@
                            "current",
                            nil %>
     <div>
-      <%= form.label :ai_status, t(".current"), value: "current", class: "text-sm text-primary" %>
-      <p class="text-xs text-secondary"><%= t(".current_description") %></p>
+      <%= form.label :ai_status, "Automatic", value: "current", class: "text-sm text-primary" %>
+      <p class="text-xs text-secondary">Category is still the one assigned automatically.</p>
     </div>
   </div>
   <div class="flex items-center gap-3" data-filter-name="history">
@@ -25,8 +25,8 @@
                            "history",
                            nil %>
     <div>
-      <%= form.label :ai_status, t(".history"), value: "history", class: "text-sm text-primary" %>
-      <p class="text-xs text-secondary"><%= t(".history_description") %></p>
+      <%= form.label :ai_status, "Was automatic", value: "history", class: "text-sm text-primary" %>
+      <p class="text-xs text-secondary">Was auto-categorized, but the category has been changed since.</p>
     </div>
   </div>
 </div>

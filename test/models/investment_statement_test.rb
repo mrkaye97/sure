@@ -350,7 +350,7 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     assert_equal top_weight, allocation_weight
     assert_equal [ "VOO", "CASH" ], allocation.map(&:ticker)
     assert_in_delta 40.0, allocation.last.weight, 0.01
-    assert_equal I18n.t("models.investment_statement.cash"), allocation.last.name
+    assert_equal "Cash", allocation.last.name
     assert_nil allocation.last.security
     assert_nil allocation.last.trend
   end
@@ -2782,7 +2782,7 @@ class InvestmentStatementTest < ActiveSupport::TestCase
 
       assert_equal [ "cash" ], rows.map(&:id), "parent=#{parent.inspect}: account cash was not one position"
       assert_equal 1500, rows.first.amount.amount, "parent=#{parent.inspect}: the position was not both accounts' cash"
-      assert_equal I18n.t("models.investment_statement.cash"), rows.first.name
+      assert_equal "Cash", rows.first.name
     end
   end
 
@@ -3121,7 +3121,7 @@ class InvestmentStatementTest < ActiveSupport::TestCase
 
     segments = @statement.allocation_by("security")
 
-    assert_equal [ [ security.id, "Held", 1000, BigDecimal("66.67") ], [ "cash", I18n.t("models.investment_statement.cash"), 500, BigDecimal("33.33") ] ],
+    assert_equal [ [ security.id, "Held", 1000, BigDecimal("66.67") ], [ "cash", "Cash", 500, BigDecimal("33.33") ] ],
                  segments.map { |s| [ s.id, s.name, s.amount.amount.to_i, s.weight ] }
   end
 

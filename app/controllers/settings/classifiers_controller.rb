@@ -5,8 +5,8 @@ class Settings::ClassifiersController < ApplicationController
 
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.classifier"), nil ]
+      [ "Home", root_path ],
+      [ "Classifier", nil ]
     ]
     @settings = Current.family.bayes_settings_object
     @categories = Current.family.categories.alphabetically_by_hierarchy
@@ -51,17 +51,17 @@ class Settings::ClassifiersController < ApplicationController
   def add_rule
     action_type = classifier_action_type
     Current.family.add_classifier_rule!(action_type)
-    redirect_to settings_classifier_path, notice: t(".success", name: Family.classifier_rule_name(action_type))
+    redirect_to settings_classifier_path, notice: "The #{Family.classifier_rule_name(action_type)} rule was added to the top of your rules."
   end
 
   def run
     BayesCategorizeJob.perform_later(Current.family)
-    redirect_to settings_classifier_path, notice: t(".success")
+    redirect_to settings_classifier_path, notice: "Bayes is categorizing uncategorized transactions. This may take a few moments."
   end
 
   def clear_locks
     ClearBayesLocksJob.perform_later(Current.family)
-    redirect_to settings_classifier_path, notice: t(".success")
+    redirect_to settings_classifier_path, notice: "Bayes' locks are being cleared. This may take a few moments."
   end
 
   def evaluate

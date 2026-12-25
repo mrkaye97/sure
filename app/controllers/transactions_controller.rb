@@ -119,7 +119,7 @@ class TransactionsController < ApplicationController
                     .where(id: projected_recurring_ids).includes(merchant: { logo_attachment: :blob }).to_a
     end
 
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.transactions"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Transactions", nil ] ]
   end
 
   def clear_filter
@@ -220,7 +220,7 @@ class TransactionsController < ApplicationController
       assign_mark_recurring_state
 
       respond_to do |format|
-        format.html { redirect_back_or_to account_path(@entry.account), notice: t(".updated") }
+        format.html { redirect_back_or_to account_path(@entry.account), notice: "Transaction updated" }
         format.turbo_stream do
           in_split_group = helpers.in_split_group?(@entry, params[:grouped])
           # The row draws the "Transfer?" hint, and its cache key records
@@ -349,9 +349,9 @@ class TransactionsController < ApplicationController
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
 
     if transaction.merge_with_duplicate!
-      flash[:notice] = t("transactions.merge_duplicate.success")
+      flash[:notice] = "Transactions merged successfully"
     else
-      flash[:alert] = t("transactions.merge_duplicate.failure")
+      flash[:alert] = "Could not merge transactions"
     end
 
     redirect_to transactions_path
@@ -359,7 +359,7 @@ class TransactionsController < ApplicationController
          ActiveRecord::RecordNotDestroyed, ActiveRecord::Deadlocked,
          ActiveRecord::LockWaitTimeout => e
     Rails.logger.error("Failed to merge duplicate transaction #{params[:id]}: #{e.message}")
-    flash[:alert] = t("transactions.merge_duplicate.failure")
+    flash[:alert] = "Could not merge transactions"
     redirect_to transactions_path
   end
 
@@ -367,15 +367,15 @@ class TransactionsController < ApplicationController
     transaction = accessible_transactions.includes(entry: :account).find(params[:id])
 
     if transaction.dismiss_duplicate_suggestion!
-      flash[:notice] = t("transactions.dismiss_duplicate.success")
+      flash[:notice] = "Kept as separate transactions"
     else
-      flash[:alert] = t("transactions.dismiss_duplicate.failure")
+      flash[:alert] = "Could not dismiss duplicate suggestion"
     end
 
     redirect_back_or_to transactions_path
   rescue ActiveRecord::RecordInvalid => e
     Rails.logger.error("Failed to dismiss duplicate suggestion for transaction #{params[:id]}: #{e.message}")
-    flash[:alert] = t("transactions.dismiss_duplicate.failure")
+    flash[:alert] = "Could not dismiss duplicate suggestion"
     redirect_back_or_to transactions_path
   end
 
@@ -385,7 +385,7 @@ class TransactionsController < ApplicationController
     @entry = @transaction.entry
 
     unless @entry.account.supports_trades?
-      flash[:alert] = t("transactions.convert_to_trade.errors.not_investment_account")
+      flash[:alert] = "Only transactions in investment accounts can be converted to trades"
       redirect_back_or_to transactions_path
       return
     end
@@ -400,13 +400,13 @@ class TransactionsController < ApplicationController
 
     # Pre-transaction validations
     unless @entry.account.supports_trades?
-      flash[:alert] = t("transactions.convert_to_trade.errors.not_investment_account")
+      flash[:alert] = "Only transactions in investment accounts can be converted to trades"
       redirect_back_or_to transactions_path
       return
     end
 
     if @entry.excluded?
-      flash[:alert] = t("transactions.convert_to_trade.errors.already_converted")
+      flash[:alert] = "This transaction has already been converted or excluded"
       redirect_back_or_to transactions_path
       return
     end
@@ -422,7 +422,7 @@ class TransactionsController < ApplicationController
       # explicit DB transaction rather than ActiveRecord's instance with_lock.
       @entry.lock!
       if @entry.excluded?
-        flash[:alert] = t("transactions.convert_to_trade.errors.already_converted")
+        flash[:alert] = "This transaction has already been converted or excluded"
         redirect_back_or_to transactions_path
         next
       end
@@ -444,9 +444,7 @@ class TransactionsController < ApplicationController
       activity_label ||= is_sell ? "Sell" : "Buy"
 
       # Create trade entry with note about conversion
-      conversion_note = t("transactions.convert_to_trade.conversion_note",
-        original_name: @entry.name,
-        original_date: I18n.l(@entry.date, format: :long))
+      conversion_note = "Converted from transaction: #{@entry.name} (#{@entry.date.strftime("%B %d, %Y")})"
 
       new_entry = @entry.account.entries.create!(
         name: params[:trade_name] || Trade.build_name(is_sell ? "sell" : "buy", qty, security.ticker),
@@ -473,19 +471,19 @@ class TransactionsController < ApplicationController
 
     return if performed?
 
-    flash[:notice] = t("transactions.convert_to_trade.success")
+    flash[:notice] = "Transaction converted to trade"
     redirect_to account_path(@entry.account), status: :see_other
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotSaved => e
-    flash[:alert] = t("transactions.convert_to_trade.errors.conversion_failed", error: e.message)
+    flash[:alert] = "Failed to convert transaction: #{e.message}"
     redirect_back_or_to transactions_path, status: :see_other
   rescue StandardError => e
-    flash[:alert] = t("transactions.convert_to_trade.errors.unexpected_error", error: e.message)
+    flash[:alert] = "Unexpected error during conversion: #{e.message}"
     redirect_back_or_to transactions_path, status: :see_other
   end
 
   def unlock
     @entry.unlock_for_sync!
-    flash[:notice] = t("entries.unlock.success")
+    flash[:notice] = "Entry unlocked. It may be updated on next sync."
 
     redirect_back_or_to transactions_path
   end
@@ -500,13 +498,13 @@ class TransactionsController < ApplicationController
     entry = transaction.entry
 
     unless entry.account.manual?
-      flash[:alert] = t("transactions.reconcile.not_manual_account")
+      flash[:alert] = "Reconciliation status only applies to manually-entered accounts (no bank sync)"
       redirect_back_or_to transactions_path
       return
     end
 
     entry.advance_reconciled_status!
-    flash[:notice] = t("transactions.reconcile.success", status: t("transactions.reconcile.statuses.#{entry.reconciled_status}"))
+    flash[:notice] = "Marked as #{entry.reconciled_status.humanize}"
 
     redirect_back_or_to transactions_path
   rescue ActiveRecord::RecordInvalid => e
@@ -525,7 +523,7 @@ class TransactionsController < ApplicationController
         error_message: e.message
       }
     )
-    flash[:alert] = t("transactions.reconcile.failure")
+    flash[:alert] = "Could not update reconciliation status"
     redirect_back_or_to transactions_path
   end
 
@@ -553,14 +551,14 @@ class TransactionsController < ApplicationController
 
       respond_to do |format|
         format.html do
-          flash[:notice] = t("recurring_transactions.marked_as_recurring")
+          flash[:notice] = "Transaction marked as recurring"
           redirect_back_or_to transactions_path
         end
       end
     rescue ActiveRecord::RecordInvalid => e
       respond_to do |format|
         format.html do
-          flash[:alert] = t("recurring_transactions.creation_failed")
+          flash[:alert] = "Failed to create recurring transaction. Please check the transaction details and try again."
           redirect_back_or_to transactions_path
         end
       end
@@ -570,14 +568,14 @@ class TransactionsController < ApplicationController
       # unique index is the authoritative backstop for that race.
       respond_to do |format|
         format.html do
-          flash[:alert] = t("recurring_transactions.already_exists")
+          flash[:alert] = "A manual recurring transaction already exists for this pattern"
           redirect_back_or_to transactions_path
         end
       end
     rescue StandardError => e
       respond_to do |format|
         format.html do
-          flash[:alert] = t("recurring_transactions.unexpected_error")
+          flash[:alert] = "An unexpected error occurred while creating the recurring transaction"
           redirect_back_or_to transactions_path
         end
       end
@@ -609,7 +607,7 @@ class TransactionsController < ApplicationController
   end
 
   def name_suggestions
-    transactions = Current.family.transactions.merge(Account.accessible_by(Current.user)).where.not(entries: { name: I18n.t("transactions.unknown_name") })
+    transactions = Current.family.transactions.merge(Account.accessible_by(Current.user)).where.not(entries: { name: "Unknown transaction" })
     query = params[:q].to_s.strip
 
     @suggestions = if query.length < Transaction::MIN_LENGTH_FOR_NAME_SUGGESTION
@@ -638,9 +636,9 @@ class TransactionsController < ApplicationController
 
     def mark_recurring_blocked_message(transaction)
       if covering_series_for(transaction.entry)
-        t("recurring_transactions.already_covered")
+        "This transaction already matches a recurring transaction"
       elsif RecurringTransaction.identity_taken_by(transaction)
-        t("recurring_transactions.already_exists")
+        "A manual recurring transaction already exists for this pattern"
       end
     end
 
@@ -651,7 +649,7 @@ class TransactionsController < ApplicationController
 
       @mark_recurring_href = mark_as_recurring_transaction_path(@entry.transaction)
       @mark_recurring_subtitle_class = blocked ? "text-subdued" : "text-secondary"
-      @mark_recurring_subtitle = blocked || t("transactions.show.mark_recurring_subtitle")
+      @mark_recurring_subtitle = blocked || "Track this as a recurring transaction. Amount variance is automatically calculated from past 6 months of similar transactions."
       @mark_recurring_disabled = blocked.present?
       @mark_recurring_title = blocked
       @mark_recurring_button_class = blocked ? "disabled:opacity-50" : nil
@@ -770,7 +768,7 @@ class TransactionsController < ApplicationController
     end
 
     def respond_with_created_entry(entry)
-      flash[:notice] = t(".created")
+      flash[:notice] = "Transaction created"
 
       respond_to do |format|
         format.html { redirect_back_or_to account_path(entry.account) }
@@ -820,7 +818,7 @@ class TransactionsController < ApplicationController
 
       Current.accessible_entries
         .where(entryable_type: "Transaction")
-        .where.not(name: I18n.t("transactions.unknown_name"))
+        .where.not(name: "Unknown transaction")
         .order(created_at: :desc)
         .limit(200)
         .pluck(:name, :created_at)
@@ -934,7 +932,7 @@ class TransactionsController < ApplicationController
           # Combobox selection: format is "SYMBOL|EXCHANGE|PROVIDER"
           parsed = Security.parse_combobox_id(params[:ticker])
           if parsed[:ticker].blank?
-            flash[:alert] = t("transactions.convert_to_trade.errors.enter_ticker")
+            flash[:alert] = "Please enter a ticker symbol"
             redirect_back_or_to transactions_path
             return nil
           end
@@ -952,14 +950,14 @@ class TransactionsController < ApplicationController
             country_code: user_country
           ).resolve
         else
-          flash[:alert] = t("transactions.convert_to_trade.errors.enter_ticker")
+          flash[:alert] = "Please enter a ticker symbol"
           redirect_back_or_to transactions_path
           return nil
         end
       elsif params[:security_id].present?
         found = Security.find_by(id: params[:security_id])
         unless found
-          flash[:alert] = t("transactions.convert_to_trade.errors.security_not_found")
+          flash[:alert] = "Selected security no longer exists. Please select another."
           redirect_back_or_to transactions_path
           return nil
         end
@@ -968,7 +966,7 @@ class TransactionsController < ApplicationController
         # Direct combobox (no existing holdings) - format is "SYMBOL|EXCHANGE|PROVIDER"
         parsed = Security.parse_combobox_id(params[:ticker])
         if parsed[:ticker].blank?
-          flash[:alert] = t("transactions.convert_to_trade.errors.enter_ticker")
+          flash[:alert] = "Please enter a ticker symbol"
           redirect_back_or_to transactions_path
           return nil
         end
@@ -987,7 +985,7 @@ class TransactionsController < ApplicationController
         ).resolve
       end.tap do |security|
         if security.nil? && !performed?
-          flash[:alert] = t("transactions.convert_to_trade.errors.select_security")
+          flash[:alert] = "Please select or enter a security"
           redirect_back_or_to transactions_path
         end
       end
@@ -1000,7 +998,7 @@ class TransactionsController < ApplicationController
       price = params[:price].present? ? params[:price].to_d : nil
 
       if qty.nil? && price.nil?
-        flash[:alert] = t("transactions.convert_to_trade.errors.enter_qty_or_price")
+        flash[:alert] = "Please enter either quantity or price per share. The other will be calculated from the transaction amount."
         redirect_back_or_to transactions_path, status: :see_other
         return [ nil, nil ]
       elsif qty.nil? && price.present? && price > 0
@@ -1010,7 +1008,7 @@ class TransactionsController < ApplicationController
       end
 
       if qty.nil? || qty <= 0 || price.nil? || price <= 0
-        flash[:alert] = t("transactions.convert_to_trade.errors.invalid_qty_or_price")
+        flash[:alert] = "Invalid quantity or price. Please enter valid positive values."
         redirect_back_or_to transactions_path, status: :see_other
         return [ nil, nil ]
       end

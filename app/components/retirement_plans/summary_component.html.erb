@@ -1,57 +1,57 @@
 <div id="retirement-plan-summary" class="space-y-4">
   <% if fi_number? %>
     <%= render DS::Stat.new(
-      label: t("retirement_plans.summary.fi_number"), value: money(projection.fi_number), size: :xl,
-      hint: t("retirement_plans.summary.fi_number_explainer", expenses: money(projection.annual_living_costs), rate: withdrawal_rate),
+      label: "Financial independence number", value: money(projection.fi_number), size: :xl,
+      hint: "#{money(projection.annual_living_costs)} a year of living costs at a #{withdrawal_rate} withdrawal rate",
       value_class: "privacy-sensitive", value_opts: { data: { fi_number: true } }, hint_class: "privacy-sensitive"
     ) %>
 
     <div>
       <div class="flex items-baseline justify-between text-sm">
-        <span class="text-secondary privacy-sensitive"><%= t("retirement_plans.summary.assets", amount: money(projection.current_assets)) %></span>
+        <span class="text-secondary privacy-sensitive"><%= money(projection.current_assets) %> in cash and investments</span>
         <span class="text-primary tabular-nums font-medium" data-fi-progress>
-          <%= t(projection.financially_independent? ? "retirement_plans.summary.independent" : "retirement_plans.summary.progress", percent: progress_percent) %>
+          <%= projection.financially_independent? ? "Financially independent · #{progress_percent}%" : "#{progress_percent}% of the way" %>
         </span>
       </div>
       <%# The same bar as the budget card beside it. %>
       <div class="h-1.5 bg-container-inset rounded-full overflow-hidden mt-2"
            role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= bar_percent %>"
-           aria-label="<%= t("retirement_plans.summary.progress_aria") %>">
+           aria-label="Progress towards your financial independence number">
         <div class="h-full <%= projection.financially_independent? ? "bg-success" : "bg-inverse" %> rounded-full"
              data-fi-bar style="inline-size: <%= bar_percent %>%"></div>
       </div>
     </div>
   <% else %>
-    <p class="text-sm text-secondary"><%= t("retirement_plans.summary.no_expenses") %></p>
+    <p class="text-sm text-secondary">Add some spending to see your financial independence number. It is worked out from your median monthly spending over the last 12 whole months, leaving out loan payments and money you invest.</p>
   <% end %>
 
   <dl class="text-sm">
     <div>
-      <dt class="text-xs text-secondary"><%= t("retirement_plans.summary.savings_rate") %></dt>
+      <dt class="text-xs text-secondary">Savings rate</dt>
       <dd class="text-primary tabular-nums">
         <%= savings_rate %>
-        <span class="text-xs text-subdued privacy-sensitive" data-savings-income><%= t("retirement_plans.summary.of_income", income: money(projection.annual_income)) %></span>
+        <span class="text-xs text-subdued privacy-sensitive" data-savings-income>of <%= money(projection.annual_income) %> a year</span>
         <% if savings_rate_derived? %>
-          <span class="text-xs text-subdued"><%= t("retirement_plans.summary.derived") %></span>
+          <span class="text-xs text-subdued">from your income and spending</span>
         <% end %>
       </dd>
     </div>
   </dl>
 
   <% if projection.no_tracked_income? %>
-    <%= render DS::Alert.new(variant: :warning, message: t("retirement_plans.summary.no_tracked_income")) %>
+    <%= render DS::Alert.new(variant: :warning, message: "No income is tracked in the last 12 whole months, so the plan adds nothing from your income, whatever the savings rate. It counts income that lands in your accounts.") %>
   <% elsif projection.spending_uses_all_income? %>
-    <%= render DS::Alert.new(variant: :warning, message: t("retirement_plans.summary.savings_rate_zero")) %>
+    <%= render DS::Alert.new(variant: :warning, message: "Your tracked spending is at or above your tracked income, so the plan adds nothing from your income. Set a savings rate in settings to plan with one.") %>
   <% end %>
 
   <% if unconverted_count.positive? %>
-    <p class="text-xs text-warning"><%= t("retirement_plans.summary.unconverted", count: unconverted_count) %></p>
+    <p class="text-xs text-warning"><%= unconverted_count == 1 ? "1 account is not counted because it has no exchange rate for today." : "#{unconverted_count} accounts are not counted because they have no exchange rate for today." %></p>
   <% end %>
 
   <div class="flex flex-wrap gap-2">
-    <%= render DS::Link.new(text: t("retirement_plans.summary.edit"), variant: "secondary", size: "sm",
+    <%= render DS::Link.new(text: "Settings", variant: "secondary", size: "sm",
                             icon: "settings-2", href: helpers.edit_retirement_plan_path, frame: :modal) %>
-    <%= render DS::Link.new(text: t("retirement_plans.summary.planner"), variant: "secondary", size: "sm",
+    <%= render DS::Link.new(text: "Year-by-year planner", variant: "secondary", size: "sm",
                             icon: "table-2", href: helpers.retirement_plan_path) %>
   </div>
 </div>

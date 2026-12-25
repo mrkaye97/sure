@@ -41,7 +41,7 @@ class ReportsController < ApplicationController
     @report_stale = served.stale
     @reports_sections = order_reports_sections(@report[:sections])
 
-    @breadcrumbs = [ [ t("breadcrumbs.home"), root_path ], [ t("breadcrumbs.reports"), nil ] ]
+    @breadcrumbs = [ [ "Home", root_path ], [ "Reports", nil ] ]
   end
 
   def print
@@ -330,7 +330,7 @@ class ReportsController < ApplicationController
       all_sections = [
         {
           key: "net_worth",
-          title: "reports.net_worth.title",
+          title: "Net Worth",
           partial: "reports/net_worth",
           locals: { net_worth_metrics: @net_worth_metrics },
           visible: accessible_accounts.any?,
@@ -338,7 +338,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "trends_insights",
-          title: "reports.trends.title",
+          title: "Trends & Insights",
           partial: "reports/trends_insights",
           locals: trend_section_locals,
           visible: @has_accounts,
@@ -346,7 +346,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "spending_vs_normal",
-          title: "reports.spending_vs_normal.title",
+          title: "Spending vs normal",
           partial: "reports/spending_vs_normal",
           locals: { comparison: @spending_comparison, start_date: @start_date, end_date: @end_date },
           visible: @has_accounts && @spending_comparison.present?,
@@ -355,7 +355,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "investment_performance",
-          title: "reports.investment_performance.title",
+          title: "Investment Performance",
           partial: "reports/investment_performance",
           locals: { investment_metrics: @investment_metrics },
           visible: @investment_metrics[:has_investments],
@@ -363,7 +363,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "investment_flows",
-          title: "reports.investment_flows.title",
+          title: "Investment Flows",
           partial: "reports/investment_flows",
           locals: { investment_flows: @investment_flows },
           visible: @investment_metrics[:has_investments] && (@investment_flows.contributions.amount > 0 || @investment_flows.withdrawals.amount > 0),
@@ -371,7 +371,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "transactions_breakdown",
-          title: "reports.transactions_breakdown.title",
+          title: "Activity Breakdown",
           partial: "reports/transactions_breakdown",
           locals: {
             transactions: @transactions,
@@ -385,7 +385,7 @@ class ReportsController < ApplicationController
         },
         {
           key: "biggest_expenses",
-          title: "reports.biggest_expenses.title",
+          title: "Biggest Expenses",
           partial: "reports/biggest_expenses",
           locals: { expenses: @biggest_expenses },
           header_partial: "reports/biggest_expenses_limit",
@@ -419,7 +419,7 @@ class ReportsController < ApplicationController
 
       # Swap the dates to maintain user's intended date range
       @start_date, @end_date = @end_date, @start_date
-      flash.now[:alert] = t("reports.invalid_date_range") if show_flash
+      flash.now[:alert] = "End date cannot be before start date. The dates have been swapped." if show_flash
     end
 
     def parse_date_param(param_name)
@@ -1497,23 +1497,19 @@ class ReportsController < ApplicationController
     def period_label
       case @period_type
       when :monthly
-        I18n.l(@start_date, format: :month_year)
+        @start_date.strftime("%B %Y")
       when :quarterly
-        t("reports.index.period_label.quarterly", quarter: @start_date.quarter, year: @start_date.year)
+        "Q#{@start_date.quarter} #{@start_date.year}"
       when :ytd
         if @start_date.year == Date.current.year
-          t("reports.index.period_label.ytd", year: @start_date.year)
+          "YTD #{@start_date.year}"
         else
-          t("reports.index.period_label.past_year", year: @start_date.year)
+          @start_date.year.to_s
         end
       when :last_6_months
-        t("reports.index.period_label.last_6_months",
-          start: I18n.l(@start_date, format: :short_month_year),
-          end: I18n.l(@end_date, format: :short_month_year))
+        "#{@start_date.strftime("%b %Y")} – #{@end_date.strftime("%b %Y")}"
       when :last_12_months
-        t("reports.index.period_label.last_12_months",
-          start: I18n.l(@start_date, format: :short_month_year),
-          end: I18n.l(@end_date, format: :short_month_year))
+        "#{@start_date.strftime("%b %Y")} – #{@end_date.strftime("%b %Y")}"
       end
     end
 end

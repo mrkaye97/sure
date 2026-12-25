@@ -17,12 +17,12 @@ class SyncSchedulesController < ApplicationController
 
     if interval.nil?
       @syncable.sync_schedule&.destroy!
-      redirect_to accounts_path, notice: t(".cleared")
+      redirect_to accounts_path, notice: "Sync frequency removed. The connection is back to its usual sync."
     else
       @sync_schedule = SyncSchedule.assign(@syncable, interval)
 
       if @sync_schedule.errors.none?
-        redirect_to accounts_path, notice: t(".updated")
+        redirect_to accounts_path, notice: "Sync frequency saved."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -47,7 +47,7 @@ class SyncSchedulesController < ApplicationController
       return if SyncSchedule.editable_by?(@syncable, Current.user)
 
       respond_to do |format|
-        format.html { redirect_to accounts_path, alert: t("shared.require_admin") }
+        format.html { redirect_to accounts_path, alert: "Only admins can perform this action" }
         format.any { head :forbidden }
       end
     end

@@ -55,7 +55,7 @@ class PlaidItem < ApplicationRecord
   def visible_sync_error(visible_accounts)
     return sync_error if whole_connection_visible?(visible_accounts)
 
-    own_sync_error.present? ? I18n.t("provider_sync_summary.health.sync_failed") : sync_error_for(visible_accounts)
+    own_sync_error.present? ? "The last sync failed" : sync_error_for(visible_accounts)
   end
 
   def get_update_link_token(webhooks_url:, redirect_url:, account_selection_enabled: false)

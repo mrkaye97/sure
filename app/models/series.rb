@@ -23,7 +23,7 @@ class Series
   class << self
     # Formats a chart date using the current family's configured date format.
     def format_date(date)
-      I18n.l(date, format: Current.family&.date_format.presence || :long)
+      date.strftime(Current.family&.date_format.presence || "%B %d, %Y")
     end
 
     # Builds a series and its per-point trends from unordered raw values.

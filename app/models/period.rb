@@ -158,8 +158,6 @@ class Period
     end
   end
 
-  # NOTE: dates are rendered through `I18n.l`, so there is no `date_format:`
-  # knob — the format follows the active locale, not the caller.
   def initialize(start_date: nil, end_date: nil, key: nil)
     @key = key
     @start_date = start_date
@@ -194,27 +192,15 @@ class Period
   end
 
   def label
-    if key
-      I18n.t("period.#{key}.label", default: key_metadata&.fetch(:label) || "Custom Period")
-    else
-      I18n.t("period.custom.label", default: "Custom Period")
-    end
+    key_metadata&.fetch(:label) || "Custom Period"
   end
 
   def label_short
-    if key
-      I18n.t("period.#{key}.label_short", default: key_metadata&.fetch(:label_short) || "Custom")
-    else
-      I18n.t("period.custom.label_short", default: "Custom")
-    end
+    key_metadata&.fetch(:label_short) || "Custom"
   end
 
   def comparison_label
-    if key
-      I18n.t("period.#{key}.comparison_label", default: key_metadata&.fetch(:comparison_label) || custom_comparison_label)
-    else
-      custom_comparison_label
-    end
+    key_metadata&.fetch(:comparison_label) || custom_comparison_label
   end
 
   # Compact rendering of the actual dates, sized for a control that has to show
@@ -228,16 +214,11 @@ class Period
   def label_range
     return label_short if start_date.nil? || end_date.nil?
 
-    # `:short_with_year` matches `comparison_label`'s format so the trigger and
+    # The format with the year matches `comparison_label`'s, so the trigger and
     # the range printed above the chart read as the same range.
-    format = within_current_year? ? :short : :short_with_year
+    format = within_current_year? ? "%b %d" : "%b %d, %Y"
 
-    I18n.t(
-      "period.range",
-      start_date: I18n.l(start_date, format: format),
-      end_date: I18n.l(end_date, format: format),
-      default: "%{start_date} – %{end_date}"
-    )
+    "#{start_date.strftime(format)} – #{end_date.strftime(format)}"
   end
 
   private
@@ -251,15 +232,8 @@ class Period
       start_date.year == end_date.year && end_date.year == Date.current.year
     end
 
-    # Both the separator and the date order are translatable: `to` is a word, and
-    # locales disagree on where the day, month and year go. `I18n.l` resolves the
-    # month name against the active locale, which `strftime` cannot do.
     def custom_comparison_label
-      I18n.t(
-        "period.custom.comparison_label",
-        start_date: I18n.l(start_date, format: :short_with_year),
-        end_date: I18n.l(end_date, format: :short_with_year)
-      )
+      "#{start_date.strftime("%b %d, %Y")} to #{end_date.strftime("%b %d, %Y")}"
     end
 
     def must_be_valid_date_range

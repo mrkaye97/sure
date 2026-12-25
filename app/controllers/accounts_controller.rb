@@ -48,7 +48,7 @@ class AccountsController < ApplicationController
   def sync_all
     family.request_plaid_transactions_refreshes_later(source: "AccountsController#sync_all")
     family.sync_later
-    redirect_to accounts_path, notice: t("accounts.sync_all.syncing")
+    redirect_to accounts_path, notice: "Syncing accounts..."
   end
 
   # The activity feed's Filter menu, loaded into its popover when it opens, so
@@ -61,8 +61,8 @@ class AccountsController < ApplicationController
 
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.accounts"), accounts_path ],
+      [ "Home", root_path ],
+      [ "Accounts", accounts_path ],
       [ @account.name, nil ]
     ]
     @chart_view = params[:chart_view] || "balance"
@@ -292,24 +292,24 @@ class AccountsController < ApplicationController
     status = params[:reconciled_status].to_s
 
     unless Entry.reconciled_statuses.key?(status)
-      redirect_to account_path(@account), alert: t("accounts.reconcile_all.invalid_status")
+      redirect_to account_path(@account), alert: "Choose a valid reconciliation status."
       return
     end
 
     unless @account.manual?
-      redirect_to account_path(@account), alert: t("accounts.reconcile_all.not_manual_account")
+      redirect_to account_path(@account), alert: "Bulk reconciliation is only available for manually entered accounts."
       return
     end
 
     updated = Entry.set_reconciled_status_for_account!(@account, status)
 
     redirect_back_or_to account_path(@account),
-      notice: t("accounts.reconcile_all.success", count: updated, status: t("transactions.reconcile.statuses.#{status}"))
+      notice: "#{updated} #{"transaction".pluralize(updated)} marked as #{status.humanize}."
   end
 
   def set_default
     unless @account.eligible_for_transaction_default?
-      redirect_to accounts_path, alert: t("accounts.set_default.depository_only")
+      redirect_to accounts_path, alert: "Only cash and credit card accounts can be set as default."
       return
     end
 
@@ -324,17 +324,17 @@ class AccountsController < ApplicationController
 
   def destroy
     if @account.linked?
-      redirect_to account_path(@account), alert: t("accounts.destroy.cannot_delete_linked")
+      redirect_to account_path(@account), alert: "Cannot delete a linked account. Please unlink it first."
     else
       begin
         if @account.destroy_later == false
-          redirect_to accounts_path, alert: t("accounts.destroy.failed")
+          redirect_to accounts_path, alert: "Resource deletion failed. Try again later."
         else
-          redirect_to accounts_path, notice: t("accounts.destroy.success", type: @account.accountable_type)
+          redirect_to accounts_path, notice: "#{@account.accountable_type} account scheduled for deletion"
         end
       rescue => e
         Rails.logger.error "Failed to schedule account #{@account.id} for deletion: #{e.message}"
-        redirect_to accounts_path, alert: t("accounts.destroy.failed")
+        redirect_to accounts_path, alert: "Resource deletion failed. Try again later."
       end
     end
   end
@@ -358,18 +358,18 @@ class AccountsController < ApplicationController
         @account.update!(plaid_account_id: nil)
       end
 
-      redirect_to accounts_path, notice: t("accounts.unlink.success")
+      redirect_to accounts_path, notice: "Account unlinked successfully. It is now a manual account."
     rescue ActiveRecord::RecordInvalid => e
-      redirect_to account_path(@account), alert: t("accounts.unlink.error", error: e.message)
+      redirect_to account_path(@account), alert: "Failed to unlink account: #{e.message}"
     rescue StandardError => e
       Rails.logger.error "Failed to unlink account #{@account.id}: #{e.message}"
-      redirect_to account_path(@account), alert: t("accounts.unlink.error", error: t("accounts.unlink.generic_error"))
+      redirect_to account_path(@account), alert: "Failed to unlink account: An unexpected error occurred. Please try again."
     end
   end
 
   def select_provider
     if @account.linked?
-      redirect_to account_path(@account), alert: t("accounts.select_provider.already_linked")
+      redirect_to account_path(@account), alert: "Account is already linked to a provider"
       return
     end
 
@@ -394,7 +394,7 @@ class AccountsController < ApplicationController
     end
 
     if @available_providers.empty?
-      redirect_to account_path(@account), alert: t("accounts.select_provider.no_providers")
+      redirect_to account_path(@account), alert: "No providers are currently configured"
     end
   end
 
@@ -452,7 +452,7 @@ class AccountsController < ApplicationController
     def ensure_linked_account
       return if @account.linked?
 
-      redirect_to account_path(@account), alert: t("accounts.unlink.not_linked")
+      redirect_to account_path(@account), alert: "Account is not linked to a provider"
     end
 
     def family

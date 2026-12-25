@@ -1,5 +1,5 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: t(".title")) %>
+  <% dialog.with_header(title: "Sync frequency") %>
 
   <% dialog.with_body do %>
     <%= styled_form_with model: @sync_schedule,
@@ -12,7 +12,7 @@
       <% end %>
 
       <p class="text-sm text-secondary">
-        <%= t(".description", name: sync_schedule_syncable_name(@syncable)) %>
+        Every connection syncs with the family sync, once a day for most providers. Pick an interval to also sync <%= sync_schedule_syncable_name(@syncable) %> on its own through the day.
       </p>
 
       <%# The saved interval, not a rejected one: no option matches a rejected
@@ -20,11 +20,11 @@
           would delete the schedule. %>
       <%= form.select :interval_minutes,
                       sync_schedule_interval_options,
-                      { include_blank: t(".no_schedule"), label: t(".interval_label"), selected: @sync_schedule.interval_minutes_in_database } %>
+                      { include_blank: "Usual sync only", label: "Sync", selected: @sync_schedule.interval_minutes_in_database } %>
 
-      <p class="text-xs text-secondary"><%= t(".hint") %></p>
+      <p class="text-xs text-secondary">Frequent syncs count against the provider's rate limits, and some providers bill per request.</p>
 
-      <%= render DS::Button.new(text: t(".save"), type: "submit", full_width: true) %>
+      <%= render DS::Button.new(text: "Save", type: "submit", full_width: true) %>
     <% end %>
   <% end %>
 <% end %>

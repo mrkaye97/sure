@@ -4,9 +4,9 @@ class UsersController < ApplicationController
 
   def resend_confirmation_email
     if @user.resend_confirmation_email
-      redirect_to settings_profile_path, notice: t(".success")
+      redirect_to settings_profile_path, notice: "A new confirmation email is queued to be sent."
     else
-      redirect_to settings_profile_path, alert: t(".no_pending_change")
+      redirect_to settings_profile_path, alert: "No email change is currently pending!"
     end
   end
 
@@ -17,12 +17,12 @@ class UsersController < ApplicationController
     if email_changed?
       if @user.initiate_email_change(user_params[:email])
         if Rails.application.config.app_mode.self_hosted? && !Setting.require_email_confirmation
-          handle_redirect(t(".success"))
+          handle_redirect("Your profile has been updated.")
         else
-          redirect_to settings_profile_path, notice: t(".email_change_initiated")
+          redirect_to settings_profile_path, notice: "Please check your new email address for confirmation instructions."
         end
       else
-        error_message = @user.errors.any? ? @user.errors.full_messages.to_sentence : t(".email_change_failed")
+        error_message = @user.errors.any? ? @user.errors.full_messages.to_sentence : "Failed to change email address."
         redirect_to settings_profile_path, alert: error_message
       end
     else
@@ -33,7 +33,7 @@ class UsersController < ApplicationController
         @user.profile_image.purge if should_purge_profile_image?
 
         respond_to do |format|
-          format.html { handle_redirect(t(".success")) }
+          format.html { handle_redirect("Your profile has been updated.") }
           format.json { head :ok }
         end
       else
@@ -47,13 +47,13 @@ class UsersController < ApplicationController
 
   def reset
     FamilyResetJob.perform_later(Current.family)
-    redirect_to settings_profile_path, notice: t(".success")
+    redirect_to settings_profile_path, notice: "Your account has been reset. Data will be deleted in the background in some time."
   end
 
   def destroy
     if @user.deactivate
       Current.session.destroy
-      redirect_to root_path, notice: t(".success")
+      redirect_to root_path, notice: "Your account has been deleted."
     else
       redirect_to settings_profile_path, alert: @user.errors.full_messages.to_sentence
     end
@@ -136,7 +136,7 @@ class UsersController < ApplicationController
     def ensure_admin
       return true if Current.user.admin?
 
-      redirect_to settings_profile_path, alert: I18n.t("users.reset.unauthorized")
+      redirect_to settings_profile_path, alert: "You are not authorized to perform this action"
       false
     end
 end

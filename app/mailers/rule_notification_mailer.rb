@@ -14,7 +14,7 @@ class RuleNotificationMailer < ApplicationMailer
 
     mail(
       to: recipient.email,
-      subject: t(".subject", count: transactions.size, product_name: product_name)
+      subject: "#{transactions.size} new #{"transaction".pluralize(transactions.size)} matched your rule on #{product_name}"
     )
   end
 end

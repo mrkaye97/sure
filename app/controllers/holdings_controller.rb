@@ -32,9 +32,9 @@ class HoldingsController < ApplicationController
 
     if per_share_cost && per_share_cost >= 0 && @holding.qty.positive?
       @holding.set_manual_cost_basis!(per_share_cost)
-      flash[:notice] = t(".success")
+      flash[:notice] = "Cost basis saved."
     else
-      flash[:alert] = t(".error")
+      flash[:alert] = "Invalid cost basis value."
     end
 
     # Redirect to account page holdings tab to refresh list and close drawer
@@ -43,7 +43,7 @@ class HoldingsController < ApplicationController
 
   def unlock_cost_basis
     @holding.unlock_cost_basis!
-    flash[:notice] = t(".success")
+    flash[:notice] = "Cost basis unlocked. It may be updated on next sync."
 
     # Redirect to account page holdings tab to refresh list and close drawer
     redirect_to account_path(@holding.account, tab: "holdings")
@@ -52,9 +52,9 @@ class HoldingsController < ApplicationController
   def destroy
     if @holding.account.can_delete_holdings?
       @holding.destroy_holding_and_entries!
-      flash[:notice] = t(".success")
+      flash[:notice] = "Holding deleted"
     else
-      flash[:alert] = t(".cannot_delete")
+      flash[:alert] = "You cannot delete this holding"
     end
 
     respond_to do |format|
@@ -69,7 +69,7 @@ class HoldingsController < ApplicationController
 
     # Validate ticker is present (form has required: true, but can be bypassed)
     if parsed[:ticker].blank?
-      flash[:alert] = t(".security_not_found")
+      flash[:alert] = "Could not find the selected security."
       redirect_to_holdings_tab
       return
     end
@@ -109,12 +109,12 @@ class HoldingsController < ApplicationController
     rescue StandardError => e
       Rails.logger.warn("remap_security failed for holding #{@holding.id}: #{e.class}: #{e.message}")
       Rails.error.report(e, handled: true, context: { holding_id: @holding.id, action: "remap_security" })
-      flash[:alert] = t(".failed")
+      flash[:alert] = "Couldn't update the security. Nothing was changed, please try again."
       redirect_to_holdings_tab
       return
     end
 
-    flash[:notice] = t(".success")
+    flash[:notice] = "Security updated successfully."
     redirect_to_holdings_tab
   end
 
@@ -123,7 +123,7 @@ class HoldingsController < ApplicationController
 
     if security.offline?
       redirect_to account_path(@holding.account, tab: "holdings"),
-                  alert: t("holdings.sync_prices.unavailable")
+                  alert: "Market data sync is not available for offline securities."
       return
     end
 
@@ -137,7 +137,7 @@ class HoldingsController < ApplicationController
     @last_price_updated = @holding.security.prices.maximum(:updated_at)
 
     if prices_updated == 0
-      @provider_error = @provider_error.presence || t("holdings.sync_prices.provider_error")
+      @provider_error = @provider_error.presence || "Could not fetch latest prices. Please try again in a few minutes."
       respond_to do |format|
         format.html { redirect_to account_path(@holding.account, tab: "holdings"), alert: @provider_error }
         format.turbo_stream
@@ -151,7 +151,7 @@ class HoldingsController < ApplicationController
     @last_price_updated = @holding.security.prices.maximum(:updated_at)
 
     respond_to do |format|
-      format.html { redirect_to account_path(@holding.account, tab: "holdings"), notice: t("holdings.sync_prices.success") }
+      format.html { redirect_to account_path(@holding.account, tab: "holdings"), notice: "Market data synced successfully." }
       format.turbo_stream
     end
   end
@@ -176,12 +176,12 @@ class HoldingsController < ApplicationController
     rescue StandardError => e
       Rails.logger.warn("reset_security failed for holding #{@holding.id}: #{e.class}: #{e.message}")
       Rails.error.report(e, handled: true, context: { holding_id: @holding.id, action: "reset_security" })
-      flash[:alert] = t(".failed")
+      flash[:alert] = "Couldn't reset the security. Nothing was changed, please try again."
       redirect_to_holdings_tab
       return
     end
 
-    flash[:notice] = t(".success")
+    flash[:notice] = "Security reset to provider value."
     redirect_to_holdings_tab
   end
 

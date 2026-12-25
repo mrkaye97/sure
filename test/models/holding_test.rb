@@ -1061,13 +1061,13 @@ class HoldingTest < ActiveSupport::TestCase
 
   test "cost_basis_source_label returns correct translation" do
     @amzn.update!(cost_basis_source: "manual")
-    assert_equal I18n.t("holdings.cost_basis_sources.manual"), @amzn.cost_basis_source_label
+    assert_equal "User set", @amzn.cost_basis_source_label
 
     @amzn.update!(cost_basis_source: "calculated")
-    assert_equal I18n.t("holdings.cost_basis_sources.calculated"), @amzn.cost_basis_source_label
+    assert_equal "From trades", @amzn.cost_basis_source_label
 
     @amzn.update!(cost_basis_source: "provider")
-    assert_equal I18n.t("holdings.cost_basis_sources.provider"), @amzn.cost_basis_source_label
+    assert_equal "From provider", @amzn.cost_basis_source_label
 
     @amzn.update!(cost_basis_source: nil)
     assert_nil @amzn.cost_basis_source_label

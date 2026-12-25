@@ -7,8 +7,8 @@
 
 <%= render DS::Dialog.new(variant: "modal", reload_on_close: true) do |dialog| %>
   <% dialog.with_header do %>
-    <h2 class="text-lg font-semibold text-primary"><%= t(".title") %></h2>
-    <p class="text-sm text-secondary"><%= t(".description") %></p>
+    <h2 class="text-lg font-semibold text-primary">Convert to Security Trade</h2>
+    <p class="text-sm text-secondary">Convert this transaction into a trade with security details</p>
   <% end %>
 
   <% dialog.with_body do %>
@@ -16,15 +16,15 @@
       <!-- Pre-filled Transaction Info (Read-only) -->
       <div class="space-y-2 p-3 bg-surface-inset rounded-lg border border-primary">
         <div class="text-sm">
-          <span class="text-secondary"><%= t(".date_label") %></span>
+          <span class="text-secondary">Date:</span>
           <span class="font-medium text-primary"><%= @entry.date.strftime("%b %d, %Y") %></span>
         </div>
         <div class="text-sm">
-          <span class="text-secondary"><%= t(".account_label") %></span>
+          <span class="text-secondary">Account:</span>
           <span class="font-medium text-primary"><%= @entry.account.name %></span>
         </div>
         <div class="text-sm">
-          <span class="text-secondary"><%= t(".amount_label") %></span>
+          <span class="text-secondary">Amount:</span>
           <span class="font-medium privacy-sensitive <%= @entry.amount.negative? ? "text-green-600" : "text-primary" %>"><%= format_money(@entry.amount_money.abs) %></span>
         </div>
       </div>
@@ -32,17 +32,17 @@
       <!-- Trade-Specific Fields -->
       <div class="space-y-4">
         <div class="space-y-1">
-          <%= f.label :security_id, t(".security_label"), class: "font-medium text-sm text-primary block" %>
+          <%= f.label :security_id, "Security", class: "font-medium text-sm text-primary block" %>
           <% if Security.providers.any? %>
             <%# Always use searchable combobox when provider available - prevents picking wrong similar tickers %>
             <div class="form-field combobox" style="--hw-handle-width: 0; --hw-handle-image: none;">
               <%= f.combobox :ticker,
                           securities_path(country_code: Current.family.country),
                           name_when_new: "custom_ticker",
-                          placeholder: t(".ticker_search_placeholder"),
+                          placeholder: "Search for a ticker...",
                           required: true %>
             </div>
-            <p class="text-xs text-secondary"><%= t(".ticker_search_hint") %></p>
+            <p class="text-xs text-secondary">Search by ticker symbol or company name, or type a custom ticker</p>
           <% else %>
             <%# No provider: show existing holdings dropdown with custom option %>
             <%
@@ -59,9 +59,9 @@
             <% if account_securities.any? %>
               <%= f.select :security_id,
                     options_for_select(
-                      [[t(".security_prompt"), ""]] +
+                      [["Select a security...", ""]] +
                       security_options_with_prices +
-                      [[t(".security_custom"), "__custom__"]],
+                      [["+ Enter custom ticker", "__custom__"]],
                       nil
                     ),
                     {},
@@ -72,54 +72,54 @@
                         convert_to_trade_target: "tickerSelect"
                       }
                     } %>
-              <p class="text-xs text-secondary mt-1"><%= t(".security_not_listed_hint") %></p>
+              <p class="text-xs text-secondary mt-1">Don't see your security? Select "Enter custom ticker" at the bottom of the list.</p>
               <div class="hidden mt-2" data-convert-to-trade-target="customWrapper">
                 <%= f.text_field :custom_ticker,
-                      placeholder: t(".ticker_placeholder"),
+                      placeholder: "AAPL",
                       class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container",
                       pattern: "[A-Za-z0-9.:-]{1,20}",
-                      title: t(".ticker_hint"),
+                      title: "Enter the stock/ETF ticker symbol (e.g., AAPL, MSFT)",
                       data: { convert_to_trade_target: "customField" } %>
-                <p class="text-xs text-secondary mt-1"><%= t(".ticker_hint") %></p>
+                <p class="text-xs text-secondary mt-1">Enter the stock/ETF ticker symbol (e.g., AAPL, MSFT)</p>
               </div>
             <% else %>
               <%= f.text_field :ticker,
-                    placeholder: t(".ticker_placeholder"),
+                    placeholder: "AAPL",
                     required: true,
                     class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container",
                     pattern: "[A-Za-z0-9.:-]{1,20}",
-                    title: t(".ticker_hint") %>
-              <p class="text-xs text-secondary"><%= t(".ticker_hint") %></p>
+                    title: "Enter the stock/ETF ticker symbol (e.g., AAPL, MSFT)" %>
+              <p class="text-xs text-secondary">Enter the stock/ETF ticker symbol (e.g., AAPL, MSFT)</p>
             <% end %>
           <% end %>
         </div>
 
         <div class="grid grid-cols-2 gap-4">
           <div class="space-y-1">
-            <%= f.label :qty, t(".quantity_label"), class: "font-medium text-sm text-primary block" %>
+            <%= f.label :qty, "Quantity (Shares)", class: "font-medium text-sm text-primary block" %>
             <%= f.number_field :qty,
                   step: "any",
-                  placeholder: t(".quantity_placeholder"),
+                  placeholder: "e.g. 20",
                   class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container",
                   data: {
                     action: "input->convert-to-trade#validatePrice",
                     convert_to_trade_target: "qtyField"
                   } %>
-            <p class="text-xs text-secondary"><%= t(".quantity_hint") %></p>
+            <p class="text-xs text-secondary">Number of shares traded</p>
           </div>
 
           <div class="space-y-1">
-            <%= f.label :price, t(".price_label"), class: "font-medium text-sm text-primary block" %>
+            <%= f.label :price, "Price per Share", class: "font-medium text-sm text-primary block" %>
             <%= f.number_field :price,
                   step: "any",
                   min: "0",
-                  placeholder: t(".price_placeholder"),
+                  placeholder: "e.g. 52.15",
                   class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container",
                   data: {
                     action: "input->convert-to-trade#validatePrice",
                     convert_to_trade_target: "priceField"
                   } %>
-            <p class="text-xs text-secondary"><%= t(".price_hint", currency: @entry.currency) %></p>
+            <p class="text-xs text-secondary">Price per share (<%= @entry.currency %>)</p>
           </div>
         </div>
 
@@ -128,7 +128,7 @@
           <div class="flex items-start gap-2">
             <%= icon "alert-triangle", size: "sm", color: "warning", class: "mt-0.5 shrink-0" %>
             <div class="text-sm">
-              <p class="font-medium text-primary"><%= t(".price_mismatch_title") %></p>
+              <p class="font-medium text-primary">Price may not match</p>
               <p class="text-secondary" data-convert-to-trade-target="priceWarningMessage"></p>
             </div>
           </div>
@@ -136,41 +136,41 @@
 
         <p class="text-xs text-secondary bg-surface-inset p-2 rounded">
           <%= icon "info", size: "xs", class: "inline-block mr-1" %>
-          <%= t(".qty_or_price_hint", amount: format_money(@entry.amount_money.abs)) %>
+          Enter at least qty OR price. The other will be calculated from the transaction amount (<%= format_money(@entry.amount_money.abs) %>).
         </p>
 
         <div class="space-y-1">
-          <%= f.label :investment_activity_label, t(".trade_type_label"), class: "font-medium text-sm text-primary block" %>
+          <%= f.label :investment_activity_label, "Trade Type", class: "font-medium text-sm text-primary block" %>
           <%= f.select :investment_activity_label,
-                options_for_select([[t("transactions.activity_labels.buy"), "Buy"], [t("transactions.activity_labels.sell"), "Sell"]], default_label),
+                options_for_select([["Buy", "Buy"], ["Sell", "Sell"]], default_label),
                 {},
                 { class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container" } %>
-          <p class="text-xs text-secondary"><%= t(".trade_type_hint") %></p>
+          <p class="text-xs text-secondary">Buy or Sell shares of a security</p>
         </div>
 
         <%# Only show exchange field when no provider - combobox selections already include exchange %>
         <% unless Security.providers.any? %>
           <div class="space-y-1">
-            <%= f.label :exchange_operating_mic, t(".exchange_label"), class: "font-medium text-sm text-primary block" %>
+            <%= f.label :exchange_operating_mic, "Exchange (Optional)", class: "font-medium text-sm text-primary block" %>
             <%= f.text_field :exchange_operating_mic,
-                  placeholder: t(".exchange_placeholder"),
+                  placeholder: "XNAS",
                   class: "form-field__input border border-secondary rounded-lg px-3 py-2 w-full text-primary bg-container",
                   pattern: "[A-Z]{4}",
-                  title: t(".exchange_hint") %>
-            <p class="text-xs text-secondary"><%= t(".exchange_hint") %></p>
+                  title: "Leave blank to auto-detect" %>
+            <p class="text-xs text-secondary">Leave blank to auto-detect</p>
           </div>
         <% end %>
       </div>
 
       <div class="flex justify-end gap-3 pt-4 border-t border-primary">
         <%= render DS::Button.new(
-          text: t(".cancel"),
+          text: "Cancel",
           variant: "outline",
           type: "button",
           data: { action: "DS--dialog#close" }
         ) %>
         <%= render DS::Button.new(
-          text: t(".submit"),
+          text: "Convert to Trade",
           variant: "primary",
           type: "submit"
         ) %>

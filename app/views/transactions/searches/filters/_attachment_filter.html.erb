@@ -11,7 +11,7 @@
                              },
                              status,
                              nil %>
-      <%= form.label :attachment_status, t(".#{status}"), value: status, class: "text-sm text-primary" %>
+      <%= form.label :attachment_status, "#{status.humanize} attachment", value: status, class: "text-sm text-primary" %>
     </div>
   <% end %>
 </div>

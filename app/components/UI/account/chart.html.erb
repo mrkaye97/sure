@@ -32,7 +32,7 @@
             <%= hidden_field_tag name, value, id: nil %>
           <% end %>
           <%= form.select :chart_view,
-            [[t("UI.account.chart.views.total_value"), "balance"], [t("UI.account.chart.views.holdings"), "holdings_balance"], [t("UI.account.chart.views.cash"), "cash_balance"], [t("UI.account.chart.views.gains"), "gains"]],
+            [["Total value", "balance"], ["Holdings", "holdings_balance"], ["Cash", "cash_balance"], ["Gains / ROI", "gains"]],
             { selected: view },
             class: "bg-container border border-secondary rounded-lg text-sm pr-7 cursor-pointer text-primary focus:outline-hidden focus:ring-0",
             autocomplete: "off",
@@ -63,20 +63,20 @@
       <div class="@container px-4 mb-2">
         <div class="grid grid-cols-1 gap-2 wrap-anywhere @lg:grid-cols-2">
           <% if loan_projected_payoff_date %>
-            <%= render "accounts/summary_card", title: t("UI.account.chart.loan.projected_payoff"), content: capture { %>
-              <%= I18n.l(loan_projected_payoff_date, format: :long) %>
+            <%= render "accounts/summary_card", title: "Projected payoff", content: capture { %>
+              <%= loan_projected_payoff_date.strftime("%B %d, %Y") %>
               <span class="block text-xs text-secondary mt-1"><%= loan_schedule_comparison %></span>
             <% } %>
-            <%= render "accounts/summary_card", title: t("UI.account.chart.loan.interest_saved"), content: capture { %>
+            <%= render "accounts/summary_card", title: "Interest saved", content: capture { %>
               <%= loan_interest_saved_money.format %>
             <% } %>
             <%# The basis of the comparison, beside the figures it governs: the
                 schedule's dates are anniversaries of origination, not the
                 lender's posting dates, so a payment posted before its date
                 reads as ahead until that date and one posted after as behind. %>
-            <p class="col-span-full text-xs text-secondary"><%= t("UI.account.chart.loan.projection_basis") %></p>
+            <p class="col-span-full text-xs text-secondary">Compares today's recorded balance with the schedule's balance on the same day. A payment posted before its scheduled date reads as ahead until that date; one posted after reads as behind.</p>
           <% elsif loan_projection_not_converged? %>
-            <p class="col-span-full text-sm text-secondary"><%= t("UI.account.chart.loan.not_converged", balloon: loan_balloon_money.format) %></p>
+            <p class="col-span-full text-sm text-secondary">On the current repayment this balance is not paid off by the original maturity; <%= loan_balloon_money.format %> would still be owed.</p>
           <% end %>
         </div>
       </div>
@@ -91,7 +91,7 @@
              data-loan-payoff-chart-data-value="<%= loan_chart.to_json %>"></div>
       </div>
 
-      <ul class="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-2 pb-4 text-xs text-secondary" aria-label="<%= t("UI.account.chart.loan.legend") %>">
+      <ul class="flex flex-wrap gap-x-4 gap-y-1 px-4 pt-2 pb-4 text-xs text-secondary" aria-label="Chart series">
         <% loan_legend.each do |key, style| %>
           <%= legend_line_item(loan_chart[:labels][key.to_sym], colour: "var(#{style[:token]})", dashed: style[:dashed]) %>
         <% end %>
@@ -120,24 +120,24 @@
           data-time-series-chart-data-value="<%= chart_data_json %>"></div>
         <% else %>
           <div class="w-full h-full flex items-center justify-center">
-            <p class="text-secondary text-sm"><%= t("UI.account.chart.no_data_available") %></p>
+            <p class="text-secondary text-sm">No data available</p>
           </div>
         <% end %>
       </div>
 
       <% if series.values.many? && card_limit_reference %>
-        <ul class="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-4 text-xs text-secondary" aria-label="<%= t("UI.account.chart.credit_card.legend") %>">
-          <%= legend_line_item(t("UI.account.chart.credit_card.balance"), colour: trend.color) %>
-          <%= legend_line_item(t("UI.account.chart.credit_card.credit_limit"), colour: "var(#{CARD_LIMIT_TOKEN})") %>
+        <ul class="flex flex-wrap gap-x-4 gap-y-1 px-4 pb-4 text-xs text-secondary" aria-label="Chart series">
+          <%= legend_line_item("Balance", colour: trend.color) %>
+          <%= legend_line_item("Credit limit", colour: "var(#{CARD_LIMIT_TOKEN})") %>
           <% if card_limit_reference[:tinted] %>
-            <%= legend_swatch_item(t("UI.account.chart.credit_card.near_limit", share: card_limit_alert_percentage), style: card_limit_band_swatch_style) %>
+            <%= legend_swatch_item("#{card_limit_alert_percentage} or more of the limit", style: card_limit_band_swatch_style) %>
           <% end %>
         </ul>
       <% end %>
 
       <% if show_net_contributions_legend? %>
         <div class="px-4 pb-4 space-y-1" data-net-contributions-legend>
-          <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary" aria-label="<%= t("UI.account.chart.net_contributions.legend") %>">
+          <ul class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-secondary" aria-label="Chart series">
             <% net_contributions_legend.each do |item| %>
               <li class="flex items-center gap-1.5">
                 <%= tag.span class: "inline-block w-4 h-0 border-t-2 #{item[:swatch_class]}", style: (item[:color] && "border-color: #{item[:color]};"), aria: { hidden: true } %>
@@ -146,7 +146,7 @@
             <% end %>
           </ul>
           <% if net_contributions_incomplete? %>
-            <p class="text-xs text-secondary" data-net-contributions-incomplete><%= t("UI.account.chart.net_contributions.incomplete") %></p>
+            <p class="text-xs text-secondary" data-net-contributions-incomplete>Net contributions may be incomplete: a deposit or withdrawal could not be valued.</p>
           <% end %>
         </div>
       <% end %>

@@ -13,12 +13,12 @@ class Category < ApplicationRecord
   belongs_to :parent, class_name: "Category", optional: true
 
   # Set by .uncategorized so #filter_value can identify the synthetic instance
-  # without a locale-sensitive name comparison. Not a DB column.
+  # without a name comparison. Not a DB column.
   attr_writer :synthetic_uncategorized
 
-  # Stable, non-localized filter value for the synthetic "Uncategorized" option.
-  # Using an opaque sentinel (rather than the translated display name) means a real
-  # category can never collide with it, regardless of name or locale.
+  # Stable filter value for the synthetic "Uncategorized" option.
+  # Using an opaque sentinel (rather than the display name) means a real
+  # category can never collide with it.
   UNCATEGORIZED_FILTER_VALUE = "__uncategorized__"
 
   validates :name, :color, :lucide_icon, :family, presence: true
@@ -46,7 +46,7 @@ class Category < ApplicationRecord
       .order(:name, :id)
   }
   scope :roots, -> { where(parent_id: nil) }
-  scope :fees, -> { where(name: I18n.t(FEES_NAME_KEY)) }
+  scope :fees, -> { where(name: FEES_NAME) }
   # Legacy scopes - classification removed; these now return all categories
   scope :incomes, -> { all }
   scope :expenses, -> { all }
@@ -108,34 +108,10 @@ class Category < ApplicationRecord
     /ticket/                                                       => "ticket"
   }.freeze
 
-  # Category name keys for i18n
-  UNCATEGORIZED_NAME_KEY = "models.category.uncategorized"
-  OTHER_INVESTMENTS_NAME_KEY = "models.category.other_investments"
-  INVESTMENT_CONTRIBUTIONS_NAME_KEY = "models.category.investment_contributions"
-  FEES_NAME_KEY = "models.category.defaults.fees"
-  DEFAULT_CATEGORY_TRANSLATION_KEYS = %w[
-    income
-    food_and_drink
-    groceries
-    shopping
-    transportation
-    travel
-    entertainment
-    healthcare
-    personal_care
-    home_improvement
-    mortgage_rent
-    utilities
-    subscriptions
-    insurance
-    sports_and_fitness
-    gifts_and_donations
-    taxes
-    loan_payments
-    services
-    fees
-    savings_and_investments
-  ].freeze
+  UNCATEGORIZED_NAME = "Uncategorized"
+  OTHER_INVESTMENTS_NAME = "Other Investments"
+  INVESTMENT_CONTRIBUTIONS_NAME = "Investment Contributions"
+  FEES_NAME = "Fees"
 
   class Group
     attr_reader :category, :subcategories
@@ -244,7 +220,7 @@ class Category < ApplicationRecord
 
     def uncategorized
       new(
-        name: I18n.t(UNCATEGORIZED_NAME_KEY),
+        name: UNCATEGORIZED_NAME,
         color: UNCATEGORIZED_COLOR,
         lucide_icon: "circle-dashed"
       ).tap { |category| category.synthetic_uncategorized = true }
@@ -252,7 +228,7 @@ class Category < ApplicationRecord
 
     def other_investments
       new(
-        name: I18n.t(OTHER_INVESTMENTS_NAME_KEY),
+        name: OTHER_INVESTMENTS_NAME,
         color: OTHER_INVESTMENTS_COLOR,
         lucide_icon: "trending-up"
       )
@@ -260,43 +236,43 @@ class Category < ApplicationRecord
 
     # Helper to get the name for uncategorized
     def uncategorized_name
-      I18n.t(UNCATEGORIZED_NAME_KEY)
+      UNCATEGORIZED_NAME
     end
 
     # Helper to get the name for other investments
     def other_investments_name
-      I18n.t(OTHER_INVESTMENTS_NAME_KEY)
+      OTHER_INVESTMENTS_NAME
     end
 
     # Helper to get the name for investment contributions
     def investment_contributions_name
-      I18n.t(INVESTMENT_CONTRIBUTIONS_NAME_KEY)
+      INVESTMENT_CONTRIBUTIONS_NAME
     end
 
     private
       def default_categories
         [
-          [ I18n.t("models.category.defaults.income"),                "#22c55e", "circle-dollar-sign" ],
-          [ I18n.t("models.category.defaults.food_and_drink"),        "#f97316", "utensils" ],
-          [ I18n.t("models.category.defaults.groceries"),             "#407706", "shopping-bag" ],
-          [ I18n.t("models.category.defaults.shopping"),              "#3b82f6", "shopping-cart" ],
-          [ I18n.t("models.category.defaults.transportation"),        "#0ea5e9", "bus" ],
-          [ I18n.t("models.category.defaults.travel"),                "#2563eb", "plane" ],
-          [ I18n.t("models.category.defaults.entertainment"),         "#a855f7", "drama" ],
-          [ I18n.t("models.category.defaults.healthcare"),            "#4da568", "pill" ],
-          [ I18n.t("models.category.defaults.personal_care"),         "#14b8a6", "scissors" ],
-          [ I18n.t("models.category.defaults.home_improvement"),      "#d97706", "hammer" ],
-          [ I18n.t("models.category.defaults.mortgage_rent"),         "#b45309", "home" ],
-          [ I18n.t("models.category.defaults.utilities"),             "#eab308", "lightbulb" ],
-          [ I18n.t("models.category.defaults.subscriptions"),         "#6366f1", "wifi" ],
-          [ I18n.t("models.category.defaults.insurance"),             "#0284c7", "shield" ],
-          [ I18n.t("models.category.defaults.sports_and_fitness"),    "#10b981", "dumbbell" ],
-          [ I18n.t("models.category.defaults.gifts_and_donations"),   "#61c9ea", "hand-helping" ],
-          [ I18n.t("models.category.defaults.taxes"),                 "#dc2626", "landmark" ],
-          [ I18n.t("models.category.defaults.loan_payments"),         "#e11d48", "credit-card" ],
-          [ I18n.t("models.category.defaults.services"),              "#7c3aed", "briefcase" ],
-          [ I18n.t("models.category.defaults.fees"),                  "#6b7280", "receipt" ],
-          [ I18n.t("models.category.defaults.savings_and_investments"), "#059669", "piggy-bank" ],
+          [ "Income",                "#22c55e", "circle-dollar-sign" ],
+          [ "Food & Drink",        "#f97316", "utensils" ],
+          [ "Groceries",             "#407706", "shopping-bag" ],
+          [ "Shopping",              "#3b82f6", "shopping-cart" ],
+          [ "Transportation",        "#0ea5e9", "bus" ],
+          [ "Travel",                "#2563eb", "plane" ],
+          [ "Entertainment",         "#a855f7", "drama" ],
+          [ "Healthcare",            "#4da568", "pill" ],
+          [ "Personal Care",         "#14b8a6", "scissors" ],
+          [ "Home Improvement",      "#d97706", "hammer" ],
+          [ "Mortgage / Rent",         "#b45309", "home" ],
+          [ "Utilities",             "#eab308", "lightbulb" ],
+          [ "Subscriptions",         "#6366f1", "wifi" ],
+          [ "Insurance",             "#0284c7", "shield" ],
+          [ "Sports & Fitness",    "#10b981", "dumbbell" ],
+          [ "Gifts & Donations",   "#61c9ea", "hand-helping" ],
+          [ "Taxes",                 "#dc2626", "landmark" ],
+          [ "Loan Payments",         "#e11d48", "credit-card" ],
+          [ "Services",              "#7c3aed", "briefcase" ],
+          [ "Fees",                  "#6b7280", "receipt" ],
+          [ "Savings & Investments", "#059669", "piggy-bank" ],
           [ investment_contributions_name,                       "#0d9488", "trending-up" ]
         ]
       end
@@ -342,24 +318,19 @@ class Category < ApplicationRecord
 
   # Predicate: is this the synthetic "Uncategorized" category?
   def uncategorized?
-    !persisted? && name == I18n.t(UNCATEGORIZED_NAME_KEY)
+    !persisted? && name == UNCATEGORIZED_NAME
   end
 
   # The value the transactions-filter checkbox submits for this category: the
   # persisted name for a real category, or the stable sentinel for the
   # synthetic "Uncategorized" pseudo-category returned by .uncategorized.
-  #
-  # Uses the explicit synthetic_uncategorized marker set by .uncategorized, not
-  # uncategorized? -- that predicate compares name against I18n.t in the *current*
-  # locale, so it would give the wrong answer if the instance were built under one
-  # locale and read under another.
   def filter_value
     @synthetic_uncategorized ? UNCATEGORIZED_FILTER_VALUE : name
   end
 
   # Predicate: is this the synthetic "Other Investments" category?
   def other_investments?
-    !persisted? && name == I18n.t(OTHER_INVESTMENTS_NAME_KEY)
+    !persisted? && name == OTHER_INVESTMENTS_NAME
   end
 
   # Predicate: is this any synthetic (non-persisted) category?

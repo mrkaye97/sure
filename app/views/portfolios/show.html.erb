@@ -4,10 +4,10 @@
 <% header = capture do %>
   <header>
     <div class="flex items-center gap-2">
-      <h1 class="text-2xl font-semibold text-primary"><%= t(".title") %></h1>
-      <%= render DS::Pill.new(label: t("shared.preview"), size: :md) %>
+      <h1 class="text-2xl font-semibold text-primary">Portfolio</h1>
+      <%= render DS::Pill.new(label: "Preview", size: :md) %>
     </div>
-    <p class="text-sm text-secondary mt-1"><%= t(".subtitle") %></p>
+    <p class="text-sm text-secondary mt-1">What you hold across your investment accounts, and what each account is worth.</p>
   </header>
 <% end %>
 
@@ -36,7 +36,7 @@
             namespace: "portfolio",
             url: update_preferences_portfolio_path,
             collapse_url: update_preferences_portfolio_path,
-            i18n_scope: "portfolios.show" %>
+            sections_label: "Portfolio sections" %>
     <% end %>
   <% end %>
 </div>

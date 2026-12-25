@@ -10,7 +10,7 @@
         </p>
         <%= render partial: "shared/trend_change", locals: { trend: series.trend, comparison_label: period.comparison_label } %>
       <% else %>
-        <p class="text-sm text-secondary"><%= t(".data_not_available") %></p>
+        <p class="text-sm text-secondary">Data not available for the selected period</p>
       <% end %>
     </div>
   </div>
@@ -26,7 +26,7 @@
     draggable="false"></div>
   <% else %>
     <div class="w-full h-full flex items-center justify-center">
-      <p class="text-secondary text-sm"><%= t(".data_not_available") %></p>
+      <p class="text-secondary text-sm">Data not available for the selected period</p>
     </div>
   <% end %>
 

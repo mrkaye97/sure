@@ -42,10 +42,10 @@ class CategoriesController < ApplicationController
       redirect_target_url = request.referer || categories_path
 
       respond_to do |format|
-        format.html { redirect_back_or_to categories_path, notice: t(".success") }
+        format.html { redirect_back_or_to categories_path, notice: "Category created successfully" }
 
         format.turbo_stream do
-          flash[:notice] = t(".success")
+          flash[:notice] = "Category created successfully"
           render turbo_stream: turbo_stream.action(:redirect, redirect_target_url)
         end
 
@@ -76,11 +76,11 @@ class CategoriesController < ApplicationController
 
   def update
     if @category.update(category_params)
-      flash[:notice] = t(".success")
+      flash[:notice] = "Category updated successfully"
 
       redirect_target_url = request.referer || categories_path
       respond_to do |format|
-        format.html { redirect_back_or_to categories_path, notice: t(".success") }
+        format.html { redirect_back_or_to categories_path, notice: "Category updated successfully" }
         format.turbo_stream { render turbo_stream: turbo_stream.action(:redirect, redirect_target_url) }
       end
     else
@@ -91,18 +91,18 @@ class CategoriesController < ApplicationController
   def destroy
     @category.destroy
 
-    redirect_back_or_to categories_path, notice: t(".success")
+    redirect_back_or_to categories_path, notice: "Category deleted successfully"
   end
 
   def destroy_all
     Current.family.categories.destroy_all
-    redirect_back_or_to categories_path, notice: t(".success")
+    redirect_back_or_to categories_path, notice: "All categories deleted"
   end
 
   def bootstrap
     Current.family.categories.bootstrap!
 
-    redirect_back_or_to categories_path, notice: t(".success")
+    redirect_back_or_to categories_path, notice: "Default categories created successfully"
   end
 
   def toggle_lock
@@ -114,26 +114,26 @@ class CategoriesController < ApplicationController
 
     Current.family.update!(categories_locked: locked)
 
-    redirect_back_or_to categories_path, notice: locked ? t(".locked") : t(".unlocked")
+    redirect_back_or_to categories_path, notice: locked ? "Categories locked" : "Categories unlocked"
   end
 
   def perform_merge
     permitted_params = category_merge_params
 
     if permitted_params[:target_id].present? && Array(permitted_params[:source_ids]).include?(permitted_params[:target_id])
-      return redirect_to merge_categories_path, alert: t(".target_selected_as_source")
+      return redirect_to merge_categories_path, alert: "Choose different categories for the target and sources."
     end
 
     target = Current.family.categories.find_by(id: permitted_params[:target_id])
-    return redirect_to merge_categories_path, alert: t(".target_not_found") unless target
+    return redirect_to merge_categories_path, alert: "Target category not found" unless target
 
     sources = Current.family.categories.where(id: permitted_params[:source_ids])
-    return redirect_to merge_categories_path, alert: t(".invalid_categories") unless sources.any?
+    return redirect_to merge_categories_path, alert: "Invalid categories selected" unless sources.any?
 
     merger = Category::Merger.new(family: Current.family, target_category: target, source_categories: sources)
-    return redirect_to merge_categories_path, alert: t(".no_categories_selected") unless merger.merge!
+    return redirect_to merge_categories_path, alert: "No categories selected to merge" unless merger.merge!
 
-    redirect_to categories_path, notice: t(".success", count: merger.merged_count)
+    redirect_to categories_path, notice: "Successfully merged #{merger.merged_count} #{"category".pluralize(merger.merged_count)}"
   rescue Category::Merger::UnauthorizedCategoryError => e
     redirect_to merge_categories_path, alert: e.message
   rescue ActiveRecord::RecordInvalid, ActiveRecord::RecordNotDestroyed => e
@@ -158,9 +158,9 @@ class CategoriesController < ApplicationController
 
     def categories_locked_message
       if Current.user.admin?
-        t("categories.locked")
+        "Categories are locked. Unlock them to add a new category."
       else
-        t("categories.index.locked_message")
+        "Category creation is locked. Imports and bank syncs can still add categories."
       end
     end
 

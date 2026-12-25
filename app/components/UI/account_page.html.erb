@@ -13,7 +13,7 @@
     <% if (fx_coverage_start = fx_coverage_start_date).present? %>
       <div class="px-3">
         <%= render DS::Alert.new(
-          message: t("accounts.show.limited_fx_history_warning", date: l(fx_coverage_start, format: :long)),
+          message: "Exchange rate history is only available from #{fx_coverage_start.strftime("%B %d, %Y")} onwards. Transactions before this date use approximate currency conversions — this can happen when the FX provider only offers a limited historical window.",
           variant: :warning
         ) %>
       </div>
@@ -28,7 +28,7 @@
               page sideways. %>
           <% tabs_container.with_nav(classes: "w-max max-w-full overflow-x-auto") do |nav| %>
             <% tabs.each do |tab| %>
-              <% nav.with_btn(id: tab, label: t("accounts.show.tabs.#{tab}", default: tab.to_s.humanize), classes: "px-6 whitespace-nowrap") %>
+              <% nav.with_btn(id: tab, label: tab.to_s.humanize, classes: "px-6 whitespace-nowrap") %>
             <% end %>
           <% end %>
 

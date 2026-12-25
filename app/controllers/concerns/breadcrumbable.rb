@@ -1,6 +1,29 @@
 module Breadcrumbable
   extend ActiveSupport::Concern
 
+  # Controllers whose page name is not their titleized controller name.
+  PAGE_NAMES = {
+    "appearances" => "Appearance",
+    "budget_categories" => "Budget categories",
+    "credit_cards" => "Credit cards",
+    "depositories" => "Cash accounts",
+    "family_exports" => "Exports",
+    "family_merchants" => "Merchants",
+    "hostings" => "Self-Hosting",
+    "onboardings" => "Onboarding",
+    "other_assets" => "Other assets",
+    "other_liabilities" => "Other liabilities",
+    "pending_duplicate_merges" => "Duplicate review",
+    "plaid_items" => "Plaid",
+    "profiles" => "Profile Info",
+    "recurring_transactions" => "Recurring",
+    "registrations" => "Sign up",
+    "sessions" => "Sign in",
+    "splits" => "Split",
+    "subscriptions" => "Subscription",
+    "transfer_matches" => "Transfer matches"
+  }.freeze
+
   included do
     helper_method :breadcrumbs
   end
@@ -13,8 +36,8 @@ module Breadcrumbable
 
     def default_breadcrumbs
       [
-        [ I18n.t("breadcrumbs.home"), root_path ],
-        [ I18n.t("breadcrumbs.#{controller_name}", default: controller_name.titleize), nil ]
+        [ "Home", root_path ],
+        [ PAGE_NAMES.fetch(controller_name) { controller_name.titleize }, nil ]
       ]
     end
 
@@ -22,8 +45,8 @@ module Breadcrumbable
     # Preview users reach them through /plan, so their trail starts
     # Home > Plan; without the flag it's the plain Home prefix.
     def plan_breadcrumb_prefix
-      prefix = [ [ I18n.t("breadcrumbs.home"), root_path ] ]
-      prefix << [ I18n.t("breadcrumbs.plan"), plan_path ] if preview_features_enabled?
+      prefix = [ [ "Home", root_path ] ]
+      prefix << [ "Plan", plan_path ] if preview_features_enabled?
       prefix
     end
 end

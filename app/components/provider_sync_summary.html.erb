@@ -2,11 +2,11 @@
   <summary class="flex items-center justify-between gap-2 p-3 cursor-pointer">
     <div class="flex items-center gap-2">
       <%= helpers.icon "chevron-right", class: "group-open:transform group-open:rotate-90" %>
-      <span class="text-sm text-primary font-medium"><%= t("provider_sync_summary.title") %></span>
+      <span class="text-sm text-primary font-medium">Sync summary</span>
     </div>
     <div class="flex items-center gap-2 text-xs text-secondary">
       <% if last_synced_at %>
-        <span><%= t("provider_sync_summary.last_sync", time_ago: last_synced_ago) %></span>
+        <span>Last sync: <%= last_synced_ago %> ago</span>
       <% end %>
     </div>
   </summary>
@@ -15,13 +15,13 @@
     <%# Accounts section - shown if we have account stats the viewer may see %>
     <% if show_account_counts && (total_accounts > 0 || stats.key?("total_accounts")) %>
       <div>
-        <h4 class="text-primary font-medium mb-1"><%= t("provider_sync_summary.accounts.title") %></h4>
+        <h4 class="text-primary font-medium mb-1">Accounts</h4>
         <div class="flex items-center gap-3 flex-wrap">
-          <span><%= t("provider_sync_summary.accounts.total", count: total_accounts) %></span>
-          <span><%= t("provider_sync_summary.accounts.linked", count: linked_accounts) %></span>
-          <span><%= t("provider_sync_summary.accounts.unlinked", count: unlinked_accounts) %></span>
+          <span>Total: <%= total_accounts %></span>
+          <span>Linked: <%= linked_accounts %></span>
+          <span>Unlinked: <%= unlinked_accounts %></span>
           <% if institutions_count.present? %>
-            <span><%= t("provider_sync_summary.accounts.institutions", count: institutions_count) %></span>
+            <span>Institutions: <%= institutions_count %></span>
           <% end %>
         </div>
       </div>
@@ -30,18 +30,18 @@
     <%# Transactions section - shown if provider collects transaction stats %>
     <% if has_transaction_stats? || activities_pending? %>
       <div>
-        <h4 class="text-primary font-medium mb-1"><%= t("provider_sync_summary.transactions.title") %></h4>
+        <h4 class="text-primary font-medium mb-1">Transactions</h4>
         <% if activities_pending? && !has_transaction_stats? %>
           <div class="flex items-center gap-2">
             <%= helpers.icon "loader-circle", size: "sm", class: "animate-spin text-secondary" %>
-            <span class="text-secondary"><%= t("provider_sync_summary.transactions.fetching") %></span>
+            <span class="text-secondary">Fetching from brokerage...</span>
           </div>
         <% else %>
           <div class="flex items-center gap-3 flex-wrap">
-            <span><%= t("provider_sync_summary.transactions.seen", count: tx_seen) %></span>
-            <span><%= t("provider_sync_summary.transactions.imported", count: tx_imported) %></span>
-            <span><%= t("provider_sync_summary.transactions.updated", count: tx_updated) %></span>
-            <span><%= t("provider_sync_summary.transactions.skipped", count: tx_skipped) %></span>
+            <span>Seen: <%= tx_seen %></span>
+            <span>Imported: <%= tx_imported %></span>
+            <span>Updated: <%= tx_updated %></span>
+            <span>Skipped: <%= tx_skipped %></span>
           </div>
         <% end %>
 
@@ -50,24 +50,24 @@
           <div class="mt-2">
             <div class="flex items-center gap-1">
               <%= helpers.icon "shield-check", size: "sm" %>
-              <span class="text-secondary"><%= t("provider_sync_summary.transactions.protected", count: tx_skipped) %></span>
+              <span class="text-secondary"><%= tx_skipped %> <%= "entry".pluralize(tx_skipped) %> protected (not overwritten)</span>
             </div>
             <% if skip_summary.any? %>
               <div class="text-xs text-secondary mt-1">
                 <% skip_summary.each do |reason, count| %>
-                  <span class="mr-2"><%= t("provider_sync_summary.skip_reasons.#{reason}", default: reason.humanize) %>: <%= count %></span>
+                  <span class="mr-2"><%= skip_reason_label(reason) %>: <%= count %></span>
                 <% end %>
               </div>
             <% end %>
             <% if skip_details.any? %>
               <details class="mt-1">
                 <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                  <%= t("provider_sync_summary.transactions.view_protected") %>
+                  View protected entries
                 </summary>
                 <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                   <% skip_details.each do |detail| %>
                     <p class="text-xs text-secondary">
-                      <%= detail["name"] %> (<%= t("provider_sync_summary.skip_reasons.#{detail["reason"]}", default: detail["reason"].humanize) %>)
+                      <%= detail["name"] %> (<%= skip_reason_label(detail["reason"]) %>)
                     </p>
                   <% end %>
                 </div>
@@ -81,9 +81,9 @@
     <%# Holdings section - shown if provider collects holdings stats %>
     <% if has_holdings_stats? %>
       <div>
-        <h4 class="text-primary font-medium mb-1"><%= t("provider_sync_summary.holdings.title") %></h4>
+        <h4 class="text-primary font-medium mb-1">Holdings</h4>
         <div class="flex items-center gap-3">
-          <span><%= t("provider_sync_summary.holdings.#{holdings_label_key}", count: holdings_count) %></span>
+          <span><%= stats.key?("holdings_processed") ? "Processed" : "Found" %>: <%= holdings_count %></span>
         </div>
       </div>
     <% end %>
@@ -91,17 +91,17 @@
     <%# Trades section - shown if provider collects trades stats (investment activities) %>
     <% if has_trades_stats? || activities_pending? %>
       <div>
-        <h4 class="text-primary font-medium mb-1"><%= t("provider_sync_summary.trades.title") %></h4>
+        <h4 class="text-primary font-medium mb-1">Trades</h4>
         <% if activities_pending? && !has_trades_stats? %>
           <div class="flex items-center gap-2">
             <%= helpers.icon "loader-circle", size: "sm", class: "animate-spin text-secondary" %>
-            <span class="text-secondary"><%= t("provider_sync_summary.trades.fetching") %></span>
+            <span class="text-secondary">Fetching activities from brokerage...</span>
           </div>
         <% else %>
           <div class="flex items-center gap-3 flex-wrap">
-            <span><%= t("provider_sync_summary.trades.imported", count: trades_imported) %></span>
+            <span>Imported: <%= trades_imported %></span>
             <% if trades_skipped > 0 %>
-              <span><%= t("provider_sync_summary.trades.skipped", count: trades_skipped) %></span>
+              <span>Skipped: <%= trades_skipped %></span>
             <% end %>
           </div>
         <% end %>
@@ -111,19 +111,19 @@
     <%# Health section - its figures only for a viewer who may see the counts %>
     <% if show_account_counts || rate_limited? || has_errors? %>
     <div>
-      <h4 class="text-primary font-medium mb-1"><%= t("provider_sync_summary.health.title") %></h4>
+      <h4 class="text-primary font-medium mb-1">Health</h4>
       <div class="flex flex-col gap-1">
         <div class="flex items-center gap-3 flex-wrap">
           <% if rate_limited? %>
             <span class="text-warning">
-              <%= t("provider_sync_summary.health.rate_limited", time_ago: rate_limited_ago || t("provider_sync_summary.health.recently")) %>
+              Rate limited <%= rate_limited_ago || "recently" %>
             </span>
           <% end %>
           <% if has_errors? %>
-            <span class="text-destructive"><%= t("provider_sync_summary.health.errors", count: total_errors) %></span>
+            <span class="text-destructive">Errors: <%= total_errors %></span>
             <% if error_details.any? %>
               <details class="mt-1">
-                <summary class="text-xs cursor-pointer text-secondary hover:text-primary"><%= t("provider_sync_summary.health.view_error_details") %></summary>
+                <summary class="text-xs cursor-pointer text-secondary hover:text-primary">View error details</summary>
                 <div class="mt-1 pl-2 border-l-2 border-destructive-subtle space-y-1">
                   <% error_details.each do |detail| %>
                     <p class="text-xs text-destructive">
@@ -134,9 +134,9 @@
               </details>
             <% end %>
           <% elsif show_account_counts && import_started? %>
-            <span class="text-success"><%= t("provider_sync_summary.health.errors", count: 0) %></span>
+            <span class="text-success">Errors: <%= 0 %></span>
           <% elsif show_account_counts %>
-            <span><%= t("provider_sync_summary.health.errors", count: 0) %></span>
+            <span>Errors: <%= 0 %></span>
           <% end %>
         </div>
 
@@ -145,12 +145,12 @@
           <div class="mt-1">
             <div class="flex items-center gap-1">
               <%= helpers.icon "check-circle", size: "sm", color: "success" %>
-              <span class="text-success"><%= t("provider_sync_summary.health.pending_reconciled", count: pending_reconciled) %></span>
+              <span class="text-success"><%= pending_reconciled %> duplicate pending <%= "transaction".pluralize(pending_reconciled) %> reconciled</span>
             </div>
             <% if pending_reconciled_details.any? %>
               <details class="mt-1">
                 <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                  <%= t("provider_sync_summary.health.view_reconciled") %>
+                  View reconciled transactions
                 </summary>
                 <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                   <% pending_reconciled_details.each do |detail| %>
@@ -169,12 +169,12 @@
           <div class="mt-1">
             <div class="flex items-center gap-1">
               <%= helpers.icon "alert-triangle", size: "sm", color: "warning" %>
-              <span class="text-warning"><%= t("provider_sync_summary.health.duplicate_suggestions", count: duplicate_suggestions_created) %></span>
+              <span class="text-warning"><%= duplicate_suggestions_created == 1 ? "#{duplicate_suggestions_created} possible duplicate needs review" : "#{duplicate_suggestions_created} possible duplicates need review" %></span>
             </div>
             <% if duplicate_suggestions_details.any? %>
               <details class="mt-1">
                 <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                  <%= t("provider_sync_summary.health.view_duplicate_suggestions") %>
+                  View suggested duplicates
                 </summary>
                 <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                   <% duplicate_suggestions_details.each do |detail| %>
@@ -193,17 +193,17 @@
           <div class="mt-1">
             <div class="flex items-center gap-1">
               <%= helpers.icon "clock", size: "sm", color: "warning" %>
-              <span class="text-warning"><%= t("provider_sync_summary.health.stale_pending", count: stale_pending_excluded) %></span>
+              <span class="text-warning"><%= stale_pending_excluded %> stale pending <%= "transaction".pluralize(stale_pending_excluded) %> (excluded from budgets)</span>
             </div>
             <% if stale_pending_details.any? %>
               <details class="mt-1">
                 <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                  <%= t("provider_sync_summary.health.view_stale_pending") %>
+                  View affected accounts
                 </summary>
                 <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                   <% stale_pending_details.each do |detail| %>
                     <p class="text-xs text-warning">
-                      <%= detail["account_name"] %>: <%= t("provider_sync_summary.health.stale_pending_count", count: detail["count"]) %>
+                      <%= detail["account_name"] %>: <%= detail["count"] %> <%= "transaction".pluralize(detail["count"]) %>
                     </p>
                   <% end %>
                 </div>
@@ -217,17 +217,17 @@
           <div class="mt-1">
             <div class="flex items-center gap-1">
               <%= helpers.icon "help-circle", size: "sm" %>
-              <span class="text-secondary"><%= t("provider_sync_summary.health.stale_unmatched", count: stale_unmatched_pending) %></span>
+              <span class="text-secondary"><%= stale_unmatched_pending == 1 ? "#{stale_unmatched_pending} pending transaction needs manual review" : "#{stale_unmatched_pending} pending transactions need manual review" %></span>
             </div>
             <% if stale_unmatched_details.any? %>
               <details class="mt-1">
                 <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                  <%= t("provider_sync_summary.health.view_stale_unmatched") %>
+                  View transactions needing review
                 </summary>
                 <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                   <% stale_unmatched_details.each do |detail| %>
                     <p class="text-xs text-secondary">
-                      <%= detail["account_name"] %>: <%= t("provider_sync_summary.health.stale_unmatched_count", count: detail["count"]) %>
+                      <%= detail["account_name"] %>: <%= detail["count"] %> <%= "transaction".pluralize(detail["count"]) %>
                     </p>
                   <% end %>
                 </div>
@@ -242,13 +242,13 @@
             <% if data_warnings > 0 %>
               <div class="flex items-center gap-1">
                 <%= helpers.icon "alert-triangle", size: "sm", color: "warning" %>
-                <span class="text-warning"><%= t("provider_sync_summary.health.data_warnings", count: data_warnings) %></span>
+                <span class="text-warning">Data warnings: <%= data_warnings %></span>
               </div>
             <% end %>
             <% if notices > 0 %>
               <div class="flex items-center gap-1">
                 <%= helpers.icon "info", size: "sm" %>
-                <span><%= t("provider_sync_summary.health.notices", count: notices) %></span>
+                <span>Notices: <%= notices %></span>
               </div>
             <% end %>
           </div>
@@ -256,7 +256,7 @@
           <% if data_quality_details.any? %>
             <details class="mt-2">
               <summary class="text-xs cursor-pointer text-secondary hover:text-primary">
-                <%= t("provider_sync_summary.health.view_data_quality") %>
+                View data quality details
               </summary>
               <div class="mt-1 pl-2 border-l-2 border-surface-inset space-y-1">
                 <% data_quality_details.each do |detail| %>

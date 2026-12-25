@@ -1,7 +1,7 @@
 <%= turbo_frame_tag dom_id(@account, "holdings") do %>
   <div class="bg-container space-y-4 px-3 py-4 lg:p-4 rounded-xl shadow-border-xs">
     <div class="flex items-center justify-between">
-      <%= tag.h2 t(".holdings"), class: "font-medium text-lg" %>
+      <%= tag.h2 "Holdings", class: "font-medium text-lg" %>
       <%= link_to new_trade_path(account_id: @account.id),
                   id: dom_id(@account, "new_trade"),
                   data: { turbo_frame: :modal },
@@ -9,18 +9,18 @@
         <span class="text-primary">
           <%= icon("plus", color: "current") %>
         </span>
-        <%= tag.span t(".new_holding"), class: "text-sm" %>
+        <%= tag.span "New activity", class: "text-sm" %>
       <% end %>
     </div>
 
     <div class="bg-container-inset rounded-xl p-1 overflow-x-auto">
       <div class="w-max lg:w-full">
         <div class="grid grid-cols-12 items-center uppercase text-xs font-medium text-secondary px-4 py-2">
-          <%= tag.p t(".name"), class: "col-span-4" %>
-          <%= tag.p t(".weight"), class: "col-span-2 justify-self-end" %>
-          <%= tag.p t(".average_cost"), class: "col-span-2 justify-self-end" %>
-          <%= tag.p t(".holdings"), class: "col-span-2 justify-self-end" %>
-          <%= tag.p t(".return"), class: "col-span-2 justify-self-end" %>
+          <%= tag.p "Name", class: "col-span-4" %>
+          <%= tag.p "Weight", class: "col-span-2 justify-self-end" %>
+          <%= tag.p "Average cost", class: "col-span-2 justify-self-end" %>
+          <%= tag.p "Holdings", class: "col-span-2 justify-self-end" %>
+          <%= tag.p "Total return", class: "col-span-2 justify-self-end" %>
         </div>
 
         <div class="bg-container rounded-lg shadow-border-xs">

@@ -4,10 +4,10 @@
 <%
   if over_budget_mode
     target = "overBudget"
-    title = t("budgets.show.over_budget_categories.short_title")
+    title = "Over Budget"
   else
     target = "onTrack"
-    title = t("budgets.show.on_track_categories.short_title")
+    title = "On Track"
   end
 %>
 
@@ -18,7 +18,7 @@
     <p><%= title %></p>
     <span class="text-subdued">&middot;</span>
     <p><%= count %></p>
-    <p class="ml-auto"><%= t("budgets.show.categories.amount") %></p>
+    <p class="ml-auto">Amount</p>
   </div>
 
   <!-- Section Body -->

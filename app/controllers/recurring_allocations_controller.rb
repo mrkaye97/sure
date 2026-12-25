@@ -16,7 +16,7 @@ class RecurringAllocationsController < ApplicationController
       categorize: true
     )
 
-    redirect_with notice: t(".success")
+    redirect_with notice: "Payment applied"
   rescue RecurringTransaction::Allocator::OverAllocationError,
          RecurringTransaction::Allocator::MissingRateError,
          ActiveRecord::RecordInvalid,
@@ -31,7 +31,7 @@ class RecurringAllocationsController < ApplicationController
 
     RecurringTransaction::Allocator.new(occurrence).unallocate!(allocation, reject: true)
 
-    redirect_with notice: t(".success")
+    redirect_with notice: "Payment unlinked"
   end
 
   def confirm
@@ -40,7 +40,7 @@ class RecurringAllocationsController < ApplicationController
 
     RecurringTransaction::Allocator.new(occurrence).confirm_suggestion!(allocation, categorize: true)
 
-    redirect_with_return notice: t(".success")
+    redirect_with_return notice: "Payment applied to the bill"
   end
 
   def reject
@@ -49,7 +49,7 @@ class RecurringAllocationsController < ApplicationController
 
     RecurringTransaction::Allocator.new(occurrence).reject_suggestion!(allocation)
 
-    redirect_with_return notice: t(".success")
+    redirect_with_return notice: "Dismissed. That transaction won't be suggested for this bill again."
   end
 
   private
@@ -102,12 +102,12 @@ class RecurringAllocationsController < ApplicationController
       # The subclasses before OverAllocationError, which would otherwise claim
       # them.
       when RecurringTransaction::Allocator::AlreadyAllocatedError,
-           ActiveRecord::RecordNotUnique then t("recurring_allocations.already_allocated")
-      when RecurringTransaction::Allocator::EntryExhaustedError then t("recurring_allocations.entry_exhausted")
-      when RecurringTransaction::Allocator::SplitCounterpartAllocatedError then t("recurring_allocations.split_counterpart_allocated")
-      when RecurringTransaction::Allocator::OverAllocationError then t("recurring_allocations.over_allocation")
-      when RecurringTransaction::Allocator::MissingRateError then t("recurring_allocations.missing_rate")
-      else t("recurring_allocations.invalid")
+           ActiveRecord::RecordNotUnique then "That transaction is already applied to this bill"
+      when RecurringTransaction::Allocator::EntryExhaustedError then "That transaction's full amount is already applied to other payments due"
+      when RecurringTransaction::Allocator::SplitCounterpartAllocatedError then "That transaction is split, and the original charge or one of its parts is already applied to a bill"
+      when RecurringTransaction::Allocator::OverAllocationError then "That would allocate more than the transaction's amount"
+      when RecurringTransaction::Allocator::MissingRateError then "No exchange rate available; enter the amount explicitly"
+      else "The payment could not be recorded"
       end
     end
 

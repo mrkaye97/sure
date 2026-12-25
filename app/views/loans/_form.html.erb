@@ -8,7 +8,7 @@
     <div>
       <%= loan_form.select :subtype,
                 Loan.subtype_options_for_select,
-                { label: true, prompt: t("loans.form.subtype_prompt"), include_blank: t("loans.form.none") } %>
+                { label: true, prompt: "Select loan type", include_blank: "None" } %>
     </div>
 
     <%= render "shared/ruler", classes: "my-4" %>
@@ -18,15 +18,15 @@
          data-loan-rate-changes-fixed-type-value="<%= Loan::FIXED_RATE_TYPE %>">
       <div class="flex items-center gap-2">
         <%= loan_form.money_field :initial_balance,
-                                 label: t("loans.form.initial_balance"),
+                                 label: "Original loan balance",
                                  default_currency: Current.family.currency,
                                  required: true %>
       </div>
 
       <div class="flex items-center gap-2">
         <%= loan_form.number_field :interest_rate,
-                                 label: t("loans.form.interest_rate"),
-                                 placeholder: t("loans.form.interest_rate_placeholder"),
+                                 label: "Interest rate",
+                                 placeholder: "5.25",
                                  min: 0,
                                  step: 0.005 %>
         <%# A provider can write a rate type the form never offers ("arm"); it
@@ -34,7 +34,7 @@
             replacing it with the first option. %>
         <%= loan_form.select :rate_type,
                            loan_rate_type_options(account.loan),
-                           { label: t("loans.form.rate_type") },
+                           { label: "Rate type" },
                            { data: { loan_rate_changes_target: "rateType",
                                      action: "change->loan-rate-changes#toggle" } } %>
       </div>
@@ -44,24 +44,24 @@
             the loan amortises what was lent -- but it is what makes the
             leverage figure on the overview readable. %>
         <%= loan_form.money_field :down_payment,
-                                 label: t("loans.form.down_payment"),
+                                 label: "Down payment",
                                  default_currency: Current.family.currency %>
       </div>
 
       <div class="flex items-center gap-2">
         <%= loan_form.date_field :start_date,
-                                 label: t("loans.form.start_date"),
+                                 label: "Origination date",
                                  max: Date.current %>
       </div>
-      <p class="text-xs text-secondary"><%= t("loans.form.start_date_hint") %></p>
+      <p class="text-xs text-secondary">When the loan was drawn down. A new loan's balance history starts on this date, not the opening balance date. Leave blank to use the opening balance date.</p>
 
       <div class="flex items-center gap-2">
         <%# Bounded here rather than validated on Loan: PlaidAccount::Liabilities::StudentLoanProcessor
             writes this column from provider dates, and a term the simulator will not walk is
             answered tolerantly there (no schedule, as for an unknown rate type). %>
         <%= loan_form.number_field :term_months,
-                                 label: t("loans.form.term_months"),
-                                 placeholder: t("loans.form.term_months_placeholder"),
+                                 label: "Term (months)",
+                                 placeholder: "360",
                                  min: 1,
                                  max: Loan::Simulator::MAX_PERIODS %>
       </div>
@@ -72,30 +72,30 @@
             leaving this alone changes nothing about the schedule. %>
         <%= loan_form.select :day_count_convention,
                            loan_day_count_convention_options,
-                           { label: t("loans.form.day_count_convention") } %>
+                           { label: "Interest basis" } %>
       </div>
-      <p class="text-xs text-secondary"><%= t("loans.form.day_count_convention_hint") %></p>
+      <p class="text-xs text-secondary">How your lender measures each period against a year. Actual/365 charges by the length of the month and is standard for UK and Australian mortgages. 30/360 charges a flat twelfth, the basis Sure has always used.</p>
 
       <div class="flex items-center gap-2">
         <%# The premium many lenders quote beside the instalment. Charged
             alongside it rather than inside it, so it moves the loan's total
             cost without moving its repayment. %>
         <%= loan_form.number_field :insurance_rate,
-                                 label: t("loans.form.insurance_rate"),
-                                 placeholder: t("loans.form.insurance_rate_placeholder"),
+                                 label: "Insurance rate",
+                                 placeholder: "0.36",
                                  min: 0,
                                  step: 0.005 %>
         <%= loan_form.select :insurance_rate_type,
                            loan_insurance_rate_type_options,
-                           { label: t("loans.form.insurance_rate_type"),
-                             include_blank: t("loans.form.none") } %>
+                           { label: "Insurance type",
+                             include_blank: "None" } %>
       </div>
-      <p class="text-xs text-secondary"><%= t("loans.form.insurance_rate_hint") %></p>
+      <p class="text-xs text-secondary">An annual rate, charged monthly alongside the repayment. Level term is charged on the original balance; decreasing on what is still owed.</p>
 
       <div class="flex items-center justify-between gap-4">
         <div class="space-y-1">
-          <p class="text-sm" id="principal_only_transfers_label"><%= t("loans.form.principal_only_transfers") %></p>
-          <p class="text-secondary text-sm"><%= t("loans.form.principal_only_transfers_hint") %></p>
+          <p class="text-sm" id="principal_only_transfers_label">Linked transfers are principal only</p>
+          <p class="text-secondary text-sm">Turn this on when you transfer only the principal and record the interest separately. Leave it off when the linked transfer is the full payment.</p>
         </div>
         <%= loan_form.toggle :principal_only_transfers,
                             "aria-labelledby": "principal_only_transfers_label" %>
@@ -116,11 +116,11 @@
           <% disclosure.with_summary_content do %>
             <span class="text-sm text-secondary hover:text-primary flex items-center gap-1 py-2">
               <%= icon "chevron-right", size: "sm", class: "group-open:rotate-90 transition-transform" %>
-              <%= t("loans.form.rate_changes") %>
+              Rate changes
             </span>
           <% end %>
 
-          <p class="text-xs text-secondary"><%= t("loans.form.rate_changes_hint") %></p>
+          <p class="text-xs text-secondary">Each row sets the rate that applies from its effective date until the next one. Re-entering a date replaces that row rather than adding a second.</p>
 
           <%# Submitted whenever the section is enabled, so removing the last row
               still sends the key and the writer is called to clear the schedule.
@@ -140,14 +140,14 @@
 
           <p data-loan-rate-changes-target="empty" class="text-xs text-subdued"
              <%= "hidden" if account.loan.rate_change_rows.any? %>>
-            <%= t("loans.form.rate_changes_empty") %>
+            No rate changes recorded. The loan runs at its interest rate above.
           </p>
 
           <template data-loan-rate-changes-target="template">
             <%= render "loans/rate_change_row", effective_date: nil, rate: nil %>
           </template>
 
-          <%= render DS::Button.new(text: t("loans.form.rate_change_add"), icon: "plus", variant: "ghost", type: "button",
+          <%= render DS::Button.new(text: "Add rate change", icon: "plus", variant: "ghost", type: "button",
                                     disabled: rate_changes_disabled, data: { action: "loan-rate-changes#add" }) %>
         <% end %>
       </div>

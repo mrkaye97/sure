@@ -9,8 +9,8 @@ class Settings::BackgroundJobsController < ApplicationController
 
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("settings.background_jobs.show.page_title"), nil ]
+      [ "Home", root_path ],
+      [ "Background jobs", nil ]
     ]
 
     @console = BackgroundJobConsole.new
@@ -40,15 +40,15 @@ class Settings::BackgroundJobsController < ApplicationController
     end
 
     if cancelled
-      redirect_to settings_background_jobs_path, notice: t(".cancelled", type: record.class.name)
+      redirect_to settings_background_jobs_path, notice: "#{record.class.name} marked as lost."
     else
-      redirect_to settings_background_jobs_path, alert: t(".not_cancellable")
+      redirect_to settings_background_jobs_path, alert: "This operation can't be modified right now — its job may still be queued or running. Try again once it has been idle for 30 minutes."
     end
   end
 
   private
     def require_super_admin!
-      redirect_to root_path, alert: t("accounts.not_authorized") unless Current.user.super_admin?
+      redirect_to root_path, alert: "You don't have permission to manage this account" unless Current.user.super_admin?
     end
 
     # Resolves record_type without reflecting on request input: rather than
@@ -70,7 +70,7 @@ class Settings::BackgroundJobsController < ApplicationController
 
     # User-facing: surfaces as the failed operation's error in the family UI.
     def cancelled_error_message
-      t("settings.background_jobs.cancel.cancelled_error")
+      "Marked as failed by an administrator — the background job was presumed lost."
     end
 
     def cancellable_status?(record)

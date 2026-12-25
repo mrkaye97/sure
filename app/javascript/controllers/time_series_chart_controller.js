@@ -1027,7 +1027,7 @@ export default class extends Controller {
     const difference = point.difference;
     const amount = this._extractNumericValue(difference.value);
     const sign = amount > 0 ? "+" : "";
-    // percent_formatted arrives signed and in the page's locale.
+    // percent_formatted arrives signed.
     const percent =
       difference.percent === null || difference.percent === undefined
         ? ""

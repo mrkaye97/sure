@@ -7,7 +7,7 @@ module SyncSchedulesHelper
 
     menu.with_item(
       variant: "link",
-      text: t("sync_schedules.menu_item"),
+      text: "Sync frequency",
       icon: "clock",
       href: edit_sync_schedule_path(syncable_type: syncable.class.name, syncable_id: syncable.id),
       frame: :modal
@@ -20,9 +20,9 @@ module SyncSchedulesHelper
 
   def sync_schedule_interval_label(minutes)
     if minutes < 60
-      t("sync_schedules.intervals.minutes", count: minutes)
+      "Every #{minutes} minutes"
     else
-      t("sync_schedules.intervals.hours", count: minutes / 60)
+      minutes == 60 ? "Every hour" : "Every #{minutes / 60} hours"
     end
   end
 

@@ -4,19 +4,19 @@
     comes before dropping: split with symbols, mcdonald's stays whole, so
     there's no "s" to drop. %>
 <%= classifier_section_form do |form| %>
-  <%= render "settings/classifiers/option", key: :include_notes, settings: settings, label: t(".include_notes"), hint: t(".include_notes_hint") %>
+  <%= render "settings/classifiers/option", key: :include_notes, settings: settings, label: "Include notes", hint: "Reads the notes as well as the name." %>
 
   <%= render "settings/classifiers/select", form: form, key: :word_split, settings: settings, width: "w-64 max-w-1/2",
-        choices: Family::BayesSettings::CHOICES[:word_split].map { |choice| [ t(".word_split_#{choice}"), choice ] },
-        label: t(".word_split"), hint: t(".word_split_hint") %>
+        choices: Family::BayesSettings::CHOICES[:word_split].map { |choice| [ Family::BayesSettings::WORD_SPLIT_LABELS.fetch(choice), choice ] },
+        label: "Words are made of", hint: "Every other character splits words. Letters of any script keep words like Geschäft or Кофейня whole; with inner symbols, letters joined by one symbol stay one word too, like mcdonald's, s/o and m&s (a symbol at either end, as in *netflix, is still dropped)." %>
 
-  <%= render "settings/classifiers/option", key: :drop_numbers, settings: settings, label: t(".drop_numbers"), hint: t(".drop_numbers_hint") %>
-  <%= render "settings/classifiers/option", key: :keep_single_chars, settings: settings, label: t(".keep_single_chars"), hint: t(".keep_single_chars_hint") %>
-  <%= render "settings/classifiers/option", key: :drop_codes, settings: settings, label: t(".drop_codes"), hint: t(".drop_codes_hint") %>
+  <%= render "settings/classifiers/option", key: :drop_numbers, settings: settings, label: "Exclude numbers", hint: "Store numbers, dates and amounts in the description." %>
+  <%= render "settings/classifiers/option", key: :keep_single_chars, settings: settings, label: "Include one-character words", hint: "Single letters and digits left after splitting, like the \"s\" of mcdonald's." %>
+  <%= render "settings/classifiers/option", key: :drop_codes, settings: settings, label: "Exclude reference codes", hint: "Words mixing letters with 2 or more digits, like 2k4l19." %>
   <%= render "settings/classifiers/option", key: :spread_filter, settings: settings,
         number_key: :spread_margin, number_attrs: { step: 0.05 },
-        label: t(".spread_filter"), hint: t(".spread_filter_hint") %>
+        label: "Exclude words every category uses alike", hint: "They say nothing about the category. The number is how far above an even share one category's use must be." %>
 
-  <%= render "settings/classifiers/option", key: :binary, settings: settings, label: t(".binary"), hint: t(".binary_hint") %>
-  <%= render "settings/classifiers/option", key: :bigrams, settings: settings, label: t(".bigrams"), hint: t(".bigrams_hint") %>
+  <%= render "settings/classifiers/option", key: :binary, settings: settings, label: "Exclude repeated words", hint: "Each word counts once per transaction." %>
+  <%= render "settings/classifiers/option", key: :bigrams, settings: settings, label: "Include word pairs", hint: "Neighbouring words also count together, like \"card payment\"." %>
 <% end %>

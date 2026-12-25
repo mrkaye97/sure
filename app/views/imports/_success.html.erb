@@ -7,8 +7,8 @@
     </div>
 
     <div class="text-center space-y-2">
-      <h1 class="font-medium text-primary text-center text-3xl"><%= t(".title") %></h1>
-      <p class="text-sm text-secondary"><%= t(".description") %></p>
+      <h1 class="font-medium text-primary text-center text-3xl">Import successful</h1>
+      <p class="text-sm text-secondary">Your imported data has been successfully added to the app and is now ready for use.</p>
     </div>
 
     <% if import.is_a?(SureImport) %>
@@ -16,17 +16,17 @@
 
       <div class="bg-container border border-primary rounded-lg p-4 space-y-3 text-left">
         <div class="flex items-center justify-between gap-3">
-          <h2 class="text-sm font-medium text-primary"><%= t(".verification.title") %></h2>
-          <span class="text-xs font-medium text-secondary"><%= t(".verification.status.#{verification.status}", default: verification.status.humanize) %></span>
+          <h2 class="text-sm font-medium text-primary">Readback verification</h2>
+          <span class="text-xs font-medium text-secondary"><%= verification.status.humanize %></span>
         </div>
 
         <div class="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <p class="text-xs text-secondary"><%= t(".verification.checked") %></p>
+            <p class="text-xs text-secondary">Checked</p>
             <p class="font-medium text-primary"><%= number_with_delimiter(verification.checked_total) %></p>
           </div>
           <div>
-            <p class="text-xs text-secondary"><%= t(".verification.mismatches") %></p>
+            <p class="text-xs text-secondary">Mismatches</p>
             <p class="font-medium text-primary"><%= number_with_delimiter(verification.mismatches_count) %></p>
           </div>
         </div>
@@ -45,7 +45,7 @@
     <% end %>
 
     <%= render DS::Link.new(
-      text: t(".back_to_dashboard"),
+      text: "Back to dashboard",
       variant: "primary",
       full_width: true,
       href: root_path

@@ -3,7 +3,7 @@ module AutoMatchesHelper
   # old. "Oct 30" alone reads as this October; the date gains the year
   # whenever it falls in another one. Same rule as RecurringTransactionsHelper#bills_upcoming_date.
   def auto_match_date(date)
-    l(date, format: date.year == Date.current.year ? :short : :short_with_year)
+    date.strftime(date.year == Date.current.year ? "%b %d" : "%b %d, %Y")
   end
 
   # The auto matcher pairs legs that are a few days apart, but the row shows

@@ -1,9 +1,9 @@
 class Transactions::CategorizesController < ApplicationController
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.transactions"), transactions_path ],
-      [ t("breadcrumbs.categorize"), nil ]
+      [ "Home", root_path ],
+      [ "Transactions", transactions_path ],
+      [ "Categorize", nil ]
     ]
     @position = [ params[:position].to_i, 0 ].max
     groups = Transaction::Grouper.strategy.call(
@@ -13,7 +13,7 @@ class Transactions::CategorizesController < ApplicationController
     )
 
     if groups.empty?
-      redirect_to transactions_path, notice: t(".all_done") and return
+      redirect_to transactions_path, notice: "All transactions are categorized" and return
     end
 
     @group      = groups.first
@@ -40,7 +40,7 @@ class Transactions::CategorizesController < ApplicationController
         category,
         transaction_type: params[:transaction_type]
       )
-      flash[:alert] = t(".rule_creation_failed") if rule.nil?
+      flash[:alert] = "Transactions categorized, but the rule could not be created (it may already exist)." if rule.nil?
     end
 
     respond_to do |format|
@@ -70,7 +70,7 @@ class Transactions::CategorizesController < ApplicationController
           render turbo_stream: streams
         end
       end
-      format.html { redirect_to transactions_categorize_path(position: @position), notice: t(".categorized", count: count) }
+      format.html { redirect_to transactions_categorize_path(position: @position), notice: "#{count} #{"transaction".pluralize(count)} categorized" }
     end
   end
 

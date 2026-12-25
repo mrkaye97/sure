@@ -50,12 +50,12 @@
             <% if entry.scheduled? %>
               <div class="flex items-center gap-1 flex-shrink-0">
                 <%= render DS::Pill.new(
-                  label: t("trades.trade.scheduled"),
+                  label: "Scheduled",
                   tone: :neutral,
                   marker: false,
                   icon: "calendar"
                 ) %>
-                <%= render DS::Tooltip.new(text: t("trades.trade.scheduled_tooltip"), as: :span) %>
+                <%= render DS::Tooltip.new(text: "Dated in the future — won't affect your balance until then", as: :span) %>
               </div>
             <% end %>
           <% end %>
@@ -72,7 +72,7 @@
           <%= link_to entry_path(entry, drawer_params),
                 data: { turbo_frame: "drawer", turbo_prefetch: false },
                 class: "invisible group-hover:visible transition-opacity",
-                title: t("entries.protection.tooltip") do %>
+                title: "Protected from sync" do %>
             <%= icon "lock", size: "sm", class: "text-secondary" %>
           <% end %>
         <% end %>

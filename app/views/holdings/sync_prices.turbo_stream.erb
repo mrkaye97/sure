@@ -2,31 +2,31 @@
   <%= turbo_stream.replace dom_id(@holding, :current_market_price) do %>
     <dd id="<%= dom_id(@holding, :current_market_price) %>" class="text-primary">
       <% begin %>
-        <%= @holding.security.current_price ? current_price_with_quote(@holding.security, @holding.currency) : t("holdings.show.unknown") %>
+        <%= @holding.security.current_price ? current_price_with_quote(@holding.security, @holding.currency) : "Unknown" %>
         <% rescue ActiveRecord::RecordInvalid %>
-        <%= t("holdings.show.unknown") %>
+        Unknown
         <% rescue StandardError => e %>
         <% logger.error "Error fetching current price for security #{@holding.security.id}: #{e.message}" %>
         <% logger.error e.backtrace.first(5).join("\n") %>
-        <%= t("holdings.show.unknown") %>
+        Unknown
       <% end %>
     </dd>
   <% end %>
   <%= turbo_stream.replace dom_id(@holding, :market_value) do %>
     <div id="<%= dom_id(@holding, :market_value) %>" class="flex items-center justify-between text-sm">
-      <dt class="text-secondary"><%= t("holdings.show.market_value_label") %></dt>
+      <dt class="text-secondary">Market Value</dt>
       <dd class="text-primary"><%= format_money(@holding.amount_money) %></dd>
     </div>
   <% end %>
   <%= turbo_stream.replace dom_id(@holding, :total_return) do %>
     <div id="<%= dom_id(@holding, :total_return) %>" class="flex items-center justify-between text-sm">
-      <dt class="text-secondary"><%= t("holdings.show.total_return_label") %></dt>
+      <dt class="text-secondary">Total Return</dt>
       <% if @holding.trend %>
         <dd style="color: <%= @holding.trend.color %>;">
           <%= render("shared/trend_change", trend: @holding.trend) %>
         </dd>
       <% else %>
-        <dd class="text-secondary"><%= t("holdings.show.unknown") %></dd>
+        <dd class="text-secondary">Unknown</dd>
       <% end %>
     </div>
   <% end %>
@@ -34,15 +34,15 @@
 <%= turbo_stream.replace dom_id(@holding, :market_data_section) do %>
   <div id="<%= dom_id(@holding, :market_data_section) %>" class="flex items-center justify-between gap-2 p-3 border-b border-tertiary">
     <div class="text-sm space-y-1">
-      <h4 class="text-primary"><%= t("holdings.show.market_data_label") %></h4>
+      <h4 class="text-primary">Market data</h4>
       <p class="text-secondary">
-        <%= t("holdings.show.last_price_update") %>: <%= @last_price_updated ? l(@last_price_updated, format: :long) : t("holdings.show.never") %>
+        Last price update: <%= @last_price_updated ? @last_price_updated.strftime("%B %d, %Y %H:%M") : "Never" %>
       </p>
       <% if @provider_error %>
         <p class="text-xs text-red-500"><%= @provider_error %></p>
       <% end %>
     </div>
-    <%= button_to t("holdings.show.market_data_sync_button"),
+    <%= button_to "Refresh",
         sync_prices_holding_path(@holding),
         method: :post,
         class: "inline-flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium text-primary button-bg-secondary-strong hover:button-bg-secondary-strong-hover",
@@ -50,7 +50,7 @@
         form: { data: {
           controller: "loading-button",
           action: "submit->loading-button#showLoading",
-          loading_button_loading_text_value: t("holdings.show.syncing")
+          loading_button_loading_text_value: "Syncing..."
         } } %>
   </div>
 <% end %>

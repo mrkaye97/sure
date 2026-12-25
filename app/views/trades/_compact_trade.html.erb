@@ -56,7 +56,7 @@
       <% row.with_amount do %>
         <% if entry.protected_from_sync? && !entry.excluded? %>
           <%= link_to entry_path(entry, drawer_params), data: { turbo_frame: "drawer", turbo_prefetch: false }, class: "invisible group-hover:visible transition-opacity" do %>
-            <%= render DS::Tooltip.new(text: t("entries.protection.tooltip"), icon: "lock", size: "sm", as: :span) %>
+            <%= render DS::Tooltip.new(text: "Protected from sync", icon: "lock", size: "sm", as: :span) %>
           <% end %>
         <% end %>
         <%= content_tag :p,
@@ -69,7 +69,7 @@
           <% if running_balance.present? %>
             <span class="privacy-sensitive text-sm font-medium text-primary truncate" title="<%= format_money(running_balance) %>"><%= format_money(running_balance) %></span>
           <% else %>
-            <span class="text-secondary opacity-40 text-sm" title="<%= t("transactions.show.balance_unavailable") %>">—</span>
+            <span class="text-secondary opacity-40 text-sm" title="Balance not available yet">—</span>
           <% end %>
         <% end %>
       <% end %>

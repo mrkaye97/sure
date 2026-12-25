@@ -16,10 +16,9 @@
 # bind-mounted deploy. Inline `style.display` works regardless of the compiled
 # bundle.
 #
-# The two labels are localized at the call site and passed in; they are stored
+# The two labels are passed in; they are stored
 # in data-expand-label / data-collapse-label so the scripts can update the
-# aria-label without re-rendering. The component stays locale-agnostic (this is
-# what removes the "localization-bound" text the maintainer asked to drop).
+# aria-label without re-rendering.
 #
 # `data:` carries the presence marker the scripts select on
 # (e.g. `account_sidebar_expand_all:` / `balance_sheet_expand_all:`). It is

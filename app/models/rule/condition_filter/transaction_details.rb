@@ -7,9 +7,9 @@ class Rule::ConditionFilter::TransactionDetails < Rule::ConditionFilter
   # original operator set rather than inheriting the extended text operators.
   def operators
     [
-      [ I18n.t("rules.condition_filters.operators.contains"), "like" ],
-      [ I18n.t("rules.condition_filters.operators.equal_to"), "=" ],
-      [ I18n.t("rules.condition_filters.operators.is_empty"), "is_null" ]
+      [ "Contains", "like" ],
+      [ "Equal to", "=" ],
+      [ "Is empty", "is_null" ]
     ]
   end
 

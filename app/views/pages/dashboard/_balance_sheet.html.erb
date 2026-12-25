@@ -43,13 +43,13 @@
 
         <div class="bg-container-inset rounded-xl p-1 space-y-1 overflow-x-auto">
           <div class="px-4 py-2 flex items-center uppercase text-xs font-medium text-secondary">
-            <div class="w-40 shrink-0"><%= t(".name") %></div>
+            <div class="w-40 shrink-0">Name</div>
             <div class="ml-auto text-right flex items-center gap-2">
               <div class="w-20 shrink-0">
-                <p><%= t(".weight") %></p>
+                <p>Weight</p>
               </div>
               <div class="w-24 shrink-0">
-                <p><%= t(".value") %></p>
+                <p>Value</p>
               </div>
             </div>
           </div>
@@ -125,10 +125,10 @@
           ) %>
 
           <p class="text-primary text-sm font-medium mb-1 mt-4">
-            <%= t("pages.dashboard.balance_sheet.no_#{classification_group.classification}") %>
+            No <%= classification_group.name.downcase %> yet
           </p>
           <p class="text-secondary text-sm text-center">
-            <%= t("pages.dashboard.balance_sheet.add_#{classification_group.classification}_accounts") %>
+            Add your <%= classification_group.classification %> accounts to see a full breakdown
           </p>
         </div>
       <% end %>
@@ -137,18 +137,18 @@
 
   <div id="net-cash" class="px-4 flex items-center justify-between gap-4">
     <h2 class="text-lg font-medium inline-flex items-center gap-1.5">
-      <%= t(".net_cash") %>
+      Net cash
       <span class="text-secondary">&middot;</span>
       <span class="text-secondary font-medium text-lg privacy-sensitive"><%= format_money(balance_sheet.net_cash(net_cash_accounts), precision: 0) %></span>
-      <%= render DS::Tooltip.new(text: t(".net_cash_hint")) %>
+      <%= render DS::Tooltip.new(text: "Cash in the accounts you choose, minus their debts") %>
     </h2>
 
     <%# The blank id lets unchecking every account save an empty selection
         instead of submitting no preference at all. %>
     <%= render layout: "pages/dashboard/filter_popover", locals: {
-          button_text: t(".net_cash_accounts", count: net_cash_accounts.size),
-          search_label: t(".search_accounts"),
-          apply_text: t(".apply"),
+          button_text: pluralize(net_cash_accounts.size, "account"),
+          search_label: "Search accounts",
+          apply_text: "Apply",
           hidden_fields: { "preferences[net_cash_account_ids]" => [ "" ] },
           url: dashboard_preferences_path,
           method: :patch,

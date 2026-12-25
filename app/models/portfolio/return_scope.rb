@@ -231,12 +231,6 @@ class Portfolio::ReturnScope
     trade_tracked?
   end
 
-  # The i18n key suffix the UI uses to label the figure, so a valuation-tracked
-  # account is never captioned "time-weighted return".
-  def return_label_key
-    valuation_tracked? ? "value_return" : "time_weighted_return"
-  end
-
   # Balance rows in the account's currency inside the period, up to the
   # account's cut-off. Public so a caller weighing several accounts can tell
   # one that holds nothing in the period (no rows, nothing to withhold) from

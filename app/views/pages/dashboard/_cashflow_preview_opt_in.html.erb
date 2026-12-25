@@ -6,8 +6,8 @@
       data: { controller: "auto-submit-form" } do %>
   <label for="cashflow_preview_enabled" class="flex cursor-pointer items-center gap-4 justify-between">
     <div class="text-sm space-y-1">
-      <p class="text-primary font-medium"><%= t("pages.dashboard.cashflow_preview.opt_in_title") %></p>
-      <p class="text-secondary"><%= t("pages.dashboard.cashflow_preview.opt_in_description") %></p>
+      <p class="text-primary font-medium">Show the new chart</p>
+      <p class="text-secondary">Compare an experimental Sankey with the chart above. You can turn this off at any time.</p>
     </div>
     <%= render DS::Toggle.new(
           id: "cashflow_preview_enabled",

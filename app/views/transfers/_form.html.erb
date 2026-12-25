@@ -34,12 +34,12 @@
   <% end %>
 
   <section class="space-y-2">
-    <%= f.collection_select :from_account_id, @accounts, :id, :name, { prompt: t(".select_account"), label: t(".from"), selected: @from_account_id, variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "fromAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
-    <%= f.collection_select :to_account_id, @accounts, :id, :name, { prompt: t(".select_account"), label: t(".to"), variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "toAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
+    <%= f.collection_select :from_account_id, @accounts, :id, :name, { prompt: "Select account", label: "From", selected: @from_account_id, variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "fromAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
+    <%= f.collection_select :to_account_id, @accounts, :id, :name, { prompt: "Select account", label: "To", variant: :logo, searchable: true }, { required: true, data: { transfer_form_target: "toAccount", action: "change->transfer-form#checkCurrencyDifference" } } %>
 
-    <%= f.date_field :date, value: transfer.inflow_transaction&.entry&.date || Date.current, label: t(".date"), required: true, data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference" } %>
+    <%= f.date_field :date, value: transfer.inflow_transaction&.entry&.date || Date.current, label: "Date", required: true, data: { transfer_form_target: "date", action: "change->transfer-form#checkCurrencyDifference" } %>
 
-    <%= f.number_field :amount, label: t(".source_amount"), required: true, min: 0, placeholder: "100", step: 0.00000001, data: { transfer_form_target: "amount", action: "input->transfer-form#onSourceAmountChange" } %>
+    <%= f.number_field :amount, label: "Source amount", required: true, min: 0, placeholder: "100", step: 0.00000001, data: { transfer_form_target: "amount", action: "input->transfer-form#onSourceAmountChange" } %>
 
     <%= render DS::TagSelect.new(
           form: f,
@@ -49,7 +49,7 @@
 
     <% convert_input = capture do %>
       <%= f.number_field :exchange_rate,
-        label: t("shared.exchange_rate_tabs.exchange_rate"),
+        label: "Exchange rate",
         min: "0.00000000000001",
         step: "0.00000000000001",
         placeholder: "1.0",
@@ -76,27 +76,27 @@
     <%= render "shared/exchange_rate_tabs",
       controller_id: "transfer-form",
       controller_key: "transfer_form",
-      help_text: t("shared.exchange_rate_tabs.exchange_rate_help"),
-      convert_tab_label: t("shared.exchange_rate_tabs.convert_tab"),
-      calculate_rate_tab_label: t("shared.exchange_rate_tabs.calculate_rate_tab"),
-      destination_amount_label: t("shared.exchange_rate_tabs.destination_amount"),
-      exchange_rate_label: t("shared.exchange_rate_tabs.exchange_rate"),
+      help_text: "Choose how to enter the amount.",
+      convert_tab_label: "Convert with FX rate",
+      calculate_rate_tab_label: "Calculate FX rate",
+      destination_amount_label: "Destination amount",
+      exchange_rate_label: "Exchange rate",
       convert_input: convert_input,
       destination_input: destination_input %>
   </section>
 
   <section>
-    <%= render DS::Disclosure.new(title: t(".bank_charges"), open: false, variant: :inline) do %>
+    <%= render DS::Disclosure.new(title: "Bank Charges", open: false, variant: :inline) do %>
       <div class="space-y-2 pt-2">
         <%= f.number_field :source_fee_amount,
-              label: t(".outgoing_fee"),
+              label: "Outgoing transfer fee",
               min: 0,
               placeholder: "0.00",
               step: "any",
               data: { transfer_form_target: "sourceFee" } %>
 
         <%= f.number_field :destination_fee_amount,
-              label: t(".incoming_fee"),
+              label: "Incoming transfer fee",
               min: 0,
               placeholder: "0.00",
               step: "any",
@@ -106,6 +106,6 @@
   </section>
 
   <section>
-    <%= f.submit t(".submit") %>
+    <%= f.submit "Create transfer" %>
   </section>
 <% end %>

@@ -70,7 +70,7 @@ class RulesController < ApplicationController
 
     # The rule stayed off, so running it now would only repeat the slow query.
     if @rule.notification_baseline_timed_out?
-      redirect_back_or_to rules_path, alert: t("rules.notification_baseline_timed_out")
+      redirect_back_or_to rules_path, alert: "This rule is still off. Checking which transactions it already matches took too long, and without that check it would email all of them. Simplify its conditions, then turn it on again."
       return
     end
 
@@ -90,9 +90,9 @@ class RulesController < ApplicationController
 
     if save_rule
       flash_message = if @rule.notification_baseline_timed_out?
-        { alert: t("rules.notification_baseline_timed_out") }
+        { alert: "This rule is still off. Checking which transactions it already matches took too long, and without that check it would email all of them. Simplify its conditions, then turn it on again." }
       else
-        { notice: t(".success") }
+        { notice: "Rule updated" }
       end
 
       respond_to do |format|
@@ -106,7 +106,7 @@ class RulesController < ApplicationController
 
   def destroy
     @rule.destroy
-    redirect_to rules_path, notice: t(".success")
+    redirect_to rules_path, notice: "Rule deleted"
   end
 
   # Orders the top-level items: groups and rules without a group. The rules
@@ -124,7 +124,7 @@ class RulesController < ApplicationController
       Current.family.rules.destroy_all
       Current.family.rule_groups.destroy_all
     end
-    redirect_to rules_path, notice: t(".success")
+    redirect_to rules_path, notice: "All rules deleted"
   end
 
   def confirm_all
@@ -134,7 +134,7 @@ class RulesController < ApplicationController
 
   def apply_all
     ApplyAllRulesJob.perform_later(Current.family)
-    redirect_back_or_to rules_path, notice: t("rules.apply_all.success")
+    redirect_back_or_to rules_path, notice: "All rules have been queued for execution"
   end
 
   private

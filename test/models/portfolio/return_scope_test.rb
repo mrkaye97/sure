@@ -37,7 +37,6 @@ class Portfolio::ReturnScopeTest < ActiveSupport::TestCase
     assert scope.valuation_tracked?
     assert scope.supports_time_weighted_return?, "the value still changed, and that change is reportable"
     refute scope.supports_money_weighted_return?
-    assert_equal "value_return", scope.return_label_key
   end
 
   test "an account with trades is trade tracked and supports both methods" do
@@ -50,7 +49,6 @@ class Portfolio::ReturnScopeTest < ActiveSupport::TestCase
     assert scope.trade_tracked?
     assert scope.supports_time_weighted_return?
     assert scope.supports_money_weighted_return?
-    assert_equal "time_weighted_return", scope.return_label_key
   end
 
   # Trade::CreateForm records a dividend, interest or a fee as a Trade with no

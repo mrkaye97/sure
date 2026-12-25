@@ -1,11 +1,11 @@
 <%= turbo_frame_tag "modal" do %>
   <%= render DS::Dialog.new do |dialog| %>
-    <% dialog.with_header(title: t(".title", account_name: @account.name)) %>
+    <% dialog.with_header(title: "Link #{@account.name} to Plaid") %>
 
     <% dialog.with_body do %>
       <div class="space-y-4">
         <p class="text-sm text-secondary">
-          <%= t(".description") %>
+          Select a Plaid account to link to your existing account
         </p>
 
         <form action="<%= link_existing_account_plaid_items_path %>" method="post" class="space-y-4" data-turbo-frame="_top">
@@ -32,11 +32,11 @@
           </div>
 
           <div class="flex gap-2 justify-end pt-4">
-            <%= link_to t(".cancel"), accounts_path,
+            <%= link_to "Cancel", accounts_path,
                 class: "inline-flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-lg text-primary button-bg-secondary hover:button-bg-secondary-hover",
                 data: { turbo_frame: "_top", action: "DS--dialog#close" } %>
             <%= render DS::Button.new(
-              text: t(".link_account"),
+              text: "Link account",
               variant: :primary,
               type: :submit
             ) %>

@@ -9,7 +9,7 @@
           variant: "icon",
           icon: "chevron-left",
           href: report_picker_view_path(period_type: :monthly, start_date: start_date.beginning_of_year - 1.year),
-          aria: { label: t("reports.index.previous_year") },
+          aria: { label: "Previous year" },
           frame: "reports_picker"
         ) %>
 
@@ -23,7 +23,7 @@
             variant: "icon",
             icon: "chevron-right",
             href: report_picker_view_path(period_type: :monthly, start_date: next_year_start),
-            aria: { label: t("reports.index.next_year") },
+            aria: { label: "Next year" },
             frame: "reports_picker"
           ) %>
         <% else %>
@@ -57,7 +57,7 @@
           variant: "icon",
           icon: "chevron-left",
           href: report_picker_view_path(period_type: :quarterly, start_date: Date.new(start_date.year - 1, 1, 1)),
-          aria: { label: t("reports.index.previous_year") },
+          aria: { label: "Previous year" },
           frame: "reports_picker"
         ) %>
 
@@ -71,7 +71,7 @@
             variant: "icon",
             icon: "chevron-right",
             href: report_picker_view_path(period_type: :quarterly, start_date: next_year_start),
-            aria: { label: t("reports.index.next_year") },
+            aria: { label: "Next year" },
             frame: "reports_picker"
           ) %>
         <% else %>
@@ -88,13 +88,13 @@
           <% if quarter_start <= Date.current %>
             <%= render DS::Link.new(
               variant: quarter_start.quarter == start_date.quarter && start_date.year == quarter_start.year ? "secondary" : "ghost",
-              text: t("reports.index.period_picker.quarter", quarter: q, year: start_date.year),
+              text: "Q#{q} #{start_date.year}",
               href: report_view_path(period_type: :quarterly, start_date: quarter_start, end_date: quarter_end),
               full_width: true,
               frame: :_top
             ) %>
           <% else %>
-            <span class="px-3 py-2 text-subdued rounded-md"><%= t("reports.index.period_picker.quarter", quarter: q, year: start_date.year) %></span>
+            <span class="px-3 py-2 text-subdued rounded-md">Q<%= q %> <%= start_date.year %></span>
           <% end %>
         <% end %>
       </div>
@@ -108,7 +108,7 @@
           variant: "icon",
           icon: "chevron-left",
           href: report_picker_view_path(period_type: :ytd, start_date: Date.new(decade_start - 1, 1, 1)),
-          aria: { label: t("reports.index.previous_decade") },
+          aria: { label: "Previous decade" },
           frame: "reports_picker"
         ) %>
 
@@ -121,7 +121,7 @@
             variant: "icon",
             icon: "chevron-right",
             href: report_picker_view_path(period_type: :ytd, start_date: Date.new(decade_start + 10, 1, 1)),
-            aria: { label: t("reports.index.next_decade") },
+            aria: { label: "Next decade" },
             frame: "reports_picker"
           ) %>
         <% else %>
@@ -138,7 +138,7 @@
           <% year_end = year == Date.current.year ? Date.current : Date.new(year, 12, 31) %>
           <%= render DS::Link.new(
             variant: year == start_date.year ? "secondary" : "ghost",
-            text: year == Date.current.year ? t("reports.index.period_picker.ytd", year: year) : year.to_s,
+            text: year == Date.current.year ? "YTD #{year}" : year.to_s,
             href: report_view_path(period_type: :ytd, start_date: year_start, end_date: year_end),
             full_width: true,
             frame: :_top

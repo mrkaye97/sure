@@ -121,8 +121,8 @@ class ProviderSyncSummary < ViewComponent::Base
     show_account_counts && (stats.key?("holdings_found") || stats.key?("holdings_processed"))
   end
 
-  def holdings_label_key
-    stats.key?("holdings_processed") ? "processed" : "found"
+  def skip_reason_label(reason)
+    reason == "import_locked" ? "CSV import" : reason.humanize
   end
 
   def holdings_count
@@ -181,7 +181,7 @@ class ProviderSyncSummary < ViewComponent::Base
   end
 
   def error_details
-    return connection_errors.map { |message| { "message" => show_account_details ? message : t("provider_sync_summary.health.sync_failed") } } if connection_errors.any?
+    return connection_errors.map { |message| { "message" => show_account_details ? message : "The last sync failed" } } if connection_errors.any?
     return [] unless show_account_details
     stats["errors"] || []
   end

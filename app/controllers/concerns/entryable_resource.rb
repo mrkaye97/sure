@@ -42,9 +42,9 @@ module EntryableResource
     @entry.destroy_unless_split_part_transferred!
     @entry.sync_account_later
 
-    redirect_back_or_to account_path(@entry.account), notice: t("account.entries.destroy.success")
+    redirect_back_or_to account_path(@entry.account), notice: "Entry deleted successfully."
   rescue Entry::SplitPartTransferredError
-    redirect_back_or_to account_path(@entry.account), alert: t("account.entries.destroy.part_transferred")
+    redirect_back_or_to account_path(@entry.account), alert: "A part of this split is linked as a transfer. Remove that transfer before you delete the transaction."
   end
 
   private

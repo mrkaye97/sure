@@ -1,4 +1,27 @@
 module RecurringTransactionsHelper
+  FREQUENCY_PRESET_LABELS = {
+    "once" => "Once",
+    "monthly" => "Monthly",
+    "weekly" => "Weekly",
+    "biweekly" => "Every 2 weeks",
+    "semimonthly" => "Twice a month",
+    "quarterly" => "Quarterly",
+    "semiannual" => "Every 6 months",
+    "annual" => "Yearly"
+  }.freeze
+
+  RECURRING_STATUS_LABELS = {
+    "active" => "Active",
+    "inactive" => "Paused",
+    "suggested" => "Possible bill",
+    "paused" => "Paused",
+    "ended" => "Dismissed"
+  }.freeze
+
+  def recurring_status_label(status)
+    RECURRING_STATUS_LABELS.fetch(status)
+  end
+
   def frequency_label(recurring_transaction)
     RecurringTransaction::FrequencyPreset.label(recurring_transaction)
   end
@@ -15,35 +38,35 @@ module RecurringTransactionsHelper
 
   def frequency_preset_options(recurring_transaction)
     options = RecurringTransaction::FrequencyPreset::PRESETS.map do |preset|
-      [ t("recurring_transactions.frequency_presets.#{preset}"), preset ]
+      [ FREQUENCY_PRESET_LABELS.fetch(preset), preset ]
     end
 
     # The two custom options sit together after the named presets: "keep this
     # schedule" only when the picker cannot express it, then "set my own".
     if RecurringTransaction::FrequencyPreset.detect(recurring_transaction).key == RecurringTransaction::FrequencyPreset::CUSTOM
-      options << [ t("recurring_transactions.frequency_presets.custom"), RecurringTransaction::FrequencyPreset::CUSTOM ]
+      options << [ "Custom schedule", RecurringTransaction::FrequencyPreset::CUSTOM ]
     end
 
-    options << [ t("recurring_transactions.frequency_presets.interval"), RecurringTransaction::FrequencyPreset::INTERVAL ]
+    options << [ "Custom interval", RecurringTransaction::FrequencyPreset::INTERVAL ]
   end
 
   def frequency_interval_unit_options
     RecurringTransaction::FrequencyPreset::INTERVAL_UNITS.map do |unit|
-      [ t("recurring_transactions.frequency_interval_units.#{unit}"), unit ]
+      [ unit.delete_suffix("ly").pluralize, unit ]
     end
   end
 
   def frequency_day_options
     (1..31).map { |day| [ day.ordinalize, day ] } +
-      [ [ t("recurring_transactions.frequency.last_day"), RecurrenceRule::LAST ] ]
+      [ [ "last day", RecurrenceRule::LAST ] ]
   end
 
   def frequency_weekday_options
-    t("date.day_names").each_with_index.map { |name, index| [ name, index ] }
+    Date::DAYNAMES.each_with_index.map { |name, index| [ name, index ] }
   end
 
   def frequency_month_options
-    t("date.month_names").compact.each_with_index.map { |name, index| [ name, index + 1 ] }
+    Date::MONTHNAMES.compact.each_with_index.map { |name, index| [ name, index + 1 ] }
   end
 
   # A bill's next due date reads "Oct 5" when it falls this year and gains the
@@ -51,7 +74,7 @@ module RecurringTransactionsHelper
   # that is years out. Same rule as Period#label. Payment dates are historical
   # and always carry the year instead.
   def bills_upcoming_date(date)
-    l(date, format: date.year == Date.current.year ? :short : :short_with_year)
+    date.strftime(date.year == Date.current.year ? "%b %d" : "%b %d, %Y")
   end
 
   # Which bills a transaction paid, prepared for the transaction drawer.
@@ -75,13 +98,13 @@ module RecurringTransactionsHelper
     # bill paid three weeks after its due date reported "Overdue by 20 days"
     # directly beside its own "$11.99 of $11.99 paid" total. Once a cycle is
     # closed the only useful fact left is when it had been due.
-    return t("bills.due_label.settled", date: date) unless occurrence.scheduled?
+    return "Was due #{date}" unless occurrence.scheduled?
 
     # Nobody is paying a bill that isn't active, so its leftover isn't late.
     # The label leads with the bill's status instead, as its page does.
     series = occurrence.recurring_transaction
     unless series.active?
-      return safe_join([ t("recurring_transactions.status.#{series.status}"), t("bills.due_label.due_since", date: date) ], " · ")
+      return safe_join([ recurring_status_label(series.status), "Due #{date}" ], " · ")
     end
 
     # Overdue is the occurrence's own judgement, not a sign test on the date.
@@ -92,16 +115,16 @@ module RecurringTransactionsHelper
     # 1 day" on the same bill, in the secondary colour, because the surrounding
     # tone check asks overdue? and got false. The screen contradicted itself.
     if occurrence.snoozed_until.present? && occurrence.snoozed_until > occurrence.due_on && days.positive?
-      t("bills.due_label.snoozed", date: date)
+      "Snoozed until #{date}"
     elsif occurrence.overdue?
-      t("bills.due_label.overdue", count: days.abs, date: date)
+      (days.abs == 1 ? "Overdue by 1 day, was due #{date}" : "Overdue by #{days.abs} days, was due #{date}")
     elsif days.zero?
-      t("bills.due_label.today")
+      "Due today"
     elsif days.negative?
       # Past its date but still inside the grace the bill was given.
-      t("bills.due_label.due_since", date: date)
+      "Due #{date}"
     else
-      t("bills.due_label.upcoming", count: days, date: date)
+      (days == 1 ? "Due tomorrow, #{date}" : "Due in #{days} days, #{date}")
     end
   end
 
@@ -120,10 +143,10 @@ module RecurringTransactionsHelper
     signals = (signals || {}).symbolize_keys
     reasons = []
 
-    reasons << t("bills.match.same_merchant") if signals[:merchant]
-    reasons << t("bills.match.name_matches") if signals[:name]
-    reasons << t("bills.match.same_transfer") if signals[:transfer]
-    reasons << t("bills.match.reference", reference: signals[:reference]) if signals[:reference].is_a?(String)
+    reasons << "Same merchant" if signals[:merchant]
+    reasons << "Name matches" if signals[:name]
+    reasons << "Transfer to the same account" if signals[:transfer]
+    reasons << "Payment note contains \"#{signals[:reference]}\"" if signals[:reference].is_a?(String)
 
     # Guarded: the review queue can hold an allocation whose entry has been
     # nullified out from under it, so neither figure is guaranteed.
@@ -131,9 +154,9 @@ module RecurringTransactionsHelper
       difference = (actual - expected).abs
 
       reasons << if difference < BigDecimal("0.01")
-        t("bills.match.exact_amount")
+        "Exact amount"
       else
-        t("bills.match.amount_off", amount: format_money(Money.new(difference, currency)))
+        "#{format_money(Money.new(difference, currency))} off"
       end
     end
 
@@ -141,11 +164,11 @@ module RecurringTransactionsHelper
       days = (paid_on - due_on).to_i
 
       reasons << if days.zero?
-        t("bills.match.due_date")
+        "Due-date match"
       elsif days.negative?
-        t("bills.match.days_before", count: days.abs)
+        "#{pluralize(days.abs, "day")} before due"
       else
-        t("bills.match.days_after", count: days)
+        "#{pluralize(days, "day")} after due"
       end
     end
 

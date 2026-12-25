@@ -1,36 +1,36 @@
 <%
 nav_sections = [
   {
-    header: t(".general_section_title"),
+    header: "General",
     items: [
-      { label: t(".accounts_label"), path: accounts_path, icon: "layers" },
-      { label: t(".bank_sync_label"), path: settings_providers_path, icon: "banknote", if: Current.user&.admin? },
-      { label: t(".preferences_label"), path: settings_preferences_path, icon: "bolt", searchable: true },
-      { label: t(".appearance_label"), path: settings_appearance_path, icon: "palette", searchable: true },
-      { label: t(".profile_label"), path: settings_profile_path, icon: "circle-user", searchable: true },
-      { label: t(".payment_label"), path: settings_payment_path, icon: "circle-dollar-sign", searchable: true, if: !self_hosted? && Current.family&.can_manage_subscription? }
+      { label: "Accounts", path: accounts_path, icon: "layers" },
+      { label: "Bank sync", path: settings_providers_path, icon: "banknote", if: Current.user&.admin? },
+      { label: "Preferences", path: settings_preferences_path, icon: "bolt", searchable: true },
+      { label: "Appearance", path: settings_appearance_path, icon: "palette", searchable: true },
+      { label: "Profile Info", path: settings_profile_path, icon: "circle-user", searchable: true },
+      { label: "Payment", path: settings_payment_path, icon: "circle-dollar-sign", searchable: true, if: !self_hosted? && Current.family&.can_manage_subscription? }
     ]
   },
   {
-    header: t(".transactions_section_title"),
+    header: "Transactions",
     items: [
-      { label: t(".categories_label"), path: categories_path, icon: "shapes" },
-      { label: t(".tags_label"), path: tags_path, icon: "tags" },
-      { label: t(".rules_label"), path: rules_path, icon: "git-branch" },
-      { label: t(".merchants_label"), path: family_merchants_path, icon: "store" },
-      { label: t(".recurring_transactions_label"), path: recurring_transactions_path, icon: "repeat" },
-      { label: t(".auto_matches_label"), path: auto_matches_path, icon: "link-2" }
+      { label: "Categories", path: categories_path, icon: "shapes" },
+      { label: "Tags", path: tags_path, icon: "tags" },
+      { label: "Rules", path: rules_path, icon: "git-branch" },
+      { label: "Merchants", path: family_merchants_path, icon: "store" },
+      { label: "Recurring", path: recurring_transactions_path, icon: "repeat" },
+      { label: "Auto Matches", path: auto_matches_path, icon: "link-2" }
     ]
   },
   (
     Current.user&.admin? ? {
-      header: t(".advanced_section_title"),
+      header: "Advanced",
       items: [
-        { label: t(".classifier_label"), path: settings_classifier_path, icon: "sliders-horizontal", searchable: true },
-        { label: t(".background_jobs_label"), path: settings_background_jobs_path, icon: "list-checks", if: Current.user&.super_admin? },
-        { label: t(".self_hosting_label"), path: settings_hosting_path, icon: "database", searchable: true, if: self_hosted? },
-        { label: t(".imports_label"), path: imports_path, icon: "download" },
-        { label: t(".exports_label"), path: family_exports_path, icon: "upload" },
+        { label: "Classifier", path: settings_classifier_path, icon: "sliders-horizontal", searchable: true },
+        { label: "Background jobs", path: settings_background_jobs_path, icon: "list-checks", if: Current.user&.super_admin? },
+        { label: "Self-Hosting", path: settings_hosting_path, icon: "database", searchable: true, if: self_hosted? },
+        { label: "Imports", path: imports_path, icon: "download" },
+        { label: "Exports", path: family_exports_path, icon: "upload" },
       ]
     } : nil
   )
@@ -41,10 +41,10 @@ search_pages = nav_sections.compact.flat_map { |section| section[:items] }
   .map { |item| { path: item[:path], label: item[:label] } }
 %>
 
-<div class="space-y-4" data-controller="settings-search" data-settings-search-pages-value="<%= search_pages.to_json %>" data-settings-search-scope-value="<%= Current.user.id %>:<%= I18n.locale %>">
+<div class="space-y-4" data-controller="settings-search" data-settings-search-pages-value="<%= search_pages.to_json %>" data-settings-search-scope-value="<%= Current.user.id %>">
   <div class="hidden lg:flex items-center gap-2 p-1.5">
     <%= render DS::Link.new(
-      text: t("settings.settings_nav_link_large.previous"),
+      text: "Back",
       icon: "chevron-left",
       href: previous_path,
       variant: "ghost",
@@ -75,7 +75,7 @@ search_pages = nav_sections.compact.flat_map { |section| section[:items] }
       <section>
         <%= button_to session_path(Current.session), method: :delete, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-destructive hover:bg-surface-hover w-full" do %>
           <%= icon("log-out", color: "current") %>
-          <span><%= t(".logout") %></span>
+          <span>Logout</span>
         <% end %>
       </section>
     </nav>
@@ -83,7 +83,7 @@ search_pages = nav_sections.compact.flat_map { |section| section[:items] }
       <ul class="flex flex-nowrap space-x-1">
         <li>
           <%= render DS::Link.new(
-            text: t("settings.settings_nav_link_large.previous"),
+            text: "Back",
             icon: "chevron-left",
             href: previous_path,
             variant: "ghost",
@@ -100,7 +100,7 @@ search_pages = nav_sections.compact.flat_map { |section| section[:items] }
         <li>
           <%= button_to session_path(Current.session), method: :delete, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-destructive hover:bg-surface-hover w-full" do %>
             <%= icon("log-out", color: "current") %>
-            <span><%= t(".logout") %></span>
+            <span>Logout</span>
           <% end %>
         </li>
       </ul>

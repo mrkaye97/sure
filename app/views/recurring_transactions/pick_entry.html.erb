@@ -1,5 +1,5 @@
 <%= render DS::Dialog.new do |dialog| %>
-  <% dialog.with_header(title: @is_income ? t(".income_title") : t(".title"), subtitle: t(".hint")) %>
+  <% dialog.with_header(title: @is_income ? "Find a deposit to start from" : "Find a transaction to start from", subtitle: "Picking one just fills in the form; you can still change anything.") %>
   <% dialog.with_body do %>
     <div class="space-y-3">
       <%# GETs this same dialog URL with ?q= and re-renders in the frame,
@@ -11,7 +11,7 @@
         <%= render DS::SearchInput.new(
               name: "q",
               value: @picker_query,
-              placeholder: t(".search_placeholder"),
+              placeholder: "Search by name, notes or merchant",
               autofocus: true
             ) %>
       <% end %>
@@ -23,13 +23,13 @@
           <% end %>
         </div>
         <% if @picker_capped %>
-          <p class="text-xs text-secondary"><%= t(".showing_recent", count: @picker_entries.size) %></p>
+          <p class="text-xs text-secondary">Showing your <%= @picker_entries.size %> most recent. Search to narrow it down.</p>
         <% end %>
       <% else %>
-        <p class="text-sm text-secondary"><%= t(".no_results", query: @picker_query) %></p>
+        <p class="text-sm text-secondary">Nothing matches “<%= @picker_query %>”. Try fewer words, or go back and fill in the form yourself.</p>
       <% end %>
 
-      <%= link_to t(".back"),
+      <%= link_to "Back to the form",
             new_recurring_transaction_path(income: @is_income ? "1" : nil),
             class: "block text-sm text-secondary hover:text-primary" %>
     </div>

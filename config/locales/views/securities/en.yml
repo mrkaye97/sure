@@ -1,8 +1,0 @@
----
-en:
-  securities:
-    combobox:
-      display: "%{symbol} - %{name} (%{exchange})"
-      exchange_label: "%{symbol} (%{exchange})"
-    providers:
-      yahoo_finance: Yahoo Finance

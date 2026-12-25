@@ -20,15 +20,15 @@
 <div id="money-flow-section" class="@container px-4 space-y-4">
   <div class="flex flex-col @2xl:flex-row @2xl:items-start @2xl:justify-between gap-3">
     <p class="text-sm text-secondary">
-      <%= t(".date_range", start_date: l(period.date_range.begin, format: :long), end_date: l(period.date_range.end, format: :long)) %>
+      <%= period.date_range.begin.strftime("%B %d, %Y") %> to <%= period.date_range.end.strftime("%B %d, %Y") %>
     </p>
 
     <div class="flex flex-wrap items-center gap-2">
-      <%= render DS::Tooltip.new(text: t(".period_scope_hint"), placement: "top-start") %>
+      <%= render DS::Tooltip.new(text: "Shows the months you pick here — independent of the dashboard's time period at the top.", placement: "top-start") %>
 
       <%= render DS::Menu.new(variant: :button, placement: "bottom-end", max_height: "18rem") do |menu| %>
-        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: t(".month_picker_aria_label") }) do %>
-          <span class="capitalize"><%= I18n.l(money_flow_data[:month], format: :month_year) %></span>
+        <% menu.with_button(type: "button", class: pill_button_class, aria: { label: "Select month" }) do %>
+          <span class="capitalize"><%= money_flow_data[:month].strftime("%B %Y") %></span>
           <%= icon("chevron-down", size: "sm") %>
         <% end %>
 
@@ -36,7 +36,7 @@
           <% month = Date.current.beginning_of_month - i.months %>
           <% menu.with_item(
                variant: :link,
-               text: I18n.l(month, format: :month_year).capitalize,
+               text: month.strftime("%B %Y").capitalize,
                href: root_path(other_view_params.merge(money_flow_month: month.iso8601, money_flow_account_ids: money_flow_data[:account_ids]).compact),
                frame: "dashboard_sections",
                selected: month == money_flow_data[:month],
@@ -46,9 +46,9 @@
       <% end %>
 
       <%= render layout: "pages/dashboard/filter_popover", locals: {
-            button_text: all_accounts_selected ? t(".filter_accounts_all") : t(".filter_accounts", count: selected_account_ids.size),
-            search_label: t(".search_accounts"),
-            apply_text: t(".apply"),
+            button_text: all_accounts_selected ? "All accounts" : "Filter accounts (#{selected_account_ids.size})",
+            search_label: "Search accounts",
+            apply_text: "Apply",
             hidden_fields: other_view_params.merge(money_flow_month: money_flow_data[:month].iso8601)
           } do %>
         <% accounts.each do |account| %>
@@ -71,30 +71,30 @@
         <div class="flex items-center gap-4">
           <span class="flex items-center gap-1.5 text-xs text-secondary">
             <span class="w-2 h-2 rounded-full bg-success"></span>
-            <%= t(".income") %>
+            Income
           </span>
           <span class="flex items-center gap-1.5 text-xs text-secondary">
             <span class="w-2 h-2 rounded-full bg-subdued"></span>
-            <%= t(".expenses") %>
+            Expenses
           </span>
         </div>
-        <span class="text-xs text-secondary"><%= t(".chart_span", count: money_flow_data[:bars].size) %></span>
+        <span class="text-xs text-secondary">Last <%= money_flow_data[:bars].size %> months</span>
       </div>
 
       <div class="w-full h-44 privacy-sensitive"
         data-controller="bar-chart"
         data-bar-chart-data-value="<%= money_flow_data[:bars].to_json %>"
         data-bar-chart-currency-value="<%= Current.family.currency %>"
-        data-bar-chart-income-label-value="<%= t(".income") %>"
-        data-bar-chart-expense-label-value="<%= t(".expenses") %>">
+        data-bar-chart-income-label-value="Income"
+        data-bar-chart-expense-label-value="Expenses">
       </div>
     </div>
 
     <div class="w-full space-y-4<%= " @3xl:w-2/5" unless stacked %>">
-      <p class="text-sm font-medium text-primary capitalize"><%= I18n.l(money_flow_data[:month], format: :month_year) %></p>
+      <p class="text-sm font-medium text-primary capitalize"><%= money_flow_data[:month].strftime("%B %Y") %></p>
 
       <div class="flex items-center justify-between text-sm">
-        <span class="text-secondary"><%= t(".balance") %></span>
+        <span class="text-secondary">Transaction balance</span>
         <span class="font-medium text-lg tabular-nums privacy-sensitive <%= money_flow_data[:balance].negative? ? "text-destructive" : (money_flow_data[:balance].zero? ? "text-primary" : "text-success") %>">
           <%= format_money money_flow_data[:balance] %>
         </span>
@@ -105,7 +105,7 @@
             data: { turbo_frame: "_top" } do %>
         <span class="flex items-center gap-2 text-sm text-primary">
           <span class="w-2.5 h-2.5 rounded-full bg-success"></span>
-          <%= t(".income") %>
+          Income
         </span>
         <%# text-sm to match the row's own label and the equivalent figure in the
             outflows widget. Without it these inherited the 16px base, which is
@@ -122,7 +122,7 @@
             data: { turbo_frame: "_top" } do %>
         <span class="flex items-center gap-2 text-sm text-primary">
           <span class="w-2.5 h-2.5 rounded-full bg-subdued"></span>
-          <%= t(".expenses") %>
+          Expenses
         </span>
         <span class="flex items-center gap-2">
           <span class="text-sm font-medium tabular-nums text-primary privacy-sensitive"><%= format_money money_flow_data[:expense] %></span>

@@ -30,7 +30,7 @@
 
     <div class="col-span-2 text-right">
       <%= render "holdings/cost_basis_cell", holding: holding, editable: false %>
-      <%= tag.p t(".per_share"), class: "font-normal text-secondary" %>
+      <%= tag.p "per share", class: "font-normal text-secondary" %>
     </div>
 
     <div class="col-span-2 text-right">
@@ -39,7 +39,7 @@
       <% else %>
         <%= tag.p "--", class: "text-secondary" %>
       <% end %>
-      <%= tag.p t(".shares", qty: format_quantity(holding.qty)), class: "font-normal text-secondary privacy-sensitive" %>
+      <%= tag.p "#{format_quantity(holding.qty)} shares", class: "font-normal text-secondary privacy-sensitive" %>
     </div>
 
     <div class="col-span-2 text-right">
@@ -49,7 +49,7 @@
         <%= tag.p "(#{holding.trend.percent_formatted})", class: "privacy-sensitive", style: "color: #{holding.trend.color};" %>
       <% else %>
         <%= tag.p "--", class: "text-secondary" %>
-        <%= tag.p t(".no_cost_basis"), class: "text-xs text-secondary" %>
+        <%= tag.p "No cost basis", class: "text-xs text-secondary" %>
       <% end %>
     </div>
   </div>

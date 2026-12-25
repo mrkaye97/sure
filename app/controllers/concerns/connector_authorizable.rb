@@ -57,9 +57,9 @@ module ConnectorAuthorizable
 
     def deny_connector_access!
       message = if connector_item_class&.member_connectable?
-        t("shared.require_connector_owner")
+        "You can only manage connections you added"
       else
-        t("shared.require_admin")
+        "Only admins can perform this action"
       end
 
       respond_to do |format|

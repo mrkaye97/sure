@@ -10,7 +10,7 @@ class DS::ReviewRow < DesignSystemComponent
   #
   #   <%= render DS::ReviewRow.new do |row| %>
   #     <% row.with_actions do %>
-  #       <%= render DS::Link.new(text: t(".confirm"), variant: "primary", href: path, method: :post) %>
+  #       <%= render DS::Link.new(text: "Confirm", variant: "primary", href: path, method: :post) %>
   #     <% end %>
   #     <p class="text-sm text-primary @md:truncate"><%= name %></p>
   #   <% end %>

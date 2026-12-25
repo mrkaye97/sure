@@ -96,7 +96,7 @@ class Loan < ApplicationRecord
 
   private def rate_changes_must_be_parseable
     Array(invalid_rate_changes).each do |row|
-      errors.add(:base, I18n.t("activerecord.errors.models.loan.invalid_rate_change"))
+      errors.add(:base, "Rate change rows need both an effective date and a rate.")
       break
     end
   end

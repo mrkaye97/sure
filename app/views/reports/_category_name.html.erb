@@ -19,7 +19,7 @@
       ))
     end
     concat tag.span(item[:category_name], class: "font-medium text-primary #{"hover:underline" if href}")
-    concat tag.span("(#{t("reports.transactions_breakdown.table.entries", count: item[:count])})", class: "text-xs text-subdued whitespace-nowrap")
+    concat tag.span("(#{pluralize(item[:count], "entry")})", class: "text-xs text-subdued whitespace-nowrap")
   end
   classes = class_names("flex items-center gap-2", "pl-3" => is_sub)
 %>

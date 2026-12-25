@@ -28,11 +28,11 @@
         <h3 class="flex-1 min-w-0 font-medium text-primary truncate"><%= category_display_name %></h3>
         <div class="flex items-center gap-3 flex-shrink-0 ml-auto">
           <% if budget_category.over_budget? %>
-            <%= render DS::Pill.new(label: t("reports.budget_performance.status.over"), tone: :error, marker: false, icon: "alert-circle") %>
+            <%= render DS::Pill.new(label: "Over Budget", tone: :error, marker: false, icon: "alert-circle") %>
           <% elsif budget_category.near_limit? %>
-            <%= render DS::Pill.new(label: t("reports.budget_performance.status.warning"), tone: :warning, marker: false, icon: "alert-triangle") %>
+            <%= render DS::Pill.new(label: "Near Limit", tone: :warning, marker: false, icon: "alert-triangle") %>
           <% else %>
-            <%= render DS::Pill.new(label: t("reports.budget_performance.status.good"), tone: :success, marker: false, icon: "check-circle") %>
+            <%= render DS::Pill.new(label: "On Track", tone: :success, marker: false, icon: "check-circle") %>
           <% end %>
         </div>
       </div>
@@ -49,55 +49,53 @@
       <%# Budget Details %>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <div class="whitespace-nowrap w-full sm:w-auto">
-          <span class="text-sm text-secondary"><%= t("reports.budget_performance.spent") %>:</span>
+          <span class="text-sm text-secondary">Spent:</span>
           <span class="font-medium text-primary privacy-sensitive">
             <%= format_money(budget_category.actual_spending_money) %>
           </span>
         </div>
         <% if show_budget_meta %>
         <div class="whitespace-nowrap w-full sm:w-auto inline-flex items-center gap-1">
-          <span class="text-sm text-secondary"><%= t("reports.budget_performance.budgeted") %>:</span>
+          <span class="text-sm text-secondary">Budgeted:</span>
           <span class="font-medium text-primary privacy-sensitive">
             <%= format_money(budget_category.budgeted_spending_money) %>
           </span>
           <% if budget_category.inherits_parent_budget? %>
-            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-gray-tint-5 text-secondary"><%= t("reports.budget_performance.shared") %></span>
+            <span class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-gray-tint-5 text-secondary">shared</span>
           <% end %>
         </div>
         <% if budget_category.rolled_over? %>
           <div class="whitespace-nowrap w-full sm:w-auto text-xs text-secondary privacy-sensitive">
-            <%= t("budget_categories.budget_category.rolled_over", amount: format_money(Money.new(budget_category.display_rolled_over_amount, budget_category.currency))) %>
+            +<%= format_money(Money.new(budget_category.display_rolled_over_amount, budget_category.currency)) %> rolled over
           </div>
         <% end %>
         <% if budget_category.suggested_daily_spending.present? %>
           <% daily_info = budget_category.suggested_daily_spending %>
           <div class="w-full sm:w-auto text-xs text-subdued">
-            <%= t("reports.budget_performance.suggested_daily",
-              amount: daily_info[:amount].format,
-              days: daily_info[:days_remaining]) %>
+            <%= daily_info[:amount].format %> suggested per day for <%= daily_info[:days_remaining] %> remaining days
           </div>
         <% end %>
         <%# Bills reservations are metadata like the budgeted figure above, so
             compact callers that opt out of the meta row stay compact. %>
         <% if (reserved = budget_category.bills_reserved).amount.positive? %>
           <div class="whitespace-nowrap text-xs text-secondary">
-            <%= t("budget_categories.bills_reserved", amount: format_money(reserved)) %>
+            <%= format_money(reserved) %> reserved by bills
           </div>
         <% end %>
         <% if (unconvertible = budget_category.bills_reserved_unconvertible_count).positive? %>
           <div class="whitespace-nowrap text-xs text-warning">
-            <%= t("budget_categories.bills_reserved_unconvertible", count: unconvertible) %>
+            <%= unconvertible == 1 ? "1 bill is not reserved, no exchange rate available" : "#{unconvertible} bills are not reserved, no exchange rate available" %>
           </div>
         <% end %>
         <% end %>
         <div class="whitespace-nowrap w-full sm:w-auto lg:ml-auto">
           <% if budget_category.available_to_spend >= 0 %>
-            <span class="text-sm text-secondary"><%= t("reports.budget_performance.remaining") %>:</span>
+            <span class="text-sm text-secondary">Remaining:</span>
             <span class="font-medium <%= (budget_category.near_limit? ? "text-yellow-500" : "text-green-500") %> privacy-sensitive">
               <%= format_money(budget_category.available_to_spend_money) %>
             </span>
           <% else %>
-            <span class="text-sm text-secondary"><%= t("reports.budget_performance.over_by") %>:</span>
+            <span class="text-sm text-secondary">Over by:</span>
             <span class="font-medium text-red-500 privacy-sensitive">
               <%= format_money(budget_category.available_to_spend_money.abs) %>
             </span>
@@ -125,7 +123,7 @@
         <div class="min-w-0 flex-1">
           <p class="text-sm font-medium text-primary truncate"><%= category_display_name %></p>
           <p class="text-sm text-secondary font-medium privacy-sensitive">
-            <%= t("budget_categories.budget_category_form.monthly_average", amount: budget_category.median_monthly_expense_money.format(precision: 0)) %>
+            <%= budget_category.median_monthly_expense_money.format(precision: 0) %>/m avg
           </p>
         </div>
 

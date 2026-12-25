@@ -56,7 +56,7 @@ module AccountableResource
     # consumed with delete so a stale value can't leak into a later flow.
     return_path = safe_return_to(account_params[:return_to]) || session.delete(:return_to).presence || @account
     redirect_to return_path,
-                notice: t("accounts.create.success", type: accountable_type.name.underscore.humanize)
+                notice: "#{accountable_type.name.underscore.humanize} account created"
   rescue ActiveRecord::RecordInvalid => e
     # `create_and_sync` saves with `save!`. A validation the user can trip from
     # the form (a half-filled loan rate change, say) must come back as the form
@@ -154,7 +154,7 @@ module AccountableResource
     @account.sync_later if @account.cost_basis_method != previous_cost_basis_method
     @account_updated = true
 
-    notice = t("accounts.update.success", type: accountable_type.name.underscore.humanize)
+    notice = "#{accountable_type.name.underscore.humanize} account updated"
     respond_to do |format|
       format.html { redirect_back_or_to account_path(@account), notice: notice }
       # The form submitted through Turbo from the modal: return to the page it
@@ -195,7 +195,7 @@ module AccountableResource
       return unless logo_choice && account_params[:logo].blank?
       return if @account.choose_logo(logo_choice)
 
-      flash[:alert] = t("accounts.update.logo_not_applied")
+      flash[:alert] = "The account was saved, but the chosen icon could not be downloaded. Try again or upload your own."
       # The choice held back the automatic fetch; with it gone, that fetch
       # replaces or drops an automatic icon left from an earlier domain.
       AccountLogoFetchJob.perform_paced(@account)

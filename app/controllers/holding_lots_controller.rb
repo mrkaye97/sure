@@ -20,9 +20,9 @@ class HoldingLotsController < ApplicationController
     updated = total && restating { !@holding.provider_cost_position? && @lot.update(manual_total_cost: total) }
 
     if updated
-      flash[:notice] = t(".success")
+      flash[:notice] = "Lot cost updated."
     else
-      flash[:alert] = t(".error")
+      flash[:alert] = "Enter what the parcel cost in total, zero or more."
     end
 
     redirect_to account_path(@holding.account, tab: "holdings")
@@ -31,7 +31,7 @@ class HoldingLotsController < ApplicationController
   def unlock
     restating { @lot.unlock_cost! }
 
-    redirect_to account_path(@holding.account, tab: "holdings"), notice: t(".success")
+    redirect_to account_path(@holding.account, tab: "holdings"), notice: "Manual cost cleared."
   end
 
   private
@@ -45,7 +45,7 @@ class HoldingLotsController < ApplicationController
     def refuse_provider_cost!
       return unless @holding.provider_cost_position?
 
-      redirect_to account_path(@holding.account, tab: "holdings"), alert: t("holding_lots.provider_cost")
+      redirect_to account_path(@holding.account, tab: "holdings"), alert: "Your provider supplies this position's cost, so its lot costs cannot be set."
     end
 
     def set_lot

@@ -5,12 +5,12 @@
     order see a single set of tabs. A new property has no saved record to
     link to yet, so its steps are shown but can't be selected. %>
 <% tabs = [
-     { key: "overview", label: t(".overview"), href: account.new_record? ? nil : edit_property_path(account) },
-     { key: "value", label: t(".value"), href: account.new_record? ? nil : balances_property_path(account) },
-     { key: "address", label: t(".address"), href: account.new_record? ? nil : address_property_path(account) }
+     { key: "overview", label: "Overview", href: account.new_record? ? nil : edit_property_path(account) },
+     { key: "value", label: "Value", href: account.new_record? ? nil : balances_property_path(account) },
+     { key: "address", label: "Address", href: account.new_record? ? nil : address_property_path(account) }
    ] %>
 
-<%= render DS::SegmentedControl.new(full_width: true, aria_label: t(".aria_label"), class: "md:hidden") do |sc| %>
+<%= render DS::SegmentedControl.new(full_width: true, aria_label: "Property details", class: "md:hidden") do |sc| %>
   <% tabs.each do |tab| %>
     <% if tab[:href] %>
       <% sc.with_segment(

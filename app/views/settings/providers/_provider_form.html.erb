@@ -7,11 +7,10 @@
   setup_steps_data =
     if %w[plaid plaid_eu].include?(provider_key)
       plaid_link = link_to("Plaid Dashboard", "https://dashboard.plaid.com/team/keys", target: "_blank", rel: "noopener noreferrer", class: "text-link underline")
-      step_1_key = "settings.providers.#{provider_key}_panel.step_1_html"
       [
-        t(step_1_key, link: plaid_link),
-        t("settings.providers.plaid_panel.step_2"),
-        t("settings.providers.plaid_panel.step_3")
+        safe_join([ "Open the ", plaid_link, " and copy your #{"EU " if provider_key == "plaid_eu"}Client ID and Secret Key." ]),
+        "Pick an environment. Use sandbox for testing and production for real accounts.",
+        "Paste your credentials below and connect."
       ]
     end
 %>
@@ -20,9 +19,9 @@
   <% if local_assigns[:provider_setup_encryption_warning] %>
     <%= render DS::Alert.new(
           variant: :warning,
-          title: t("settings.providers.provider_setup_encryption_warning.title")
+          title: "Encryption keys missing"
         ) do %>
-      <p><%= t("settings.providers.provider_setup_encryption_warning.message") %></p>
+      <p>This self-hosted install has not configured explicit Active Record encryption keys. Configure primary_key, deterministic_key and key_derivation_salt before saving provider credentials in production.</p>
       <%= render "settings/encryption_migration_guide" %>
     <% end %>
   <% end %>
@@ -74,14 +73,14 @@
       <% end %>
 
       <div class="flex justify-end">
-        <%= form.submit t(".save_and_connect") %>
+        <%= form.submit "Save and connect" %>
       </div>
     </div>
   <% end %>
 
   <% if local_assigns[:provider_setup_encryption_warning] %>
     <p class="text-xs text-secondary pt-3 border-t border-tertiary">
-      <%= t("settings.providers.drawer_trust_statement_encryption_unconfigured") %>
+      Read-only access. Sure can never move money. Configure explicit encryption keys before storing provider credentials in production.
     </p>
   <% end %>
 </div>

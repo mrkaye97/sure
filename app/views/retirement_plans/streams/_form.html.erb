@@ -7,16 +7,16 @@
     <%= render "shared/form_errors", model: stream %>
   <% end %>
 
-  <%= f.select :kind, RetirementPlan::Stream::KINDS.map { |kind| [ t(".kinds.#{kind}"), kind ] }, label: t(".kind") %>
-  <%= f.text_field :name, label: t(".name"), required: true %>
-  <%= f.number_field :annual_amount, label: t(".annual_amount"), help_text: t(".annual_amount_hint"), step: "0.01", min: "0.01", required: true %>
-  <%= f.number_field :start_year, label: t(".start_year"), step: "1", placeholder: t(".start_year_placeholder") %>
-  <%= f.number_field :end_year, label: t(".end_year"), help_text: t(".end_year_hint"), step: "1", placeholder: t(".end_year_placeholder") %>
+  <%= f.select :kind, RetirementPlan::Stream::KINDS.map { |kind| [ { "expense" => "Spending", "income" => "Income, such as a pension", "one_off" => "One-off amount" }.fetch(kind), kind ] }, label: "Type" %>
+  <%= f.text_field :name, label: "Name", required: true %>
+  <%= f.number_field :annual_amount, label: "Amount", help_text: "Each year for spending or income. A one-off is paid once, in the From year.", step: "0.01", min: "0.01", required: true %>
+  <%= f.number_field :start_year, label: "From year", step: "1", placeholder: "Now" %>
+  <%= f.number_field :end_year, label: "To year", help_text: "Leave blank for a one-off.", step: "1", placeholder: "End of plan" %>
   <div class="flex items-center justify-between gap-3">
-    <%= f.label :indexed, t(".indexed"), class: "text-sm text-primary" %>
+    <%= f.label :indexed, "Rises with inflation", class: "text-sm text-primary" %>
     <%= f.toggle :indexed %>
   </div>
-  <p class="text-xs text-secondary -mt-2"><%= t(".indexed_hint") %></p>
+  <p class="text-xs text-secondary -mt-2">Turn off for fixed amounts, such as a loan repayment.</p>
 
-  <%= f.submit t(".save") %>
+  <%= f.submit "Save" %>
 <% end %>

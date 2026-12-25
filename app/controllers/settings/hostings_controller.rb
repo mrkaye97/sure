@@ -1,4 +1,10 @@
 class Settings::HostingsController < ApplicationController
+  PAGE_CACHE_RANGE_ERRORS = {
+    page_cache_days: "Days to keep cached pages must be a whole number",
+    page_cache_max_mb: "Max cache size must be a whole number of megabytes",
+    page_cache_cooldown_minutes: "Minutes between rebuilds must be a whole number"
+  }.freeze
+
   layout "settings"
 
   guard_feature unless: -> { self_hosted? }
@@ -10,8 +16,8 @@ class Settings::HostingsController < ApplicationController
 
   def show
     @breadcrumbs = [
-      [ t("breadcrumbs.home"), root_path ],
-      [ t("breadcrumbs.self_hosting"), nil ]
+      [ "Home", root_path ],
+      [ "Self-Hosting", nil ]
     ]
 
     @yahoo_finance_health_status = Provider::Registry.get_provider(:yahoo_finance).health_status
@@ -42,7 +48,7 @@ class Settings::HostingsController < ApplicationController
     if hosting_params.key?(:plaid_transactions_refresh_mode)
       mode = hosting_params[:plaid_transactions_refresh_mode].to_s.strip.downcase
       unless Setting::PLAID_TRANSACTIONS_REFRESH_MODES.include?(mode)
-        flash[:alert] = t(".invalid_plaid_refresh_mode")
+        flash[:alert] = "Invalid Plaid transaction refresh mode."
         return redirect_to settings_hosting_path
       end
 
@@ -59,7 +65,7 @@ class Settings::HostingsController < ApplicationController
     if hosting_params.key?(:auto_sync_time)
       time_value = hosting_params[:auto_sync_time]
       unless Setting.valid_auto_sync_time?(time_value)
-        flash[:alert] = t(".invalid_sync_time")
+        flash[:alert] = "Invalid sync time format. Please use HH:MM format (e.g., 02:30)."
         return redirect_to settings_hosting_path
       end
 
@@ -82,7 +88,7 @@ class Settings::HostingsController < ApplicationController
     if hosting_params.key?(:market_data_sync_time)
       time_value = hosting_params[:market_data_sync_time]
       unless Setting.valid_auto_sync_time?(time_value)
-        flash[:alert] = t(".invalid_sync_time")
+        flash[:alert] = "Invalid sync time format. Please use HH:MM format (e.g., 02:30)."
         return redirect_to settings_hosting_path
       end
 
@@ -101,12 +107,12 @@ class Settings::HostingsController < ApplicationController
       raw = hosting_params[key].to_s.strip
       value = raw.presence && (Integer(raw, 10) rescue nil)
       if raw.present? && !range.cover?(value)
-        raise Setting::ValidationError, t(".invalid_#{key}", minimum: range.min, maximum: range.max)
+        raise Setting::ValidationError, "#{PAGE_CACHE_RANGE_ERRORS.fetch(key.to_sym)} from #{range.min} to #{range.max}."
       end
       Setting.public_send("#{key}=", value)
     end
 
-    redirect_to settings_hosting_path, notice: t(".success")
+    redirect_to settings_hosting_path, notice: "Settings updated"
   rescue Setting::ValidationError => error
     flash.now[:alert] = error.message
     render :show, status: :unprocessable_entity
@@ -114,14 +120,14 @@ class Settings::HostingsController < ApplicationController
 
   def clear_cache
     DataCacheClearJob.perform_later(Current.family)
-    redirect_to settings_hosting_path, notice: t(".cache_cleared")
+    redirect_to settings_hosting_path, notice: "Data cache has been cleared. This may take a few moments to complete."
   end
 
   def reset_market_data
     case MarketDataResetJob.enqueue_once
-    when :queued then redirect_to settings_hosting_path, notice: t(".market_data_reset")
-    when :already_queued then redirect_to settings_hosting_path, notice: t(".market_data_reset_already_queued")
-    else redirect_to settings_hosting_path, alert: t(".market_data_reset_failed")
+    when :queued then redirect_to settings_hosting_path, notice: "Market data reset queued. Rates and prices will be re-imported, then all accounts will sync."
+    when :already_queued then redirect_to settings_hosting_path, notice: "A market data reset is already queued or running."
+    else redirect_to settings_hosting_path, alert: "The market data reset could not be queued. Nothing was deleted; please try again."
     end
   end
 
@@ -133,23 +139,23 @@ class Settings::HostingsController < ApplicationController
     end
 
     def ensure_admin
-      redirect_to settings_hosting_path, alert: t(".not_authorized") unless Current.user.admin?
+      redirect_to settings_hosting_path, alert: "You are not authorized to perform this action" unless Current.user.admin?
     end
 
     # Everything under params[:setting] is stored in the global Setting and
     # applies to every family.
     def ensure_instance_settings_manager
       return unless params.key?(:setting)
-      redirect_to settings_hosting_path, alert: t(".not_authorized") unless Current.user.manages_instance_settings?
+      redirect_to settings_hosting_path, alert: "You are not authorized to perform this action" unless Current.user.manages_instance_settings?
     end
 
     def ensure_super_admin
-      redirect_to settings_hosting_path, alert: t("settings.hostings.not_authorized") unless Current.user.super_admin?
+      redirect_to settings_hosting_path, alert: "You are not authorized to perform this action" unless Current.user.super_admin?
     end
 
     def ensure_super_admin_for_onboarding
       return unless hosting_params.key?(:onboarding_state)
-      redirect_to settings_hosting_path, alert: t(".not_authorized") unless Current.user.super_admin?
+      redirect_to settings_hosting_path, alert: "You are not authorized to perform this action" unless Current.user.super_admin?
     end
 
     def sync_auto_sync_scheduler!
@@ -157,7 +163,7 @@ class Settings::HostingsController < ApplicationController
     rescue StandardError => error
       Rails.logger.error("[AutoSyncScheduler] Failed to sync scheduler: #{error.message}")
       Rails.logger.error(error.backtrace.join("\n"))
-      flash[:alert] = t(".scheduler_sync_failed")
+      flash[:alert] = "Settings saved, but failed to update the sync schedule. Please try again or check the server logs."
     end
 
     def sync_market_data_scheduler!
@@ -166,7 +172,7 @@ class Settings::HostingsController < ApplicationController
       Rails.logger.error("[MarketDataScheduler] Failed to sync scheduler: #{error.message}")
       Rails.logger.error(error.backtrace.join("\n"))
       MarketDataScheduler.capture_sync_failure(error, source: self.class.name, user: Current.user)
-      flash[:alert] = t(".scheduler_sync_failed")
+      flash[:alert] = "Settings saved, but failed to update the sync schedule. Please try again or check the server logs."
     end
 
     def current_user_timezone

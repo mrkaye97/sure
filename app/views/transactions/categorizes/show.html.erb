@@ -9,12 +9,12 @@
   <div class="flex items-center justify-between">
     <%= turbo_frame_tag "categorize_remaining" do %>
       <span class="text-sm text-secondary">
-        <%= t(".remaining", count: @total_uncategorized) %>
+        <%= @total_uncategorized %> uncategorized <%= "transaction".pluralize(@total_uncategorized) %> remaining
       </span>
     <% end %>
     <%= link_to transactions_categorize_path(position: @position + 1),
           class: "flex items-center gap-1.5 text-sm font-medium text-secondary hover:text-primary" do %>
-      <%= t(".skip") %>
+      Skip
       <%= icon("arrow-right", size: "sm") %>
     <% end %>
   </div>
@@ -27,7 +27,7 @@
     </div>
     <%= turbo_frame_tag "categorize_group_summary" do %>
       <p class="text-sm text-secondary">
-        <%= t(".transaction_count", count: @group.entries.size) %>
+        <%= pluralize(@group.entries.size, "transaction") %>
         &middot;
         <span class="privacy-sensitive"><%= format_money(@group.entries.sum { |e| e.amount_money.abs }) %></span>
       </p>
@@ -50,7 +50,7 @@
                    class="checkbox checkbox--light"
                    data-categorize-target="createRuleCheckbox"
                    data-action="change->categorize#toggleRuleDetails">
-            <span class="text-sm font-medium text-primary"><%= t(".create_rule_label") %></span>
+            <span class="text-sm font-medium text-primary">Create Categorization Rule</span>
           </label>
 
           <div data-categorize-target="ruleDetails" class="<%= "opacity-40" unless @group.entries.size > 1 %>">
@@ -59,7 +59,7 @@
                    data-categorize-target="groupingKeyHidden">
 
             <p class="text-sm text-secondary leading-relaxed">
-              <%= t(".rule_description_prefix", type: t(".type_#{@group.transaction_type}").downcase) %>
+              Future <%= @group.transaction_type %> transactions with name containing
               <span class="inline-flex items-center gap-1 align-middle">
                 <span class="font-medium text-primary" data-categorize-target="filterDisplay">"<%= @group.grouping_key %>"</span>
                 <button type="button"
@@ -81,14 +81,14 @@
                   </button>
                 </span>
               </span>
-              <%= t(".rule_description_suffix") %>
+              should also get this category.
             </p>
           </div>
         </div>
 
         <%# Transaction list %>
         <div class="bg-container rounded-xl shadow-border-xs p-4 space-y-3">
-          <p class="text-xs text-secondary"><%= t(".transactions_hint") %></p>
+          <p class="text-xs text-secondary">Uncheck to exclude a transaction, or assign it a different category directly in its row.</p>
           <%= render partial: "transactions/categorizes/transaction_list",
                      locals: { entries: @group.entries, categories: @categories } %>
         </div>
@@ -97,14 +97,14 @@
       <%# Right column (40%): category picker %>
       <div>
         <div class="bg-container shadow-border-xs rounded-xl p-4 space-y-3">
-          <p class="text-sm font-medium text-secondary"><%= t(".assign_category") %></p>
+          <p class="text-sm font-medium text-secondary">Assign a category</p>
 
           <div data-controller="list-filter" class="space-y-3">
             <%# Search field %>
             <div class="relative flex items-center bg-container border border-primary rounded-lg">
               <%= icon("search", class: "absolute left-3 text-secondary") %>
               <input type="text"
-                     placeholder="<%= t(".filter_placeholder") %>"
+                     placeholder="Search categories..."
                      autocomplete="off"
                      autofocus
                      class="w-full pl-9 pr-3 py-2 text-sm bg-transparent border-none rounded-lg focus:outline-none focus:ring-0 placeholder:text-secondary"
@@ -118,7 +118,7 @@
                  data-action="click->categorize#clearFilter"
                  class="flex flex-wrap gap-2">
               <p class="hidden text-sm text-secondary w-full py-2" data-list-filter-target="emptyMessage">
-                <%= t(".no_categories") %>
+                No matching categories
               </p>
               <% Category::Group.for(@categories).each do |group| %>
                 <% [ group.category, *group.subcategories ].each do |category| %>

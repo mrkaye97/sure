@@ -10,13 +10,13 @@
       row_class: ->(payment) { "bg-container-inset" if payment.date <= as_of },
       **opts
     ) do |table| %>
-  <% table.with_column(t("loans.tabs.schedule.number"), class: "text-secondary tabular-nums") { |payment| payment.number.to_s } %>
-  <% table.with_column(t("loans.tabs.schedule.date")) { |payment| l(payment.date, format: :long) } %>
-  <% table.with_column(t("loans.tabs.schedule.payment"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.payment) } %>
+  <% table.with_column("#", class: "text-secondary tabular-nums") { |payment| payment.number.to_s } %>
+  <% table.with_column("Date") { |payment| payment.date.strftime("%B %d, %Y") } %>
+  <% table.with_column("Payment", numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.payment) } %>
   <% if extra %>
-    <% table.with_column(t("loans.tabs.extra_repayments.extra"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.extra) } %>
+    <% table.with_column("Extra", numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.extra) } %>
   <% end %>
-  <% table.with_column(t("loans.tabs.schedule.principal"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.principal) } %>
-  <% table.with_column(t("loans.tabs.schedule.interest"), numeric: true, class: "text-secondary privacy-sensitive") { |payment| format_money(payment.interest) } %>
-  <% table.with_column(t("loans.tabs.schedule.remaining_balance"), numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.ending_balance) } %>
+  <% table.with_column("Principal", numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.principal) } %>
+  <% table.with_column("Interest", numeric: true, class: "text-secondary privacy-sensitive") { |payment| format_money(payment.interest) } %>
+  <% table.with_column("Remaining Balance", numeric: true, class: "privacy-sensitive") { |payment| format_money(payment.ending_balance) } %>
 <% end %>

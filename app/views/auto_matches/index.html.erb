@@ -1,13 +1,13 @@
-<%= content_for :page_title, t("auto_matches.title") %>
+<%= content_for :page_title, "Auto Matches" %>
 
 <div class="space-y-4 flex flex-col">
   <div class="bg-container rounded-xl shadow-border-xs p-4">
     <div class="flex items-center justify-between">
       <div>
-        <p class="text-sm font-medium text-primary"><%= t("auto_matches.settings.enable_label") %></p>
-        <p class="text-xs text-secondary"><%= t("auto_matches.settings.enable_description") %></p>
+        <p class="text-sm font-medium text-primary">Enable Auto Match</p>
+        <p class="text-xs text-secondary">Automatically detect and suggest transfer matches between accounts on every sync. Suggestions are not applied until you confirm them below.</p>
         <% unless Current.user.admin? %>
-          <p class="text-xs text-subdued"><%= t("auto_matches.settings.admin_only") %></p>
+          <p class="text-xs text-subdued">Only admins can change this setting.</p>
         <% end %>
       </div>
       <% toggle = render DS::Toggle.new(
@@ -32,14 +32,14 @@
     <% if @pending_transfers.empty? %>
       <%= render DS::EmptyState.new(
         icon: "link-2",
-        title: t("auto_matches.empty.title"),
-        description: t("auto_matches.empty.description")
+        title: "No pending auto-match suggestions",
+        description: "When a sync detects a likely transfer between two of your accounts, it will show up here for review."
       ) %>
     <% else %>
       <div class="rounded-xl bg-container-inset space-y-1 p-1" data-controller="auto-match-bulk-select">
         <div class="flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-secondary uppercase">
-          <p><%= t("auto_matches.title") %></p>
-          <span class="text-subdued"><%= t("auto_matches.table.separator") %></span>
+          <p>Auto Matches</p>
+          <span class="text-subdued">·</span>
           <p><%= @pagy.count %></p>
         </div>
 
@@ -52,14 +52,14 @@
           <div class="hidden items-center justify-between gap-2 px-4 py-2 mb-1 rounded-lg bg-container shadow-border-xs"
                data-auto-match-bulk-select-target="bar">
             <p class="text-xs text-secondary">
-              <span data-auto-match-bulk-select-target="count">0</span> <%= t("auto_matches.bulk_actions.selected_label") %>
+              <span data-auto-match-bulk-select-target="count">0</span> selected
             </p>
             <div class="flex items-center gap-2">
               <button type="submit" name="status" value="confirmed" class="text-xs font-medium text-primary hover:underline">
-                <%= t("auto_matches.bulk_actions.confirm_selected") %>
+                Confirm selected
               </button>
               <button type="submit" name="status" value="rejected" class="text-xs font-medium text-destructive hover:underline">
-                <%= t("auto_matches.bulk_actions.reject_selected") %>
+                Reject selected
               </button>
             </div>
           </div>
@@ -76,12 +76,12 @@
                         auto_match_bulk_select_target: "selectAll",
                         action: "auto-match-bulk-select#toggleAll"
                       },
-                      aria: { label: t("auto_matches.bulk_actions.select_all") } %>
+                      aria: { label: "Select all" } %>
                 </th>
-                <th class="text-left py-3 px-2"><%= t("auto_matches.table.from") %></th>
-                <th class="text-left py-3 px-2"><%= t("auto_matches.table.to") %></th>
-                <th class="text-left py-3 px-2"><%= t("auto_matches.table.date") %></th>
-                <th class="text-right py-3 px-2"><%= t("auto_matches.table.actions") %></th>
+                <th class="text-left py-3 px-2">From</th>
+                <th class="text-left py-3 px-2">To</th>
+                <th class="text-left py-3 px-2">Date</th>
+                <th class="text-right py-3 px-2">Actions</th>
               </tr>
             </thead>
             <tbody>

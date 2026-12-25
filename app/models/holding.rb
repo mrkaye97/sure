@@ -619,7 +619,7 @@ class Holding < ApplicationRecord
   def cost_basis_source_label
     return nil unless cost_basis_source.present?
 
-    I18n.t("holdings.cost_basis_sources.#{cost_basis_source}")
+    { "manual" => "User set", "calculated" => "From trades", "provider" => "From provider" }.fetch(cost_basis_source)
   end
 
   # The replay #calculate_avg_cost and .preload_avg_costs share: walks `rows`

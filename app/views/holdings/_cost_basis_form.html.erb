@@ -20,8 +20,8 @@
   form_data = { turbo_frame: "_top" }
   if holding.avg_cost
     form_data[:turbo_confirm] = CustomConfirm.new(
-      title: t("holdings.cost_basis_cell.overwrite_confirm_title"),
-      body: t("holdings.cost_basis_cell.overwrite_confirm_body", current: format_money(holding.avg_cost))
+      title: "Overwrite cost basis?",
+      body: "This will replace the current cost basis of #{format_money(holding.avg_cost)}."
     ).to_data_attribute
   end
 %>
@@ -35,7 +35,7 @@
   <%# Laid out like an invoice line: per share x quantity = total. Only the
       per-share cost is submitted; the total field just helps to fill it in. %>
   <%= f.money_field :per_share_cost_basis,
-        label: t("holdings.cost_basis_cell.per_share_label"),
+        label: "Per share",
         name: f.field_name(:per_share_cost_basis),
         hide_currency: true,
         currency_value_override: holding.currency,
@@ -50,12 +50,12 @@
 
   <p class="flex items-center gap-2 px-3 text-sm">
     <span class="text-secondary">&times;</span>
-    <span class="text-primary privacy-sensitive"><%= t("holdings.holding.shares", qty: format_quantity(holding.qty, exact: true)) %></span>
+    <span class="text-primary privacy-sensitive"><%= format_quantity(holding.qty, exact: true) %> shares</span>
   </p>
 
   <%# The holding stores the per-share cost, so neither field is bound to it. %>
   <%= f.money_field :total_cost_basis,
-        label: safe_join([ tag.span("=", class: "text-secondary"), t("holdings.cost_basis_cell.total_cost_basis_label") ], " "),
+        label: safe_join([ tag.span("=", class: "text-secondary"), "Total cost basis" ], " "),
         name: nil,
         hide_currency: true,
         currency_value_override: holding.currency,
@@ -68,7 +68,7 @@
         amount_data: { action: "input->cost-basis-form#updatePerShare", cost_basis_form_target: "total" } %>
 
   <div class="flex justify-end gap-2 pt-2">
-    <%= render DS::Button.new(text: t("holdings.cost_basis_cell.cancel"), variant: :secondary, data: { action: cancel_action }) %>
-    <%= render DS::Button.new(text: t("holdings.cost_basis_cell.save"), type: "submit") %>
+    <%= render DS::Button.new(text: "Cancel", variant: :secondary, data: { action: cancel_action }) %>
+    <%= render DS::Button.new(text: "Save", type: "submit") %>
   </div>
 <% end %>

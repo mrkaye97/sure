@@ -11,9 +11,9 @@
 
 <div class="flex flex-col gap-2 w-full min-w-0"
      data-controller="rule--split-action"
-     data-rule--split-action-fixed-label-value="<%= t("rules.actions.split.fixed_summary_label") %>">
+     data-rule--split-action-fixed-label-value="fixed">
   <p class="text-xs text-secondary">
-    <%= t("rules.actions.split.hint") %>
+    Fixed splits are subtracted first, as exact amounts. Percentage splits then divide whatever's left. If every split here uses a fixed amount, also add a condition that matches an exact transaction amount (e.g. Amount = 42.00), since every matching transaction needs the same total for the fixed amounts to add up. A split rule can't have other actions.
   </p>
 
   <div data-rule--split-action-target="rowsContainer" class="flex flex-col gap-1.5">
@@ -24,7 +24,7 @@
 
   <div class="flex items-center justify-between gap-2">
     <%= render DS::Button.new(
-      text: t("rules.actions.split.add_split"),
+      text: "Add split",
       icon: "plus",
       variant: "ghost",
       size: :sm,

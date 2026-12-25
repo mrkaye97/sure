@@ -13,10 +13,10 @@
                        },
                        "show",
                        nil %>
-    <%= form.label :balance_updates, t(".show"), class: "text-sm text-primary" %>
+    <%= form.label :balance_updates, "Show synced balance updates", class: "text-sm text-primary" %>
   </div>
   <p class="text-secondary text-sm">
-    <%= t(always_shown ? ".always_shown" : ".hint") %>
-    <%= link_to t(".preferences_link"), settings_preferences_path, class: "text-link underline underline-offset-2 hover:no-underline", data: { turbo_frame: "_top" } %>
+    <%= always_shown ? "Always shown, as set in" : "For this view only. To always show them, turn them on in" %>
+    <%= link_to "Preferences", settings_preferences_path, class: "text-link underline underline-offset-2 hover:no-underline", data: { turbo_frame: "_top" } %>
   </p>
 </div>

@@ -5,7 +5,7 @@
       <div class="flex items-center gap-2">
         <%= icon("trending-up", size: "sm") %>
         <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.total_income") %>
+          Total Income
         </h3>
       </div>
     </div>
@@ -29,7 +29,7 @@
             </span>
           <% end %>
           <span class="text-sm text-subdued">
-            <%= t("reports.summary.vs_previous") %>
+            vs previous period
           </span>
         </div>
       <% end %>
@@ -42,7 +42,7 @@
       <div class="flex items-center gap-2">
         <%= icon("trending-down", class: "w-5 h-5") %>
         <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.total_expenses") %>
+          Total Expenses
         </h3>
       </div>
     </div>
@@ -66,7 +66,7 @@
             </span>
           <% end %>
           <span class="text-sm text-subdued">
-            <%= t("reports.summary.vs_previous") %>
+            vs previous period
           </span>
         </div>
       <% end %>
@@ -79,7 +79,7 @@
       <div class="flex items-center gap-2">
         <%= icon("piggy-bank", class: "w-5 h-5") %>
         <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.net_savings") %>
+          Net Savings
         </h3>
       </div>
     </div>
@@ -90,7 +90,7 @@
       </p>
 
       <p class="text-sm text-subdued">
-        <%= t("reports.summary.income_minus_expenses") %>
+        Income minus expenses
       </p>
     </div>
   </div>
@@ -101,7 +101,7 @@
       <div class="flex items-center gap-2">
         <%= icon("gauge", class: "w-5 h-5") %>
         <h3 class="text-sm font-medium text-secondary">
-          <%= t("reports.summary.budget_performance") %>
+          Budget Performance
         </h3>
       </div>
     </div>
@@ -119,12 +119,12 @@
           </div>
 
           <p class="text-sm text-subdued">
-            <%= t("reports.summary.of_budget_used") %>
+            of budget used
           </p>
         </div>
       <% else %>
         <p class="text-base text-subdued">
-          <%= t("reports.summary.no_budget_data") %>
+          No budget data for this period
         </p>
       <% end %>
     </div>

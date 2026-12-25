@@ -1,13 +1,13 @@
 <%# locals: (lot:, editable:) %>
 
 <span class="text-secondary">
-  <%= lot.opening? ? t("holdings.lots.opening") : l(lot.acquired_on, format: :long) %>
+  <%= lot.opening? ? "Held before the first trade" : lot.acquired_on.strftime("%B %d, %Y") %>
   &middot;
-  <span class="privacy-sensitive"><%= t("holdings.holding.shares", qty: format_quantity(lot.qty, exact: true)) %></span>
+  <span class="privacy-sensitive"><%= format_quantity(lot.qty, exact: true) %> shares</span>
 </span>
 <span class="text-primary flex items-center gap-1">
   <span class="privacy-sensitive">
-    <%= lot.unit_cost ? t("holdings.lots.per_unit", amount: format_money(Money.new(lot.unit_cost, lot.currency))) : t("holdings.lots.unknown") %>
+    <%= lot.unit_cost ? "#{format_money(Money.new(lot.unit_cost, lot.currency))} per unit" : "Unknown per unit" %>
   </span>
   <% if lot.manual_cost? %>
     <%= icon "lock", size: "xs", class: "text-secondary" %>

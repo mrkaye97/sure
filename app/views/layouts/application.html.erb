@@ -1,7 +1,7 @@
 <% nav_items = [
-  { name: t(".nav.home"), path: root_path, icon: "pie-chart", icon_custom: false, active: page_active?(root_path) },
-  { name: t(".nav.transactions"), path: transactions_path, icon: "credit-card", icon_custom: false, active: page_active?(transactions_path) },
-  { name: t(".nav.reports"), path: reports_path, icon: "chart-bar", icon_custom: false, active: page_active?(reports_path) },
+  { name: "Home", path: root_path, icon: "pie-chart", icon_custom: false, active: page_active?(root_path) },
+  { name: "Transactions", path: transactions_path, icon: "credit-card", icon_custom: false, active: page_active?(transactions_path) },
+  { name: "Reports", path: reports_path, icon: "chart-bar", icon_custom: false, active: page_active?(reports_path) },
   plan_nav_item,
   portfolio_nav_item
 ].compact %>
@@ -16,7 +16,7 @@
     data-app-layout-expanded-sidebar-class="<%= expanded_sidebar_class %>"
     data-app-layout-collapsed-sidebar-class="<%= collapsed_sidebar_class %>"
     data-app-layout-user-id-value="<%= Current.user.id %>">
-    <%= link_to t("layouts.application.skip_to_main"), "#main",
+    <%= link_to "Skip to main content", "#main",
         class: "sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-3 focus:py-2 focus:rounded-lg focus:bg-container focus:text-primary focus:shadow-border-xs" %>
 
     <div
@@ -49,8 +49,8 @@
                 class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
                 data-action="click->privacy-mode#toggle"
                 data-privacy-mode-target="toggle"
-                title="<%= t("layouts.application.privacy_mode") %>"
-                aria-label="<%= t("layouts.application.privacy_mode") %>"
+                title="Toggle privacy mode"
+                aria-label="Toggle privacy mode"
                 aria-pressed="false">
           <%= icon("eye-off", size: "sm", data: { privacy_mode_target: "iconOff" }) %>
           <%= icon("eye", size: "sm", class: "hidden", data: { privacy_mode_target: "iconOn" }) %>
@@ -105,12 +105,12 @@
             <div class="px-4 py-3 space-y-4 bg-container shadow-border-xs rounded-xl">
               <div class="flex items-start justify-between">
                 <div>
-                  <p class="text-sm font-medium text-primary"><%= t("layouts.trial.open_demo") %></p>
-                  <p class="text-sm text-secondary"><%= t("layouts.trial.data_deleted_in_days", days: Current.family.days_left_in_trial) %></p>
+                  <p class="text-sm font-medium text-primary">Open demo</p>
+                  <p class="text-sm text-secondary">Data deleted in <%= Current.family.days_left_in_trial %> days</p>
                 </div>
 
                 <%= render DS::Link.new(
-                  text: t("layouts.trial.contribute"),
+                  text: "Contribute",
                   href: upgrade_subscription_path,
                 ) %>
               </div>
@@ -148,8 +148,8 @@
                   class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
                   data-action="click->privacy-mode#toggle"
                   data-privacy-mode-target="toggle"
-                  title="<%= t("layouts.application.privacy_mode") %>"
-                  aria-label="<%= t("layouts.application.privacy_mode") %>"
+                  title="Toggle privacy mode"
+                  aria-label="Toggle privacy mode"
                   aria-pressed="false">
             <%= icon("eye-off", size: "sm", data: { privacy_mode_target: "iconOff" }) %>
             <%= icon("eye", size: "sm", class: "hidden", data: { privacy_mode_target: "iconOn" }) %>

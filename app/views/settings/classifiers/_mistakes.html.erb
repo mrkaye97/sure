@@ -11,7 +11,7 @@
     <% else %>
       <ul class="text-sm text-secondary space-y-0.5">
         <% confusions.each do |actual, predicted, count| %>
-          <li><span class="tabular-nums text-primary"><%= count %></span> <%= t("settings.classifiers.evaluation.confusion", actual: actual, predicted: predicted) %></li>
+          <li><span class="tabular-nums text-primary"><%= count %></span> <%= actual %> → <%= predicted %></li>
         <% end %>
       </ul>
     <% end %>

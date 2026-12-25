@@ -211,14 +211,22 @@ class BudgetCategory < ApplicationRecord
   end
 
   # Raised by move_allocation! when the requested move is not one the budget
-  # can represent. Carries an i18n key rather than a sentence so the
-  # controller renders it localized.
+  # can represent.
   class InvalidMove < StandardError
+    MESSAGES = {
+      different_budgets: "Both categories must belong to the same budget.",
+      insufficient_funds: "That is more than this category has allocated.",
+      non_positive_amount: "Enter an amount greater than zero.",
+      parent_child: "Money cannot move between a category and its own subcategory — adjust the subcategory directly.",
+      same_category: "Pick a different category to move the money to.",
+      uncategorized: "Uncategorized is not a real envelope, so money cannot move in or out of it."
+    }.freeze
+
     attr_reader :reason
 
     def initialize(reason)
       @reason = reason
-      super(I18n.t("budget_categories.move.errors.#{reason}"))
+      super(MESSAGES.fetch(reason.to_sym))
     end
   end
 

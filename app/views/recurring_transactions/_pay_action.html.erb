@@ -20,18 +20,18 @@
       but demoted to a quiet control rather than something demanding to be clicked. %>
   <% if has_link %>
     <%= render DS::Link.new(
-          text: t(".autopay"),
+          text: "Autopay",
           href: recurring_transaction.payment_url,
           icon: "refresh-cw",
           variant: "ghost",
           size: "sm",
           target: "_blank",
-          aria: { label: t(".autopay_aria", name: recurring_transaction.display_name) }
+          aria: { label: "#{recurring_transaction.display_name} pays automatically, open its portal in a new tab" }
         ) %>
   <% else %>
     <span class="inline-flex items-center gap-1 px-2 py-1 text-sm text-secondary">
       <%= icon "refresh-cw", size: "sm", color: "current" %>
-      <%= t(".autopay") %>
+      Autopay
     </span>
   <% end %>
 <% elsif has_link %>
@@ -41,13 +41,13 @@
       for its add-another-split control. Suppressed on read-only forecasts, which
       should not nag about every bill that has no link yet. %>
   <%= render DS::Link.new(
-        text: t(".add_link"),
+        text: "Add link",
         href: edit_recurring_transaction_path(recurring_transaction),
         icon: "link",
         variant: "outline_muted",
         size: "sm",
         frame: :modal,
         class: "border-dashed",
-        aria: { label: t(".add_link_aria", name: recurring_transaction.display_name) }
+        aria: { label: "Add a payment link for #{recurring_transaction.display_name}" }
       ) %>
 <% end %>

@@ -10,7 +10,7 @@
                            },
                            "confirmed",
                            nil %>
-    <%= form.label :status, t(".confirmed"), value: "confirmed", class: "text-sm text-primary" %>
+    <%= form.label :status, "Confirmed", value: "confirmed", class: "text-sm text-primary" %>
   </div>
   <div class="flex items-center gap-3" data-filter-name="pending">
     <%= form.check_box :status,
@@ -21,6 +21,6 @@
                            },
                            "pending",
                            nil %>
-    <%= form.label :status, t(".pending"), value: "pending", class: "text-sm text-primary" %>
+    <%= form.label :status, "Pending", value: "pending", class: "text-sm text-primary" %>
   </div>
 </div>

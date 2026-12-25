@@ -15,7 +15,7 @@ class Transactions::BulkDeletionsController < ApplicationController
     end
     destroyed.map(&:account).uniq.each(&:sync_later)
 
-    flash[:alert] = t(".part_transferred", count: kept.size) if kept.any?
+    flash[:alert] = (kept.size == 1 ? "1 split transaction was not deleted: a part of it is linked as a transfer. Remove that transfer first." : "#{kept.size} split transactions were not deleted: a part of each is linked as a transfer. Remove those transfers first.") if kept.any?
     redirect_back_or_to transactions_url, notice: "#{destroyed.count} transaction#{destroyed.count == 1 ? "" : "s"} deleted"
   end
 

@@ -10,8 +10,8 @@
   <div class="group relative">
     <%= render DS::SearchInput.new(
       class: "[&_input]:pr-10",
-      placeholder: t("settings.settings_search.placeholder"),
-      aria_label: t("settings.settings_search.aria_label"),
+      placeholder: "Search settings",
+      aria_label: "Search settings",
       role: "combobox",
       aria: { expanded: "false", controls: "settings-search-listbox", autocomplete: "list" },
       data: {
@@ -25,7 +25,7 @@
   </div>
 
   <div data-settings-search-target="results" class="hidden w-0 min-w-full">
-    <ul id="settings-search-listbox" role="listbox" aria-label="<%= t("settings.settings_search.results_label") %>" class="flex flex-col gap-1">
+    <ul id="settings-search-listbox" role="listbox" aria-label="Matching settings" class="flex flex-col gap-1">
       <% visible_items.each_with_index do |item, index| %>
         <li
           role="presentation"
@@ -48,7 +48,7 @@
     </ul>
 
     <p data-settings-search-target="empty" class="hidden px-3 py-2 text-sm text-secondary" role="status">
-      <%= t("settings.settings_search.no_results") %>
+      No settings match your search.
     </p>
 
     <%# Settings found inside the pages are listed beside the pages themselves. The

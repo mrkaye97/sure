@@ -101,7 +101,7 @@ class Rule::ConditionFilter
     end
 
     def operator_label(key)
-      I18n.t("rules.condition_filters.operators.#{key}")
+      key.to_s.humanize
     end
 
     def build_sanitized_where_condition(field, operator, value)

@@ -4,5 +4,5 @@
 <%= classifier_section_form do %>
   <%= render "settings/classifiers/number", key: :max_training_transactions, settings: settings,
         attrs: { step: 100 },
-        label: t(".max_training_transactions"), hint: t(".max_training_transactions_hint") %>
+        label: "Training transactions", hint: "How many of the newest transactions to use (100–20,000): the categorized ones the classifier learns from, and the ones with a merchant the matcher copies from." %>
 <% end %>

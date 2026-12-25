@@ -118,7 +118,7 @@ class User < ApplicationRecord
 
   class << self
     def human_attribute_name(attribute, options = {})
-      moniker = Current.family&.moniker_label || I18n.t("shared.family_moniker.singular", default: "Family")
+      moniker = Current.family&.moniker_label || "Family"
 
       options = {
         moniker: moniker
@@ -232,14 +232,14 @@ class User < ApplicationRecord
       return unless check_last_super_admin_invariant_failed?
 
       attribute = role_changed? ? :role : :base
-      errors.add(attribute, :cannot_remove_last_super_admin, message: I18n.t("users.last_super_admin_error"))
+      errors.add(attribute, :cannot_remove_last_super_admin, message: "Cannot demote the last super admin in the system.")
     end
 
     def ensure_not_last_super_admin_on_destroy
       return unless role == "super_admin" && active?
 
       if check_last_super_admin_invariant_failed?
-        errors.add(:base, :cannot_remove_last_super_admin, message: I18n.t("users.last_super_admin_error"))
+        errors.add(:base, :cannot_remove_last_super_admin, message: "Cannot demote the last super admin in the system.")
         throw(:abort)
       end
     end

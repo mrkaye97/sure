@@ -4,23 +4,23 @@
      account.manual? &&
      account.transactions.exists? %>
 <%= render DS::Menu.new(testid: "account-menu") do |menu| %>
-  <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
+  <% menu.with_item(variant: "link", text: "Edit", href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
 
   <% if bulk_reconciliation %>
     <% menu.with_item(variant: "divider") %>
 
     <% Entry.reconciled_statuses.each_key do |status| %>
-      <% status_label = t("transactions.reconcile.statuses.#{status}") %>
+      <% status_label = status.humanize %>
       <% menu.with_item(
         variant: "button",
-        text: t(".reconcile_all.#{status}"),
+        text: "Mark all as #{status}",
         icon: reconcile_status_icon(status),
         href: reconcile_all_account_path(account, reconciled_status: status),
         method: :patch,
         confirm: CustomConfirm.new(
-          title: t(".reconcile_all.confirm_title", status: status_label),
-          body: t(".reconcile_all.confirm_body"),
-          btn_text: t(".reconcile_all.confirm_accept", status: status_label),
+          title: "Mark every transaction as #{status_label}?",
+          body: "This changes the reconciliation status of every transaction in this account.",
+          btn_text: "Mark all as #{status_label}",
           destructive: status == "unreconciled"
         ),
         data: { turbo_frame: :_top }
@@ -31,15 +31,15 @@
   <% menu.with_item(variant: "divider") %>
 
   <% if account.exclude_from_reports? %>
-    <% menu.with_item(variant: "button", text: t(".include_in_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
+    <% menu.with_item(variant: "button", text: "Include in reports", href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
   <% else %>
-    <% menu.with_item(variant: "button", text: t(".exclude_from_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
+    <% menu.with_item(variant: "button", text: "Exclude from all reports", href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
   <% end %>
 
   <% if account.supports_trades? %>
     <% menu.with_item(
       variant: "link",
-      text: t(".import_trades"),
+      text: "Import trades",
       href: imports_path({ import: { type: "TradeImport", account_id: account.id } }),
       icon: "download",
       data: { turbo_frame: :_top }
@@ -47,7 +47,7 @@
   <% else %>
     <% menu.with_item(
       variant: "link",
-      text: t(".import_transactions"),
+      text: "Import transactions",
       href: imports_path({ import: { type: "TransactionImport", account_id: account.id } }),
       icon: "download",
       data: { turbo_frame: :_top }
@@ -57,7 +57,7 @@
   <% if !account.linked? %>
     <% menu.with_item(
       variant: "button",
-      text: t(".delete_account"),
+      text: "Delete account",
       href: account_path(account),
       method: :delete,
       icon: "trash-2",

@@ -25,15 +25,15 @@ class Rule::ConditionFilter::TransactionAdditionalDetail < Rule::ConditionFilter
   end
 
   def label
-    I18n.t("rules.condition_filters.transaction_additional_detail.label")
+    "Additional details (key=value)"
   end
 
   # JSONB lookup supports equality and contains semantics only; the inherited text
   # operators (regex, starts_with, ...) would need a different query shape.
   def operators
     [
-      [ I18n.t("rules.condition_filters.operators.equal_to"), "=" ],
-      [ I18n.t("rules.condition_filters.operators.contains"), "like" ]
+      [ "Equal to", "=" ],
+      [ "Contains", "like" ]
     ]
   end
 

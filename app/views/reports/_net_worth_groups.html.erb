@@ -7,6 +7,6 @@
 <% else %>
   <%= render DS::Table.new(rows: groups, inset: true, label: title, class: "min-w-0") do |table| %>
     <% table.with_column(title, class: "font-medium text-secondary") { |group| group[:name] } %>
-    <% table.with_column(tag.span(t("reports.transactions_breakdown.table.amount"), class: "sr-only"), numeric: true, class: "font-medium privacy-sensitive") { |group| group[:total].format } %>
+    <% table.with_column(tag.span("Amount", class: "sr-only"), numeric: true, class: "font-medium privacy-sensitive") { |group| group[:total].format } %>
   <% end %>
 <% end %>

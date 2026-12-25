@@ -1,8 +1,8 @@
 <div class="space-y-4">
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".title") %></p>
-      <p class="text-secondary text-sm"><%= t(".description", product: product_name) %></p>
+      <p class="text-sm">Onboarding</p>
+      <p class="text-secondary text-sm">Control how new people sign up for your instance of <%= product_name %>.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,
@@ -13,8 +13,8 @@
         <%= form.select :onboarding_state,
                         options_for_select(
                           [
-                            [ t(".states.open"), "open" ],
-                            [ t(".states.closed"), "closed" ]
+                            [ "Open", "open" ],
+                            [ "Closed", "closed" ]
                           ],
                           Setting.onboarding_state
                         ),
@@ -26,8 +26,8 @@
 
   <div class="flex items-center justify-between">
     <div class="space-y-1">
-      <p class="text-sm"><%= t(".email_confirmation_title") %></p>
-      <p class="text-secondary text-sm"><%= t(".email_confirmation_description") %></p>
+      <p class="text-sm">Require email confirmation</p>
+      <p class="text-secondary text-sm">When enabled, users must confirm their email address when changing it.</p>
     </div>
 
     <%= styled_form_with model: Setting.new,

@@ -4,7 +4,7 @@ class PasswordsController < ApplicationController
 
   def update
     if update_password_and_log_change
-      redirect_to root_path, notice: t(".success")
+      redirect_to root_path, notice: "Your password has been reset."
     else
       render :edit, status: :unprocessable_entity
     end

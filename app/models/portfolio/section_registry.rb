@@ -2,7 +2,7 @@
 # left them.
 #
 # Same shape as ReportsController#build_reports_sections -- a hash per section
-# with `key`, an i18n `title` key, a `partial`, its `locals`, and the `visible`
+# with `key`, a `title`, a `partial`, its `locals`, and the `visible`
 # / `collapsible` flags -- so the Reports section chrome (drag to reorder,
 # chevron to collapse) renders it unchanged. It lives here rather than in the
 # controller because the ordering rule and the section list are domain
@@ -76,7 +76,7 @@ class Portfolio::SectionRegistry
       [
         {
           key: "kpis",
-          title: "portfolios.sections.kpis",
+          title: "Overview",
           partial: "portfolios/kpi_row",
           locals: shared_locals.merge(kpis: kpis),
           visible: true,
@@ -88,7 +88,7 @@ class Portfolio::SectionRegistry
         # vanishing section reads as "this page does not do returns".
         {
           key: "performance",
-          title: "portfolios.sections.performance",
+          title: "Performance",
           partial: "portfolios/performance",
           locals: shared_locals.merge(performance: performance, returns: returns),
           visible: true,
@@ -100,7 +100,7 @@ class Portfolio::SectionRegistry
         # figures.
         {
           key: "index_chart",
-          title: "portfolios.sections.index_chart",
+          title: "Return index",
           partial: "portfolios/index_chart",
           locals: shared_locals.merge(series: index_chart_series, flows_known: performance.flows_known?),
           visible: index_chart_series.present?,
@@ -108,7 +108,7 @@ class Portfolio::SectionRegistry
         },
         {
           key: "value_chart",
-          title: "portfolios.sections.value_chart",
+          title: "Portfolio value",
           partial: "portfolios/value_chart",
           locals: shared_locals.merge(series: statement.value_series(period: period, require_valued_balance: true)),
           visible: true,
@@ -116,7 +116,7 @@ class Portfolio::SectionRegistry
         },
         {
           key: "holdings",
-          title: "portfolios.sections.holdings",
+          title: "Holdings",
           partial: "portfolios/holdings",
           locals: shared_locals.merge(rows: holdings_rows, sort: holdings_sort.first, dir: holdings_sort.last),
           visible: holdings_rows.any?,
@@ -124,7 +124,7 @@ class Portfolio::SectionRegistry
         },
         {
           key: "accounts",
-          title: "portfolios.sections.accounts",
+          title: "Accounts",
           partial: "portfolios/accounts",
           locals: shared_locals.merge(accounts: accounts_for_cards),
           visible: accounts_for_cards.any?,

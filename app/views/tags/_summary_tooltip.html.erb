@@ -30,7 +30,7 @@
           <% if tags.size > shown.size %>
             <span class="text-xs font-medium text-secondary" aria-hidden="true">+<%= tags.size - shown.size %></span>
           <% end %>
-          <span class="sr-only"><%= t("tags.summary.title", names: names) %></span>
+          <span class="sr-only">Tags: <%= names %></span>
         <% end %>
       <% end %>
     <% end %>

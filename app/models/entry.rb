@@ -552,7 +552,7 @@ class Entry < ApplicationRecord
     return false if name.blank?
 
     normalized = name.strip
-    return true if normalized.casecmp?(I18n.t("transactions.unknown_name"))
+    return true if normalized.casecmp?("Unknown transaction")
     return false unless entryable_type == "Transaction"
 
     category = entryable&.category
@@ -1160,11 +1160,6 @@ class Entry < ApplicationRecord
     # validation below, so a transaction can never end up with no
     # information distinguishing it from any other.
     def set_default_name
-      # Category#display_name, not #name -- default categories store the
-      # translated label in the `name` column itself (see Category#display_name),
-      # so using the raw column here would save whatever locale the category
-      # happened to be created under instead of the one the user just picked
-      # it in.
       # entryable can be unset if entryable_type was assigned without the
       # nested entryable_attributes that would normally build it (e.g. a
       # malformed API request) -- guard the dereference instead of raising.

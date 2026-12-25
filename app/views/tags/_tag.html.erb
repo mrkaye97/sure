@@ -9,12 +9,12 @@
   <% unless Current.user&.guest? %>
     <div class="justify-self-end">
       <%= render DS::Menu.new do |menu| %>
-        <% menu.with_item(variant: "link", text: t(".edit"), href: edit_tag_path(tag), icon: "pencil", data: { turbo_frame: "modal" }) %>
+        <% menu.with_item(variant: "link", text: "Edit", href: edit_tag_path(tag), icon: "pencil", data: { turbo_frame: "modal" }) %>
 
         <% if has_transactions %>
           <% menu.with_item(
             variant: "link",
-            text: t(".delete"),
+            text: "Delete",
             href: new_tag_deletion_path(tag),
             icon: "trash-2",
             frame: :modal
@@ -22,7 +22,7 @@
         <% else %>
           <% menu.with_item(
             variant: "button",
-            text: t(".delete"),
+            text: "Delete",
             href: tag_path(tag),
             icon: "trash-2",
             method: :delete,

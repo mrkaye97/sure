@@ -41,22 +41,13 @@ module Money::Formatting
   end
 
   private
-    # number_to_currency resolves its options (several I18n lookups and merges) once per
+    # number_to_currency resolves its options (several locale lookups and merges) once per
     # converter on every call. For the options built above this gives the same string;
-    # nil leaves the rest (significant digits, stripped zeros, custom keys) to it.
+    # nil leaves the rest (custom keys) to it.
     def fast_format(opts)
       precision, format, unit = opts.values_at(:precision, :format, :unit)
       return unless (opts.keys - FAST_FORMAT_KEYS).empty? && precision.is_a?(Integer) && precision >= 0 &&
         format.is_a?(String) && unit.is_a?(String) && amount.finite?
-
-      number_i18n = I18n.translate(:"number.format", default: {})
-      currency_i18n = number_i18n.merge(I18n.translate(:"number.currency.format", default: {}))
-      return if currency_i18n[:significant] || currency_i18n[:strip_insignificant_zeros]
-
-      precision_i18n = number_i18n.merge(I18n.translate(:"number.precision.format", default: {}))
-      return if currency_i18n.key?(:delimiter_pattern) || precision_i18n.key?(:delimiter_pattern)
-
-      round_mode = currency_i18n.fetch(:round_mode) { precision_i18n.fetch(:round_mode, :default) }
 
       number = amount
       if number.negative?
@@ -64,7 +55,7 @@ module Money::Formatting
         format = "-#{format}" if number * 10**precision >= 0.5
       end
 
-      rounded = number.round(precision, round_mode.to_sym)
+      rounded = number.round(precision, :half_up)
       whole, fraction = rounded.abs.to_s("F").split(".", 2)
       whole = whole.gsub(DELIMITER_REGEX) { "#{$1}#{opts[:delimiter]}" }
       number_s = precision.zero? ? whole : "#{whole}#{opts[:separator]}#{(fraction + "0" * precision)[0, precision]}"

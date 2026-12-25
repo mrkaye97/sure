@@ -1,6 +1,20 @@
 module TaxTreatable
   extend ActiveSupport::Concern
 
+  TAX_TREATMENT_LABELS = {
+    taxable: "Taxable",
+    tax_deferred: "Tax-Deferred",
+    tax_exempt: "Tax-Exempt",
+    tax_advantaged: "Tax-Advantaged"
+  }.freeze
+
+  TAX_TREATMENT_DESCRIPTIONS = {
+    taxable: "Gains taxed when realized",
+    tax_deferred: "Contributions deductible, taxed on withdrawal",
+    tax_exempt: "Contributions after-tax, gains not taxed",
+    tax_advantaged: "Special tax benefits with conditions"
+  }.freeze
+
   # Delegates tax treatment to the accountable (e.g. Investment)
   # Returns nil for account types that don't support tax treatment
   def tax_treatment
@@ -8,10 +22,9 @@ module TaxTreatable
     accountable.tax_treatment&.to_sym
   end
 
-  # Returns the i18n label for the tax treatment
   def tax_treatment_label
     return nil unless tax_treatment
-    I18n.t("accounts.tax_treatments.#{tax_treatment}")
+    TAX_TREATMENT_LABELS.fetch(tax_treatment.to_sym)
   end
 
   # Returns true if the account has tax advantages (deferred, exempt, or advantaged)

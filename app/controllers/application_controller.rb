@@ -18,7 +18,7 @@ class ApplicationController < ActionController::Base
       return if Current.user&.admin?
 
       respond_to do |format|
-        format.html { redirect_to accounts_path, alert: t("shared.require_admin") }
+        format.html { redirect_to accounts_path, alert: "Only admins can perform this action" }
         format.turbo_stream { head :forbidden }
         format.json { head :forbidden }
         format.any { head :forbidden }
@@ -31,7 +31,7 @@ class ApplicationController < ActionController::Base
       return if Current.user && !Current.user.guest?
 
       respond_to do |format|
-        format.html { redirect_to accounts_path, alert: t("shared.require_non_guest") }
+        format.html { redirect_to accounts_path, alert: "Guests cannot perform this action" }
         format.turbo_stream { head :forbidden }
         format.json { head :forbidden }
         format.any { head :forbidden }

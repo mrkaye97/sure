@@ -13,7 +13,7 @@
     <div class="form-field">
       <div class="form-field__body">
         <% if show_label %>
-          <%= form.label attribute, label || helpers.t("transactions.form.tags_label"), class: "form-field__label" %>
+          <%= form.label attribute, label || "Tags", class: "form-field__label" %>
         <% end %>
 
         <button type="button"
@@ -24,12 +24,12 @@
                 aria-haspopup="listbox"
                 aria-expanded="false"
                 aria-controls="<%= menu_id %>"
-                <% unless show_label %> aria-label="<%= label || helpers.t("transactions.form.tags_label") %>" <% end %>
+                <% unless show_label %> aria-label="<%= label || "Tags" %>" <% end %>
                 <%= "disabled" if disabled %>>
           <span class="flex flex-wrap gap-1 <%= selection_class %>"
                 data-tag-select-target="selectionContainer"
-                data-placeholder="<%= helpers.t("transactions.form.none") %>">
-            <span class="text-secondary"><%= helpers.t("transactions.form.none") %></span>
+                data-placeholder="(none)">
+            <span class="text-secondary">(none)</span>
           </span>
         </button>
       </div>
@@ -46,7 +46,7 @@
           <%= render DS::SearchInput.new(
                 variant: :embedded,
                 class: "flex-1 min-w-0",
-                placeholder: helpers.t("transactions.form.tag_search_placeholder"),
+                placeholder: "Search or create tag",
                 data: {
                   tag_select_target: "search",
                   action: "input->tag-select#filter keydown->tag-select#handleSearchKeydown"
@@ -69,7 +69,7 @@
                   data-tag-select-target="createForm"
                   data-action="click->tag-select#createTag">
             <%= helpers.icon("plus") %>
-            <span><%= helpers.t("transactions.form.create_tag") %> "<span data-tag-select-create-name></span>"</span>
+            <span>Create "<span data-tag-select-create-name></span>"</span>
           </button>
           <p class="hidden px-3 py-1 text-xs text-destructive"
              data-tag-select-target="createError"
@@ -84,7 +84,7 @@
     <p class="hidden mt-1 text-xs text-destructive"
        data-tag-select-target="saveError"
        role="alert">
-      <%= helpers.t("transactions.form.tags_save_error") %>
+      Tags couldn't be saved. Change them again to retry, or reload the page.
     </p>
   <% end %>
 </div>

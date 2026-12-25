@@ -2,7 +2,7 @@
 
 <%#
   A trend as two stacked lines for a numeric table cell: the signed amount,
-  then its percentage in the page's locale, both in the trend's colour. An
+  then its percentage, both in the trend's colour. An
   optional note, in secondary text, says what the figure leaves out.
 %>
 <%= tag.p format_money(trend.value), class: "privacy-sensitive", style: "color: #{trend.color};" %>

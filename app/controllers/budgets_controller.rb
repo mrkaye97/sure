@@ -7,7 +7,7 @@ class BudgetsController < ApplicationController
 
   def show
     @source_budget = @budget.most_recent_initialized_budget unless @budget.initialized?
-    @breadcrumbs = plan_breadcrumb_prefix + [ [ t("breadcrumbs.budgets"), nil ] ]
+    @breadcrumbs = plan_breadcrumb_prefix + [ [ "Budgets", nil ] ]
   end
 
   def edit
@@ -21,7 +21,7 @@ class BudgetsController < ApplicationController
 
   def copy_previous
     if @budget.initialized?
-      redirect_to budget_path(@budget), alert: t("budgets.copy_previous.already_initialized")
+      redirect_to budget_path(@budget), alert: "This budget has already been set up"
       return
     end
 
@@ -29,9 +29,9 @@ class BudgetsController < ApplicationController
 
     if source_budget
       @budget.copy_from!(source_budget)
-      redirect_to budget_budget_categories_path(@budget), notice: t("budgets.copy_previous.success", source_name: source_budget.name)
+      redirect_to budget_budget_categories_path(@budget), notice: "Budget copied from #{source_budget.name}"
     else
-      redirect_to budget_path(@budget), alert: t("budgets.copy_previous.no_source")
+      redirect_to budget_path(@budget), alert: "No previous budget found to copy from"
     end
   end
 

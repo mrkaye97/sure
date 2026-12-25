@@ -88,7 +88,7 @@ class Security < ApplicationRecord
   COUNTRY_SOURCES = %w[user_hint provider].freeze
 
   # Snake_case keys, like ASSET_CLASSES and ASSET_SUB_CLASSES, so the label a
-  # user sees is a translation rather than the stored value.
+  # user sees is not the stored value.
   REGION_KEYS = %w[
     north_america europe asia_pacific latin_america middle_east_africa
   ].freeze
