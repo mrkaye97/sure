@@ -120,7 +120,7 @@ on login once per date when the family enables it and has active accounts.
 [Sidekiq schedule](../../config/schedule.yml) handle scheduled work. Sidekiq also
 runs [SyncJob](../../app/jobs/sync_job.rb) and [ImportJob](../../app/jobs/import_job.rb).
 
-## Provider interfaces and APIs
+## Provider interfaces
 
 Interchangeable provider concepts are registered at runtime through
 [Provider::Registry](../../app/models/provider/registry.rb) and
@@ -137,8 +137,4 @@ Concept providers inherit from [Provider](../../app/models/provider.rb) and use
 `error`). Raise when valid data cannot be produced inside that wrapper; it
 converts failures into the response contract.
 
-Web interaction uses Turbo/Stimulus with server-rendered views. External
-`/api/v1` endpoints support separate Doorkeeper OAuth and `X-Api-Key`
-authentication; API keys are opaque keys, not JWTs. The [API base controller](../../app/controllers/api/v1/base_controller.rb)
-sets current context, skips session CSRF checks and applies API-key rate limits.
-Preserve the existing authentication, scope and strong-parameter behavior.
+Web interaction uses Turbo/Stimulus with server-rendered views.

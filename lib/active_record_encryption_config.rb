@@ -103,10 +103,8 @@ module ActiveRecordEncryptionConfig
     users: [ "User", %i[email unconfirmed_email first_name last_name] ],
     invitations: [ "Invitation", %i[token email] ],
     invite_codes: [ "InviteCode", %i[token] ],
-    mobile_devices: [ "MobileDevice", %i[device_id] ],
     plaid_items: [ "PlaidItem", %i[access_token raw_payload raw_institution_payload] ],
     plaid_accounts: [ "PlaidAccount", %i[raw_payload raw_transactions_payload raw_holdings_payload raw_liabilities_payload] ],
-    api_keys: [ "ApiKey", %i[display_key] ],
     security_audit_logs: [ "SecurityAuditLog", %i[user_email ip_address user_agent] ]
   }.freeze
 

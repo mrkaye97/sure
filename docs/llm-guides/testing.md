@@ -1,8 +1,7 @@
 # Testing
 
 Use Rails Minitest and fixtures for behavioral tests; do not introduce RSpec
-behavioral tests or factories. RSpec/rswag is the explicit exception for
-OpenAPI documentation only.
+tests or factories.
 
 - Mirror `app/` under `test/` and name files `*_test.rb`.
 - Keep fixtures small: normally two or three per model representing base cases.

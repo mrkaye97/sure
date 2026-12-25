@@ -2,15 +2,7 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
-  use_doorkeeper do |mapping|
-    mapping.controllers tokens: "oauth/tokens"
-  end
   mount Lookbook::Engine, at: "/design-system" unless Rails.env.production?
-
-  if Rails.env.development?
-    mount Rswag::Api::Engine => "/api-docs"
-    mount Rswag::Ui::Engine => "/api-docs"
-  end
 
   # Break-glass queue tooling. Development mounts it open for convenience;
   # everywhere else (production, staging, test) the route only exists for a
@@ -85,7 +77,6 @@ Rails.application.routes.draw do
       delete :reset_market_data, on: :collection
     end
     resource :payment, only: :show
-    resources :api_keys, only: [ :index, :show, :new, :create, :destroy ]
     resource :classifier, only: %i[show update] do
       patch :rule
       post :add_rule
@@ -139,7 +130,6 @@ Rails.application.routes.draw do
   resources :reports, only: %i[index] do
     patch :update_preferences, on: :collection
     get :export_transactions, on: :collection
-    get :google_sheets_instructions, on: :collection
     get :print, on: :collection
     get :picker, on: :collection
   end
@@ -423,80 +413,6 @@ Rails.application.routes.draw do
       post :bulk_create, path: "bulk"
     end
   end
-
-  # API routes
-  namespace :api do
-    namespace :v1 do
-      resource :version, only: :show
-      # Authentication endpoints
-      post "auth/signup", to: "auth#signup"
-      post "auth/login", to: "auth#login"
-      post "auth/refresh", to: "auth#refresh"
-
-      # Production API endpoints
-      resources :accounts, only: [ :index, :show, :update ]
-      resources :balances, only: [ :index, :show ]
-      resources :budgets, only: [ :index, :show ]
-      resources :budget_categories, only: [ :index, :show ]
-      resources :categories, only: [ :index, :show, :create ]
-      resources :merchants, only: [ :index, :show, :create ] do
-        get :logo, on: :member
-      end
-      resources :rules, only: [ :index, :show ]
-      resources :rule_runs, only: [ :index, :show ]
-      resources :securities, only: [ :index, :show ]
-      resources :security_prices, only: [ :index, :show, :create ]
-      resources :tags, only: [ :index, :show, :create, :update, :destroy ]
-
-      resources :transactions, only: [ :index, :show, :create, :update, :destroy ] do
-        resources :attachments, only: [ :create, :destroy ], controller: "transaction_attachments"
-        resource :split, only: [ :show, :create, :update, :destroy ]
-      end
-      resources :trades, only: [ :index, :show, :create, :update, :destroy ]
-      resources :holdings, only: [ :index, :show ]
-      resources :transfers, only: [ :index, :show ]
-      resources :rejected_transfers, only: [ :index, :show ]
-      resources :valuations, only: [ :index, :create, :update, :show ]
-      resources :recurring_transactions, only: [ :index, :show, :create, :update, :destroy ]
-      resources :family_exports, only: [ :index, :show, :create ] do
-        get :download, on: :member
-      end
-      resources :imports, only: [ :index, :show, :create ] do
-        post :preflight, on: :collection
-        get :rows, on: :member
-      end
-      resources :import_sessions, only: [ :show, :create ] do
-        post :chunks, on: :member, action: :create_chunk
-        post :publish, on: :member
-      end
-      resource :usage, only: [ :show ], controller: :usage
-      resource :cash_flow, only: [ :show ], controller: :cash_flows
-      resource :spending_vs_normal, only: [ :show ], controller: :spending_vs_normal
-      resource :balance_sheet, only: [ :show ], controller: :balance_sheet
-      resource :family_settings, only: [ :show ], controller: :family_settings
-      post :sync, to: "sync#create", as: :sync_job
-      resources :syncs, only: [ :index, :show ] do
-        get :latest, on: :collection
-      end
-      resources :provider_connections, only: [ :index ]
-
-      get "users/reset/status", to: "users#reset_status"
-      delete "users/reset", to: "users#reset"
-      delete "users/me", to: "users#destroy"
-
-      # Test routes for API controller testing (only available in test environment)
-      if Rails.env.test?
-        get "test", to: "test#index"
-        get "test_not_found", to: "test#not_found"
-        get "test_family_access", to: "test#family_access"
-        get "test_scope_required", to: "test#scope_required"
-        get "test_multiple_scopes_required", to: "test#multiple_scopes_required"
-        get "test_filters", to: "test#filters"
-      end
-    end
-  end
-
-
 
   resources :currencies, only: %i[show]
 

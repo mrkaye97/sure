@@ -8,7 +8,6 @@ module WebUsageTracking
   private
     def capture_daily_web_usage
       return unless Current.user && request.get? && response.status == 200 && response.media_type == "text/html"
-      return if controller_path.start_with?("api/")
       return if request.xhr? || turbo_frame_request?
       return if %w[Purpose Sec-Purpose X-Sec-Purpose].any? { |header| request.headers[header].to_s.match?(/prefetch|prerender/i) }
       return unless Usage.enabled?("web_ui_served_daily")

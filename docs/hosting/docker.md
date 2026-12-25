@@ -104,20 +104,12 @@ To encrypt sensitive data such as bank credentials with your own keys, set them 
 
 These optional variables tighten things once your instance is reachable from
 the internet. All are unset by default, and leaving them unset keeps the app
-answering to any `Host`. Cross-origin browser requests are refused unless an
-origin is listed.
+answering to any `Host`.
 
 | Variable | Purpose |
 |---|---|
-| `ALLOWED_ORIGINS` | Comma-separated list of browser origins allowed to call the app cross-origin, including the scheme, for example `https://app.example.com,https://staging.example.com`. Without it the app answers cross-origin requests the way any site does by default: it does not. Native mobile clients are unaffected, since they send no `Origin` header. |
-| `APP_DOMAIN` | The single host your instance is served on. Used as the fallback for `ALLOWED_ORIGINS`, and added to the `Host` allow-list once `ALLOWED_HOSTS` is set. On its own it does not turn the `Host` check on. |
+| `APP_DOMAIN` | The single host your instance is served on. Added to the `Host` allow-list once `ALLOWED_HOSTS` is set. On its own it does not turn the `Host` check on. |
 | `ALLOWED_HOSTS` | Comma-separated hostnames the app answers to. Setting it turns the `Host` check on, with `APP_DOMAIN` added to the list. One host per entry: a leading dot is refused rather than read as a wildcard, and IPv6 goes in brackets, `[::1]`. |
-
-Prefer `ALLOWED_ORIGINS` when a reverse proxy terminates TLS for you. The
-`APP_DOMAIN` fallback has to guess the scheme from `RAILS_FORCE_SSL` and
-`RAILS_ASSUME_SSL`, so with both off, a common setting behind Traefik, NGINX or
-a Cloudflare Tunnel, it builds an `http://` origin while the browser sends
-`https://` and the request is refused.
 
 Setting `ALLOWED_HOSTS` turns on DNS-rebinding protection: any request whose
 `Host` header is neither in `ALLOWED_HOSTS` nor `APP_DOMAIN` is refused with a

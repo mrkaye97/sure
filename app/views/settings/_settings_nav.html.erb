@@ -27,7 +27,6 @@ nav_sections = [
       header: t(".advanced_section_title"),
       items: [
         { label: t(".classifier_label"), path: settings_classifier_path, icon: "sliders-horizontal", searchable: true },
-        { label: t(".api_keys_label"), path: settings_api_keys_path, icon: "key", searchable: true },
         { label: t(".background_jobs_label"), path: settings_background_jobs_path, icon: "list-checks", if: Current.user&.super_admin? },
         { label: t(".self_hosting_label"), path: settings_hosting_path, icon: "database", searchable: true, if: self_hosted? },
         { label: t(".imports_label"), path: imports_path, icon: "download" },

@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
-# Audit trail for security-sensitive account operations: API key create/revoke
-# and password changes. Nothing in app/views or the API reads this table. Rows
+# Audit trail for password changes. Nothing in app/views reads this table. Rows
 # are kept indefinitely, including after the user they're about is deleted.
 class SecurityAuditLog < ApplicationRecord
   include Encryptable
@@ -28,8 +27,6 @@ class SecurityAuditLog < ApplicationRecord
   end
 
   EVENT_TYPES = %w[
-    api_key_created
-    api_key_revoked
     password_changed
   ].freeze
 
@@ -40,36 +37,6 @@ class SecurityAuditLog < ApplicationRecord
   scope :by_event, ->(event) { where(event_type: event) }
 
   class << self
-    # actor is the user who performed the change when it wasn't the account
-    # owner themselves — an admin resetting another user's password from
-    # Admin::UsersController, or a super admin impersonating the account
-    # owner. Callers should pass `Current.true_user`, not `Current.user`:
-    # `Current.user` resolves to the impersonated user during impersonation,
-    # which would attribute the actor's own action to their victim. Omitted
-    # from metadata whenever actor == user, so genuinely self-service changes
-    # don't carry a redundant actor_user_id.
-    def log_api_key_created!(user:, api_key:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "api_key_created",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user, api_key_id: api_key.id, name: api_key.name, scopes: api_key.scopes)
-      )
-    end
-
-    def log_api_key_revoked!(user:, api_key:, request:, actor: nil)
-      create!(
-        user: user,
-        user_email: user.email,
-        event_type: "api_key_revoked",
-        ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user, api_key_id: api_key.id, name: api_key.name)
-      )
-    end
-
     def log_password_changed!(user:, request:, actor: nil)
       create!(
         user: user,

@@ -15,7 +15,7 @@
 
 ## Tests
 
-- Use Minitest and fixtures for behavioral tests, with Mocha and VCR where needed. RSpec/rswag is for OpenAPI documentation only. Follow the [testing guide](docs/llm-guides/testing.md).
+- Use Minitest and fixtures for behavioral tests, with Mocha and VCR where needed. Follow the [testing guide](docs/llm-guides/testing.md).
 - Run the [checks](docs/llm-guides/development.md#checks-before-pushing) before pushing.
 - Commits use imperative subjects of at most 72 characters, with rationale where relevant.
 
@@ -29,12 +29,6 @@ When touching ERB, view components or CSS, follow the [design system guide](docs
 - Use the `icon` helper, never `lucide_icon` directly; no raw SVG outside DS primitives. Use `t()` for user-facing strings and scale tokens instead of arbitrary pixel values when a scale token fits.
 - Adding styles to `app/assets/tailwind/sure-design-system.css` or `app/assets/tailwind/application.css` requires explicit permission.
 - When changing Transactions or Account Activity, verify both classic and compact layouts on desktop and mobile. To test Compact table, enable preview features under **Settings → Preferences**, then enable **Compact table** under **Settings → Appearance → Transactions**.
-
-## API changes
-
-Adding or modifying `app/controllers/api/v1/` endpoints requires Minitest behavioral coverage and corresponding **documentation-only** rswag specs in `spec/requests/api/v1/`. Reusable schemas belong in `spec/swagger_helper.rb`; regenerate `docs/api/openapi.yaml` with `RAILS_ENV=test bundle exec rake rswag:specs:swaggerize` after changes.
-
-Do not put behavioral assertions in rswag specs. Use the shared `X-Api-Key` authentication pattern in both.
 
 ## Provider work
 

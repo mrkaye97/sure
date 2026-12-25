@@ -26,7 +26,6 @@ en:
       tags_label: Tags
       transactions_section_title: Transactions
       users_label: Users
-      api_keys_label: API Keys
       appearance_label: Appearance
       bank_sync_label: Bank sync
     settings_search:

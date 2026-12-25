@@ -9,13 +9,11 @@
 # HTTPS, such as Tailscale Serve, does not answer.
 #
 # APP_PROTOCOL sets the scheme. Without it, links use https when the app is
-# configured as served over SSL (RAILS_FORCE_SSL or RAILS_ASSUME_SSL), the
-# same guess CorsOrigins makes for the APP_DOMAIN origin. Otherwise no
+# configured as served over SSL (RAILS_FORCE_SSL or RAILS_ASSUME_SSL). Otherwise no
 # protocol is set, so Rails keeps building http:// links, or uses the scheme
 # of an APP_DOMAIN written as a full URL.
 #
-# APP_DOMAIN stays the bare host: it is also read by AllowedHosts and
-# CorsOrigins.
+# APP_DOMAIN stays the bare host: it is also read by AllowedHosts.
 module MailerUrlOptions
   module_function
 

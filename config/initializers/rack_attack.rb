@@ -5,11 +5,6 @@ class Rack::Attack
   enabled = Rails.env.production? || Rails.env.staging?
   self.enabled = enabled
 
-  # Throttle requests to the OAuth token endpoint
-  throttle("oauth/token", limit: 10, period: 1.minute) do |request|
-    request.ip if request.path == "/oauth/token"
-  end
-
   # Throttle admin endpoints to prevent brute-force attacks
   # More restrictive than general API limits since admin access is sensitive
   throttle("admin/ip", limit: 10, period: 1.minute) do |request|
@@ -23,27 +18,8 @@ class Rack::Attack
   # emails from one IP — either throttle firing blocks the request, since
   # Rack::Attack requires ALL matching throttles to pass.
   #
-  # request.params only exposes query/form parameters — Rack::Attack runs
-  # ahead of Rails' JSON parameter parsing, so JSON API clients (the
-  # documented format for api/v1/auth/login) would otherwise
-  # bypass the email throttle entirely. Peek at the JSON body without
-  # consuming it, so the controller still gets a fresh, unread input stream.
-  json_request_email = ->(request) do
-    # Rack 3 no longer requires rack.input to be rewindable — bail out
-    # without reading if the server's input stream can't be rewound, rather
-    # than consuming a body the controller can never get back.
-    next nil unless request.media_type == "application/json" && request.body.respond_to?(:rewind)
-
-    body = request.body.read
-    request.body.rewind
-    payload = JSON.parse(body)
-    payload["email"] if payload.is_a?(Hash)
-  rescue JSON::ParserError, TypeError
-    nil
-  end
-
   credential_guess_email = ->(request) {
-    email = request.params["email"].presence || json_request_email.call(request)
+    email = request.params["email"]
     email.to_s.downcase.strip.presence
   }
 
@@ -70,14 +46,6 @@ class Rack::Attack
 
   throttle("password_resets/email", limit: 10, period: 1.minute) do |request|
     credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/password_reset")
-  end
-
-  throttle("api_login/ip", limit: 10, period: 1.minute) do |request|
-    request.ip if request.post? && credential_guess_path.call(request, "/api/v1/auth/login")
-  end
-
-  throttle("api_login/email", limit: 10, period: 1.minute) do |request|
-    credential_guess_email.call(request) if request.post? && credential_guess_path.call(request, "/api/v1/auth/login")
   end
 
   # Self-service password change checks the current password
@@ -126,29 +94,6 @@ class Rack::Attack
   # rate limit it independently.
   throttle("background_jobs_console/ip", limit: 30, period: 1.minute) do |request|
     request.ip if request.post? && request.path == "/settings/background_jobs/cancel"
-  end
-
-  # Determine limits based on self-hosted mode
-  self_hosted = Rails.application.config.app_mode.self_hosted?
-
-  # Throttle API requests per access token
-  throttle("api/requests", limit: self_hosted ? 10_000 : 100, period: 1.hour) do |request|
-    if request.path.start_with?("/api/")
-      # Extract access token from Authorization header
-      auth_header = request.get_header("HTTP_AUTHORIZATION")
-      if auth_header&.start_with?("Bearer ")
-        token = auth_header.delete_prefix("Bearer ").strip # pipelock:ignore
-        "api_token:#{Digest::SHA256.hexdigest(token)}"
-      else
-        # Fall back to IP-based limiting for unauthenticated requests
-        "api_ip:#{request.ip}"
-      end
-    end
-  end
-
-  # More permissive throttling for API requests by IP (for development/testing)
-  throttle("api/ip", limit: self_hosted ? 20_000 : 200, period: 1.hour) do |request|
-    request.ip if request.path.start_with?("/api/")
   end
 
   # Block requests that appear to be malicious

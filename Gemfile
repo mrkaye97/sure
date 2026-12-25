@@ -65,9 +65,7 @@ gem "jbuilder"
 gem "countries"
 
 # OAuth & API Security
-gem "doorkeeper"
 gem "rack-attack", "~> 6.6"
-gem "rack-cors"
 gem "pundit"
 gem "faraday"
 gem "faraday-retry"
@@ -119,10 +117,6 @@ group :development do
 end
 
 group :development, :test do
-  gem "rspec-rails"
-  gem "rswag-api"
-  gem "rswag-specs"
-  gem "rswag-ui"
 end
 
 group :test do

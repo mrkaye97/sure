@@ -15,11 +15,6 @@ class ReportsController < ApplicationController
   # The views warmed after each sync, as their URLs carry them.
   WARMED_PERIOD_TYPES = %i[monthly quarterly ytd last_6_months all_time].freeze
 
-  # Allow API key authentication for exports (for Google Sheets integration)
-  # Note: We run authentication_for_export which handles both session and API key auth
-  skip_authentication only: :export_transactions
-  before_action :authenticate_for_export, only: :export_transactions
-
   helper_method :filter_tags
 
   # The report body is served from PageCache: at once when a build exists, even
@@ -130,24 +125,6 @@ class ReportsController < ApplicationController
       #             type: "application/pdf"
       # end
     end
-  end
-
-  def google_sheets_instructions
-    # Re-build the params needed for the export URL
-    base_params = {
-      period_type: params[:period_type],
-      start_date: params[:start_date],
-      end_date: params[:end_date],
-      sort_by: params[:sort_by],
-      sort_direction: params[:sort_direction],
-      filter_tag_ids: filter_tags.map(&:id).presence
-    }.compact
-
-    # The CSV URL the instructions tell people to add their API key to
-    @csv_url = export_transactions_reports_url(base_params.merge(format: :csv))
-
-    # This action will render `app/views/reports/google_sheets_instructions.html.erb`
-    # It will render *inside* the modal frame.
   end
 
   def picker
@@ -1462,88 +1439,6 @@ class ReportsController < ApplicationController
           pdf.text "No transactions found for this period.", size: 12
         end
       end.render
-    end
-
-    # Export Authentication - handles both session and API key auth
-    def authenticate_for_export
-      if api_key_present?
-        # Use API key authentication
-        authenticate_with_api_key
-      else
-        # Use normal session authentication
-        authenticate_user!
-      end
-    end
-
-    # API Key Authentication Methods
-    def api_key_present?
-      params[:api_key].present? || request.headers["X-Api-Key"].present?
-    end
-
-    def authenticate_with_api_key
-      api_key_value = params[:api_key] || request.headers["X-Api-Key"]
-
-      unless api_key_value
-        render plain: "API key is required", status: :unauthorized
-        return false
-      end
-
-      @api_key = ApiKey.find_by_value(api_key_value)
-
-      unless @api_key && @api_key.active?
-        render plain: "Invalid or expired API key", status: :unauthorized
-        return false
-      end
-
-      # Check if API key has read permissions
-      unless @api_key.scopes&.include?("read") || @api_key.scopes&.include?("read_write")
-        render plain: "API key does not have read permission", status: :forbidden
-        return false
-      end
-
-      # Set up the current user and session context
-      @current_user = @api_key.user
-      @api_key.update_last_used!
-
-      # Set up Current context for API requests (similar to Api::V1::BaseController)
-      # Return false if setup fails to halt the filter chain
-      return false unless setup_current_context_for_api_key
-
-      true
-    end
-
-    def setup_current_context_for_api_key
-      unless @current_user
-        render plain: "User not found for API key", status: :internal_server_error
-        return false
-      end
-
-      unless @current_user.active?
-        render plain: "Invalid or expired API key", status: :unauthorized
-        return false
-      end
-
-      # Build a fresh unsaved session so API key exports never reuse an existing
-      # web session that may already carry impersonation state.
-      Current.session = @current_user.sessions.build(
-        user_agent: request.user_agent,
-        ip_address: request.ip
-      )
-      Current.session.active_impersonator_session = nil
-
-      # Verify the delegation chain works
-      unless Current.user
-        render plain: "Failed to establish user context", status: :internal_server_error
-        return false
-      end
-
-      # Ensure we have a valid family context
-      unless Current.family
-        render plain: "User does not have an associated family", status: :internal_server_error
-        return false
-      end
-
-      true
     end
 
     def build_period_navigation
