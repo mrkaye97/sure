@@ -6,18 +6,16 @@ class Budget < ApplicationRecord
   attr_accessor :current_user
 
   # Overrides the account scope `income_statement` would otherwise infer.
-  # Budget::RolloverCalculator sets it on the household chain: the carry it
-  # stores is one shared row, so it must not be computed through whichever
-  # viewer's account access happened to trigger the recompute.
+  # Budget::RolloverCalculator sets it: the carry it stores must not be computed
+  # through whichever user happened to trigger the recompute.
   attr_writer :income_statement_accounts
 
   belongs_to :family
-  belongs_to :user, optional: true
 
   has_many :budget_categories, -> { includes(:category) }, dependent: :destroy, inverse_of: :budget
 
   validates :start_date, :end_date, presence: true
-  validates :start_date, :end_date, uniqueness: { scope: [ :family_id, :user_id ] }
+  validates :start_date, :end_date, uniqueness: { scope: :family_id }
 
   monetize :available_cash
   monetize :budgeted_spending, :allocated_spending,
@@ -26,18 +24,10 @@ class Budget < ApplicationRecord
            :total_rolled_over
 
   class << self
-    # The owners whose budgets `user` can read, as `user_id` values: nil (the
-    # household budget), the user's own personal budget and every owner who
-    # granted them a BudgetShare, read-only or read-write. viewable_by? is the
-    # same rule for one budget.
-    def visible_owner_ids(user)
-      [ nil, user.id, *BudgetShare.where(viewer_id: user.id).pluck(:owner_id) ]
-    end
-
-    # The family budget with this id that `user` can read, set to scope its rows
-    # by what they can see; nil when there is none.
+    # The family budget with this id, set to scope its rows by what `user` can
+    # see; nil when there is none.
     def find_viewable(id, user:)
-      user.family.budgets.where(user_id: visible_owner_ids(user)).find_by(id:)&.tap { |budget| budget.current_user = user }
+      user.family.budgets.find_by(id:)&.tap { |budget| budget.current_user = user }
     end
 
     def date_to_param(date)
@@ -67,28 +57,16 @@ class Budget < ApplicationRecord
       end
     end
 
-    # `household: true` explicitly requests the shared household budget
-    # (user_id NULL) regardless of `user:` — this is what lets a household
-    # budget and personal budgets coexist once `family.personal_budgets?` is
-    # on. Without it, `user:` resolves to that user's personal budget when
-    # personal_budgets is on, or the shared budget otherwise (unchanged
-    # behavior for families that never turned personal budgets on).
-    #
-    # Returns nil if the household budget was explicitly requested but the
-    # family opted out of it via `household_budget_enabled?`.
-    def find_or_bootstrap(family, start_date:, user: nil, household: false)
+    def find_or_bootstrap(family, start_date:, user: nil)
       return nil unless budget_date_valid?(start_date, family: family)
-      return nil if household && family.personal_budgets? && !family.household_budget_enabled?
 
       Budget.transaction do
         budget_start, budget_end = period_for(start_date, family: family)
-        owner = owner_for(family, user: user, household: household)
 
         budget = Budget.find_or_create_by!(
           family: family,
           start_date: budget_start,
-          end_date: budget_end,
-          user: owner
+          end_date: budget_end
         ) do |b|
           b.currency = family.currency
         end
@@ -96,7 +74,7 @@ class Budget < ApplicationRecord
         budget.current_user = user
         budget.sync_budget_categories
 
-        Budget::RolloverCalculator.new(family: family, user: owner).recompute!
+        Budget::RolloverCalculator.new(family: family).recompute!
 
         budget
       end
@@ -104,21 +82,17 @@ class Budget < ApplicationRecord
 
     # The budget find_or_bootstrap would return, if it already exists, read
     # without writing a budget, budget line or rollover: for pages that only
-    # read one, like Reports. Read as `user`, as find_or_bootstrap does, so a
-    # household budget never falls back to every account when Current.user is
+    # read one, like Reports. Read as `user`, as find_or_bootstrap does, so
+    # it never falls back to every account when Current.user is
     # unset (e.g. in a job).
     def find_existing(family, start_date:, user: nil)
       budget_start, budget_end = period_for(start_date, family: family)
       family.budgets
-        .find_by(start_date: budget_start, end_date: budget_end, user: owner_for(family, user: user, household: false))
+        .find_by(start_date: budget_start, end_date: budget_end)
         &.tap { |budget| budget.current_user = user }
     end
 
     private
-      def owner_for(family, user:, household:)
-        (household || !family.personal_budgets?) ? nil : user
-      end
-
       def oldest_valid_budget_date(family)
         two_years_ago = 2.years.ago.beginning_of_month
         oldest_entry_date = family.oldest_entry_date.beginning_of_month
@@ -198,21 +172,11 @@ class Budget < ApplicationRecord
     end
   end
 
-  # Personal budgets only ever reflect the owner's own accounts, regardless
-  # of who's viewing (a shared read-only/read-write viewer sees the owner's
-  # numbers, not their own accessible accounts). The household budget keeps
-  # the pre-personal-budgets behavior: whatever the requesting viewer can
-  # see, since it has no single owner to scope by.
   def transactions
     scope = family.transactions.visible.in_period(period)
+    return scope unless current_user
 
-    if user_id.present?
-      scope = scope.joins(:entry).where(entries: { account_id: family.accounts.where(owner_id: user_id).included_in_reports.select(:id) })
-    elsif current_user
-      scope = scope.joins(:entry).where(entries: { account_id: family.accounts.accessible_by(current_user).included_in_reports.select(:id) })
-    end
-
-    scope
+    scope.joins(:entry).where(entries: { account_id: family.accounts.included_in_reports.select(:id) })
   end
 
   # Drill-down rows use the same eligibility and account scope as the totals.
@@ -238,20 +202,8 @@ class Budget < ApplicationRecord
 
   # Liquidity only. Cash held inside investment accounts (Account#cash_balance)
   # is deliberately out: it is not money available to this month's budget.
-  #
-  # Scoped like #transactions — a personal budget sees only its owner's
-  # accounts, the household one what the viewer can see — because a figure
-  # labelled "available" must mean available to the person reading it.
   def cash_accounts
-    scope = family.accounts.visible.included_in_reports.where(accountable_type: "Depository")
-
-    if user_id.present?
-      scope.where(owner_id: user_id)
-    elsif current_user
-      scope.accessible_by(current_user)
-    else
-      scope
-    end
+    family.accounts.visible.included_in_reports.where(accountable_type: "Depository")
   end
 
   def available_cash
@@ -280,37 +232,17 @@ class Budget < ApplicationRecord
     budgeted_spending.present?
   end
 
-  # The household budget (user_id nil) is visible/editable by every family
-  # member, matching pre-personal_budgets behavior. A personal budget is
-  # only visible/editable by its owner, or by someone the owner shared it
-  # with via BudgetShare. Budget.visible_owner_ids is the same rule as a list.
-  def viewable_by?(user)
-    return true if user_id.nil?
-    return true if user_id == user.id
-
-    BudgetShare.exists?(owner_id: user_id, viewer_id: user.id)
-  end
-
-  def editable_by?(user)
-    return true if user_id.nil?
-    return true if user_id == user.id
-
-    BudgetShare.exists?(owner_id: user_id, viewer_id: user.id, permission: "read_write")
-  end
-
   def most_recent_initialized_budget
     family.budgets
       .includes(:budget_categories)
       .where("start_date < ?", start_date)
       .where.not(budgeted_spending: nil)
-      .where(user_id: user_id)
       .order(start_date: :desc)
       .first
   end
 
   def copy_from!(source_budget)
     raise ArgumentError, "source budget must belong to the same family" unless source_budget.family_id == family_id
-    raise ArgumentError, "source budget must belong to the same user" unless source_budget.user_id == user_id
     raise ArgumentError, "source budget must precede target budget" unless source_budget.start_date < start_date
 
     Budget.transaction do
@@ -336,7 +268,7 @@ class Budget < ApplicationRecord
       # Copying the toggle changes what the chain should hold, and this runs
       # after find_or_bootstrap already recomputed it. Recompute again so the
       # target doesn't sit on a zero carry until the next page load.
-      Budget::RolloverCalculator.new(family: family, user: user).recompute!
+      Budget::RolloverCalculator.new(family: family).recompute!
     end
   end
 
@@ -563,18 +495,7 @@ class Budget < ApplicationRecord
       0.to_d
     end
     def income_statement
-      @income_statement ||= family.income_statement(user: current_user, accounts: income_statement_accounts)
-    end
-
-    # nil for the household budget (IncomeStatement falls back to whatever
-    # `current_user` can see, unchanged pre-personal-budgets behavior). For a
-    # personal budget, restrict to the owner's own accounts so a shared
-    # viewer sees the owner's numbers, and household vs. personal actually
-    # differ instead of both reflecting the viewer's full accessible set.
-    def income_statement_accounts
-      return @income_statement_accounts if @income_statement_accounts
-
-      family.accounts.where(owner_id: user_id).included_in_reports if user_id.present?
+      @income_statement ||= family.income_statement(user: current_user, accounts: @income_statement_accounts)
     end
 
     def net_totals

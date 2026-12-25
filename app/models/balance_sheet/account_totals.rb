@@ -16,9 +16,8 @@ class BalanceSheet::AccountTotals
   private
     attr_reader :family, :user, :sync_status_monitor
 
-    AccountRow = Data.define(:account, :converted_balance, :is_syncing, :included_in_finances, :exclude_from_reports) do
+    AccountRow = Data.define(:account, :converted_balance, :is_syncing, :exclude_from_reports) do
       def syncing? = is_syncing
-      def included_in_finances? = included_in_finances
       # Whether this account is excluded from financial reports, dashboards,
       # and exports.
       def exclude_from_reports? = exclude_from_reports
@@ -29,25 +28,12 @@ class BalanceSheet::AccountTotals
     end
 
     def visible_accounts
-      @visible_accounts ||= begin
-        scope = family.accounts.visible.with_attached_logo
-                  .includes(
-                    :account_shares,
-                    :accountable,
-                    :plaid_account,
-                    account_providers: :provider
-                  )
-        scope = scope.accessible_by(user) if user
-        scope
-      end
-    end
-
-    def finance_account_ids
-      @finance_account_ids ||= if user
-        family.accounts.pluck(:id).to_set
-      else
-        nil
-      end
+      @visible_accounts ||= family.accounts.visible.with_attached_logo
+              .includes(
+                :accountable,
+                :plaid_account,
+                account_providers: :provider
+              )
     end
 
     # Wraps each account in an AccountRow with its converted balance and sync status.
@@ -57,7 +43,6 @@ class BalanceSheet::AccountTotals
           account: account,
           converted_balance: converted_balance_for(account),
           is_syncing: sync_status_monitor.account_syncing?(account),
-          included_in_finances: finance_account_ids.nil? || finance_account_ids.include?(account.id),
           exclude_from_reports: account.exclude_from_reports?
         )
       end
@@ -65,9 +50,8 @@ class BalanceSheet::AccountTotals
 
     # Returns the cache key for storing visible account IDs, invalidated on data updates.
     def cache_key
-      shares_version = user ? AccountShare.where(user: user).maximum(:updated_at)&.to_i : nil
       family.build_cache_key(
-        [ "balance_sheet_account_ids", user&.id, shares_version ].compact.join("_"),
+        [ "balance_sheet_account_ids", user&.id ].compact.join("_"),
         invalidate_on_data_updates: true
       )
     end

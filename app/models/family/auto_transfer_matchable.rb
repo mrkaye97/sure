@@ -64,7 +64,6 @@ module Family::AutoTransferMatchable
     transaction_ids: nil,
     include_rejected: true,
     restrict_cross_currency_to_linked_accounts: false,
-    require_common_writer: false,
     exclude_same_connection_pairs: false,
     require_compatible_categories: false,
     displace_pending_cross_currency: false,
@@ -92,7 +91,6 @@ module Family::AutoTransferMatchable
         on_or_after: on_or_after&.to_date,
         include_rejected:,
         restrict_cross_currency_to_linked_accounts:,
-        require_common_writer:,
         exclude_same_connection_pairs:,
         require_compatible_categories:,
         displace_pending_cross_currency:,
@@ -177,7 +175,6 @@ module Family::AutoTransferMatchable
         restrict_cross_currency_to_linked_accounts: true,
         # Only pair accounts that at least one member can write to on both sides, so
         # someone can always confirm or reject the match.
-        require_common_writer: true,
         # Pairs a provider already links from its own feed, such as two balances
         # of one connection (Provider::Base.auto_match_exclusion_sql), are never
         # guessed here; the manual dialog still offers them.
@@ -310,18 +307,9 @@ module Family::AutoTransferMatchable
       return [] if candidates.empty?
 
       leg_ids = candidates.flat_map { |candidate| [ candidate.inflow_transaction_id, candidate.outflow_transaction_id ] }
-      account_ids = Entry.where(entryable_type: "Transaction", entryable_id: leg_ids).pluck(:entryable_id, :account_id).to_h
       category_ids = Transaction.where(id: leg_ids).pluck(:id, :category_id).to_h
-      writable_account_ids = accounts.pluck(:id).to_set
 
-      candidates.select do |candidate|
-        inflow_id = candidate.inflow_transaction_id
-        outflow_id = candidate.outflow_transaction_id
-
-        category_ids[inflow_id] == category_ids[outflow_id] &&
-          writable_account_ids.include?(account_ids[inflow_id]) &&
-          writable_account_ids.include?(account_ids[outflow_id])
-      end
+      candidates.select { |candidate| category_ids[candidate.inflow_transaction_id] == category_ids[candidate.outflow_transaction_id] }
     end
 
     # Create the transfer for a matched candidate, tolerating a concurrent sync
@@ -525,26 +513,6 @@ module Family::AutoTransferMatchable
       tolerance
     end
 
-    # A family member who can write to (Account.writable_by) at least one side
-    # and to every side that has an owner, so someone can always unlink the
-    # match. An owner-less account (owner_id is nullified when its owner is
-    # removed from the family) does not block pairing: nobody can write to it,
-    # but the member on the other side can still reject the match. When the
-    # owner-less side is the outflow, the match can be rejected but not
-    # confirmed or edited, as before this condition existed.
-    def common_writer_condition_sql
-      <<~SQL.squish
-        (:require_common_writer = FALSE OR EXISTS (
-          SELECT 1 FROM users writers
-          WHERE
-            writers.family_id = :family_id AND
-            (inflow_accounts.owner_id IS NULL OR #{writer_can_write_sql("inflow_accounts")}) AND
-            (outflow_accounts.owner_id IS NULL OR #{writer_can_write_sql("outflow_accounts")}) AND
-            (#{writer_can_write_sql("inflow_accounts")} OR #{writer_can_write_sql("outflow_accounts")})
-        ))
-      SQL
-    end
-
     # With :exclude_same_connection_pairs, drops pairs that any registered provider
     # adapter excludes through Provider::Base.auto_match_exclusion_sql. Applied in
     # both UNION branches, since two balances of one connection may share a
@@ -557,18 +525,6 @@ module Family::AutoTransferMatchable
       return "TRUE" if exclusions.empty?
 
       "(:exclude_same_connection_pairs = FALSE OR NOT (#{exclusions.map { |sql| "(#{sql})" }.join(" OR ")}))"
-    end
-
-    # Mirrors Account.writable_by for the `writers` row: owner or full_control share.
-    def writer_can_write_sql(accounts_alias)
-      <<~SQL.squish
-        (writers.id = #{accounts_alias}.owner_id OR EXISTS (
-          SELECT 1 FROM account_shares writer_shares
-          WHERE writer_shares.account_id = #{accounts_alias}.id AND
-            writer_shares.user_id = writers.id AND
-            writer_shares.permission = 'full_control'
-        ))
-      SQL
     end
 
     # The second UNION branch below (cross-currency, FX-rate-tolerance matching) is a
@@ -692,8 +648,7 @@ module Family::AutoTransferMatchable
             (:window_end IS NULL OR (inflow_candidates.date <= :window_end AND outflow_candidates.date <= :window_end)) AND
             (:on_or_after IS NULL OR inflow_candidates.date >= :on_or_after OR outflow_candidates.date >= :on_or_after) AND
             (:include_rejected = TRUE OR rejected_transfers.id IS NULL) AND
-            #{provider_exclusion_condition} AND
-            #{common_writer_condition_sql}
+            #{provider_exclusion_condition}
           UNION ALL
           SELECT
             inflow_candidates.entryable_id AS inflow_transaction_id,
@@ -794,8 +749,7 @@ module Family::AutoTransferMatchable
               outflow_txns.category_id IS NULL OR
               inflow_txns.category_id = outflow_txns.category_id
             ) AND
-            #{provider_exclusion_condition} AND
-            #{common_writer_condition_sql}
+            #{provider_exclusion_condition}
         ) transfer_match_candidates
         ORDER BY
           transfer_match_candidates.match_rank ASC,

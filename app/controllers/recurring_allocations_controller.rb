@@ -12,7 +12,8 @@ class RecurringAllocationsController < ApplicationController
       amount: params[:amount].presence,
       # Defaults to today via RecurringAllocation's callback; accepting a date
       # lets someone record last Tuesday's payment as last Tuesday.
-      paid_on: parse_paid_on(params[:paid_on])
+      paid_on: parse_paid_on(params[:paid_on]),
+      categorize: true
     )
 
     redirect_with notice: t(".success")
@@ -37,7 +38,7 @@ class RecurringAllocationsController < ApplicationController
     allocation = find_allocation
     occurrence = allocation.recurring_occurrence
 
-    RecurringTransaction::Allocator.new(occurrence).confirm_suggestion!(allocation)
+    RecurringTransaction::Allocator.new(occurrence).confirm_suggestion!(allocation, categorize: true)
 
     redirect_with_return notice: t(".success")
   end

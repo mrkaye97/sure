@@ -122,7 +122,6 @@ class BalanceSheet::NetWorthBreakdownSeriesBuilder
     end
 
     def cache_key(period)
-      shares_version = user ? AccountShare.where(user: user).maximum(:updated_at)&.to_i : nil
       key = [
         "balance_sheet_net_worth_breakdown_series",
         CACHE_VERSION,
@@ -130,7 +129,6 @@ class BalanceSheet::NetWorthBreakdownSeriesBuilder
         # A rate stored later can bring back an account the series left out.
         ExchangeRate.updated_at_version,
         user&.id,
-        shares_version,
         period.start_date,
         period.end_date
       ].compact.join("_")

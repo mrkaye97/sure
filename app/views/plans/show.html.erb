@@ -8,7 +8,7 @@
   </header>
 
   <div class="grid grid-cols-1 @3xl:grid-cols-2 gap-4 items-stretch">
-    <%= render "plans/budget_card", budget: @budget, top_budget_categories: @top_budget_categories, editable: @editable, switch_options: @switch_options %>
+    <%= render "plans/budget_card", budget: @budget, top_budget_categories: @top_budget_categories %>
     <%= render "plans/retirement_card", plan: @retirement_plan, projection: @retirement_projection, as_of: @as_of %>
   </div>
 </div>

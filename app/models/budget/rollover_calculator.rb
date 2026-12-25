@@ -1,7 +1,4 @@
-# Materializes BudgetCategory#rolled_over_amount for a single budget chain:
-# either a family's household budgets (user nil) or one member's personal
-# budgets. Chains never mix — a personal budget only ever inherits from the
-# same user's earlier personal budgets.
+# Materializes BudgetCategory#rolled_over_amount for a family's chain of budgets.
 #
 # The amount rolled into month n depends on month n-1, which depends on
 # n-2. Computed lazily it would walk the whole chain on every budget render,
@@ -12,9 +9,8 @@ class Budget::RolloverCalculator
   # other pg_advisory_lock user in the application.
   LOCK_NAMESPACE = 1_920_231_276
 
-  def initialize(family:, user:)
+  def initialize(family:)
     @family = family
-    @user = user
   end
 
   # The read-then-write below is not atomic on its own: two overlapping
@@ -43,7 +39,7 @@ class Budget::RolloverCalculator
   end
 
   private
-    attr_reader :family, :user
+    attr_reader :family
 
     def lock_chain!
       BudgetCategory.connection.execute(
@@ -54,7 +50,7 @@ class Budget::RolloverCalculator
     end
 
     def chain_key
-      "budget_rollover:#{family.id}:#{user&.id}"
+      "budget_rollover:#{family.id}"
     end
 
     def recompute_chain!(from)
@@ -74,7 +70,7 @@ class Budget::RolloverCalculator
       carry = {}
 
       chain(from).each do |budget|
-        budget.income_statement_accounts = household_account_scope if user.nil?
+        budget.income_statement_accounts = report_accounts
 
         next_carry = {}
         ring_fenced_children = ring_fenced_children_by_parent(budget)
@@ -129,14 +125,12 @@ class Budget::RolloverCalculator
     # Only what the chain reads. Rows are digested, not versioned by max(updated_at), so a
     # late-committing or update_all write still counts; family.updated_at moves with every sync.
     def inputs_fingerprint
-      budgets = family.budgets.where(user_id: user&.id)
-      accounts = user ? family.accounts.where(owner_id: user.id) : family.accounts
+      budgets = family.budgets
 
       [
         digest_of(budgets),
         digest_of(BudgetCategory.where(budget_id: budgets.select(:id))),
-        digest_of(accounts.select(:id, :owner_id, :status, :exclude_from_reports)),
-        digest_of(AccountShare.where(account_id: accounts.select(:id)).select(:id, :account_id, :user_id, :include_in_finances)),
+        digest_of(family.accounts.select(:id, :status, :exclude_from_reports)),
         family.tax_advantaged_account_ids.sort.join(","),
         family.entries_cache_version,
         ExchangeRate.where(to_currency: family.currency).updated_at_version,
@@ -178,7 +172,6 @@ class Budget::RolloverCalculator
     # untouched (same semantics as Budget#most_recent_initialized_budget).
     def initialized_budgets
       family.budgets
-        .where(user_id: user&.id)
         .where.not(budgeted_spending: nil)
     end
 
@@ -191,13 +184,10 @@ class Budget::RolloverCalculator
       amount
     end
 
-    # The household chain has no owner to scope actuals by, and IncomeStatement
-    # falls back to Current.user when nobody says otherwise -- which would make
-    # the stored carry depend on whichever member loaded the page, each
-    # overwriting the other. Pin it to the whole family so the shared row holds
-    # one number. Personal chains already scope to their owner's accounts.
-    def household_account_scope
-      @household_account_scope ||= family.accounts.included_in_reports
+    # IncomeStatement falls back to Current.user when no accounts are given,
+    # which would make the stored carry depend on who loaded the page.
+    def report_accounts
+      @report_accounts ||= family.accounts.included_in_reports
     end
 
     def ring_fenced_children_by_parent(budget)

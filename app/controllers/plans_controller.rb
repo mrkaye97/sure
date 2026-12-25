@@ -1,6 +1,4 @@
 class PlansController < ApplicationController
-  include BudgetOwnership
-
   # The Plan hub fronts budgets + retirement under one nav entry, and only
   # replaces the Budgets entry for preview users (see
   # ApplicationHelper#plan_nav_item). Without the flag, fall through to the
@@ -11,9 +9,7 @@ class PlansController < ApplicationController
     # Captured once: the retirement card's projection takes it, and the
     # budget below resolves the same day.
     @as_of = Date.current
-    @budget = resolve_budget(@as_of)
-    @editable = @budget.editable_by?(Current.user)
-    @switch_options = budget_switch_options(@budget)
+    @budget = Budget.find_or_bootstrap(Current.family, start_date: @as_of, user: Current.user)
     @top_budget_categories = @budget.initialized? ? @budget.top_spending_categories : []
 
     @retirement_plan = RetirementPlan.for(Current.user)

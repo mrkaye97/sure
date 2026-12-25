@@ -1,8 +1,5 @@
 class BudgetsController < ApplicationController
-  include BudgetOwnership
-
   before_action :set_budget, only: %i[show edit update copy_previous]
-  before_action :ensure_budget_editable!, only: %i[edit update copy_previous]
 
   def index
     redirect_to_current_month_budget
@@ -10,8 +7,6 @@ class BudgetsController < ApplicationController
 
   def show
     @source_budget = @budget.most_recent_initialized_budget unless @budget.initialized?
-    @editable = @budget.editable_by?(Current.user)
-    @switch_options = budget_switch_options(@budget)
     @breadcrumbs = plan_breadcrumb_prefix + [ [ t("breadcrumbs.budgets"), nil ] ]
   end
 
@@ -59,12 +54,12 @@ class BudgetsController < ApplicationController
 
     def set_budget
       start_date = Budget.param_to_date(params[:month_year], family: Current.family)
-      @budget = resolve_budget(start_date)
+      @budget = Budget.find_or_bootstrap(Current.family, start_date: start_date, user: Current.user)
       raise ActiveRecord::RecordNotFound unless @budget
     end
 
     def redirect_to_current_month_budget
-      current_budget = resolve_budget(Date.current)
+      current_budget = Budget.find_or_bootstrap(Current.family, start_date: Date.current, user: Current.user)
       redirect_to budget_path(current_budget)
     end
 end

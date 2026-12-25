@@ -273,8 +273,7 @@ class ReportsController < ApplicationController
 
     def report_access_digest
       Digest::SHA256.hexdigest([
-        accessible_accounts.map(&:id).sort.join(","),
-        Current.user.accessible_accounts.pluck(:id).sort.join(",")
+        accessible_accounts.map(&:id).sort.join(",")
       ].join("|"))
     end
 
@@ -285,7 +284,7 @@ class ReportsController < ApplicationController
       family = Current.family
       Digest::SHA256.hexdigest([
         family.currency, family.investment_contributions_as_spending, family.month_start_day, family.date_format,
-        family.household_budget_enabled, family.personal_budgets, family.moniker
+        family.moniker
       ].join("|"))
     end
 
@@ -1070,7 +1069,7 @@ class ReportsController < ApplicationController
     # Filters applicable to both transactions and trades (entry-level + category)
     def apply_entry_filters(scope)
       # Scope to user's finance accounts
-      finance_account_ids = Current.user&.finance_accounts&.pluck(:id) || []
+      finance_account_ids = Current.user&.accessible_accounts&.pluck(:id) || []
       scope = scope.where(entries: { account_id: finance_account_ids })
 
       # Filter by category (including subcategories)

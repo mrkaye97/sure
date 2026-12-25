@@ -764,24 +764,12 @@ class InvestmentStatement
         ExchangeRate::CONVERSION_CACHE_VERSION,
         ExchangeRate.updated_at_version,
         family.date_format,
-        shares_version,
         holdings_version,
         period.start_date,
         period.end_date
       ].compact.join("_")
 
       family.build_cache_key(key, invalidate_on_data_updates: true)
-    end
-
-    # Memoized: one instance builds a key per series kind it is asked for,
-    # and the versions need not be re-queried between them.
-    def shares_version
-      return nil unless user
-
-      @shares_version ||= begin
-        shares = AccountShare.where(user: user)
-        "#{shares.count}-#{shares.maximum(:updated_at)&.to_f || 0}"
-      end
     end
 
     # Count plus latest timestamp over the holdings the series can read, so a

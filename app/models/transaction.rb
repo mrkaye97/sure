@@ -430,15 +430,6 @@ class Transaction < ApplicationRecord
     sanitized_query = query.to_s.strip
     return [] if sanitized_query.length < MIN_LENGTH_FOR_NAME_SUGGESTION
 
-    # distinct(false) cancels any DISTINCT inherited from the caller's scope (e.g.
-    # Account.accessible_by's left_joins(:account_shares).distinct) — Postgres rejects
-    # SELECT DISTINCT combined with an ORDER BY expression absent from the select list.
-    # Callers such as TransactionsController#name_suggestions merge in
-    # Account.accessible_by, whose left_joins(:account_shares) fans out to one row per
-    # share for accounts the current user owns (the owner predicate matches regardless of
-    # which share row it's paired with) — so COUNT(*) below would over-count transactions
-    # on any owned account shared with multiple family members. COUNT(DISTINCT
-    # transactions.id) counts each transaction once no matter how the caller's scope joins.
     # Leading-wildcard ILIKE can't use index_entries_on_lower_name (a btree on
     # lower(name), which only accelerates prefix/exact matches) and falls back
     # to a scan — same tradeoff already accepted in EntrySearch#search and

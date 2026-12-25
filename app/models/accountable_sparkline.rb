@@ -19,7 +19,7 @@ class AccountableSparkline
   # user, visible, included in reports and counted in their finances (owned,
   # or shared with include_in_finances).
   def self.scope
-    Current.accessible_accounts.visible.included_in_reports.accessible_by(Current.user)
+    Current.accessible_accounts.visible.included_in_reports
   end
 
   def initialize(accountable, account_identity_rows: nil)

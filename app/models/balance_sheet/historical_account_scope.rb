@@ -23,8 +23,7 @@ class BalanceSheet::HistoricalAccountScope
   end
 
   def relation
-    scope = family.accounts.historical.included_in_reports
-    user.present? ? scope.accessible_by(user) : scope
+    family.accounts.historical.included_in_reports
   end
 
   private

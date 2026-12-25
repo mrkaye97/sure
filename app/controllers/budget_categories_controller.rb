@@ -1,8 +1,5 @@
 class BudgetCategoriesController < ApplicationController
-  include BudgetOwnership
-
   before_action :set_budget
-  before_action :ensure_budget_editable!, only: %i[index update move]
 
   def index
     @budget_categories = @budget.budget_categories.includes(:category)
@@ -53,7 +50,7 @@ class BudgetCategoriesController < ApplicationController
     # it here rather than on every transaction change: the budget page is
     # the only place the amount is read, and it always comes through here or
     # through Budget.find_or_bootstrap.
-    Budget::RolloverCalculator.new(family: @budget.family, user: @budget.user).recompute!
+    Budget::RolloverCalculator.new(family: @budget.family).recompute!
     @budget_category.reload
 
     respond_to do |format|
@@ -75,7 +72,7 @@ class BudgetCategoriesController < ApplicationController
     @to = @budget.budget_categories.find(params[:to_id])
 
     BudgetCategory.move_allocation!(from: @from, to: @to, amount: move_amount_param)
-    Budget::RolloverCalculator.new(family: @budget.family, user: @budget.user).recompute!
+    Budget::RolloverCalculator.new(family: @budget.family).recompute!
 
     @budget.reload
     flash.now[:notice] = t(".success")
@@ -117,7 +114,7 @@ class BudgetCategoriesController < ApplicationController
 
     def set_budget
       start_date = Budget.param_to_date(params[:budget_month_year], family: Current.family)
-      @budget = resolve_budget(start_date)
+      @budget = Budget.find_or_bootstrap(Current.family, start_date: start_date, user: Current.user)
       raise ActiveRecord::RecordNotFound unless @budget
     end
 end

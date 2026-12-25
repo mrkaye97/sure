@@ -456,7 +456,7 @@ class RetirementPlan < ApplicationRecord
     # what this user counts in their own finances. Family-wide would show a
     # member the combined balance of accounts never shared with them.
     def finance_accounts
-      user.family.accounts.visible.included_in_reports.accessible_by(user)
+      user.family.accounts.visible.included_in_reports
     end
 
     # Account scope passed explicitly, as Goal#median_monthly_expense does, so

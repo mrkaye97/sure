@@ -229,8 +229,7 @@ class IncomeStatement
   end
 
   # Accounts actually reflected in totals/totals_for: visible, not excluded
-  # from reports, not tax-advantaged, and (when scoped to a user) included in
-  # that user's finances. Callers offering an account filter (e.g. a
+  # from reports, and not tax-advantaged. Callers offering an account filter (e.g. a
   # dashboard widget) should build their options from this, not a broader
   # "accessible accounts" list, or selecting an ineligible account silently
   # computes to zero instead of the totals it actually appears in elsewhere.
@@ -239,7 +238,6 @@ class IncomeStatement
       scope = family.accounts.visible.included_in_reports
       tax_advantaged_ids = family.tax_advantaged_account_ids
       scope = scope.where.not(id: tax_advantaged_ids) if tax_advantaged_ids.present?
-      scope = scope.merge(Account.accessible_by(user)) if user
       scope
     end
   end

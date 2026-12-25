@@ -192,7 +192,7 @@ class BudgetCategory < ApplicationRecord
     later = BudgetCategory
       .joins(:budget)
       .where(category_id: category_id)
-      .where(budgets: { family_id: budget.family_id, user_id: budget.user_id })
+      .where(budgets: { family_id: budget.family_id })
       .where("budgets.start_date > ?", budget.start_date)
       .where.not(rollover_enabled: rollover_enabled)
 

@@ -121,7 +121,7 @@ class Family::DataImporter
     @pending_replacements = {}
     @created_account_ids = []
     @created_entry_ids = []
-    @rollover_user_ids = Set.new
+    @budget_categories_imported = false
     @summary = Hash.new { |hash, key| hash[key] = empty_summary_bucket }
   end
 
@@ -158,7 +158,7 @@ class Family::DataImporter
       import_rules(records["Rule"] || [])
     end
 
-    recompute_rollover_chains
+    recompute_rollover
 
     { account_ids: @created_account_ids, entry_ids: @created_entry_ids, summary: compact_summary }
   end
@@ -1718,7 +1718,7 @@ class Family::DataImporter
         end_date = Date.parse(data["end_date"].to_s)
 
         budget = mapped_record(:budgets, old_id, @family.budgets, record_type: "Budget")
-        budget ||= untouched_household_budget(start_date, end_date) if data["user_id"].blank?
+        budget ||= untouched_budget(start_date, end_date)
         created = budget.blank?
         budget ||= @family.budgets.build
 
@@ -1736,12 +1736,11 @@ class Family::DataImporter
       end
     end
 
-    # A new family already has the household budget for the current period, with zeroed category
+    # A new family already has a budget for the current period, with zeroed category
     # rows. Reuse it instead of colliding on the unique period; a budget that holds a plan (any
-    # non-nil top-level amount, an explicit 0 included) is left alone, so the import fails on the uniqueness validation rather than overwriting it. An exported
-    # personal budget (with a user) is never merged into the household budget.
-    def untouched_household_budget(start_date, end_date)
-      budget = @family.budgets.find_by(user_id: nil, start_date: start_date, end_date: end_date)
+    # non-nil top-level amount, an explicit 0 included) is left alone, so the import fails on the uniqueness validation rather than overwriting it.
+    def untouched_budget(start_date, end_date)
+      budget = @family.budgets.find_by(start_date: start_date, end_date: end_date)
       return if budget.blank?
       return if budget.initialized? || budget.expected_income.present?
       return if budget.budget_categories.any? { |budget_category| budget_category.budgeted_spending.to_d.nonzero? }
@@ -1778,31 +1777,30 @@ class Family::DataImporter
         )
 
         budget_category.save!
-        @rollover_user_ids << budget.user_id
+        @budget_categories_imported = true
         increment_summary("BudgetCategory", created ? :created : :updated)
       end
     end
 
     # The carried-over amount is derived state that only the calculator
-    # writes, so restoring the toggle refreshes each affected chain (household,
-    # or one member's personal budgets). It runs after the import's transaction
-    # has committed, because the calculator takes an advisory lock. The data is
-    # already in by then and the next budget load recomputes the same chain, so
-    # a failure is logged rather than failing an import that has committed.
-    def recompute_rollover_chains
-      @rollover_user_ids.each do |user_id|
-        owner = user_id && @family.users.find_by(id: user_id)
-        Budget::RolloverCalculator.new(family: @family, user: owner).recompute!
-      rescue StandardError => e
-        DebugLogEntry.capture(
-          category: "import",
-          level: "warn",
-          message: "Could not recompute rollover amounts after a budget import",
-          source: self.class.name,
-          family: @family,
-          metadata: { user_id: user_id, error_class: e.class.name, error_message: e.message }
-        )
-      end
+    # writes, so restoring the toggle refreshes it. It runs after the import's
+    # transaction has committed, because the calculator takes an advisory lock.
+    # The data is already in by then and the next budget load recomputes the
+    # same amounts, so a failure is logged rather than failing an import that
+    # has committed.
+    def recompute_rollover
+      return unless @budget_categories_imported
+
+      Budget::RolloverCalculator.new(family: @family).recompute!
+    rescue StandardError => e
+      DebugLogEntry.capture(
+        category: "import",
+        level: "warn",
+        message: "Could not recompute rollover amounts after a budget import",
+        source: self.class.name,
+        family: @family,
+        metadata: { error_class: e.class.name, error_message: e.message }
+      )
     end
 
     # New rules are appended after the family's existing ones, in the exported
