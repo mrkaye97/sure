@@ -596,7 +596,7 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert Entry.exists?(outflow.id) && Entry.exists?(inflow.id)
     assert_not Transaction.exists?(fee.id)
     assert_includes Transfer::Matcher.new(inflow.entryable.reload).candidates.map(&:outflow_transaction_id), outflow.entryable_id
-    assert_empty family.transaction_ids_with_transfer_candidates([ inflow.entryable.reload, outflow.entryable.reload ], user: users(:family_admin))
+    assert_empty family.transaction_ids_with_transfer_candidates([ inflow.entryable.reload, outflow.entryable.reload ])
   end
 
   # The rejection is of the pair, so a third transaction that matches one

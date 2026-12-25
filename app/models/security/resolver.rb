@@ -207,9 +207,8 @@ class Security::Resolver
 
       # Backfill the name straight from the search result — it's already
       # available here and doesn't depend on a later, separate
-      # fetch_security_info/profile call succeeding. Some providers (e.g.
-      # TwelveData on lower plan tiers) gate /profile entirely regardless of
-      # symbol, so without this the name would never populate at all. Only
+      # fetch_security_info/profile call succeeding. A provider can fail
+      # that call for any symbol, so without this the name would never populate at all. Only
       # fills a blank name — never overwrites an existing (possibly
       # user-edited) one. Deliberately does NOT copy logo_url: that stays
       # sourced from fetch_security_info/Brandfetch so existing coverage for

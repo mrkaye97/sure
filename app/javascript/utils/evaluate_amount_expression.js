@@ -455,8 +455,7 @@ export function formatAmountForDisplay(amount, precision, raw) {
 // step="any" fields (trade amount, price, fee) that want an unrounded value
 // rather than being truncated to a default that would drop a sub-cent
 // crypto price to "0.00". Shared by money_field_controller (its own
-// precision-value override takes priority over this) and goal_form_controller
-// (which has no such override, only the rendered field's step).
+// precision-value override takes priority over this).
 export function precisionFromStep(step) {
   const parsed = Number(step)
   if (!Number.isFinite(parsed) || parsed <= 0) return null

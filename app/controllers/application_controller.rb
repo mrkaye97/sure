@@ -87,10 +87,6 @@ class ApplicationController < ActionController::Base
         port: request.optional_port
       }
     end
-      return false unless demo.is_a?(Hash) && demo["hosts"].present?
-
-      demo["hosts"].include?(request.host)
-    end
 
     # Returns the current Sidekiq health snapshot in self-hosted mode and
     # `nil` in managed mode. Memoized per request and additionally cached

@@ -35,8 +35,8 @@ class Security::Constituent < ApplicationRecord
   # an empty one are the same venue here too, including a row a bulk insert
   # stored with "".
   validate :ticker_unique_on_its_exchange
-  # Zero is allowed, and this is not a cosmetic boundary: EODHD reports a
-  # rounded `Assets_%` and returns 0 for a position too small to round up to
+  # Zero is allowed, and this is not a cosmetic boundary: a provider can report a
+  # rounded weight of 0 for a position too small to round up to
   # 0.01. Refusing zero would fail that one row, and with it the import that
   # stores the rest of the fund alongside it.
   #

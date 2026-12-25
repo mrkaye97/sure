@@ -101,8 +101,6 @@ module ActiveRecordEncryptionConfig
   # existing field the way every entry below is.
   BACKFILL_MANIFEST = {
     users: [ "User", %i[email unconfirmed_email first_name last_name] ],
-    invitations: [ "Invitation", %i[token email] ],
-    invite_codes: [ "InviteCode", %i[token] ],
     plaid_items: [ "PlaidItem", %i[access_token raw_payload raw_institution_payload] ],
     plaid_accounts: [ "PlaidAccount", %i[raw_payload raw_transactions_payload raw_holdings_payload raw_liabilities_payload] ],
     security_audit_logs: [ "SecurityAuditLog", %i[user_email ip_address user_agent] ]

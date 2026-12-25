@@ -72,7 +72,7 @@ class TransactionsController < ApplicationController
     # (compact partials only render it when view_ctx == "account"), so unlike
     # AccountsController#show we intentionally don't compute running balances
     # here — it would be an extra Balance query whose result is never displayed.
-    @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates(@transactions, user: Current.user)
+    @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates(@transactions)
 
     # Preload split parent data
     entry_ids = @transactions.map { |t| t.entry.id }
@@ -225,7 +225,7 @@ class TransactionsController < ApplicationController
           in_split_group = helpers.in_split_group?(@entry, params[:grouped])
           # The row draws the "Transfer?" hint, and its cache key records
           # whether it applies, so the hint is worked out as the list does.
-          @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates([ @entry.transaction ], user: Current.user)
+          @transfer_hint_transaction_ids = Current.family.transaction_ids_with_transfer_candidates([ @entry.transaction ])
 
           # Compact-aware row replace: keep flat/grouped compact avatar-free (only CATEGORY pill recolors)
           is_compact = Current.user.preview_features_enabled? && Current.user.transactions_compact?

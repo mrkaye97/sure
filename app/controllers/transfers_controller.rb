@@ -287,7 +287,7 @@ class TransfersController < ApplicationController
       legs = accessible_transaction_entries(leg_ids)
       return [] if legs.empty?
 
-      @transfer_hint_transaction_ids = Current.family.transfer_hint_pair_ids(legs.map(&:entryable), user: Current.user)
+      @transfer_hint_transaction_ids = Current.family.transfer_hint_pair_ids(legs.map(&:entryable))
       others = accessible_transaction_entries(@transfer_hint_transaction_ids.to_a - leg_ids)
       return [] if others.size > MAX_REDRAWN_PAIRED_ROWS || others.any? { |entry| entry.parent_entry_id.present? }
 

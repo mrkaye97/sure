@@ -48,8 +48,7 @@ class MarketDataImporter
     # Classification and a fund's holdings are asked only for securities whose
     # prices the loop above imported: held now, or traded within the snapshot
     # range. This loop also reaches rows nobody holds (created by a search and
-    # never traded, or sold long ago), and each ask costs a provider request --
-    # one of EODHD's 20 a day. A security that is later bought is asked by the
+    # never traded, or sold long ago), and each ask costs a provider request. A security that is later bought is asked by the
     # account importer.
     Security.online.find_each do |security|
       # See Account::MarketDataImporter: one request carries both answers.

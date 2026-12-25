@@ -1,9 +1,7 @@
 ---
 en:
   breadcrumbs:
-    account_sharings: Account sharing
     accounts: Accounts
-    api_key: API Key
     appearance: Appearance
     appearances: Appearance
     bank_sync: Bank Sync
@@ -21,12 +19,9 @@ en:
     holdings: Holdings
     home: Home
     hostings: Self-Hosting
-    impersonation_sessions: Impersonations
     imports: Imports
     intro: Intro
     investments: Investments
-    invitations: Invitations
-    invite_codes: Invite codes
     loans: Loans
     merchants: Merchants
     messages: Messages

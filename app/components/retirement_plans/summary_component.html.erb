@@ -13,7 +13,7 @@
           <%= t(projection.financially_independent? ? "retirement_plans.summary.independent" : "retirement_plans.summary.progress", percent: progress_percent) %>
         </span>
       </div>
-      <%# The same bar as the budget and goals cards beside it. %>
+      <%# The same bar as the budget card beside it. %>
       <div class="h-1.5 bg-container-inset rounded-full overflow-hidden mt-2"
            role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= bar_percent %>"
            aria-label="<%= t("retirement_plans.summary.progress_aria") %>">

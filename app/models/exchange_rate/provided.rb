@@ -228,8 +228,7 @@ module ExchangeRate::Provided
       #
       # Uses an owner-token pattern: the lock value is a unique token so the ensure
       # block only deletes its own lock, not one acquired by a different worker after
-      # expiry. TTL is 5 minutes to cover worst-case throttle + rate-limit retry waits
-      # (~3 minutes with TwelveData).
+      # expiry. TTL is 5 minutes to cover worst-case throttle + rate-limit retry waits.
       lock_key = "exchange_rate_import:#{from}:#{to}:#{start_date}"
       lock_token = SecureRandom.uuid
       acquired = Rails.cache.write(lock_key, lock_token, expires_in: 5.minutes, unless_exist: true)

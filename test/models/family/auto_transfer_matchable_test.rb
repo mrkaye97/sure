@@ -1683,7 +1683,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     create_transaction(date: Date.current, account: @depository, amount: 600)
     create_transaction(date: Date.current, account: @credit_card, amount: -600)
 
-    ids = @family.transaction_ids_with_transfer_candidates([ outflow.transaction ], user: users(:family_admin))
+    ids = @family.transaction_ids_with_transfer_candidates([ outflow.transaction ])
 
     assert_equal Set[outflow.entryable_id], ids
   end
@@ -1699,7 +1699,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
 
     transactions = [ outflow, inflow, matched_out, matched_in ].map(&:transaction)
 
-    assert_empty @family.transaction_ids_with_transfer_candidates(transactions, user: users(:family_admin))
+    assert_empty @family.transaction_ids_with_transfer_candidates(transactions)
   end
 
   test "transaction_ids_with_transfer_candidates ignores counterparts the user cannot write to" do
@@ -1719,7 +1719,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     outflow = create_transaction(date: Date.current, account: @depository, amount: 500)
     inflow = create_transaction(date: Date.current, account: @other_asset, amount: -400, currency: "GBP")
 
-    ids = @family.transaction_ids_with_transfer_candidates([ inflow.transaction ], user: users(:family_admin))
+    ids = @family.transaction_ids_with_transfer_candidates([ inflow.transaction ])
 
     assert_equal Set[inflow.entryable_id], ids
   end
@@ -1734,7 +1734,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
 
     transactions = [ purchase, income, half_out, half_in ].map(&:transaction)
 
-    assert_empty @family.transaction_ids_with_transfer_candidates(transactions, user: users(:family_admin))
+    assert_empty @family.transaction_ids_with_transfer_candidates(transactions)
   end
 
   test "transaction_ids_with_transfer_candidates keeps pairs that share a category" do
@@ -1742,7 +1742,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     outflow = create_transaction(date: Date.current, account: @depository, amount: 500, category: category)
     inflow = create_transaction(date: Date.current, account: @credit_card, amount: -500, category: category)
 
-    ids = @family.transaction_ids_with_transfer_candidates([ outflow.transaction, inflow.transaction ], user: users(:family_admin))
+    ids = @family.transaction_ids_with_transfer_candidates([ outflow.transaction, inflow.transaction ])
 
     assert_equal Set[outflow.entryable_id, inflow.entryable_id], ids
   end
@@ -1752,10 +1752,10 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     inflow = create_transaction(date: Date.current, account: @credit_card, amount: -500)
 
     assert_difference -> { RejectedTransfer.count } => 1 do
-      @family.dismiss_transfer_hint!(inflow.transaction, user: users(:family_admin))
+      @family.dismiss_transfer_hint!(inflow.transaction)
     end
 
-    assert_empty @family.transaction_ids_with_transfer_candidates([ outflow.transaction, inflow.transaction ], user: users(:family_admin))
+    assert_empty @family.transaction_ids_with_transfer_candidates([ outflow.transaction, inflow.transaction ])
     assert_no_difference -> { Transfer.count } do
       @family.auto_match_transfers!
     end

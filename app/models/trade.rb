@@ -52,13 +52,13 @@ class Trade < ApplicationRecord
   # paths: the cost basis (Holding::TradeCalculatorHelpers) converts price and
   # fee from trade.currency, and the cash balance (Balance::SyncCache) converts
   # entry.amount_money from entry.currency. The two currencies are the same
-  # unless the web form or PATCH /api/v1/trades/:id changed entry.currency,
+  # unless the web form changed entry.currency,
   # which leaves trade.currency as it was. So the rate is returned when either
   # currency differs from the account's, and is nil when none is stored, it is
   # not a positive number that survives the conversion to Float, or both are
-  # the account's currency. The API and the data export read this, so a
+  # the account's currency. The data export reads this, so a
   # malformed value written straight into extra, or an extra that is not a
-  # hash, cannot break them.
+  # hash, cannot break it.
   def numeric_exchange_rate
     return nil unless extra.is_a?(Hash)
 

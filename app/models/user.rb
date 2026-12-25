@@ -19,16 +19,7 @@ class User < ApplicationRecord
   belongs_to :family
   belongs_to :default_account, class_name: "Account", optional: true
   has_many :sessions, dependent: :destroy
-  has_many :api_keys, dependent: :destroy
-  has_many :mobile_devices, dependent: :destroy
-  has_many :invitations, foreign_key: :inviter_id, dependent: :destroy
-  has_many :impersonator_support_sessions, class_name: "ImpersonationSession", foreign_key: :impersonator_id, dependent: :destroy
-  has_many :impersonated_support_sessions, class_name: "ImpersonationSession", foreign_key: :impersonated_id, dependent: :destroy
   has_many :owned_accounts, class_name: "Account", foreign_key: :owner_id
-  has_many :account_shares, dependent: :destroy
-  has_many :shared_accounts, through: :account_shares, source: :account
-  has_many :budget_shares_given, class_name: "BudgetShare", foreign_key: :owner_id, inverse_of: :owner, dependent: :destroy
-  has_many :budget_shares_received, class_name: "BudgetShare", foreign_key: :viewer_id, inverse_of: :viewer, dependent: :destroy
   accepts_nested_attributes_for :family, update_only: true
 
   validates :email, presence: true, uniqueness: true, format: { with: URI::MailTo::EMAIL_REGEXP }
@@ -180,43 +171,21 @@ class User < ApplicationRecord
     end
   end
 
-  def request_impersonation_for(user_id)
-    impersonated = User.find(user_id)
-    impersonator_support_sessions.create!(impersonated: impersonated)
-  end
-
   def admin?
     super_admin? || role == "admin"
   end
 
   # Setting values are shared by every family on the instance, so changing them
   # is a super admin's job: a family admin is anyone who signed up. A
-  # self-hosted instance with a single real family has no other tenant to
-  # protect. Generated demo households must neither revoke that family's access
-  # nor grant instance access to demo users. Use the generator's synthetic
-  # subscription marker, never an editable family name or user email.
+  # self-hosted instance with a single family has no other tenant to protect.
   def manages_instance_settings?
     return true if super_admin?
-    return false unless admin? && Rails.application.config.app_mode.self_hosted?
-    return false if family.subscription&.synthetic?
-    return true if Family.count == 1
 
-    demo_family_ids = Subscription.where(stripe_id: Subscription::DEMO_STRIPE_ID).select(:family_id)
-    Family.where.not(id: demo_family_ids).limit(2).pluck(:id) == [ family_id ]
+    admin? && Rails.application.config.app_mode.self_hosted? && Family.count == 1
   end
 
   def accessible_accounts
-    family.accounts.accessible_by(self)
-  end
-
-  def finance_accounts
-    family.accounts.accessible_by(self)
-  end
-
-  # Other family members who have granted this user access to their personal
-  # budget (see BudgetShare). Used to build the budget owner switcher.
-  def budget_owners_shared_with_me
-    User.where(id: budget_shares_received.select(:owner_id))
+    family.accounts
   end
 
   def display_name
@@ -248,15 +217,6 @@ class User < ApplicationRecord
   before_destroy :ensure_not_last_super_admin_on_destroy
 
   after_update_commit :purge_later, if: -> { saved_change_to_active?(from: true, to: false) }
-  after_update_commit :revoke_all_access_tokens, if: -> { saved_change_to_active?(from: true, to: false) }
-  # Runs inside the update's transaction, so the user row stays locked until
-  # commit. Every endpoint that issues a token from an existing credential
-  # (/api/v1/auth/refresh and Oauth::TokensController) takes the same lock
-  # first, so none can mint a token this sweep misses. The sweep after commit
-  # catches grants issued without that lock, such as an authorization code
-  # created by /oauth/authorize while the change was in flight.
-  after_update :revoke_oauth_access, if: :saved_change_to_password_digest?
-  after_update_commit :revoke_oauth_access, if: :saved_change_to_password_digest?
 
   def deactivate
     return true unless active?
@@ -277,14 +237,14 @@ class User < ApplicationRecord
       return unless check_last_super_admin_invariant_failed?
 
       attribute = role_changed? ? :role : :base
-      errors.add(attribute, :cannot_remove_last_super_admin, message: I18n.t("admin.users.update.last_super_admin_error"))
+      errors.add(attribute, :cannot_remove_last_super_admin, message: I18n.t("users.last_super_admin_error"))
     end
 
     def ensure_not_last_super_admin_on_destroy
       return unless role == "super_admin" && active?
 
       if check_last_super_admin_invariant_failed?
-        errors.add(:base, :cannot_remove_last_super_admin, message: I18n.t("admin.users.update.last_super_admin_error"))
+        errors.add(:base, :cannot_remove_last_super_admin, message: I18n.t("users.last_super_admin_error"))
         throw(:abort)
       end
     end
@@ -297,47 +257,15 @@ class User < ApplicationRecord
 
   public
 
-  # Permanent removal of another user, initiated by a super admin from the
-  # instance users page. Reuses the sanctioned deactivate -> UserPurgeJob path
-  # (which reassigns owned accounts, or destroys the family when this is its
-  # last member) for the heavy data cleanup, but additionally revokes every
-  # live authentication vector *synchronously* so there is no window in which
-  # the removed user can keep acting or re-authenticate before the async purge
-  # runs. Returns false (with errors populated) when the user cannot be
-  # deactivated, e.g. an admin who still has co-members in their family.
-  def permanently_remove!
-    was_active = active?
-    removed = transaction do
-      raise ActiveRecord::Rollback unless deactivate
-
-      revoke_all_credentials!
-      true
-    end || false
-
-    purge_later if removed && !was_active
-    removed
-  end
-
-  # Destroys every credential/session that can authenticate as this user.
-  # Web sessions are not gated on #active?, so they must be torn down here for
-  # revocation to be immediate; the async purge would otherwise leave a window.
-  def revoke_all_credentials!
-    revoke_oauth_tokens!
-    sessions.destroy_all
-    api_keys.destroy_all
-    mobile_devices.destroy_all
-  end
-
   # Raised by #with_active_lock! to reject session/token issuance for a
-  # deactivated or concurrently-purged user. The one error contract every
-  # web/JSON/mobile/OAuth-adapter caller rescues, so a deactivation result
+  # deactivated or concurrently-purged user. Every caller rescues this one
+  # error, so a deactivation result
   # can never be confused with an unrelated persistence failure.
   class InactiveError < StandardError; end
 
   # Raised by #with_active_lock! when the password changed between the
-  # caller's password check and the locked issuance step. The new password's
-  # revocation sweep has already run by then, so issuing would hand out a
-  # session or token for the old password that nothing revokes.
+  # caller's password check and the locked issuance step. Issuing would hand out a session
+  # for the old password that nothing revokes.
   class StaleCredentialsError < StandardError; end
 
   # The one locked primitive for the actual authorization boundary: asserts
@@ -375,120 +303,6 @@ class User < ApplicationRecord
 
   def purge_later
     UserPurgeJob.perform_later(self)
-  end
-
-  def transfer_to_family!(new_family, role: self.role)
-    transaction do
-      lock!
-
-      accounts_to_move = owned_accounts.order(:id).to_a
-      provider_items_to_move = provider_items_for_transfer(accounts_to_move)
-      moving_default_account = accounts_to_move.any? { |account| account.id == default_account_id }
-
-      provider_items_to_move.sort_by(&:id).each(&:lock!)
-      accounts_to_move.each(&:lock!)
-
-      account_shares.delete_all
-
-      update!(family: new_family, role: role, default_account: moving_default_account ? default_account : nil)
-
-      accounts_to_move.each do |account|
-        account.update!(family: new_family)
-      end
-
-
-      provider_items_to_move.each do |provider_item|
-        attrs = { family: new_family }
-
-        # provider_items_for_transfer only returns items whose accounts all
-        # belong to this user, so the connection genuinely follows them. Its
-        # owner has to follow too: the previous owner stays behind in the old
-        # family, and ProviderItemOwnable validates that an owner and its item
-        # share a family.
-        attrs[:owner] = self if provider_item.respond_to?(:owner_id)
-
-        provider_item.update!(**attrs)
-      end
-
-      new_family.auto_share_existing_accounts_with(self)
-    end
-  end
-
-  def provider_items_for_transfer(accounts_to_move)
-    account_ids_to_move = accounts_to_move.map(&:id)
-    provider_items = accounts_to_move.flat_map do |account|
-      account.account_providers.includes(:provider).filter_map do |account_provider|
-        provider_items_for(account_provider.provider)
-      end
-    end.flatten.uniq
-
-    provider_items.each do |provider_item|
-      linked_account_ids = provider_item.accounts.map(&:id)
-      next if linked_account_ids.all? { |account_id| account_ids_to_move.include?(account_id) }
-
-      errors.add(:base, :provider_item_has_other_accounts)
-      raise ActiveRecord::RecordInvalid, self
-    end
-
-    provider_items
-  end
-
-  def provider_items_for(provider)
-    item_association = provider.class.reflect_on_all_associations(:belongs_to).find do |association|
-      association.name.to_s.end_with?("_item") && provider.respond_to?(association.name)
-    end
-
-    Array(provider.public_send(item_association.name)) if item_association
-  end
-
-  # Revokes every Doorkeeper access token issued to this user (mobile app and
-  # third-party OAuth clients; a revoked token's refresh token is refused too)
-  # and every authorization grant not yet exchanged for one. Returns the
-  # number of tokens and grants revoked.
-  def revoke_oauth_tokens!
-    now = Time.current
-    [
-      Doorkeeper::AccessToken.where(resource_owner_id: id, revoked_at: nil).update_all(revoked_at: now),
-      Doorkeeper::AccessGrant.where(resource_owner_id: id, revoked_at: nil).update_all(revoked_at: now)
-    ]
-  end
-
-  # Revokes mobile/third-party API access alongside the web-session
-  # invalidation above. Without this, a deactivated user's existing
-  # Doorkeeper tokens and API keys stay valid on the wire — currently
-  # harmless only because Api::V1::BaseController/McpController re-check
-  # active? on every request, but that's a second, independent safeguard,
-  # not a substitute for actually revoking the credentials. Also revokes
-  # unexchanged OAuth authorization grants — /oauth/token doesn't go
-  # through the cookie authenticator, so a still-valid grant issued right
-  # before deactivation could otherwise be exchanged for a fresh token
-  # afterward.
-  def revoke_all_access_tokens
-    tokens_revoked, grants_revoked = revoke_oauth_tokens!
-    keys_revoked = api_keys.active.visible.update_all(revoked_at: Time.current)
-
-    if tokens_revoked > 0 || grants_revoked > 0 || keys_revoked > 0
-      Rails.logger.warn(
-        "[AUTH] Revoked #{tokens_revoked} access token(s), #{grants_revoked} authorization grant(s), " \
-        "and #{keys_revoked} API key(s) for deactivated user_id=#{id}"
-      )
-    end
-  end
-
-  # A new password must lock out whoever signed in to the mobile app or an
-  # OAuth client with the old one: their access and refresh tokens would
-  # otherwise stay valid for up to 30 days and keep renewing. API keys are
-  # created deliberately for integrations and do not depend on the password,
-  # so they stay.
-  def revoke_oauth_access
-    tokens_revoked, grants_revoked = revoke_oauth_tokens!
-
-    if tokens_revoked > 0 || grants_revoked > 0
-      Rails.logger.info(
-        "[AUTH] Revoked #{tokens_revoked} access token(s) and #{grants_revoked} authorization grant(s) " \
-        "after password change for user_id=#{id}"
-      )
-    end
   end
 
   def password_fingerprint
@@ -872,7 +686,7 @@ class User < ApplicationRecord
     end
 
     # Runs on every password assignment, so each path that sets one (sign-up,
-    # admin reset, API signup, password change and reset) gets the same rules.
+    # password change and reset) gets the same rules.
     # Stored passwords are not re-checked: password is only set on assignment.
     def password_meets_complexity_requirements
       return if password.nil?
@@ -928,8 +742,6 @@ class User < ApplicationRecord
       return unless new_owner
 
       Account.where(id: account_ids).update_all(owner_id: new_owner.id)
-      # Remove shares the new owner had for these accounts (they now own them)
-      AccountShare.where(account_id: account_ids, user_id: new_owner.id).delete_all
     end
 
     def deactivated_email

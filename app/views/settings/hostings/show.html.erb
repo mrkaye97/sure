@@ -17,8 +17,8 @@
   <% end %>
 <% end %>
 <% if Current.user.super_admin? %>
-  <%= settings_section title: t(".invites") do %>
-    <%= render "settings/hostings/invite_code_settings" %>
+  <%= settings_section title: t(".onboarding") do %>
+    <%= render "settings/hostings/onboarding_settings" %>
   <% end %>
 <% end %>
 <%= settings_section title: t(".danger_zone") do %>

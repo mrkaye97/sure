@@ -158,14 +158,6 @@ class Property < ApplicationRecord
   def opening_balance_display_name
     "original purchase price"
   end
-    return if avm_provider.blank?
-
-    entry = account.entries.valuations.find_by(date: date)
-    return unless entry&.entryable&.reconciliation?
-
-    provider_name = I18n.t("properties.avm_providers.#{avm_provider}", default: avm_provider.titleize)
-    entry.update!(name: I18n.t("providers.property_valuation.entry_name", provider: provider_name))
-  end
 
   private
     def cost_tag_in_family

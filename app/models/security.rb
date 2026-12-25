@@ -10,7 +10,7 @@ class Security < ApplicationRecord
   EXCHANGES = YAML.safe_load_file(Rails.root.join("config", "exchanges.yml")).freeze
 
   # Legacy non-ISO values previously persisted as exchange_operating_mic
-  # (e.g. raw EODHD exchange codes) mapped to their ISO MIC.
+  # mapped to their ISO MIC.
   MIC_ALIASES = {
     "WAR" => "XWAR",
     "GER" => "XETR", # Yahoo search code for Xetra, stored before it was mapped
@@ -244,11 +244,10 @@ class Security < ApplicationRecord
   # Single source of truth for which logo URL the UI should render.
   # - When a website domain is known, Brandfetch (consistent client_id + size)
   #   wins, falling back to any stored logo_url.
-  # - With no domain, a stored provider logo (e.g. T-Invest's CDN for MOEX
-  #   instruments) is authoritative and beats the ticker-only Brandfetch
+  # - With no domain, a stored provider logo is authoritative and beats the ticker-only Brandfetch
   #   lettermark placeholder.
   # A stored Brandfetch logo_url is rewritten to the current size and client
-  # id, since holdings and the API render this value without transforming it.
+  # id, since holdings render this value without transforming it.
   def display_logo_url
     if website_url.present?
       brandfetch_icon_url.presence || stored_logo_url

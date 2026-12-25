@@ -50,7 +50,7 @@ Rails.application.config.to_prepare do
         return false if transaction.nil?
 
         account = transaction.entry.account
-        account.family_id == Current.family&.id && account.shared_with?(Current.user)
+        account.family_id == Current.family&.id
       rescue ActiveRecord::RecordNotFound, NoMethodError
         false
       end

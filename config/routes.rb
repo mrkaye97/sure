@@ -64,9 +64,8 @@ Rails.application.routes.draw do
   end
 
   namespace :settings do
-    resource :profile, only: [ :show, :destroy ]
+    resource :profile, only: :show
     resource :preferences, only: %i[show update]
-    resource :budget_shares, only: :update
     resource :appearance, only: %i[show update]
     resource :background_jobs, controller: "background_jobs", only: :show do
       post :cancel
@@ -349,7 +348,6 @@ Rails.application.routes.draw do
       patch :reorder
     end
 
-    resource :sharing, only: [ :show, :update ], controller: "account_sharings"
   end
 
   # Convenience routes for polymorphic paths
@@ -377,28 +375,8 @@ Rails.application.routes.draw do
 
   resources :securities, only: :index
 
-  resources :invite_codes, only: %i[index create destroy]
-
-  resources :invitations, only: [ :new, :create, :destroy ] do
-    get :accept, on: :member
-    collection do
-      get  :bulk_new,    path: "bulk"
-      post :bulk_create, path: "bulk"
-    end
-  end
 
   resources :currencies, only: %i[show]
-
-  resources :impersonation_sessions, only: [ :create ] do
-    post :join, on: :collection
-    delete :leave, on: :collection
-
-    member do
-      put :approve
-      put :reject
-      put :complete
-    end
-  end
 
   resources :plaid_items, only: %i[new edit create destroy] do
     collection do
@@ -433,19 +411,6 @@ Rails.application.routes.draw do
   terms_url = ENV["LEGAL_TERMS_URL"].presence
   get "privacy", to: privacy_url ? redirect(privacy_url) : "pages#privacy"
   get "terms", to: terms_url ? redirect(terms_url) : "pages#terms"
-
-  # Admin namespace for super admin functionality
-  namespace :admin do
-    resources :users, only: [ :index, :update, :destroy ] do
-      get :deletion, on: :member
-    end
-    resources :invitations, only: [ :destroy ]
-    resources :families, only: [ :destroy ] do
-      member do
-        delete :invitations, to: "invitations#destroy_all"
-      end
-    end
-  end
 
   # Defines the root path route ("/")
   root "pages#dashboard"

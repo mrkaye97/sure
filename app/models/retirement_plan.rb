@@ -452,14 +452,12 @@ class RetirementPlan < ApplicationRecord
         .values.sum(BigDecimal("0"), &:expenses)
     end
 
-    # The same scope InvestmentStatement#investment_accounts uses:
-    # what this user counts in their own finances. Family-wide would show a
-    # member the combined balance of accounts never shared with them.
+    # The same scope InvestmentStatement#investment_accounts uses.
     def finance_accounts
       user.family.accounts.visible.included_in_reports
     end
 
-    # Account scope passed explicitly, as Goal#median_monthly_expense does, so
+    # Account scope passed explicitly, so
     # the figures are this plan's user's whoever happens to be Current.
     def income_statement
       @income_statement ||= IncomeStatement.new(user.family, user: user, accounts: finance_accounts)

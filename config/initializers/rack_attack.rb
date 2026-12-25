@@ -51,8 +51,7 @@ class Rack::Attack
   # Self-service password change checks the current password
   # (password_challenge) for a signed-in user, so there's no email param. The
   # signed session cookie leads to the user whose password is being checked
-  # (the impersonated user while an impersonation is in progress, like
-  # Current.user), so neither rotating IPs nor holding several sessions buys
+  # so neither rotating IPs nor holding several sessions buys
   # more guesses. Only PATCH/PUT /password pays for the lookup, and it is
   # memoized on the request so both throttles share it.
   password_change_user = ->(request) do
@@ -62,11 +61,7 @@ class Rack::Attack
         # Same check as Authentication#find_session_by_cookie: a session whose
         # owner was deactivated is rejected there, so it isn't counted here.
         if session_id.present?
-          user_id, impersonation_id = Session.joins(:user).where(id: session_id, users: { active: true })
-            .pick(:user_id, :active_impersonator_session_id)
-        end
-        if impersonation_id
-          user_id = ImpersonationSession.in_progress.where(id: impersonation_id).pick(:impersonated_id) || user_id
+          user_id = Session.joins(:user).where(id: session_id, users: { active: true }).pick(:user_id)
         end
         "user:#{user_id}" if user_id
       end

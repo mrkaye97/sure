@@ -1483,8 +1483,7 @@ class InvestmentStatement
     end
 
     def report_accounts
-      scope = family.accounts.visible.included_in_reports
-      user ? scope.accessible_by(user) : scope
+      family.accounts.visible.included_in_reports
     end
 
     # The investment accounts before account_ids narrows them.

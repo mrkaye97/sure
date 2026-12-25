@@ -44,7 +44,7 @@ class RetirementPlan::Stream < ApplicationRecord
 
   private
     # The family's currency when the stream is entered, the same default a
-    # Goal or Budget takes.
+    # Budget takes.
     def default_currency
       self.currency ||= retirement_plan&.user&.family&.currency
     end

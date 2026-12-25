@@ -84,8 +84,7 @@ end
 # `normalizes` declaration on the same attribute - which is exactly
 # User#email and User#unconfirmed_email (see app/models/user.rb's
 # `normalizes :email, with: ->(email) { email.strip.downcase }`).
-# Invitation#email and InviteCode#token normalize in a before_validation
-# callback instead and are not affected. Arel::Nodes::HomogeneousIn#casted_values calls
+# Arel::Nodes::HomogeneousIn#casted_values calls
 # #serialize on the *outermost* ActiveModel::Attributes::Normalization::
 # NormalizedValueType wrapper, whose #cast runs the normalization proc
 # directly on each query value - including extend_queries' internal

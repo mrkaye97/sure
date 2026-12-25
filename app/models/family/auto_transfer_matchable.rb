@@ -104,10 +104,10 @@ module Family::AutoTransferMatchable
   # transaction list can point the user to the "match as transfer" dialog.
   #
   # @return [Set<String>] ids of the given transactions that have a candidate
-  def transaction_ids_with_transfer_candidates(transactions, user:)
+  def transaction_ids_with_transfer_candidates(transactions)
     page_ids = transactions.map(&:id).to_set
 
-    transfer_hint_candidates(transactions, user:).each_with_object(Set.new) do |candidate, ids|
+    transfer_hint_candidates(transactions).each_with_object(Set.new) do |candidate, ids|
       [ candidate.inflow_transaction_id, candidate.outflow_transaction_id ].each { |id| ids << id if page_ids.include?(id) }
     end
   end
@@ -117,8 +117,8 @@ module Family::AutoTransferMatchable
   # to pair, such as after a match between them was rejected.
   #
   # @return [Set<String>] transaction ids, including ones outside `transactions`
-  def transfer_hint_pair_ids(transactions, user:)
-    transfer_hint_candidates(transactions, user:).each_with_object(Set.new) do |candidate, ids|
+  def transfer_hint_pair_ids(transactions)
+    transfer_hint_candidates(transactions).each_with_object(Set.new) do |candidate, ids|
       ids << candidate.inflow_transaction_id << candidate.outflow_transaction_id
     end
   end
@@ -127,9 +127,9 @@ module Family::AutoTransferMatchable
   # transaction, the same record a rejected auto-match leaves behind, so neither
   # the hint nor the automatic matcher suggests them again. The manual dialog
   # still lists them.
-  def dismiss_transfer_hint!(transaction, user:)
+  def dismiss_transfer_hint!(transaction)
     RejectedTransfer.transaction do
-      transfer_hint_candidates([ transaction ], user:).each do |candidate|
+      transfer_hint_candidates([ transaction ]).each do |candidate|
         RejectedTransfer.find_or_create_by!(
           inflow_transaction_id: candidate.inflow_transaction_id,
           outflow_transaction_id: candidate.outflow_transaction_id
@@ -294,7 +294,7 @@ module Family::AutoTransferMatchable
     # uncategorized, since a categorized purchase against an income is not a
     # transfer), and `user` able to write to both accounts
     # (TransferMatchesController#create requires that).
-    def transfer_hint_candidates(transactions, user:)
+    def transfer_hint_candidates(transactions)
       unmatched_ids = transactions.reject { |transaction| transaction.transfer? || transaction.transfer.present? }.map(&:id)
       return [] if unmatched_ids.empty?
 

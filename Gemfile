@@ -66,7 +66,6 @@ gem "countries"
 
 # OAuth & API Security
 gem "rack-attack", "~> 6.6"
-gem "pundit"
 gem "faraday"
 gem "faraday-retry"
 gem "faraday-multipart"

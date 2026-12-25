@@ -1,6 +1,7 @@
 ---
 en:
   users:
+    last_super_admin_error: "Cannot demote the last super admin in the system."
     destroy:
       success: Your account has been deleted.
     update:

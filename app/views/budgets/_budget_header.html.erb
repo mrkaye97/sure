@@ -48,9 +48,3 @@
     ) %>
   </div>
 </div>
-
-<% if @switch_options.present? && @switch_options.size > 1 %>
-  <div class="mb-4">
-    <%= render "budgets/owner_switcher", switch_options: @switch_options, switch_path: ->(owner_param) { budget_path(budget.to_param, owner: owner_param) } %>
-  </div>
-<% end %>

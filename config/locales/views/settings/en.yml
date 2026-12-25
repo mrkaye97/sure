@@ -8,7 +8,6 @@ en:
       auto_matches_label: Auto Matches
       classifier_label: Classifier
       background_jobs_label: Background jobs
-      api_key_label: API Keys
       payment_label: Payment
       categories_label: Categories
       general_section_title: General
@@ -25,7 +24,6 @@ en:
       self_hosting_label: Self-Hosting
       tags_label: Tags
       transactions_section_title: Transactions
-      users_label: Users
       appearance_label: Appearance
       bank_sync_label: Bank sync
     settings_search:

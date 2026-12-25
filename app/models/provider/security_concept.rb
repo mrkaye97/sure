@@ -13,8 +13,7 @@ module Provider::SecurityConcept
     end
   end
   # `sector` and `industry` are free text by design. Provider taxonomies
-  # disagree -- EODHD's `General.Sector` is not GICS, and no two agree on
-  # wording -- so a constraint here would reject a value a provider
+  # disagree on wording, so a constraint here would reject a value a provider
   # legitimately returns and break ingestion for that provider.
   #
   # Defaulted in an `initialize` override, the same way the `Security` above

@@ -2,26 +2,20 @@
 en:
   settings:
     hostings:
-      invite_code_settings:
+      onboarding_settings:
         description: Control how new people sign up for your instance of %{product}.
         email_confirmation_description: When enabled, users must confirm their email
           address when changing it.
         email_confirmation_title: Require email confirmation
-        default_family_title: Default family for new users
-        default_family_description: "Put new users on this family/group only if they have no invitation."
-        default_family_none: None (create new family)
-        generate_tokens: Generate new code
-        generated_tokens: Generated codes
         title: Onboarding
         states:
           open: Open
           closed: Closed
-          invite_only: Invite-only
       show:
         general: General Settings
         financial_data_providers: Financial Data Providers
         sync_settings: Sync Settings
-        invites: Invite Codes
+        onboarding: Onboarding
         title: Self-Hosting
         danger_zone: Danger Zone
         instance_settings_restricted: "Provider credentials and sync settings apply to every family on this instance, so only a super admin can change them. Someone with access to the server can promote a user to super admin; the Docker self-hosting guide shows the command in its upgrade notes."
