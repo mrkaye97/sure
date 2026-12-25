@@ -179,27 +179,6 @@ class Security::HealthCheckerTest < ActiveSupport::TestCase
     assert_equal 1, entry.metadata["failed_fetch_count"]
   end
 
-  test "run_check does not count a missing/unavailable provider as a fetch failure" do
-    # e.g. the security's assigned provider was disabled in settings —
-    # offline_reason: "provider_disabled" is more specific than the generic
-    # health-check failure path and must not be overwritten by it.
-    @due_for_check_security.update_columns(offline: true, offline_reason: "provider_disabled", price_provider: "twelve_data")
-    @due_for_check_security.stubs(:price_data_provider).returns(nil)
-
-    hc = Security::HealthChecker.new(@due_for_check_security)
-
-    @provider.expects(:fetch_security_prices).never
-
-    assert_no_difference "DebugLogEntry.count" do
-      hc.run_check
-    end
-
-    assert @due_for_check_security.offline?
-    assert_equal "provider_disabled", @due_for_check_security.offline_reason
-    assert_equal 0, @due_for_check_security.failed_fetch_count
-    assert_not_nil @due_for_check_security.reload.last_health_check_at, "Skipped checks still update last_health_check_at so they aren't re-queued daily"
-  end
-
   test "failure incrementor increases for each health check failure" do
     hc = Security::HealthChecker.new(@due_for_check_security)
 

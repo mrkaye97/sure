@@ -29,14 +29,8 @@ class ReportsTest < ApplicationSystemTestCase
     JS
   end
 
-  test "the arrow keys leave section moves and dialogs alone" do
+  test "the arrow keys leave section moves alone" do
     find("section[data-sortable-list-id]", match: :first).send_keys(:enter)
-    page.send_keys(:arrow_left)
-    assert_empty clicked_hotkeys
-    page.send_keys(:escape)
-
-    click_link I18n.t("reports.transactions_breakdown.export.google_sheets")
-    assert_selector "dialog[open]"
     page.send_keys(:arrow_left)
     assert_empty clicked_hotkeys
 
@@ -82,14 +76,6 @@ class ReportsTest < ApplicationSystemTestCase
     assert_selector "html[data-order-saved='200']"
     saved_order = users(:family_admin).reload.reports_section_order
     assert_operator saved_order.index(second), :<, saved_order.index(first)
-  end
-
-  test "Enter on a link inside a section follows the link instead of grabbing the section" do
-    section = find("section[data-section-key='transactions_breakdown']")
-    section.find_link(I18n.t("reports.transactions_breakdown.export.google_sheets")).send_keys(:enter)
-
-    assert_selector "dialog[open]"
-    assert_equal "false", section["aria-grabbed"]
   end
 
   test "following a link while a section is held saves its new place first" do

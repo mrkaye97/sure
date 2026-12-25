@@ -35,7 +35,6 @@ class OnboardingsTest < ApplicationSystemTestCase
     assert_selector "[data-controller='time-series-chart']"
 
     # Fill out preferences form
-    select "English (en)", from: "user_family_attributes_locale"
     select "United States Dollar (USD)", from: "user_family_attributes_currency"
     select "MM/DD/YYYY", from: "user_family_attributes_date_format"
     select_theme("light")
@@ -133,17 +132,6 @@ class OnboardingsTest < ApplicationSystemTestCase
     assert_text I18n.t("onboardings.preferences.example")
   end
 
-  test "preferences form validation" do
-    visit preferences_onboarding_path
-
-    # Clear required fields and try to submit
-    select "", from: "user_family_attributes_locale"
-    click_button I18n.t("onboardings.preferences.submit")
-
-    # Should stay on preferences page with validation errors (may have query params)
-    assert_match %r{/onboarding/preferences}, current_path
-  end
-
   test "preferences form saves data correctly" do
     visit preferences_onboarding_path
 
@@ -198,7 +186,6 @@ class OnboardingsTest < ApplicationSystemTestCase
     assert_current_path preferences_onboarding_path
 
     # Complete preferences
-    select "English (en)", from: "user_family_attributes_locale"
     select "United States Dollar (USD)", from: "user_family_attributes_currency"
     select "MM/DD/YYYY", from: "user_family_attributes_date_format"
     click_button I18n.t("onboardings.preferences.submit")

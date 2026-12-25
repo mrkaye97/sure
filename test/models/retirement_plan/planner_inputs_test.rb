@@ -12,9 +12,8 @@ class RetirementPlan::PlannerInputsTest < ActiveSupport::TestCase
     @admin = users(:family_admin)
     @member = users(:family_member)
     RetirementPlan.where(user: [ @admin, @member ]).delete_all
-    # Fixture shares would put the admin's accounts, loans and transactions
-    # into the member's finances; every figure here is made only of what the
-    # test adds.
+    # Every figure here is made only of what the test adds.
+    @family.accounts.update_all(exclude_from_reports: true)
     @plan = RetirementPlan.create!(user: @member, birth_year: 1980)
   end
 
@@ -289,12 +288,6 @@ class RetirementPlan::PlannerInputsTest < ActiveSupport::TestCase
 
     @plan.funding_links.create!(account: picked)
     assert_equal 0, RetirementPlan.find(@plan.id).unconverted_account_count(as_of: AS_OF)
-  end
-
-  test "an account the user does not count in their finances cannot be linked" do
-    admins = Account.create!(family: @family, owner: @admin, accountable: Depository.new, name: "Admin's", currency: "USD", balance: 1)
-
-    assert_not @plan.funding_links.new(account: admins).valid?
   end
 
   # The funding total counts only cash, investment and crypto balances, so a

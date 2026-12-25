@@ -119,8 +119,8 @@ Re-enter any key the task lists under `not_decryptable`.
 
 ## Upgrading Plaid instance credentials
 
-Plaid and Plaid EU instance secrets now use the same declared encrypted settings
-as market-data keys. Their provider forms and environment variables are
+Plaid and Plaid EU instance secrets now use the same declared encrypted settings.
+Their provider forms and environment variables are
 unchanged. The required database migration moves existing `dynamic:plaid_secret`
 and `dynamic:plaid_eu_secret` rows to the declared setting names and encrypts their
 values with the existing settings key derived from `SECRET_KEY_BASE`.

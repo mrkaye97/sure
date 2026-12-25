@@ -4,13 +4,12 @@ require "test_helper"
 require "rake"
 
 RakeTaskTestHelper.load_task("securities:deduplicate", "securities")
-RakeTaskTestHelper.load_task("securities:backfill_warsaw_price_currency", "securities")
 
 class SecuritiesDeduplicateTest < ActiveSupport::TestCase
   include EntriesTestHelper
 
   setup do
-    RakeTaskTestHelper.prepare("securities:deduplicate", "securities:backfill_warsaw_price_currency")
+    RakeTaskTestHelper.prepare("securities:deduplicate")
     @original_dry_run_env = ENV["DRY_RUN"]
     ENV.delete("DRY_RUN")
     @account = accounts(:investment)
@@ -229,23 +228,4 @@ class SecuritiesDeduplicateTest < ActiveSupport::TestCase
       assert_equal duplicate.id, holding.reload.security_id
     end
   end
-
-  private
-    def invoke_warsaw_backfill(*args)
-      captured = nil
-      fake_service = Struct.new(:to_h) do
-        def call
-          self
-        end
-      end.new({ ok: true })
-
-      Security::WarsawPriceCurrencyBackfill.stub(:new, ->(**kwargs) {
-        captured = kwargs
-        fake_service
-      }) do
-        capture_io { Rake::Task["securities:backfill_warsaw_price_currency"].invoke(*args) }
-      end
-
-      captured
-    end
 end

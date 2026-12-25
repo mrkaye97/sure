@@ -893,21 +893,6 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
     assert_equal 40, stored_rollover(second)
   end
 
-  test "an account reassigned without a touch recomputes a settled chain" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    first = initialized_budget(2.months.ago)
-    allocate(first, 100)
-    second = initialized_budget(1.month.ago)
-    allocate(second, 100)
-    recompute!
-    recompute!
-
-    new_owner = @family.users.where.not(id: @account.owner_id).first!
-    Account.where(id: @account.id).update_all(owner_id: new_owner.id)
-    Budget::RolloverCalculator.any_instance.expects(:recompute_chain!).once.returns(false)
-    recompute!
-  end
-
   test "a balance update keeps a settled chain" do
     settle_chain
 

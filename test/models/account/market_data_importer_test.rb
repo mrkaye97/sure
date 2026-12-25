@@ -17,9 +17,8 @@ class Account::MarketDataImporterTest < ActiveSupport::TestCase
     Entry.delete_all
 
     @provider = capable_provider("provider")
-    Provider::Registry.any_instance
-                      .stubs(:get_provider)
-                      .returns(@provider)
+    Provider::Registry.any_instance.stubs(:get_provider).returns(@provider)
+    Provider::Registry.any_instance.stubs(:providers).returns([ @provider ])
   end
 
   test "syncs required exchange rates for a foreign-currency account" do

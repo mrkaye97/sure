@@ -1624,7 +1624,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     lone = create_transaction(date: Date.current, account: @depository, amount: 77)
 
     ids = @family.transaction_ids_with_transfer_candidates(
-      [ outflow.transaction, inflow.transaction, lone.transaction ], user: users(:family_admin)
+      [ outflow.transaction, inflow.transaction, lone.transaction ]
     )
 
     assert_equal Set[outflow.entryable_id, inflow.entryable_id], ids

@@ -156,9 +156,6 @@ On a self-hosted instance, Sure sends these emails:
 - A confirmation link when a user changes their email address, but only when **Require email confirmation** is on under Settings > Self-Hosting. When it is off, the new address is saved straight away and nothing is sent.
 - Rule notifications, from rules with a "Send email notification" action.
 - The follow-up email after a PDF import is processed.
-- A daily summary to every super admin after the demo family is refreshed, but only when **Enable daily demo family refresh** is on under Settings > Self-Hosting and a demo family has been selected for it. It is off by default.
-
-Invitations are emailed only when SMTP is fully set up: `SMTP_ADDRESS` and `APP_DOMAIN` are set, `EMAIL_SENDER` is not the default `sender@sure.local`, `SMTP_PORT` (if set) is a valid port, and `SMTP_USERNAME` and `SMTP_PASSWORD` are both set or both left out. Otherwise no invitation email is sent: after you add a member, copy the invitation link from Settings > Profile Info and send it to them yourself.
 
 | Variable | What it does | Default when not set |
 |----------|--------------|----------------------|
@@ -332,10 +329,9 @@ The first time you run the app, you will need to register a new account by hitti
 
 ### Step 5a: Restrict future signups (optional)
 
-After creating your initial admin account, you can control how other people join your self-hosted instance from **Settings > Self-Hosting > Onboarding**.
+After creating your initial admin account, you can control who can sign up on your self-hosted instance from **Settings > Self-Hosting > Onboarding**.
 
 - **Open**: Anyone can create an account from the registration page.
-- **Invite-only**: New account creation stays enabled. Signups require a valid invite code unless you configure a default family for invite-only onboarding.
 - **Closed**: The registration page is disabled for new signups.
 
 If you do not want additional self-service registrations, switch the instance to **Closed** after the initial setup.
@@ -376,7 +372,6 @@ Steady-state memory sits around **352 MB**, leaving comfortable headroom under a
 
 ### What does not fit in 512 MB
 
-- **The demo-data generator** ("Load sample/demo data"): this is the one operation that deterministically exceeds 512 MB. On a 512 MB container it climbs to the limit and gets OOM-killed mid-generation (observed flat at ~680 MB on a 2 GB container, ~5 minutes). Because the generation runs in the worker, the symptom is a sample-data load that never completes, sometimes with all rows silently rolled back.
 - **Very large first-time imports or historical syncs** (tens of thousands of rows) can also exceed the limit. Import your history in smaller batches, or temporarily raise the memory limit for the initial import and lower it afterwards.
 
 ### Tuning already in the image
@@ -388,14 +383,6 @@ The official image ships with the memory tuning that makes 512 MB viable, so no 
 - **Puma constrained to 1 worker x 3 threads** (`WEB_CONCURRENCY=1`, `RAILS_MAX_THREADS=3`)
 
 If you run your own process supervisor instead of the official image, set those same values.
-
-### Operational note for the sample-data button
-
-If you want to load sample/demo data on a small host:
-
-1. Raise the **worker's** memory limit (the generator runs in the worker process, not the web process). On Render, bump the worker service's plan; on Docker Compose, raise the worker container's memory limit.
-2. Apply the change with a **fresh deploy/restart of the worker**. Note for Render specifically: plan changes only take effect on the next deploy - they do **not** apply on a plain restart.
-3. Load the sample data, then optionally drop the worker back to the small plan with another fresh deploy.
 
 ## Daily market data import
 
@@ -504,7 +491,7 @@ Pass the variable only to these commands, never put it into `.env` or `compose.y
 
 If you already changed `SECRET_KEY_BASE` and logins or syncs broke, run step 2 with the old value in `ACTIVE_RECORD_ENCRYPTION_PREVIOUS_SECRET_KEY_BASE`, then re-encrypt the settings as described next.
 
-Changing `SECRET_KEY_BASE` also affects settings. API keys and tokens saved on the self-hosting settings page (market data and property valuation keys, and similar) are encrypted with a key derived from `SECRET_KEY_BASE` itself, not with the Active Record keys above, so the `previous` scheme does not cover them. Right after the change those settings no longer decrypt: the app does not show an error, it sends the stored ciphertext as the key and the provider rejects it. Re-encrypt them once, with the old value in `OLD_SECRET_KEY_BASE`:
+Changing `SECRET_KEY_BASE` also affects settings. Secrets saved in the settings (the Plaid secrets) are encrypted with a key derived from `SECRET_KEY_BASE` itself, not with the Active Record keys above, so the `previous` scheme does not cover them. Right after the change those settings no longer decrypt: the app does not show an error, it sends the stored ciphertext as the key and the provider rejects it. Re-encrypt them once, with the old value in `OLD_SECRET_KEY_BASE`:
 
 ```bash
 read -rs OLD_SECRET_KEY_BASE && export OLD_SECRET_KEY_BASE   # paste the previous value; keeps it out of your shell history
@@ -530,8 +517,6 @@ Installs created before the first user was automatically made `super_admin` may 
 ```bash
 docker compose exec web bin/rails runner 'User.find_by!(email: "you@example.com").update!(role: :super_admin)'
 ```
-
-After that, you can promote other users at `/admin/users`.
 
 ## How to change which updates your app receives
 

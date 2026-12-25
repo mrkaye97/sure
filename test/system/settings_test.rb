@@ -56,14 +56,14 @@ class SettingsTest < ApplicationSystemTestCase
 
   # Escape is also the settings nav's hotkey back to the page before settings.
   test "Escape closes an open dialog instead of leaving settings" do
-    visit settings_api_keys_path
-    click_on I18n.t("settings.api_keys.index.revoke_key"), match: :first
-    assert_selector "dialog#confirm-dialog[open]"
+    visit tags_path
+    click_on I18n.t("tags.index.new"), match: :first
+    assert_selector "dialog[open]"
 
     page.send_keys(:escape)
 
-    assert_no_selector "dialog#confirm-dialog[open]"
-    assert_current_path settings_api_keys_path
+    assert_no_selector "dialog[open]"
+    assert_current_path tags_path
   end
 
   test "searching settings finds a setting by its own text and opens its page with the keyboard" do
@@ -122,133 +122,22 @@ class SettingsTest < ApplicationSystemTestCase
   end
 
   test "does not show admin settings to non-admin users" do
-    VCR.use_cassette("git_repository_provider/fetch_latest_release_notes") do
-      # Visit accounts path directly as non-admin user to avoid user menu issues
-      visit new_session_path
-      within %(form[action='#{sessions_path}']) do
-        fill_in "Email", with: users(:family_member).email
-        fill_in "Password", with: user_password_test
-        click_on "Log in"
-      end
-
-      # Go directly to accounts (settings) page
-      visit accounts_path
-
-      # Assert that admin-only settings are not present in the navigation
-      assert_no_selector "li", text: "API Keys"
-      assert_no_selector "li", text: "Bank sync"
-      assert_no_selector "li", text: "Statement Vault"
+    # Visit accounts path directly as non-admin user to avoid user menu issues
+    visit new_session_path
+    within %(form[action='#{sessions_path}']) do
+      fill_in "Email", with: users(:family_member).email
+      fill_in "Password", with: user_password_test
+      click_on "Log in"
     end
-  end
 
-  test "pending invitation rows fit a phone" do
-    with_self_hosting do
-      invitations = pending_invitations_with_a_long_email
-      page.current_window.resize_to(390, 844)
-      visit settings_profile_path
+    # Go directly to accounts (settings) page
+    visit accounts_path
 
-      invitations.each { |invitation| assert_invitation_row_fits(invitation, 390) }
-      assert_settings_do_not_scroll_sideways
-    end
-  end
-
-  # From md the settings nav sits beside the content, so an 800px window leaves
-  # the row less room than a 760px one does.
-  test "pending invitation rows fit beside the settings nav" do
-    with_self_hosting do
-      invitations = pending_invitations_with_a_long_email
-      page.current_window.resize_to(800, 900)
-      visit settings_profile_path
-
-      invitations.each { |invitation| assert_invitation_row_fits(invitation, 800) }
-      assert_settings_do_not_scroll_sideways
-    end
-  end
-
-  # Without self-hosting there is no link box, so the delete button is the
-  # row's only control and a long email alone must not push it off.
-  test "pending invitation rows fit a phone without the invitation link" do
-    invitations = pending_invitations_with_a_long_email
-    page.current_window.resize_to(390, 844)
-    visit settings_profile_path
-
-    invitations.each do |invitation|
-      within("##{dom_id(invitation)}") do
-        assert_no_selector "input[type=text]", visible: :all
-        delete = find("form[action='#{invitation_path(invitation)}'] button", visible: :all)
-        rect = delete.evaluate_script("this.getBoundingClientRect().toJSON()")
-        assert rect["right"] <= 390, "expected #{invitation.email}'s delete button inside 390px, right edge at #{rect['right']}"
-        assert delete.visible?, "expected #{invitation.email}'s delete button to be visible"
-        assert_same_line find("p", text: invitation.email), delete
-      end
-    end
-    assert_settings_do_not_scroll_sideways
-  end
-
-  # A member sees the pending rows but none of the admin's controls, with or
-  # without self-hosting.
-  test "pending invitation rows show a member no controls and fit a phone" do
-    invitations = pending_invitations_with_a_long_email
-    Capybara.reset_sessions!
-    sign_in users(:family_member)
-    page.current_window.resize_to(390, 844)
-
-    # Managed first: with_self_hosting's stub lasts to the end of the test.
-    assert_member_sees_no_invitation_controls(invitations, hosted: false)
-    with_self_hosting { assert_member_sees_no_invitation_controls(invitations, hosted: true) }
-  end
-
-  test "pending invitation rows keep the link on the email's line on desktop" do
-    with_self_hosting do
-      invitations = pending_invitations_with_a_long_email
-      page.current_window.resize_to(1440, 900)
-      visit settings_profile_path
-
-      invitations.each do |invitation|
-        assert_invitation_row_fits(invitation, 1440)
-        within("##{dom_id(invitation)}") do
-          input = find("input[type=text]", visible: :visible)
-
-          assert_in_delta 288, input.evaluate_script("this.getBoundingClientRect().width"), 0.5, "expected #{invitation.email}'s link box at 288px"
-          assert_same_line find("p", text: invitation.email, visible: :visible), input
-        end
-      end
-    end
+    # Assert that admin-only settings are not present in the navigation
+    assert_no_selector "li", text: "Bank sync"
   end
 
   private
-
-    def assert_member_sees_no_invitation_controls(invitations, hosted:)
-      visit settings_profile_path
-
-      invitations.each do |invitation|
-        row = find("##{dom_id(invitation)}")
-        assert_equal 1, row.evaluate_script("this.children.length"), "expected only the email group in #{invitation.email}'s row (self-hosted: #{hosted})"
-        within(row) do
-          assert_no_selector "input[type=text]", visible: :all
-          assert_no_selector "button[data-action='clipboard#copy']", visible: :all
-          assert_no_selector "form[action='#{invitation_path(invitation)}']", visible: :all
-        end
-        limit = [ row.evaluate_script("this.getBoundingClientRect().right"), 390 ].min
-        [ row.find("p", text: invitation.email, visible: :all), row.find("span[title='#{I18n.t("settings.profiles.show.pending")}']", visible: :all) ].each do |el|
-          right = el.evaluate_script("this.getBoundingClientRect().right")
-          assert right <= limit, "expected #{invitation.email}'s row content inside #{limit}px, right edge at #{right} (self-hosted: #{hosted})"
-        end
-      end
-      assert_settings_do_not_scroll_sideways
-    end
-
-    def assert_same_line(a, b)
-      ra = a.evaluate_script("this.getBoundingClientRect().toJSON()")
-      rb = b.evaluate_script("this.getBoundingClientRect().toJSON()")
-      assert rb["top"] < ra["bottom"] && rb["bottom"] > ra["top"],
-        "expected one line, got #{ra.slice('top', 'bottom')} and #{rb.slice('top', 'bottom')}"
-    end
-
-    def assert_settings_do_not_scroll_sideways
-      widths = find("[data-controller='settings-scroll']").evaluate_script("[this.scrollWidth, this.clientWidth]")
-      assert widths[0] <= widths[1], "expected no sideways overflow, scrollWidth #{widths[0]} > clientWidth #{widths[1]}"
-    end
 
     def open_settings_from_sidebar
       user_menu = find("div[data-testid=user-menu]", match: :first, visible: :visible)

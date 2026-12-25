@@ -14,7 +14,7 @@ bin/setup
 bin/dev
 ```
 
-Then open http://localhost:3000. For demo data, run `rake demo_data:default` and log in as `user@example.com` with `Password1!`.
+Then open http://localhost:3000.
 
 ## Build the image
 

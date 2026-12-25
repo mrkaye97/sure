@@ -16,9 +16,8 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     Security.delete_all
 
     @provider = capable_provider("provider")
-    Provider::Registry.any_instance
-                      .stubs(:get_provider)
-                      .returns(@provider)
+    Provider::Registry.any_instance.stubs(:get_provider).returns(@provider)
+    Provider::Registry.any_instance.stubs(:providers).returns([ @provider ])
   end
 
   test "syncs required exchange rates" do

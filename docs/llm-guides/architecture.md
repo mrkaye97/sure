@@ -28,10 +28,10 @@ Provider availability can differ between installations.
 [Family](../../app/models/family.rb) owns financial accounts, users, subscriptions
 and many preferences. [User](../../app/models/user.rb) belongs to a family;
 [Session](../../app/models/session.rb) belongs to a user. Roles include guest,
-member, admin and super admin. Accounts also have an optional user owner and
-sharing rules, so family membership alone does not describe every user's access.
-Use [Current.user and Current.family](../../app/models/current.rb), and the existing
-account-access scopes for the surface being changed.
+member, admin and super admin. Every user of a family can
+see and edit all of its accounts.
+Use [Current.user and Current.family](../../app/models/current.rb), and
+`Account.accessible_by` for the surface being changed.
 
 An [Account](../../app/models/account.rb) has its own balance and currency.
 [Entries](../../app/models/entry.rb), [balances](../../app/models/balance.rb) and

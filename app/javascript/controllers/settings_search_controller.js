@@ -239,8 +239,7 @@ export default class extends Controller {
   }
 
   // The index holds the text of one user's pages, so it is only reused for the
-  // same user and page list. Turbo keeps this module across sign-in and
-  // impersonation changes.
+  // same user and page list. Turbo keeps this module across sign-in changes.
   get indexScope() {
     return `${this.scopeValue}:${this.pagesValue.map((page) => page.path).join("|")}`;
   }

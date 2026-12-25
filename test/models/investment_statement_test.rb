@@ -1208,7 +1208,7 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     create_trade(account: investment_account, qty: -1, amount: -40, date: period.start_date + 1.day)
     create_trade(account: investment_account, qty: 1, amount: 999, date: period.start_date - 1.day)
 
-    statement = InvestmentStatement.new(@family, accounts: Account.where(id: investment_account.id))
+    statement = InvestmentStatement.new(@family, account_ids: [ investment_account.id ])
     totals = nil
     queries = capture_sql_queries { totals = statement.totals(period: period) }
 

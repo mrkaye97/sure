@@ -10,9 +10,8 @@ class RetirementPlanTest < ActiveSupport::TestCase
     @admin = users(:family_admin)
     @member = users(:family_member)
     RetirementPlan.where(user: [ @admin, @member ]).delete_all
-    # The fixtures share admin accounts, with their transactions, into the
-    # member's finances. Removed so every figure below is made only of what
-    # each test adds, and a family-wide scope cannot pass by coincidence.
+    # Every figure below is made only of what each test adds.
+    @family.accounts.update_all(exclude_from_reports: true)
   end
 
   test "a user with no saved plan gets the defaults, and nothing is written" do
