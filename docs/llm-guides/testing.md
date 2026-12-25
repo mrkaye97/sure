@@ -7,8 +7,9 @@ tests or factories.
 - Keep fixtures small: normally two or three per model representing base cases.
   Create edge cases within the test that needs them. Use Rails helpers for large
   data sets, such as [`EntriesTestHelper`](../../test/support/entries_test_helper.rb).
-- Write tests while implementing critical behavior. Prefer unit tests plus focused
-  integration tests; use system tests sparingly for critical user flows.
+- Tests cover the financial calculations, transaction matching and the Plaid
+  adapter. [`pages_render_test.rb`](../../test/integration/pages_render_test.rb)
+  loads each main page; add new pages to it instead of writing controller tests.
 - Test code paths that significantly increase confidence. Do not add tests merely
   to verify ActiveRecord's built-in persistence or duplicate another class's tests.
 - Respect class boundaries: verify query outputs and that commands receive the
@@ -16,9 +17,7 @@ tests or factories.
 - Use Mocha for stubs/mocks. Prefer `OpenStruct` for mock instances, or a small mock
   class for complex cases. Only mock what the test needs; do not stub return values
   that are irrelevant to the behavior under test.
-- Use VCR for external API calls and existing cassettes in `test/vcr_cassettes/`.
-  Keep credentials out of recordings; filters and shared setup live in
-  [`test/test_helper.rb`](../../test/test_helper.rb).
+- Stub external API calls; VCR and WebMock refuse any request that is not stubbed.
 
 For example, when testing an orchestrator, set the command expectation before
 calling the subject, then check the subject's returned result:
@@ -32,6 +31,6 @@ end
 ```
 
 This illustrates a test boundary; it does not prescribe new classes. Follow existing
-model/controller tests for real fixtures and API setup.
+model tests for real fixtures.
 
 Run the [checks](development.md#checks-before-pushing) before pushing.

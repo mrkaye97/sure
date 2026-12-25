@@ -44,8 +44,7 @@ dated conversion rates. `Money` never converts on its own: adding, subtracting,
 dividing or ordering two amounts in different currencies raises
 `Money::CurrencyMismatchError` in development and test (production reports it
 and keeps the old result). Convert with `exchange_to(currency, date:)` first,
-at the date that fits the figure. Mixed-currency paths are covered in
-[test/integration/mixed_currency_test.rb](../../test/integration/mixed_currency_test.rb).
+at the date that fits the figure.
 
 ## Accounts, balances and entries
 

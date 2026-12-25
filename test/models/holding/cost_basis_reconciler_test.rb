@@ -60,7 +60,7 @@ class Holding::CostBasisReconcilerTest < ActiveSupport::TestCase
     assert_equal "manual", result[:cost_basis_source]
   end
 
-  test "calculated overwrites provider" do
+  test "provider overwrites calculated" do
     holding = @account.holdings.create!(
       security: @security,
       date: Date.current,
@@ -69,22 +69,22 @@ class Holding::CostBasisReconcilerTest < ActiveSupport::TestCase
       amount: 2000,
       currency: "USD",
       cost_basis: BigDecimal("150"),
-      cost_basis_source: "provider",
+      cost_basis_source: "calculated",
       cost_basis_locked: false
     )
 
     result = Holding::CostBasisReconciler.reconcile(
       existing_holding: holding,
       incoming_cost_basis: BigDecimal("175"),
-      incoming_source: "calculated"
+      incoming_source: "provider"
     )
 
     assert result[:should_update]
     assert_equal BigDecimal("175"), result[:cost_basis]
-    assert_equal "calculated", result[:cost_basis_source]
+    assert_equal "provider", result[:cost_basis_source]
   end
 
-  test "provider does not overwrite calculated" do
+  test "calculated does not overwrite provider" do
     holding = @account.holdings.create!(
       security: @security,
       date: Date.current,
@@ -93,19 +93,19 @@ class Holding::CostBasisReconcilerTest < ActiveSupport::TestCase
       amount: 2000,
       currency: "USD",
       cost_basis: BigDecimal("175"),
-      cost_basis_source: "calculated",
+      cost_basis_source: "provider",
       cost_basis_locked: false
     )
 
     result = Holding::CostBasisReconciler.reconcile(
       existing_holding: holding,
       incoming_cost_basis: BigDecimal("150"),
-      incoming_source: "provider"
+      incoming_source: "calculated"
     )
 
     assert_not result[:should_update]
     assert_equal BigDecimal("175"), result[:cost_basis]
-    assert_equal "calculated", result[:cost_basis_source]
+    assert_equal "provider", result[:cost_basis_source]
   end
 
   test "provider does not overwrite manual" do

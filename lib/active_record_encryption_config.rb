@@ -87,15 +87,9 @@ module ActiveRecordEncryptionConfig
   # active_record_encryption.rb, before autoloading is available, so a bare
   # constant reference here would raise NameError at boot.
   #
-  # test/lib/tasks/security_backfill_test.rb asserts this stays in exact sync
-  # with each model's real `encrypts` declarations, so a future field added
-  # to a model's `encrypts` list without a matching manifest update (the
-  # SnaptradeAccount#raw_balances_payload gap, previously) fails CI instead
-  # of silently shipping a field the backfill - and thus the legacy-plaintext
-  # fallback gating - never actually covers. It also requires every model that
-  # declares `encrypts` to appear here, so a whole provider can't be left out
-  # (Fio, Monobank and Coinspot, previously). Bump CURRENT_BACKFILL_VERSION
-  # whenever this changes. Session is deliberately excluded: its backfill
+  # Must match each model's `encrypts` declarations: a field missing here is
+  # never backfilled, though the backfill still reports complete. Bump
+  # CURRENT_BACKFILL_VERSION whenever this changes. Session is deliberately excluded: its backfill
   # (lib/tasks/security_backfill.rake#backfill_sessions) also hashes
   # ip_address into ip_address_digest, which isn't a 1:1 encrypted copy of an
   # existing field the way every entry below is.

@@ -5,7 +5,7 @@
 // refetches the page instead of restoring it.
 //
 // Uses Turbo 8.0.13 internals, like the turbo:load listener in application.js.
-// test/system/replace_url_back_test.rb fails if an upgrade moves them.
+// Check they still exist when upgrading.
 export default function replaceUrl(url) {
   const location = new URL(url, window.location.href);
   const { session } = Turbo;

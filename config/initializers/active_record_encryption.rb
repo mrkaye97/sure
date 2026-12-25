@@ -103,8 +103,7 @@ end
 # `bin/rails security:backfill_encryption`: other `User.find_by(email:)`
 # callers (dev rake tasks, demo generator) do not have the fallback.
 # Non-downcase deterministic fields (tokens, API keys,
-# ...) are unaffected - confirmed in
-# test/initializers/active_record_encryption_test.rb.
+# ...) are unaffected.
 
 if Rails.env.test?
   # Rails' fixture-time attribute encryption (encrypt_fixtures, set in
@@ -161,8 +160,7 @@ end
 # Skipped when the ENV configuration is complete: ENV keys take priority
 # over credentials, so a stale/incomplete credentials block must not stop
 # such an installation from booting - the complete-ENV branch below applies
-# and the credentials block is ignored (jjmata's review on #3189; covered in
-# test/lib/active_record_encryption_config_test.rb).
+# and the credentials block is ignored (jjmata's review on #3189).
 if ActiveRecordEncryptionConfig.reject_partial_credentials?
   raise ActiveRecordEncryptionConfig.partial_credentials_message
 end

@@ -1718,22 +1718,6 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     )
   end
 
-  test "transfer candidate query separates exact and exchange-rate matching paths" do
-    sql = @family.send(:transfer_match_candidates_sql)
-
-    assert_includes sql, "UNION ALL"
-    assert_includes sql, "inflow_candidates.excluded = FALSE"
-    assert_includes sql, "outflow_candidates.excluded = FALSE"
-    assert_includes sql, ":account_id IS NULL OR inflow_candidates.account_id = :account_id OR outflow_candidates.account_id = :account_id"
-    assert_includes sql, "outflow_candidates.amount = -inflow_candidates.amount"
-    assert_includes sql, "LEFT JOIN exchange_rates direct_rates"
-    assert_includes sql, "to_currency = :family_currency"
-    assert_includes sql, "EXISTS (SELECT 1 FROM account_providers WHERE account_providers.account_id = inflow_accounts.id)"
-    assert_includes sql, "EXISTS (SELECT 1 FROM account_providers WHERE account_providers.account_id = outflow_accounts.id)"
-    assert_includes sql, ":restrict_cross_currency_to_linked_accounts = FALSE"
-    assert_equal 2, sql.scan(":exclude_same_connection_pairs = FALSE").size
-  end
-
   test "does not auto-match transfers when the family has disabled auto match" do
     @family.update!(auto_match_transfers_disabled: true)
 

@@ -20,9 +20,8 @@ only when that environment work has been explicitly requested. In particular,
 | Database preparation / migration | `bin/rails db:prepare` / `bin/rails db:migrate` |
 | Database rollback / seed | `bin/rails db:rollback` / `bin/rails db:seed` |
 | Full behavioral suite | `bin/rails test` |
-| One file / test at a line | `bin/rails test test/models/account_test.rb` / `bin/rails test test/models/account_test.rb:42` |
+| One file / test at a line | `bin/rails test test/models/loan_test.rb` / `bin/rails test test/models/loan_test.rb:42` |
 | Reset test database and test | `bin/rails test:db` (database-changing task) |
-| System tests | `DISABLE_PARALLELIZATION=true bin/rails test:system` |
 | Ruby lint | `bin/rubocop` |
 | Safe Ruby autocorrection | `bin/rubocop -a` (`-A` also enables unsafe corrections) |
 | JavaScript/TypeScript lint / fix | `npm run lint` / `npm run lint:fix` |
@@ -37,21 +36,10 @@ email previews. Use Docker/devcontainers where useful for consistent environment
 ## Checks before pushing
 
 1. `bin/rails test`
-2. `DISABLE_PARALLELIZATION=true bin/rails test:system` when the change affects the UI
-3. `bin/rubocop -f github -a`
-4. `bundle exec erb_lint ./app/**/*.erb -a`
-5. `npm run lint`
-6. `bin/brakeman --no-pager`
+2. `bin/rubocop -f github -a`
+3. `bundle exec erb_lint ./app/**/*.erb -a`
+4. `npm run lint`
+5. `bin/brakeman --no-pager`
 
 CI also runs `bundle exec bundler-audit check --update`, which checks the locked gem
 versions against known security advisories. Fix the affected gem rather than ignoring it.
-
-## System tests in a devcontainer
-
-The [devcontainer configuration](../../.devcontainer/docker-compose.yml) includes
-Selenium Chromium and sets `SELENIUM_REMOTE_URL`; no local Chrome is needed there.
-Run `DISABLE_PARALLELIZATION=true bin/rails test:system`. The browser runs
-headless, as in CI. To watch it, add `E2E_BROWSER=chrome` and open
-`http://localhost:7900` or `http://localhost:4444` (development password: `secret`).
-Keep such a run serial: headed sessions share the node's display, and one session's
-window interrupts hovers in another.

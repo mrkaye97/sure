@@ -50,8 +50,8 @@ namespace :security do
     puts "Starting security backfill (dry_run: #{dry_run}, batch_size: #{batch_size})..."
 
     # Field lists live in ActiveRecordEncryptionConfig::BACKFILL_MANIFEST
-    # (lib/active_record_encryption_config.rb), kept in sync with each model's
-    # `encrypts` declarations by test/lib/tasks/security_backfill_test.rb.
+    # (lib/active_record_encryption_config.rb), and must match each model's
+    # `encrypts` declarations.
     ActiveRecordEncryptionConfig::BACKFILL_MANIFEST.each do |key, (model_class_name, fields)|
       results[key] = backfill_model(model_class_name.constantize, fields, batch_size, dry_run)
     end

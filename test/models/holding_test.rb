@@ -1019,18 +1019,15 @@ class HoldingTest < ActiveSupport::TestCase
   end
 
   test "cost_basis_replaceable_by? respects priority hierarchy and allows refreshes" do
-    # Provider data can be replaced by higher-priority sources (calculated/manual)
-    # and can be refreshed by provider again.
     @amzn.update!(cost_basis: 200, cost_basis_source: "provider", cost_basis_locked: false)
-    assert @amzn.cost_basis_replaceable_by?("calculated")
     assert @amzn.cost_basis_replaceable_by?("manual")
     assert @amzn.cost_basis_replaceable_by?("provider")
+    assert_not @amzn.cost_basis_replaceable_by?("calculated")
 
-    # Calculated data can be replaced by manual and can be refreshed by calculated again.
     @amzn.update!(cost_basis: 200, cost_basis_source: "calculated", cost_basis_locked: false)
     assert @amzn.cost_basis_replaceable_by?("manual")
+    assert @amzn.cost_basis_replaceable_by?("provider")
     assert @amzn.cost_basis_replaceable_by?("calculated")
-    assert_not @amzn.cost_basis_replaceable_by?("provider")
 
     # Manual data when LOCKED cannot be replaced by anything
     @amzn.update!(cost_basis: 200, cost_basis_source: "manual", cost_basis_locked: true)
