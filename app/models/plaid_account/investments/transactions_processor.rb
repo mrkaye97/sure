@@ -50,6 +50,8 @@ class PlaidAccount::Investments::TransactionsProcessor
   end
 
   def process
+    update_ids_of_reissued_transactions
+
     transactions.each do |transaction|
       if cash_transaction?(transaction)
         find_or_create_cash_entry(transaction)
@@ -68,6 +70,29 @@ class PlaidAccount::Investments::TransactionsProcessor
 
     def account
       plaid_account.current_account
+    end
+
+    # Plaid sometimes replaces a transaction's id and stops sending the old one.
+    # A saved entry Plaid no longer sends takes the new id when its date, name
+    # and amount match, so the transaction isn't imported twice.
+    def update_ids_of_reissued_transactions
+      # Loading the account here would leave the balance step a stale copy.
+      return if transactions.empty?
+
+      sent_ids = transactions.map { |transaction| transaction["investment_transaction_id"] }
+      saved_entries = account.entries.where(source: "plaid")
+      saved_ids = saved_entries.where(external_id: sent_ids).pluck(:external_id).to_set
+      entries_no_longer_sent = saved_entries.where.not(external_id: sent_ids)
+        .group_by { |entry| [ entry.entryable_type, entry.date, entry.name, entry.amount.abs.round(2) ] }
+
+      transactions.each do |transaction|
+        id = transaction["investment_transaction_id"]
+        next if id.blank? || saved_ids.include?(id)
+
+        type = cash_transaction?(transaction) ? "Transaction" : "Trade"
+        key = [ type, transaction["date"].to_date, transaction["name"], transaction["amount"].to_d.abs.round(2) ]
+        entries_no_longer_sent[key]&.shift&.update!(external_id: id)
+      end
     end
 
     def cash_transaction?(transaction)
