@@ -1,6 +1,5 @@
 class Security::Price::Importer
   MissingSecurityPriceError = Class.new(StandardError)
-  MissingStartPriceError    = Class.new(StandardError)
 
   PROVISIONAL_LOOKBACK_DAYS = 7
   # How far back the carried-forward tail (see refetchable_dates) is asked for
@@ -47,7 +46,7 @@ class Security::Price::Importer
 
     # Filter for valid rows BEFORE picking the earliest — otherwise a
     # single listing-day / halt-day row with a nil or zero price would
-    # cause us to fall through to the MissingStartPriceError bail even
+    # cause us to fall through to the "no start price" bail even
     # when plenty of valid prices exist later in the window.
     earliest_provider_price = provider_prices.values
       .select { |p| p.price.present? && p.price.to_f > 0 }
@@ -68,14 +67,6 @@ class Security::Price::Importer
 
     unless prev_price_value.present?
       Rails.logger.error("Could not find a start price for #{security.ticker} on or before #{fill_start_date}")
-
-      Sentry.capture_exception(MissingStartPriceError.new("Could not determine start price for ticker")) do |scope|
-        scope.set_tags(security_id: security.id)
-        scope.set_context("security", {
-          id: security.id,
-          start_date: fill_start_date
-        })
-      end
 
       return 0
     end

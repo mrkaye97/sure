@@ -63,9 +63,7 @@ class Security::HealthChecker
       handle_failure
     end
   rescue => e
-    Sentry.capture_exception(e) do |scope|
-      scope.set_tags(security_id: @security.id)
-    end
+    Rails.logger.error("Health check failed for security #{security.id}: #{e.class}: #{e.message}")
   ensure
     security.update!(last_health_check_at: Time.current)
   end

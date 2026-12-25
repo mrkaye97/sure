@@ -42,7 +42,6 @@ class ExchangeRate::BalanceRefresh
       end
     rescue StandardError => e
       Rails.logger.error("Could not queue the balance refresh for #{rates.size} exchange rate(s): #{e.message}")
-      Sentry.capture_exception(e)
       DebugLogEntry.capture(
         category: "exchange_rates",
         level: "error",

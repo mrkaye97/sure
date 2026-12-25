@@ -1077,7 +1077,6 @@ class Entry < ApplicationRecord
         raise unless deferred
 
         Rails.logger.error("Error queueing a sync for Account (#{account.id}): #{e.message}")
-        Sentry.capture_exception(e)
       end
       deferred = true
     end

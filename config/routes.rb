@@ -2,8 +2,6 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
-  mount Lookbook::Engine, at: "/design-system" unless Rails.env.production?
-
   # Break-glass queue tooling. Development mounts it open for convenience;
   # everywhere else (production, staging, test) the route only exists for a
   # signed-in super admin — see app/constraints/super_admin_constraint.rb.

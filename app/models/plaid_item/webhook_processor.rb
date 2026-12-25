@@ -1,6 +1,4 @@
 class PlaidItem::WebhookProcessor
-  MissingItemError = Class.new(StandardError)
-
   def initialize(webhook_body)
     parsed = JSON.parse(webhook_body)
     @webhook_type = parsed["webhook_type"]
@@ -30,8 +28,8 @@ class PlaidItem::WebhookProcessor
       Rails.logger.warn("Unhandled Plaid webhook type: #{webhook_type}:#{webhook_code}")
     end
   rescue => e
-    # To always ensure we return a 200 to Plaid (to keep endpoint healthy), silently capture and report all errors
-    Sentry.capture_exception(e)
+    # To always ensure we return a 200 to Plaid (to keep endpoint healthy), log all errors instead of raising
+    Rails.logger.error("Error processing Plaid webhook #{webhook_type}:#{webhook_code} for item #{item_id}: #{e.class}: #{e.message}")
   end
 
   private
@@ -48,9 +46,7 @@ class PlaidItem::WebhookProcessor
       # the Plaid Item (upstream) still exists (and is being billed), but doesn't exist internally.
       #
       # Since we don't have the item which has the access token, there is nothing we can do programmatically
-      # here, so we just need to report it to Sentry and manually handle it.
-      Sentry.capture_exception(MissingItemError.new("Received Plaid webhook for item no longer in our DB.  Manual action required to resolve.")) do |scope|
-        scope.set_tags(plaid_item_id: item_id)
-      end
+      # here, so we just need to log it and manually handle it.
+      Rails.logger.error("Received a Plaid webhook for item #{item_id}, which is not in the database. Remove it at Plaid by hand.")
     end
 end

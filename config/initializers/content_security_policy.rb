@@ -6,18 +6,6 @@
 # Deliberately excluded directives:
 # - report-uri: no violation-collection endpoint exists yet; add one before
 #   relying on this for detection rather than just enforcement.
-# A CSP source with a path matches only that path, so external URLs are
-# reduced to their origin (scheme, host and a non-default port).
-csp_origin = lambda do |url|
-  uri = URI.parse(url.to_s.strip)
-  next unless %w[http https].include?(uri.scheme) && uri.host.present?
-
-  port = uri.port == uri.default_port ? "" : ":#{uri.port}"
-  "#{uri.scheme}://#{uri.host}#{port}"
-rescue URI::InvalidURIError
-  nil
-end
-
 Rails.application.configure do
   config.content_security_policy do |policy|
     policy.default_src :self
@@ -25,21 +13,7 @@ Rails.application.configure do
     # blob: is required for the profile-picture upload preview
     # (app/javascript/controllers/profile_image_preview_controller.js uses
     # URL.createObjectURL(file) to show the selected file before it's saved).
-    #
-    # A generic_s3 endpoint can be plain http (e.g. a local MinIO), which
-    # :https does not cover, so its origin is allowed explicitly. Without
-    # path-style URLs the bucket is a subdomain of the endpoint host.
-    s3_image_origins = lambda do
-      s3_origin = csp_origin.call(ENV["GENERIC_S3_ENDPOINT"])
-      next [] unless s3_origin
-
-      bucket = ENV["GENERIC_S3_BUCKET"].to_s.strip
-      path_style = ActiveModel::Type::Boolean.new.cast(ENV.fetch("GENERIC_S3_FORCE_PATH_STYLE", "false"))
-      origins = [ s3_origin ]
-      origins << s3_origin.sub("://", "://#{bucket}.") if bucket.match?(/\A[a-z0-9.-]+\z/i) && !path_style
-      origins
-    end
-    policy.img_src :self, :https, :data, :blob, s3_image_origins
+    policy.img_src :self, :https, :data, :blob
 
     # Plaid Link (app/javascript/controllers/plaid_controller.js) loads its
     # widget script from cdn.plaid.com at runtime via a dynamically inserted
@@ -55,47 +29,13 @@ Rails.application.configure do
     # rather than tracking one env var, or bank-linking breaks silently
     # whenever the effective environment differs from it. Always included
     # (not gated on Plaid being actively configured) since Plaid is a core,
-    # always-available connection method, not an opt-in add-on like PostHog
-    # below.
+    # always-available connection method.
     plaid_api_hosts = %w[sandbox development production].map { |env| "https://#{env}.plaid.com" }
     plaid_cdn_host = "https://cdn.plaid.com"
     policy.frame_src :self, plaid_cdn_host
 
-    # PostHog dynamically inserts a plain <script src> for its recorder
-    # bundle (_posthog_bootstrap.html.erb loads <host>-assets/static/array.js)
-    # and long-polls its ingestion endpoint — neither goes through importmap,
-    # so both need explicit script-src/connect-src entries. Two independent
-    # integrations load it, each with its own host:
-    # - analytics (layouts/shared/_head.html.erb) on POSTHOG_HOST, only when
-    #   POSTHOG_KEY is set;
-    # - the self-hosted feedback survey (FeedbackHelper#feedback_config) on
-    #   the shared public project, without POSTHOG_KEY, unless
-    #   POSTHOG_FEEDBACK_ENABLED=false.
-    # Hosts are added only when the matching integration renders, using the
-    # same gates as the views, so the default policy stays as tight as
-    # possible. Resolved per request (Rails instance_execs the proc in the
-    # controller) so the gates are read the same way the views read them.
-    # config/initializers/00_posthog.rb sets Rails.configuration.x.posthog —
-    # the "00_" prefix forces it to load before this file (plain alphabetical
-    # order would put "content_security_policy.rb" first and crash boot with
-    # NoMethodError on nil).
-    posthog_hosts = lambda do
-      config = Rails.configuration.x.posthog
-      # Same gate as FeedbackHelper#posthog_enabled?, which the head partial
-      # and the feedback survey both check before rendering.
-      next [] unless Rails.env.production? || (Rails.env.development? && config.development_enabled)
-
-      hosts = []
-      hosts << config.host if config.enabled
-      if config.feedback_enabled && Rails.application.config.app_mode.self_hosted?
-        hosts << config.self_hosted_feedback_project[:host]
-      end
-      # POSTHOG_HOST may carry a reverse-proxy path (e.g. https://example.com/ingest).
-      hosts.filter_map { |host| csp_origin.call(host) }.uniq
-           .flat_map { |host| [ host, host.sub(".i.posthog.com", "-assets.i.posthog.com") ] }.uniq
-    end
-    policy.script_src  :self, plaid_cdn_host, posthog_hosts
-    policy.connect_src :self, *plaid_api_hosts, posthog_hosts
+    policy.script_src  :self, plaid_cdn_host
+    policy.connect_src :self, *plaid_api_hosts
     # unsafe-inline is scoped to styles only, never scripts. Category/tag
     # colors are the only user-influenced values rendered into style="..."
     # attributes, and Category#color / Tag#color are validated server-side

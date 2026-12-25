@@ -173,7 +173,6 @@ class MarketDataResetJob < ApplicationJob
       yield
     rescue => e
       Rails.logger.error("MarketDataResetJob #{step} import failed: #{e.class}: #{e.message}")
-      Sentry.capture_exception(e) if defined?(Sentry)
       DebugLogEntry.capture(
         category: "market_data",
         level: "error",

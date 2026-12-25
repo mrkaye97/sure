@@ -3,7 +3,6 @@ class ApplicationController < ActionController::Base
           SelfHostable, StoreLocation, Breadcrumbable,
           FeatureGuardable, Notifiable, SafePagination, StreamExtensions,
           PreviewGateable
-  include WebUsageTracking
 
   include Pagy::Backend
 

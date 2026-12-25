@@ -1,7 +1,4 @@
 class ExchangeRate::Importer
-  MissingExchangeRateError = Class.new(StandardError)
-  MissingStartRateError = Class.new(StandardError)
-
   PROVISIONAL_LOOKBACK_DAYS = 5
 
   def initialize(exchange_rate_provider:, from:, to:, start_date:, end_date:, clear_cache: false, provider_name: ExchangeRate.provider_name)
@@ -47,9 +44,7 @@ class ExchangeRate::Importer
     end
 
     unless prev_rate_value.present?
-      error = MissingStartRateError.new("Could not find a start rate for #{from} to #{to} between #{start_date} and #{end_date}")
-      Rails.logger.error(error.message)
-      Sentry.capture_exception(error)
+      Rails.logger.error("Could not find a start rate for #{from} to #{to} between #{start_date} and #{end_date}")
       return
     end
 
@@ -253,9 +248,7 @@ class ExchangeRate::Importer
         elsif provider_response.success?
           {} # No rates at all; import_provider_rates logs that.
         else
-          message = "#{exchange_rate_provider.class.name} could not fetch exchange rate pair from: #{from} to: #{to} between: #{effective_start_date} and: #{Date.current}.  Provider error: #{provider_response.error.message}"
-          Rails.logger.warn(message)
-          Sentry.capture_exception(MissingExchangeRateError.new(message), level: :warning)
+          Rails.logger.warn("#{exchange_rate_provider.class.name} could not fetch exchange rate pair from: #{from} to: #{to} between: #{effective_start_date} and: #{Date.current}.  Provider error: #{provider_response.error.message}")
           {}
         end
       end

@@ -271,7 +271,6 @@ class PlaidItemsController < ApplicationController
       Rails.logger.warn(
         "Plaid link_token request failed: #{error_code} - #{error_body['error_message']}"
       )
-      Sentry.capture_exception(error) if defined?(Sentry)
 
       alert = friendly_link_token_alert(error_code, error_body["error_message"])
 
@@ -294,7 +293,7 @@ class PlaidItemsController < ApplicationController
     # [...]. To request access, visit dashboard.plaid.com..."). Those messages
     # are safe to show verbatim — they describe a Plaid-side config issue,
     # not user data. For everything else we fall back to a generic message
-    # and rely on the log + Sentry trail.
+    # and rely on the log.
     SHOWABLE_PLAID_ERROR_CODES = %w[
       INVALID_PRODUCT
       PRODUCTS_NOT_SUPPORTED

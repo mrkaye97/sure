@@ -218,8 +218,6 @@ class PlaidAccount::Processor
     end
 
     def report_exception(error)
-      Sentry.capture_exception(error) do |scope|
-        scope.set_tags(plaid_account_id: plaid_account.id)
-      end
+      Rails.logger.error("Error processing Plaid account #{plaid_account.id}: #{error.class}: #{error.message}")
     end
 end

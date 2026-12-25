@@ -4,7 +4,7 @@ module ApplicationCable
 
     private
       def report_error(e)
-        Sentry.capture_exception(e)
+        Rails.logger.error("Action Cable error: #{e.class}: #{e.message}")
       end
   end
 end

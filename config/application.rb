@@ -28,7 +28,7 @@ module Sure
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
 
-    # Explicit source of truth for the session cookie name (also used by Codespaces).
+    # Explicit source of truth for the session cookie name.
     config.session_store :cookie_store, key: SESSION_COOKIE_KEY
 
     # Pages are server-rendered HTML that compresses ~15x, and the Docker image
@@ -53,20 +53,6 @@ module Sure
     # Self hosters can optionally set their own encryption keys if they want to use ActiveRecord encryption.
     if Rails.application.credentials.active_record_encryption.present?
       config.active_record.encryption = Rails.application.credentials.active_record_encryption
-    end
-
-    config.view_component.previews.controller = "LookbooksController"
-    config.lookbook.preview_display_options = {
-      theme: [ "light", "dark" ] # available in view as params[:theme]
-    }
-
-    # Enable Skylight instrumentation for ActiveJob (background workers)
-    # Developers can opt-in to Skylight locally by setting SKYLIGHT_ENABLED=true
-    if defined?(Skylight) && config.respond_to?(:skylight)
-      config.skylight.probes << "active_job"
-      if ENV["SKYLIGHT_ENABLED"] == "true"
-        config.skylight.environments += [ "development" ]
-      end
     end
 
     # Rack::Attack's own Railtie (lib/rack/attack/railtie.rb in the gem)

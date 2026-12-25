@@ -24,10 +24,6 @@ gem "stimulus-rails"
 gem "turbo-rails"
 gem "view_component"
 
-# https://github.com/lookbook-hq/lookbook/issues/712
-# TODO: Remove max version constraint when fixed
-gem "lookbook", "2.3.11"
-
 gem "hotwire_combobox"
 
 # Background Jobs
@@ -36,23 +32,10 @@ gem "sidekiq"
 gem "sidekiq-cron"
 gem "sidekiq-unique-jobs"
 
-# Monitoring
-gem "vernier"
+# Profiling
 gem "rack-mini-profiler"
-gem "sentry-ruby"
-gem "sentry-rails"
-gem "sentry-sidekiq"
-gem "posthog-rails", "~> 3.26.0", require: false
-gem "logtail-rails"
-if ENV["SKYLIGHT_ENABLED"] == "true"
-  gem "skylight", group: :development, require: false
-else
-  gem "skylight", group: :production
-end
 
 # Active Storage
-gem "aws-sdk-s3", "~> 1.208.0", require: false
-gem "google-cloud-storage", "~> 1.59", require: false
 gem "image_processing", ">= 2.2.1"
 # ImageProcessing 2 makes its backends optional; Active Storage uses Vips.
 gem "ruby-vips", "~> 2.2"
@@ -95,28 +78,15 @@ group :development, :test do
   gem "dotenv-rails"
 end
 
-if ENV["BENCHMARKING_ENABLED"]
-  gem "dotenv-rails", groups: [ :production ]
-end
-
 group :development do
   gem "hotwire-livereload"
   gem "letter_opener"
   gem "ruby-lsp-rails"
   gem "web-console"
-  gem "faker"
-  gem "benchmark-ips"
-  gem "stackprof"
-  gem "derailed_benchmarks"
   gem "foreman"
 end
 
-group :development, :test do
-end
-
 group :test do
-  gem "capybara"
-  gem "selenium-webdriver"
   gem "minitest", "~> 6.1"
   gem "minitest-mock"
   gem "mocha"

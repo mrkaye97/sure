@@ -57,7 +57,6 @@ class Account::Syncer
       Account::MarketDataImporter.new(account).import_all
     rescue => e
       Rails.logger.error("Error syncing market data for account #{account.id}: #{e.message}")
-      Sentry.capture_exception(e)
     end
 
     # A provider that dates its holdings itself, but whose balance is anchored
@@ -94,7 +93,6 @@ class Account::Syncer
       end
     rescue => e
       Rails.logger.error("Error checking anchor date for account #{account.id}: #{e.class} - #{e.message}")
-      Sentry.capture_exception(e)
     end
 
     def last_reported_anchor_gap

@@ -17,8 +17,5 @@ class SyncCleanerJob < ApplicationJob
       yield
     rescue => e
       Rails.logger.error("SyncCleanerJob sweep #{label} failed: #{e.class}: #{e.message}")
-      Sentry.capture_exception(e) do |scope|
-        scope.set_tags(sweep: label)
-      end
     end
 end

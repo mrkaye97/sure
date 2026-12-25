@@ -1,6 +1,4 @@
 class PlaidAccount::Investments::TransactionsProcessor
-  SecurityNotFoundError = Class.new(StandardError)
-
   # Map Plaid investment transaction types to activity labels
   # All values must be valid Transaction::ACTIVITY_LABELS
   PLAID_TYPE_TO_LABEL = {
@@ -103,9 +101,7 @@ class PlaidAccount::Investments::TransactionsProcessor
       resolved_security_result = security_resolver.resolve(plaid_security_id: transaction["security_id"])
 
       unless resolved_security_result.security.present?
-        Sentry.capture_exception(SecurityNotFoundError.new("Could not find security for plaid trade")) do |scope|
-          scope.set_tags(plaid_account_id: plaid_account.id)
-        end
+        Rails.logger.warn("Could not find security #{transaction["security_id"]} for a trade in Plaid account #{plaid_account.id}")
 
         return # We can't process a non-cash transaction without a security
       end

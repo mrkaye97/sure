@@ -31,7 +31,7 @@ Rails.application.configure do
   # config.action_dispatch.x_sendfile_header = "X-Accel-Redirect" # for NGINX
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = ENV.fetch("ACTIVE_STORAGE_SERVICE", "local").to_sym
+  config.active_storage.service = :local
 
   # Set Active Storage URL expiration time to 7 days
   config.active_storage.urls_expire_in = 7.days
@@ -48,18 +48,9 @@ Rails.application.configure do
   # Can be used together with config.force_ssl for Strict-Transport-Security and secure cookies.
   config.assume_ssl = ActiveModel::Type::Boolean.new.cast(ENV.fetch("RAILS_ASSUME_SSL", true))
 
-  # Log to Logtail if API key is present, otherwise log to STDOUT
-  base_logger = if ENV["LOGTAIL_API_KEY"].present? && ENV["LOGTAIL_INGESTING_HOST"].present?
-    Logtail::Logger.create_default_logger(
-      ENV["LOGTAIL_API_KEY"],
-      ingesting_host: ENV["LOGTAIL_INGESTING_HOST"]
-    )
-  else
-    ActiveSupport::Logger.new(STDOUT)
-      .tap { |logger| logger.formatter = ::Logger::Formatter.new }
-  end
-
-  config.logger = ActiveSupport::TaggedLogging.new(base_logger)
+  logger = ActiveSupport::Logger.new(STDOUT)
+  logger.formatter = ::Logger::Formatter.new
+  config.logger = ActiveSupport::TaggedLogging.new(logger)
 
   # Prepend all log lines with the following tags.
   config.log_tags = [ :request_id ]

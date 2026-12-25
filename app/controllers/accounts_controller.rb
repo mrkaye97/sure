@@ -423,7 +423,6 @@ class AccountsController < ApplicationController
                             extra_projection: extra_projection).payload
     rescue StandardError => e
       Rails.logger.error("Loan payoff chart failed for account #{account.id}: #{e.class} - #{e.message}")
-      Sentry.capture_exception(e) { |scope| scope.set_tags(record_type: "Account", record_id: account.id) } if defined?(Sentry)
       nil
     end
 
