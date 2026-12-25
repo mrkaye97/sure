@@ -14,7 +14,6 @@
 # Ignore all environment files (except templates).
 /.env*
 !/.env*.erb
-!.env*.example
 
 # Ignore all logfiles and tempfiles.
 /log/*
@@ -54,9 +53,6 @@
 # Ignore macOS specific files
 */.DS_Store
 .DS_Store
-
-# Ignore .devcontainer files
-compose-dev.yaml
 
 # Ignore asdf ruby version file
 .tool-versions

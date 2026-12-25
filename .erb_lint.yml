@@ -9,7 +9,7 @@ linters:
         EnforcedStyle: double_quotes
   DeprecatedClasses:
     enabled: true
-    addendum: "Design tokens live in design/tokens/sure.tokens.json; semantic utilities are documented in app/assets/tailwind/sure-design-system.css."
+    addendum: "Design tokens live in app/assets/tailwind/sure-design-system/tokens.css; semantic utilities are documented in app/assets/tailwind/sure-design-system.css."
     rule_set:
       - suggestion: "Use text-primary, text-secondary, text-subdued, text-inverse, text-link, or a semantic color token (text-success, text-warning, text-destructive)."
         deprecated:
@@ -45,9 +45,9 @@ linters:
       # NOT support Tailwind's `/N` opacity modifier syntax — modifiers like
       # `text-inverse/70` silently compile to nothing. Use `opacity-N` on the
       # parent element, or migrate the token to `@theme --color-X` in
-      # design/tokens/sure.tokens.json so Tailwind auto-generates the
+      # sure-design-system/tokens.css so Tailwind auto-generates the
       # color-mix pipeline. See #1653.
-      - suggestion: "Custom @utility tokens drop `/N` opacity modifiers silently. Use `opacity-N` instead, or migrate the token to @theme in design/tokens/sure.tokens.json (see #1653)."
+      - suggestion: "Custom @utility tokens drop `/N` opacity modifiers silently. Use `opacity-N` instead, or migrate the token to @theme in sure-design-system/tokens.css (see #1653)."
         deprecated:
           - 'text-inverse\/\d+'
           - 'bg-inverse\/\d+'

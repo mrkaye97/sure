@@ -56,7 +56,7 @@ Rails.application.config.after_initialize do
   # app/models/setting.rb), independent of whether ActiveRecord Encryption
   # is configured/backfilled at all, where its keys come from, or which
   # app_mode this install runs in - a managed instance spun up from
-  # compose.example.yml (e.g. for staging/POC) and never rotated is just as
+  # the example compose file (e.g. for staging/POC) and never rotated is just as
   # exposed as a self-hosted one. Suppressing it whenever AR encryption has
   # explicit keys, or whenever the app isn't self-hosted, would hide a real
   # compromise of sessions/Settings just because AR encryption itself isn't

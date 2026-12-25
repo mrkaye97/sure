@@ -16,17 +16,6 @@
   <div id="aria-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 </div>
 
-<%# The desktop app has no download list of its own: when a download ends it
-    clones one of these into the tray, so the confirmation is an ordinary Sure
-    toast, and reads the data attributes for its native notification. A
-    template stays inert in a browser. %>
-<template id="desktop-download-complete" data-message="Download complete" data-description="The file is in your Downloads folder.">
-  <%= render "shared/notifications/notice", message: "Download complete", description: "The file is in your Downloads folder." %>
-</template>
-<template id="desktop-download-failed" data-message="Download failed. Please try again.">
-  <%= render "shared/notifications/alert", message: "Download failed. Please try again." %>
-</template>
-
 <%# sortable_list_controller.js clones this when a new order cannot reach
     the server and the list goes back to the saved one, and reads the message
     for #aria-announcer. %>

@@ -4,14 +4,6 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened]
-    # Changes only to the Helm chart or the desktop app do
-    # not affect the Rails app. The workflow tests read the version file
-    # below, so it still counts.
-    paths:
-      - '**'
-      - '!charts/**'
-      - '!desktop/**'
-      - 'charts/sure/Chart.yaml'
 
 permissions:
   contents: read

@@ -46,8 +46,7 @@
 # answer. The caller that renders this is a later PR; the predicate is here so
 # that PR has something to ask.
 #
-# No gem: AGENTS.md asks for Rails and few dependencies, and this is a few
-# hundred lines of arithmetic with no upstream to track.
+# No gem: this is a few hundred lines of arithmetic with no upstream to track.
 class Portfolio::Xirr
   # The flows never change sign, so no rate exists -- money only ever went in, or
   # only ever came out. Callers render "not available"; they must not substitute

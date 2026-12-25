@@ -1,9 +1,3 @@
-/*
- * GENERATED — do not edit by hand.
- * Source: design/tokens/sure.tokens.json
- * Build:  npm run tokens:build
- */
-
 @theme {
   --font-sans: 'Geist', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;

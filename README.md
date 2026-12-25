@@ -9,8 +9,8 @@ Sure is itself a fork of [Maybe Finance](https://github.com/maybe-finance/maybe)
 Needs PostgreSQL, Redis and the Ruby version in `.ruby-version`.
 
 ```sh
-cp .env.local.example .env.local
-bin/setup
+bundle install
+bin/rails db:prepare
 bin/dev
 ```
 

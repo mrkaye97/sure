@@ -8,7 +8,7 @@ module ActiveRecordEncryptionConfig
   ].freeze
 
   # Publicly known SECRET_KEY_BASE values: the working default once shipped in
-  # compose.example.yml, the .env.example value, the
+  # the example compose file, the example .env value, the
   # placeholders in the Docker, PetHost and Helm guides, and the literal
   # `$(openssl rand -hex 64)` the Hetzner guide has users write into .env
   # (Compose does not run it). Installs that kept one of these are running
