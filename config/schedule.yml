@@ -18,13 +18,6 @@ run_security_health_checks:
   queue: "scheduled"
   description: "Runs security health checks to detect issues with security data"
 
-recover_push_deliveries:
-  cron: "*/15 * * * *" # PushDelivery::CLAIM_TIMEOUT
-  class: "RecoverPushDeliveriesJob"
-  active_job: true
-  queue: "scheduled"
-  description: "Re-enqueues push deliveries whose enqueue failed or whose claim was abandoned"
-
 sync_scheduled_items:
   cron: "*/15 * * * *" # SyncSchedule::TICK
   class: "SyncScheduledItemsJob"
@@ -75,18 +68,11 @@ refresh_demo_family:
   description: "Refreshes demo family data and emails super admins with daily usage summary"
 
 generate_recurring_occurrences:
-  cron: "30 5 * * *" # daily at 5:30 AM UTC, before insights so generators see fresh occurrences
+  cron: "30 5 * * *" # daily at 5:30 AM UTC
   class: "GenerateRecurringOccurrencesJob"
   active_job: true
   queue: "scheduled"
   description: "Materializes the rolling window of recurring-transaction occurrences for every family"
-
-generate_insights:
-  cron: "0 6 * * *" # daily at 6:00 AM UTC, after the nightly cleanup jobs
-  class: "GenerateInsightsJob"
-  active_job: true
-  queue: "scheduled"
-  description: "Generates proactive financial insights for families with preview features enabled"
 
 sweep_expired_goal_pledges:
   cron: "*/15 * * * *" # every 15 minutes

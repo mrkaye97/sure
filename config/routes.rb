@@ -2,9 +2,6 @@ require "sidekiq/web"
 require "sidekiq/cron/web"
 
 Rails.application.routes.draw do
-  resources :web_push_subscriptions, only: [ :create, :show, :destroy ] do
-    post :test_notification, on: :member
-  end
 
   use_doorkeeper do |mapping|
     mapping.controllers tokens: "oauth/tokens"
@@ -87,7 +84,6 @@ Rails.application.routes.draw do
     resource :hosting, only: %i[show update] do
       delete :clear_cache, on: :collection
       delete :reset_market_data, on: :collection
-      post :generate_web_push_keys, on: :collection
     end
     resource :payment, only: :show
     resources :api_keys, only: [ :index, :show, :new, :create, :destroy ]
@@ -334,17 +330,6 @@ Rails.application.routes.draw do
     end
   end
 
-  resources :insights, only: %i[index] do
-    collection do
-      post :refresh
-    end
-
-    member do
-      patch :acknowledge
-      patch :unacknowledge
-    end
-  end
-
   resources :accountable_sparklines, only: :show, param: :accountable_type
 
   direct :entry do |entry, options|
@@ -489,10 +474,6 @@ Rails.application.routes.draw do
       resource :cash_flow, only: [ :show ], controller: :cash_flows
       resource :spending_vs_normal, only: [ :show ], controller: :spending_vs_normal
       resource :balance_sheet, only: [ :show ], controller: :balance_sheet
-      resources :insights, only: [ :index ] do
-        patch :acknowledge, on: :member
-      end
-      resources :push_subscriptions, only: [ :create, :destroy ]
       resource :family_settings, only: [ :show ], controller: :family_settings
       post :sync, to: "sync#create", as: :sync_job
       resources :syncs, only: [ :index, :show ] do

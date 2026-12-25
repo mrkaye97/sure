@@ -18,8 +18,8 @@ class Trade < ApplicationRecord
   #
   # Deliberately NOT `Transaction::INTERNAL_MOVEMENT_LABELS`, which also holds
   # "Exchange". On cash that means a currency exchange and is internal; on a
-  # security the label covers "currency **or security** exchanges"
-  # (docs/onboarding/guide.md), and a security-for-security exchange can
+  # security the label covers currency or security exchanges, and a
+  # security-for-security exchange can
   # dispose of an appreciated asset.
   #
   # The two errors are not symmetrical. Listing a movement that was not a sale

@@ -12,7 +12,6 @@ class PagesController < ApplicationController
     # other single-width widget, so defaulting to half leaves a grid hole the
     # masonry can't backfill (dense placement needs a later card short enough
     # to fit beside it, and none is). Users who pair it manually can go half.
-    "insights_feed"      => { col_span: "full",   grow: false, min_height: 0, width_toggle: true },
     "cashflow_sankey"    => { col_span: "full",   grow: false, min_height: 384, width_toggle: true },
     "money_flow"         => { col_span: "single", grow: false, min_height: 0,   width_toggle: true },
     "spending_trend"     => { col_span: "single", grow: true,  min_height: 208, width_toggle: true },
@@ -140,7 +139,6 @@ class PagesController < ApplicationController
     # called and its queries never run.
     def dashboard_section_builders
       {
-        "insights_feed" => -> { insights_feed_section },
         "cashflow_sankey" => -> {
           {
             key: "cashflow_sankey",
@@ -256,16 +254,9 @@ class PagesController < ApplicationController
     # Just enough for the hidden list, without running the widget's queries.
     # Widgets whose data depends on the period stay on offer, since another
     # period may have something to show. Without investment accounts the
-    # investment summary never has anything to show, and without insights
-    # neither does the feed.
+    # investment summary never has anything to show.
     def hidden_dashboard_section(key)
-      return nil if key == "insights_feed" && !preview_features_enabled?
-
-      visible = case key
-      when "investment_summary" then investment_summary_available?
-      when "insights_feed" then Current.family.insights.visible.exists?
-      else @accounts.any?
-      end
+      visible = key == "investment_summary" ? investment_summary_available? : @accounts.any?
 
       { key: key, title: "pages.dashboard.#{key}.title", visible: visible }
     end
@@ -293,25 +284,6 @@ class PagesController < ApplicationController
       )
     end
 
-    # Preview-gated, and omitted from the section list entirely rather than
-    # left in it with `visible: false`. Dropping it here means the two
-    # downstream behaviors fall out for free: the saved-order lookup finds
-    # nothing to map, and the insights_feed unshift special-case never fires.
-    def insights_feed_section
-      return nil unless preview_features_enabled?
-
-      insights = Current.family.insights.visible.ordered.limit(Insight::FEED_LIMIT)
-      {
-        key: "insights_feed",
-        title: "pages.dashboard.insights_feed.title",
-        partial: "pages/dashboard/insights_feed",
-        layout: section_layout("insights_feed"),
-        locals: { insights: insights },
-        visible: insights.any?,
-        collapsible: true
-      }
-    end
-
     def build_dashboard_sections
       hidden_keys = Current.user.dashboard_hidden_sections
       builders = dashboard_section_builders
@@ -327,15 +299,11 @@ class PagesController < ApplicationController
     end
 
     # The order the dashboard lays its widgets out in: the user's saved order,
-    # then any widget missing from it (future-proofing). The insights feed
-    # leads instead of appending: it's a proactive surface, and appending
-    # would bury it below the fold for every family with a saved order. Users
-    # can still drag it back down — that choice persists.
+    # then any widget missing from it.
     def ordered_dashboard_section_keys
       keys = dashboard_section_builders.keys
       saved = Current.user.dashboard_section_order & keys
-      unsaved = keys - saved
-      (unsaved & %w[insights_feed]) + saved + (unsaved - %w[insights_feed])
+      saved + (keys - saved)
     end
 
     # Resolves a section's layout guardrails, applying the user's height preset

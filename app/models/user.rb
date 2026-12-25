@@ -20,8 +20,6 @@ class User < ApplicationRecord
   belongs_to :default_account, class_name: "Account", optional: true
   has_many :sessions, dependent: :destroy
   has_many :api_keys, dependent: :destroy
-  has_many :push_subscriptions, dependent: :destroy
-  has_many :web_push_subscriptions, dependent: :destroy
   has_many :mobile_devices, dependent: :destroy
   has_many :invitations, foreign_key: :inviter_id, dependent: :destroy
   has_many :impersonator_support_sessions, class_name: "ImpersonationSession", foreign_key: :impersonator_id, dependent: :destroy
@@ -842,10 +840,6 @@ class User < ApplicationRecord
     preferences&.dig("disable_modal_click_outside") == true
   end
 
-  def push_budget_warnings_enabled?
-    preferences&.dig("push_budget_warnings_enabled") == true
-  end
-
   def preview_features_enabled?
     preferences&.dig("preview_features_enabled") == true
   end
@@ -900,7 +894,7 @@ class User < ApplicationRecord
     end
 
     def default_dashboard_section_order
-      %w[insights_feed cashflow_sankey outflows_donut net_worth_chart balance_sheet]
+      %w[cashflow_sankey outflows_donut net_worth_chart balance_sheet]
     end
 
     def section_namespace!(namespace)

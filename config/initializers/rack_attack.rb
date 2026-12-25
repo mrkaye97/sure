@@ -17,23 +17,15 @@ class Rack::Attack
   end
 
   # --- Credential-guessing surfaces (security audit #1087, finding H4) ---
-  # Every endpoint in the app that checks a password, TOTP code, or backup
-  # code against a stored value (enumerated by grepping for
-  # User.authenticate_by/#authenticate/#verify_otp? across app/controllers —
-  # #verify_otp? covers both TOTP and backup codes internally, so there's no
-  # separate backup-code endpoint to add). Each is throttled by BOTH ip and
-  # a credential-identifying discriminator (email, or the MFA step-up's
-  # session-bound user id) so an attacker can't bypass by rotating IPs
-  # against one target, nor by spraying many emails from one IP — either
-  # throttle firing blocks the request, since Rack::Attack requires ALL
-  # matching throttles to pass.
+  # Every endpoint in the app that checks a password. Each is throttled by
+  # BOTH ip and a credential-identifying discriminator (email) so an attacker
+  # can't bypass by rotating IPs against one target, nor by spraying many
+  # emails from one IP — either throttle firing blocks the request, since
+  # Rack::Attack requires ALL matching throttles to pass.
   #
-  # oidc_account/create_link and api/v1/auth/sso_link are password checks
-  # gating account linking, not sign-in — easy to miss by grepping routes.rb
-  # for "session"/"login"/"password" alone.
   # request.params only exposes query/form parameters — Rack::Attack runs
   # ahead of Rails' JSON parameter parsing, so JSON API clients (the
-  # documented format for api/v1/auth/login and .../sso_link) would otherwise
+  # documented format for api/v1/auth/login) would otherwise
   # bypass the email throttle entirely. Peek at the JSON body without
   # consuming it, so the controller still gets a fresh, unread input stream.
   json_request_email = ->(request) do

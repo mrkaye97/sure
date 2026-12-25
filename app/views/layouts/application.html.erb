@@ -38,7 +38,6 @@
     <nav class="lg:hidden relative flex justify-between items-center p-3 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
       <div class="flex items-center gap-1">
         <%= icon("panel-left", as_button: true, data: { action: "app-layout#openMobileSidebar"}) %>
-        <%= render "layouts/shared/insights_button" %>
       </div>
 
       <%= link_to root_path, class: "absolute left-1/2 -translate-x-1/2" do %>
@@ -145,8 +144,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <%= render "layouts/shared/insights_button" %>
-
           <button type="button"
                   class="inline-flex items-center justify-center w-9 h-9 pointer-coarse:w-11 pointer-coarse:h-11 rounded-lg text-secondary hover:text-primary hover:bg-container-inset-hover transition-colors focus-ring"
                   data-action="click->privacy-mode#toggle"

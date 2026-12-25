@@ -31,7 +31,6 @@ gem "lookbook", "2.3.11"
 gem "hotwire_combobox"
 
 # Standards-based browser push encryption and VAPID signing
-gem "web-push", "~> 3.1", require: "web_push"
 
 # Background Jobs
 gem "connection_pool", "~> 2.5" # pin to 2.x; 3.0 breaks sidekiq 8.x
@@ -64,7 +63,6 @@ gem "ruby-vips", "~> 2.2"
 gem "ostruct"
 gem "bcrypt", "~> 3.1"
 gem "jwt"
-gem "apnotic", "~> 1.8"
 gem "jbuilder"
 gem "countries"
 
@@ -77,7 +75,6 @@ gem "faraday"
 gem "faraday-retry"
 gem "faraday-multipart"
 gem "inline_svg"
-gem "octokit"
 gem "pagy"
 gem "rails-settings-cached"
 gem "tzinfo-data", platforms: %i[mswin mswin64 mingw x64_mingw jruby]
@@ -87,21 +84,12 @@ gem "redcarpet"
 gem "stripe"
 gem "plaid"
 gem "httparty"
-gem "rotp", "~> 6.3"
-gem "rqrcode", "~> 3.0"
-gem "webauthn", "~> 3.4"
 gem "websocket-driver", "~> 0.9"
 gem "activerecord-import"
 gem "rubyzip", "~> 3.4"
 gem "pdf-reader", "~> 2.17"
 
 # OpenID Connect, OAuth & SAML authentication
-gem "omniauth", "~> 2.2"
-gem "omniauth-rails_csrf_protection", ">= 2.0"
-gem "omniauth_openid_connect"
-gem "omniauth-google-oauth2"
-gem "omniauth-github"
-gem "omniauth-saml", "~> 2.1"
 
 # State machines
 gem "aasm"
