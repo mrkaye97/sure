@@ -88,12 +88,15 @@ class PlaidAccount::Investments::TransactionsProcessor
       external_id = transaction["investment_transaction_id"]
       return if external_id.blank?
 
+      quantity = derived_qty(transaction)
+      price = trade_price(transaction)
+
       import_adapter.import_trade(
         external_id: external_id,
         security: resolved_security_result.security,
-        quantity: derived_qty(transaction),
-        price: transaction["price"],
-        amount: derived_qty(transaction) * transaction["price"],
+        quantity: quantity,
+        price: price,
+        amount: quantity * price,
         currency: transaction["iso_currency_code"],
         date: transaction["date"],
         name: transaction["name"],
@@ -136,6 +139,15 @@ class PlaidAccount::Investments::TransactionsProcessor
 
     def transactions
       plaid_account.raw_holdings_payload&.dig("transactions") || []
+    end
+
+    # Derived from the amount because some bond and CD prices are quoted as a
+    # percent of par, which makes quantity * price 100x too large.
+    def trade_price(transaction)
+      amount, quantity, price = transaction.values_at("amount", "quantity", "price").map(&:to_d)
+      return transaction["price"] if transaction["amount"].nil? || quantity.zero? || price.zero?
+
+      amount.abs / quantity.abs
     end
 
     # Plaid unfortunately returns incorrect signage on some `quantity` values. They claim all "sell" transactions
