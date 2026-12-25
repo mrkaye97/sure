@@ -16,8 +16,7 @@ class AccountableSparkline
   end
 
   # Same accounts the sidebar group total sums: accessible to the current
-  # user, visible, included in reports and counted in their finances (owned,
-  # or shared with include_in_finances).
+  # user, visible and included in reports.
   def self.scope
     Current.accessible_accounts.visible.included_in_reports
   end

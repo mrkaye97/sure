@@ -476,10 +476,6 @@ class Family < ApplicationRecord
   # #rate_sql leave amounts in them out rather than counting them at 1;
   # totals built on #rates_for include them only if the provider supplies a
   # rate, which is then stored. The pages that show those totals say so.
-  #
-  # Pass the viewer's accounts so the note covers the totals they see: only
-  # visible accounts count, and a member is not told about the currency of an
-  # account shared with someone else.
   def currencies_without_exchange_rate(accounts: self.accounts)
     ExchangeRate.currencies_without_rate(currencies_in_use(accounts), to: currency)
   end

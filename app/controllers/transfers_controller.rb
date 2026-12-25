@@ -215,36 +215,13 @@ class TransfersController < ApplicationController
 
   private
     def set_transfer
-      # Finds the transfer and ensures the user has access to it. Unlinking
-      # (reject/destroy) only needs access to one side, so a user can undo a
-      # match against an account that is not shared with them. Any other
-      # update edits both entries, so it needs access to both sides.
-      accessible_transaction_ids = Current.family.transactions
-        .joins(entry: :account)
-        .merge(Account.accessible_by(Current.user))
-        .select(:id)
-
-      scope = Transfer.where(id: params[:id])
-      inflow_accessible = scope.where(inflow_transaction_id: accessible_transaction_ids)
-      outflow_accessible = scope.where(outflow_transaction_id: accessible_transaction_ids)
-
-      accessible = if unlinking?
-        inflow_accessible.or(outflow_accessible)
-      elsif action_name == "update"
-        inflow_accessible.where(outflow_transaction_id: accessible_transaction_ids)
-      else
-        inflow_accessible
-      end
-
-      @transfer = accessible.first!
+      @transfer = Transfer
+        .where(inflow_transaction_id: Current.family.transactions.select(:id))
+        .find(params[:id])
     end
 
     def rejecting?
       params.dig(:transfer, :status) == "rejected"
-    end
-
-    def unlinking?
-      action_name == "destroy" || (action_name == "update" && rejecting?)
     end
 
     def reject_transfer

@@ -61,10 +61,9 @@ gem "ruby-vips", "~> 2.2"
 gem "ostruct"
 gem "bcrypt", "~> 3.1"
 gem "jwt"
-gem "jbuilder"
 gem "countries"
 
-# OAuth & API Security
+# Security
 gem "rack-attack", "~> 6.6"
 gem "faraday"
 gem "faraday-retry"
@@ -82,8 +81,6 @@ gem "httparty"
 gem "websocket-driver", "~> 0.9"
 gem "activerecord-import"
 gem "rubyzip", "~> 3.4"
-
-# OpenID Connect, OAuth & SAML authentication
 
 # State machines
 gem "aasm"

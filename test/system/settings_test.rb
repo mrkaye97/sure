@@ -36,7 +36,7 @@ class SettingsTest < ApplicationSystemTestCase
   test "can update self hosting settings" do
     sign_in users(:sure_support_staff)
     Rails.application.config.app_mode.stubs(:self_hosted?).returns(true)
-    Provider::Registry.stubs(:get_provider).with(:yahoo_finance).returns(nil)
+    Provider::Registry.stubs(:get_provider).with(:yahoo_finance).returns(stub(health_status: :healthy))
     open_settings_from_sidebar
     assert_selector "li", text: "Self-Hosting"
     click_link "Self-Hosting", match: :first
