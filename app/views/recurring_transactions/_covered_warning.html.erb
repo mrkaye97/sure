@@ -13,7 +13,7 @@
     <%= render DS::Alert.new(title: t(suggested ? "#{covered}_suggested_title" : "#{covered}_title"), variant: :warning, live: :polite) do %>
       <p><%= t(suggested ? "#{covered}_suggested_body" : "#{covered}_body", name: series.display_name) %></p>
       <div class="flex flex-wrap items-center gap-3">
-        <% if suggested && series_writable?(series) %>
+        <% if suggested %>
           <%= render DS::Link.new(
                 text: t("#{covered}_confirm"),
                 variant: "primary",

@@ -27,11 +27,6 @@ class Settings::HostingsController < ApplicationController
       Setting.require_email_confirmation = hosting_params[:require_email_confirmation]
     end
 
-    if hosting_params.key?(:invite_only_default_family_id)
-      value = hosting_params[:invite_only_default_family_id].presence
-      Setting.invite_only_default_family_id = value
-    end
-
     if hosting_params.key?(:brand_fetch_client_id)
       Setting.brand_fetch_client_id = hosting_params[:brand_fetch_client_id]
     end
@@ -134,7 +129,7 @@ class Settings::HostingsController < ApplicationController
     # Strong parameters for the self-hosting settings form.
     def hosting_params
       return ActionController::Parameters.new unless params.key?(:setting)
-      params.require(:setting).permit(:onboarding_state, :require_email_confirmation, :invite_only_default_family_id, :brand_fetch_client_id, :brand_fetch_high_res_logos, :syncs_include_pending, :plaid_transactions_refresh_mode, :auto_sync_enabled, :auto_sync_time, :market_data_sync_enabled, :market_data_sync_time, :page_cache_days, :page_cache_max_mb, :page_cache_cooldown_minutes)
+      params.require(:setting).permit(:onboarding_state, :require_email_confirmation, :brand_fetch_client_id, :brand_fetch_high_res_logos, :syncs_include_pending, :plaid_transactions_refresh_mode, :auto_sync_enabled, :auto_sync_time, :market_data_sync_enabled, :market_data_sync_time, :page_cache_days, :page_cache_max_mb, :page_cache_cooldown_minutes)
     end
 
     def ensure_admin
@@ -153,8 +148,7 @@ class Settings::HostingsController < ApplicationController
     end
 
     def ensure_super_admin_for_onboarding
-      onboarding_params = %i[onboarding_state invite_only_default_family_id]
-      return unless onboarding_params.any? { |p| hosting_params.key?(p) }
+      return unless hosting_params.key?(:onboarding_state)
       redirect_to settings_hosting_path, alert: t(".not_authorized") unless Current.user.super_admin?
     end
 

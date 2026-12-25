@@ -2,7 +2,6 @@ class HoldingsController < ApplicationController
   include StreamExtensions
 
   before_action :set_holding, only: %i[show update destroy unlock_cost_basis remap_security reset_security sync_prices]
-  before_action :require_holding_write_permission!, only: %i[update destroy unlock_cost_basis remap_security reset_security sync_prices]
 
   def index
     @account = accessible_accounts.find(params[:account_id])
@@ -14,12 +13,10 @@ class HoldingsController < ApplicationController
   def show
     @last_price_updated = @holding.security.prices.maximum(:updated_at)
     @lots = @holding.open_lots.to_a
-    # The lots partial gates its edit affordances on these, as
-    # HoldingLotsController refuses the writes: a read-only share edits
-    # nothing, and under a provider's cost a lot's manual cost can only be
-    # cleared.
+    # The lots partial gates its edit affordances on this, as
+    # HoldingLotsController refuses the writes: under a provider's cost a
+    # lot's manual cost can only be cleared.
     @lots_provider_cost = @lots.any? && @holding.provider_cost_position?
-    @can_write_lots = Account.accessible_by(Current.user).exists?(id: @holding.account_id)
   end
 
   def update
@@ -208,10 +205,6 @@ class HoldingsController < ApplicationController
                    .joins(:account)
                    .merge(Account.accessible_by(Current.user))
                    .find(params[:id])
-    end
-
-    def require_holding_write_permission!
-      require_account_permission!(@holding.account)
     end
 
     def holding_params

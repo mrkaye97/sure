@@ -4,10 +4,6 @@
 # which also enforces inactivity expiry) and requires the session's user to
 # be a super admin.
 #
-# The session's user is always the TRUE user: impersonation is resolved at the
-# Current level, so an impersonated member can never satisfy this, and a
-# super admin impersonating someone still is one.
-#
 # Fails closed: any error (garbage cookie, unreachable DB) means the route
 # does not exist for the request (404).
 class SuperAdminConstraint

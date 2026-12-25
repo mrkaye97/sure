@@ -37,23 +37,14 @@ class SecurityAuditLog < ApplicationRecord
   scope :by_event, ->(event) { where(event_type: event) }
 
   class << self
-    def log_password_changed!(user:, request:, actor: nil)
+    def log_password_changed!(user:, request:)
       create!(
         user: user,
         user_email: user.email,
         event_type: "password_changed",
         ip_address: request.remote_ip,
-        user_agent: request.user_agent&.truncate(500),
-        metadata: actor_metadata(actor, user)
+        user_agent: request.user_agent&.truncate(500)
       )
     end
-
-    private
-
-      def actor_metadata(actor, user, extra = {})
-        metadata = extra.dup
-        metadata[:actor_user_id] = actor.id if actor && actor.id != user.id
-        metadata
-      end
   end
 end

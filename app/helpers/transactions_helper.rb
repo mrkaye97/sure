@@ -187,9 +187,7 @@ module TransactionsHelper
       split_parent,
       # The "Transfer?" hint is drawn inside the cached row.
       @transfer_hint_transaction_ids&.include?(transaction.id) || false,
-      can_annotate_account?(entry.account),
       Current.family&.manual_reconciliation?,
-      can_reconcile_account?(entry.account),
       (manual_account?(entry.account) if transfer.present?),
       counterpart.present? && @accessible_account_ids&.include?(counterpart.id),
       Setting.brand_fetch_logo_size,
@@ -217,29 +215,6 @@ module TransactionsHelper
       t("transactions.category_provenance.deleted_category")
   end
 
-  # Whether the current user may annotate (e.g. re-tag) entries on this
-  # account. Memoized per request so list rows don't query per row.
-  def can_annotate_account?(account)
-    return false unless Current.user
-
-    @annotatable_account_ids ||= Account.accessible_by(Current.user).pluck(:id).to_set
-    @annotatable_account_ids.include?(account.id)
-  end
-
-  # Whether the current user may cycle the manual reconciliation status.
-  # TransactionsController#reconcile requires write access (see
-  # require_account_permission! in AccountAuthorizable), so the badge must
-  # only be offered on accounts the user owns or holds full_control on --
-  # otherwise the click is rejected and the status never advances. Matches
-  # the "write" predicate rather than the annotate one, since reconciling is
-  # not an annotation. Memoized per request so list rows don't query per row.
-  def can_reconcile_account?(account)
-    return false unless Current.user
-
-    @reconcilable_account_ids ||= Account.accessible_by(Current.user).pluck(:id).to_set
-    @reconcilable_account_ids.include?(account.id)
-  end
-
   # Memoized per request so reading the row cache key does not run one
   # account-provider query per transfer row.
   def manual_account?(account)
@@ -260,8 +235,7 @@ module TransactionsHelper
 
     transaction&.transfer.present? &&
       Current.family&.manual_reconciliation? &&
-      manual_account?(entry.account) &&
-      can_reconcile_account?(entry.account)
+      manual_account?(entry.account)
   end
 
   # The dashboard drill-down filters by account id, so its filter chips name

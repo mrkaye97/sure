@@ -1,18 +1,12 @@
 class ApplicationController < ActionController::Base
-  include RestoreLayoutPreferences, Onboardable, Localize, AutoSync, Authentication, Invitable,
-          SelfHostable, StoreLocation, Impersonatable, Breadcrumbable,
-          FeatureGuardable, Notifiable, SafePagination, AccountAuthorizable,
+  include RestoreLayoutPreferences, Onboardable, Localize, AutoSync, Authentication,
+          SelfHostable, StoreLocation, Breadcrumbable,
+          FeatureGuardable, Notifiable, SafePagination, StreamExtensions,
           PreviewGateable
-  include Pundit::Authorization
   include CodespacesForgeryProtection
   include WebUsageTracking
 
   include Pagy::Backend
-
-  # Pundit uses current_user by default, but this app uses Current.user
-  def pundit_user
-    Current.user
-  end
 
   before_action :detect_os
   before_action :set_active_storage_url_options
@@ -114,9 +108,4 @@ class ApplicationController < ActionController::Base
       Current.accessible_accounts
     end
     helper_method :accessible_accounts
-
-    def finance_accounts
-      Current.finance_accounts
-    end
-    helper_method :finance_accounts
 end

@@ -4,8 +4,7 @@ module AccountableResource
   included do
     include Periodable, StreamExtensions
 
-    before_action :set_account, only: [ :show ]
-    before_action :set_manageable_account, only: [ :edit, :update ]
+    before_action :set_account, only: [ :show, :edit, :update ]
     before_action :set_link_options, only: :new
   end
 
@@ -233,11 +232,6 @@ module AccountableResource
 
     def set_account
       @account = Current.user.accessible_accounts.find(params[:id])
-    end
-
-    def set_manageable_account
-      @account = Current.user.accessible_accounts.find(params[:id])
-      require_account_permission!(@account)
     end
 
     def account_params

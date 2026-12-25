@@ -11,9 +11,8 @@ class RecurringTransactionsController < ApplicationController
   # The declare, edit and suggestion paths sit behind the preview gate.
   before_action :ensure_recurring_enabled, only: %i[new create edit update confirm dismiss]
   before_action :set_recurring_transaction, only: %i[edit update toggle_status destroy confirm dismiss]
-  before_action :ensure_series_writable, only: %i[update toggle_status destroy confirm dismiss]
 
-  helper_method :series_writable?, :separate_bill_chosen?
+  helper_method :separate_bill_chosen?
 
   def index
     scope = Current.family.recurring_transactions
@@ -362,18 +361,6 @@ class RecurringTransactionsController < ApplicationController
                                       .find(params[:id])
     end
 
-    # Reading a shared bill is fine; changing it is not. Sharing is per
-    # account, so a read-only account share must not mutate the series.
-    # Accountless series carry no account gate. Same contract as
-    # RecurringOccurrencesController#ensure_series_writable.
-    def ensure_series_writable
-      raise ActiveRecord::RecordNotFound unless series_writable?(@recurring_transaction)
-    end
-
-    def series_writable?(series)
-      series.account_id.nil? || Account.accessible_by(Current.user).where(id: series.account_id).exists?
-    end
-
     # name, amount and account are handled by apply_editable_identity rather
     # than listed here: the account has to be one this user can actually reach,
     # and the amount carries the series' sign convention. Neither survives a
@@ -460,12 +447,10 @@ class RecurringTransactionsController < ApplicationController
 
       if attrs.key?(:account_id)
         # Blank means "any account"; a present id that does not resolve must
-        # not silently detach the bill from its account. Writable, not merely
-        # visible: attaching a series to an account changes what that
-        # account's owners see, so a read-only share cannot be a destination.
+        # not silently detach the bill from its account.
         if attrs[:account_id].blank?
           @recurring_transaction.account = nil
-        elsif (account = Account.accessible_by(Current.user).find_by(id: attrs[:account_id]))
+        elsif (account = Current.family.accounts.find_by(id: attrs[:account_id]))
           @recurring_transaction.account = account
         else
           @recurring_transaction.errors.add(:account, :invalid)
@@ -522,7 +507,6 @@ class RecurringTransactionsController < ApplicationController
     def sibling_scope
       scope = Current.family.recurring_transactions
                      .accessible_by(Current.user)
-                     .where(account_id: Account.accessible_by(Current.user).pluck(:id) + [ nil ])
                      .where.not(id: @recurring_transaction.id)
 
       if @recurring_transaction.merchant_id.present?

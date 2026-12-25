@@ -30,13 +30,11 @@
         <%= render DS::Pill.new(label: t("recurring_transactions.status.#{recurring_transaction.status}"), tone: recurring_status_pill_tone(recurring_transaction.status), marker: false) %>
       <% end %>
       <% table.with_column(t("recurring_transactions.table.actions")) do |recurring_transaction| %>
-        <% if series_writable?(recurring_transaction) %>
-          <%= render DS::Menu.new do |menu| %>
-            <% if preview_features_enabled? %>
-              <% menu.with_item(variant: "link", text: t("recurring_transactions.edit.trigger_label"), icon: "pencil",
-                                href: edit_recurring_transaction_path(recurring_transaction), data: { turbo_frame: :modal }) %>
-            <% end %>
-            <% menu.with_item(variant: "button", method: :post,
+        <%= render DS::Menu.new do |menu| %>
+          <% if preview_features_enabled? %>
+            <% menu.with_item(variant: "link", text: t("recurring_transactions.edit.trigger_label"), icon: "pencil",
+                              href: edit_recurring_transaction_path(recurring_transaction), data: { turbo_frame: :modal }) %>
+              <% menu.with_item(variant: "button", method: :post,
                               text: t("recurring_transactions.actions.#{recurring_transaction.active? ? :pause : :resume}"),
                               icon: recurring_transaction.active? ? "pause" : "play",
                               href: toggle_status_recurring_transaction_path(recurring_transaction)) %>

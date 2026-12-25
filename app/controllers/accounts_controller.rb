@@ -5,8 +5,7 @@ class AccountsController < ApplicationController
   # Sparkline frames load lazily from the sidebar on every page and render no
   # layout: skip layout-only setup and never start an auto-sync from them.
   skip_before_action :sync_family, :restore_active_tabs, :detect_os, only: :sparkline
-  before_action :set_account, only: %i[show activity_filters sparkline sync set_default remove_default clear_filter]
-  before_action :set_manageable_account, only: %i[logo_options toggle_active toggle_exclude_from_reports reconcile_all destroy unlink confirm_unlink select_provider]
+  before_action :set_account, only: %i[show activity_filters sparkline sync set_default remove_default clear_filter logo_options toggle_active toggle_exclude_from_reports reconcile_all destroy unlink confirm_unlink select_provider]
   before_action :ensure_linked_account, only: %i[confirm_unlink unlink]
   include Periodable
 
@@ -497,18 +496,6 @@ class AccountsController < ApplicationController
 
     def set_account
       @account = Current.user.accessible_accounts.find(params[:id])
-    end
-
-    def set_manageable_account
-      @account = Current.user.accessible_accounts.find(params[:id])
-      permission = @account.permission_for(Current.user)
-      unless permission.in?([ :owner, :full_control ])
-        respond_to do |format|
-          format.html { redirect_to account_path(@account), alert: t("accounts.not_authorized") }
-          format.turbo_stream { stream_redirect_to(account_path(@account), alert: t("accounts.not_authorized")) }
-        end
-        nil
-      end
     end
 
     def visible_card_accounts(item)

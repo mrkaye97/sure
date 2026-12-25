@@ -5,7 +5,6 @@ class RecurringOccurrencesController < ApplicationController
 
   before_action :ensure_recurring_enabled
   before_action :set_occurrence
-  before_action :ensure_series_writable, only: %i[mark_paid skip reopen snooze override_amount]
 
   # The dialog is delivered into the shared <turbo-frame id="modal"> (see
   # RecurringTransactionsController#edit for the two-frames trap).
@@ -63,17 +62,6 @@ class RecurringOccurrencesController < ApplicationController
                            .joins(:recurring_transaction)
                            .merge(RecurringTransaction.accessible_by(Current.user))
                            .find(params[:id])
-    end
-
-    # Reading a shared bill is fine; changing its payment state is not. Sharing
-    # is per account, so a read-only account share must not mutate. Accountless
-    # series carry no account gate.
-    def ensure_series_writable
-      series = @occurrence.recurring_transaction
-      return if series.account_id.nil?
-      return if Account.accessible_by(Current.user).where(id: series.account_id).exists?
-
-      raise ActiveRecord::RecordNotFound
     end
 
     def allocator

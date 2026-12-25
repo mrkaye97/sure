@@ -4,89 +4,39 @@ class RegistrationsController < ApplicationController
   layout "auth"
 
   before_action :ensure_signup_open, if: :self_hosted?
-  before_action :set_user, only: :create
-  before_action :set_invitation
 
   def new
-    @user = User.new(email: @invitation&.email)
+    @user = User.new
   end
 
   def create
-    if @invitation
-      @user.family = @invitation.family
-      @user.role = @invitation.role
-      @user.email = @invitation.email
-    elsif (default_family_id = Setting.invite_only_default_family_id).present? &&
-          Setting.onboarding_state == "invite_only" &&
-          (default_family = Family.find_by(id: default_family_id))
-      @user.family = default_family
-      @user.role = :member
-    else
-      family = Family.new
-      @user.family = family
-      @creating_new_family = true
-    end
+    @user = User.new(user_params)
+    @user.family = Family.new
 
-    if signup_with_invite_claim!
+    if sign_up!
       redirect_to root_path, notice: t(".success")
-    elsif @invite_code_invalid
-      redirect_to new_registration_path, alert: t("registrations.create.invalid_invite_code")
     else
       render :new, status: :unprocessable_entity, alert: t(".failure")
     end
   end
 
   private
-
-    def set_invitation
-      token = params[:invitation]
-      token ||= params[:user][:invitation] if params[:user].present?
-      @invitation = Invitation.pending.find_by(token: token)
+    def user_params
+      params.require(:user).permit(:email, :password, :password_confirmation)
     end
 
-    def set_user
-      @user = User.new user_params.except(:invite_code, :invitation)
-    end
-
-    def user_params(specific_param = nil)
-      params = self.params.require(:user).permit(:email, :password, :password_confirmation, :invite_code, :invitation)
-      specific_param ? params[specific_param] : params
-    end
-
-    # Keep save+claim atomic so failed signups never burn valid invite codes.
-    def signup_with_invite_claim!
-      invite_code = user_params[:invite_code]
-      @invite_code_invalid = invite_code_required? && invite_code.blank?
-      return false if @invite_code_invalid
-
-      success = false
-
+    def sign_up!
       ActiveRecord::Base.transaction do
-        if @creating_new_family
-          User.lock_first_user_role!
-          @user.role = User.role_for_new_family_creator
-        end
+        User.lock_first_user_role!
+        @user.role = User.role_for_new_family_creator
 
-        unless @user.save
-          raise ActiveRecord::Rollback
-        end
+        raise ActiveRecord::Rollback unless @user.save
 
-        if invite_code_required? && !InviteCode.claim!(invite_code)
-          @invite_code_invalid = true
-          raise ActiveRecord::Rollback
-        end
-
-        @invitation&.update!(accepted_at: Time.current)
-        # Joining an existing family must honor the family's default sharing
-        # policy so the user sees the accounts the family shares.
-        @user.family.auto_share_existing_accounts_with(@user)
         @session = create_session_for(@user)
         raise ActiveRecord::Rollback unless @session
 
-        success = true
+        true
       end
-
-      success
     end
 
     def ensure_signup_open

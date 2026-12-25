@@ -40,10 +40,9 @@ class Import::ConfigurationsController < ApplicationController
       @import = Current.family.imports.find(params[:import_id])
     end
 
-    # Existing accounts a Monarch account can go into: the manual ones this
-    # user can write to.
+    # Existing accounts a Monarch account can go into: the manual ones.
     def monarch_target_accounts
-      Import::MonarchAccountMapping.target_accounts_for(@import).where(id: Account.accessible_by(Current.user).select(:id))
+      Import::MonarchAccountMapping.target_accounts_for(@import)
     end
 
     MONARCH_CHOICE_FIELDS = %i[name type target_id closed include transactions current_balance].freeze

@@ -17,8 +17,6 @@ class Account < ApplicationRecord
   belongs_to :owner, class_name: "User", optional: true
   belongs_to :import, optional: true
 
-  has_many :account_shares, dependent: :destroy
-  has_many :shared_users, through: :account_shares, source: :user
   has_many :import_mappings, as: :mappable, dependent: :destroy, class_name: "Import::Mapping"
   has_many :entries, dependent: :destroy
   has_many :transactions, through: :entries, source: :entryable, source_type: "Transaction"
@@ -104,8 +102,7 @@ class Account < ApplicationRecord
     visible.manual
   }
 
-  # The manual accounts +user+ may see, as /accounts lists them. Admins are
-  # not exempt: an admin sees what they own or were shared, as on /accounts.
+  # The manual accounts +user+ may see, as /accounts lists them.
   scope :visible_manual_for, ->(user) {
     visible_manual.where(id: user.accessible_accounts.select(:id))
   }
@@ -114,47 +111,7 @@ class Account < ApplicationRecord
     manual.where.not(status: :pending_deletion)
   }
 
-  # All accounts a user can access (owned + shared with them)
-  scope :accessible_by, ->(user) {
-    left_joins(:account_shares)
-      .where("accounts.owner_id = :uid OR account_shares.user_id = :uid", uid: user.id)
-      .distinct
-  }
-
-  # Accounts a user can write to (owned or shared with full_control)
-  WRITABLE_BY_CONDITION = "accounts.owner_id = :uid OR (account_shares.user_id = :uid AND account_shares.permission = 'full_control')".freeze
-
-  scope :writable_by, ->(user) {
-    left_joins(:account_shares)
-      .where(WRITABLE_BY_CONDITION, uid: user.id)
-      .distinct
-  }
-
-  # SQL boolean for "user may write to this account", for selecting next to
-  # rows already joined with account_shares (e.g. through annotatable_by).
-  def self.writable_by_sql(user)
-    Arel.sql("(#{sanitize_sql([ WRITABLE_BY_CONDITION, uid: user.id ])})")
-  end
-
-  # Accounts a user can annotate (category, tags, notes, merchant): owned,
-  # or shared with full_control or read_write
-  scope :annotatable_by, ->(user) {
-    left_joins(:account_shares)
-      .where("accounts.owner_id = :uid OR (account_shares.user_id = :uid AND account_shares.permission IN (:permissions))",
-             uid: user.id, permissions: AccountShare::ANNOTATE_PERMISSIONS)
-      .distinct
-  }
-
-  # Accounts that count in a user's financial calculations
-  scope :included_in_finances_for, ->(user) {
-    left_joins(:account_shares)
-      .where(
-        "accounts.owner_id = :uid OR " \
-        "(account_shares.user_id = :uid AND account_shares.include_in_finances = true)",
-        uid: user.id
-      )
-      .distinct
-  }
+  scope :accessible_by, ->(user) { where(family_id: user.family_id) }
 
   # People paste whole URLs ("https://www.tbank.ru/") into the domain field,
   # but the Brandfetch logo URL needs the bare host ("tbank.ru").
@@ -557,51 +514,6 @@ class Account < ApplicationRecord
   # account that hides them by default, once it has any.
   def offers_balance_updates_filter?
     hides_balance_updates_by_default? && entries.balance_updates.exists?
-  end
-
-  def owned_by?(user)
-    user.present? && owner_id == user.id
-  end
-
-  def shared_with?(user)
-    return false if user.nil?
-
-    owned_by?(user) ||
-      if account_shares.loaded?
-        account_shares.any? { |s| s.user_id == user.id }
-      else
-        account_shares.exists?(user: user)
-      end
-  end
-
-  def shared?
-    account_shares.any?
-  end
-
-  def permission_for(user)
-    return :owner if owned_by?(user)
-    account_shares.find_by(user: user)&.permission&.to_sym
-  end
-
-  def share_with!(user, permission: "read_only", include_in_finances: true)
-    account_shares.create!(user: user, permission: permission, include_in_finances: include_in_finances)
-  end
-
-  def unshare_with!(user)
-    account_shares.where(user: user).destroy_all
-  end
-
-  def auto_share_with_family!
-    # Guests get read_only, everyone else read_write. This mirrors
-    # Family#auto_share_existing_accounts_with so a guest's permission on an
-    # account is the same whether they joined before or after it was created.
-    records = family.users.where.not(id: owner_id).pluck(:id, :role).map do |user_id, role|
-      { account_id: id, user_id: user_id,
-        permission: role == "guest" ? "read_only" : "read_write",
-        include_in_finances: true, created_at: Time.current, updated_at: Time.current }
-    end
-
-    AccountShare.insert_all(records, unique_by: %i[account_id user_id]) if records.any?
   end
 
   private

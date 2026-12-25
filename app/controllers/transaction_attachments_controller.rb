@@ -1,7 +1,6 @@
 class TransactionAttachmentsController < ApplicationController
   before_action :set_transaction
   before_action :set_attachment, only: [ :show, :destroy ]
-  before_action :set_permissions, only: [ :create, :destroy ]
 
   def show
     disposition = params[:disposition] == "attachment" ? "attachment" : "inline"
@@ -70,11 +69,5 @@ class TransactionAttachmentsController < ApplicationController
 
     def set_attachment
       @attachment = @transaction.attachments.find(params[:id])
-    end
-
-    def set_permissions
-      policy = AccountPolicy.new(Current.user, @transaction.entry.account)
-      @can_upload = policy.annotate?
-      @can_delete = policy.update?
     end
 end

@@ -1,4 +1,4 @@
-<%# locals: (entry:, can_annotate:) %>
+<%# locals: (entry:) %>
 <%= turbo_frame_tag dom_id(entry, :notes) do %>
   <%= styled_form_with model: entry,
         url: transaction_path(entry),
@@ -9,7 +9,6 @@
             label: t("transactions.show.note_label"),
             placeholder: t("transactions.show.note_placeholder"),
             rows: 5,
-            disabled: !can_annotate,
             "data-auto-submit-form-target": "auto" %>
   <% end %>
 <% end %>

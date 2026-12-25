@@ -8,7 +8,6 @@
 # all.
 class HoldingLotsController < ApplicationController
   before_action :set_holding
-  before_action :require_holding_write_permission!
   before_action :refuse_provider_cost!, only: :update
   before_action :set_lot
 
@@ -41,10 +40,6 @@ class HoldingLotsController < ApplicationController
                    .joins(:account)
                    .merge(Account.accessible_by(Current.user))
                    .find(params[:holding_id])
-    end
-
-    def require_holding_write_permission!
-      require_account_permission!(@holding.account)
     end
 
     def refuse_provider_cost!

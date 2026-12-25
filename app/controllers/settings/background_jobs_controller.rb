@@ -1,6 +1,10 @@
 # frozen_string_literal: true
 
-class Settings::BackgroundJobsController < Admin::BaseController
+class Settings::BackgroundJobsController < ApplicationController
+  layout "settings"
+
+  before_action :require_super_admin!
+
   CANCELLABLE_BASE_TYPES = [ Sync, Import, ImportSession, FamilyExport ].freeze
 
   def show
@@ -43,6 +47,10 @@ class Settings::BackgroundJobsController < Admin::BaseController
   end
 
   private
+    def require_super_admin!
+      redirect_to root_path, alert: t("accounts.not_authorized") unless Current.user.super_admin?
+    end
+
     # Resolves record_type without reflecting on request input: rather than
     # turning the param into a constant, look the id up in each cancellable
     # base table and require the claimed type to match the found record's

@@ -30,28 +30,14 @@ class Transactions::BulkUpdatesController < ApplicationController
 
     # Skip split parents from bulk update - update children instead
     scoped_params = family_scoped_bulk_update_params
-    selected = Current.accessible_entries
-                      .excluding_split_parents
-                      .where(id: bulk_update_params[:entry_ids])
-
-    # Owners and full_control shares may change every field; read_write shares
-    # may only annotate (notes, category, merchant, tags), as on a single entry.
-    # Read-only and unshared accounts are left out entirely.
-    rows = selected.pluck(:id, Account.writable_by_sql(Current.user))
-    full_ids = rows.select(&:last).map(&:first).uniq
-    annotate_ids = rows.map(&:first).uniq - full_ids
+    entry_ids = Current.accessible_entries
+                       .excluding_split_parents
+                       .where(id: bulk_update_params[:entry_ids])
+                       .pluck(:id)
 
     changed_ids = []
-    collect_changed = ->(entry) { changed_ids << entry.entryable_id }
-
-    updated = Entry.transaction do
-      # The two groups below lock their rows in different orders. Lock the full
-      # selection first, so requests with opposite permissions cannot deadlock.
-      Entry.lock_for_bulk_update!(full_ids + annotate_ids)
-
-      bulk_update_entries(full_ids, scoped_params, &collect_changed) +
-        bulk_update_entries(annotate_ids, scoped_params.slice(*AccountShare::ANNOTATE_ENTRY_ATTRIBUTES, *AccountShare::ANNOTATE_TRANSACTION_ATTRIBUTES), &collect_changed)
-    end
+    updated = Current.family.entries.where(id: entry_ids).includes(:entryable)
+                     .bulk_update!(scoped_params, update_tags: scoped_params.key?(:tag_ids)) { |entry| changed_ids << entry.entryable_id }
 
     Rule.apply_immediately_later(Current.family, changed_ids)
 
@@ -74,13 +60,6 @@ class Transactions::BulkUpdatesController < ApplicationController
   end
 
   private
-    def bulk_update_entries(entry_ids, attributes, &on_change)
-      return 0 if entry_ids.empty?
-
-      Current.family.entries.where(id: entry_ids).includes(:entryable)
-             .bulk_update!(attributes, update_tags: attributes.key?(:tag_ids), &on_change)
-    end
-
     def bulk_update_params
       params.require(:bulk_update)
             .permit(:date, :notes, :name, :category_id, :merchant_id, :reconciled_status, entry_ids: [], tag_ids: [])

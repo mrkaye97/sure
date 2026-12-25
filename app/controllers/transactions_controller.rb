@@ -267,13 +267,13 @@ class TransactionsController < ApplicationController
             (turbo_stream.replace(
               dom_id(@entry, :notes),
               partial: "transactions/notes",
-              locals: { entry: @entry, can_annotate: can_annotate_entry? }
+              locals: { entry: @entry }
             ) if params[:entry]&.key?(:notes) && notes_changed),
             (turbo_stream.replace(
               dom_id(@entry, :mark_recurring),
               partial: "transactions/mark_recurring",
               locals: { entry: @entry }
-            ) if can_edit_entry? && !@entry.split_child?),
+            ) unless @entry.split_child?),
             (turbo_stream.replace(
               dom_id(@entry, :create_rule),
               partial: "transactions/create_rule",
@@ -623,13 +623,13 @@ class TransactionsController < ApplicationController
   private
     def uncategorized_count_cache_key
       "transactions_uncategorized_count/v5/#{Current.family.id}/#{Current.user.id}/" \
-        "#{Current.family.entries_version}/#{Current.family.accounts_status_version}/#{Current.account_share_version}"
+        "#{Current.family.entries_version}/#{Current.family.accounts_status_version}"
     end
 
     def projected_recurring_cache_key
       "transactions_projected_recurring/v6/#{Current.family.id}/#{Current.user.id}/#{Date.current}/" \
         "#{Current.family.recurring_transactions_version}/#{Current.family.accounts_status_version}/" \
-        "#{Current.family.recurring_transaction_merchants_version}/#{Current.account_share_version}"
+        "#{Current.family.recurring_transaction_merchants_version}"
     end
 
     def covering_series_for(entry)
@@ -645,7 +645,7 @@ class TransactionsController < ApplicationController
     end
 
     def assign_mark_recurring_state
-      return unless can_edit_entry? && !@entry.split_child?
+      return if @entry.split_child?
 
       blocked = mark_recurring_blocked_message(@entry.transaction)
 
@@ -659,7 +659,7 @@ class TransactionsController < ApplicationController
 
     # Guests cannot open the rule form, so they get no link to it.
     def offer_create_rule?
-      can_edit_entry? && !@entry.split_child? && !Current.user.guest?
+      !@entry.split_child? && !Current.user.guest?
     end
 
     def accessible_transactions
@@ -818,15 +818,6 @@ class TransactionsController < ApplicationController
     def recent_transaction_names
       return [] unless Current.family.auto_generate_transaction_names?
 
-      # Current.accessible_entries (not Entry.family_scope), so a non-admin
-      # family member never sees names from accounts that weren't shared
-      # with them -- family-wide settings still respect per-account sharing.
-      # Its underlying Account.accessible_by scope is itself a `.distinct`
-      # query, so ORDER BY created_at must stay in the pluck'd column list
-      # (a plain "pluck(:name)" here would hit Postgres's "SELECT DISTINCT
-      # ... ORDER BY expressions must appear in select list"); dedup by name
-      # happens in Ruby afterward instead.
-      #
       Current.accessible_entries
         .where(entryable_type: "Transaction")
         .where.not(name: I18n.t("transactions.unknown_name"))
@@ -838,23 +829,8 @@ class TransactionsController < ApplicationController
         .first(20)
     end
 
-    # Filters entry_params based on the user's permission on the account.
-    # read_write users can only annotate (category, tags, notes, merchant).
-    # read_only users cannot update anything.
     def permitted_entry_params
-      permitted = case entry_permission
-      when :owner, :full_control
-        entry_params
-      when :read_write
-        # Annotate only: category, tags, merchant, notes
-        ep = entry_params.slice(*AccountShare::ANNOTATE_ENTRY_ATTRIBUTES)
-        if entry_params[:entryable_attributes].present?
-          ep[:entryable_attributes] = entry_params[:entryable_attributes].slice(:id, *AccountShare::ANNOTATE_TRANSACTION_ATTRIBUTES)
-        end
-        ep
-      else
-        {} # read_only — no edits allowed
-      end
+      permitted = entry_params
 
       # A split part's amount, currency and kind belong to the split; the editor
       # disables them, and a change would make the parts stop adding up to the

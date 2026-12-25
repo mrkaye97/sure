@@ -1,15 +1,10 @@
 <%# locals: (account:) %>
 
-<% permission = account.permission_for(Current.user) %>
 <% bulk_reconciliation = Current.family&.manual_reconciliation? &&
      account.manual? &&
-     permission.in?([ :owner, :full_control ]) &&
      account.transactions.exists? %>
 <%= render DS::Menu.new(testid: "account-menu") do |menu| %>
-  <% if permission.in?([ :owner, :full_control ]) %>
-    <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
-  <% end %>
-  <% menu.with_item(variant: "link", text: t(".sharing"), href: account_sharing_path(account), icon: "users", data: { turbo_frame: :modal }) %>
+  <% menu.with_item(variant: "link", text: t(".edit"), href: edit_account_path(account), icon: "pencil-line", data: { turbo_frame: :modal }) %>
 
   <% if bulk_reconciliation %>
     <% menu.with_item(variant: "divider") %>
@@ -33,35 +28,33 @@
     <% end %>
   <% end %>
 
-  <% if permission.in?([ :owner, :full_control ]) %>
-    <% menu.with_item(variant: "divider") %>
+  <% menu.with_item(variant: "divider") %>
 
-    <% if account.exclude_from_reports? %>
-      <% menu.with_item(variant: "button", text: t(".include_in_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
-    <% else %>
-      <% menu.with_item(variant: "button", text: t(".exclude_from_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
-    <% end %>
-
-    <% if account.supports_trades? %>
-      <% menu.with_item(
-        variant: "link",
-        text: t(".import_trades"),
-        href: imports_path({ import: { type: "TradeImport", account_id: account.id } }),
-        icon: "download",
-        data: { turbo_frame: :_top }
-      ) %>
-    <% else %>
-      <% menu.with_item(
-        variant: "link",
-        text: t(".import_transactions"),
-        href: imports_path({ import: { type: "TransactionImport", account_id: account.id } }),
-        icon: "download",
-        data: { turbo_frame: :_top }
-      ) %>
-    <% end %>
+  <% if account.exclude_from_reports? %>
+    <% menu.with_item(variant: "button", text: t(".include_in_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye", data: { turbo_frame: :_top }) %>
+  <% else %>
+    <% menu.with_item(variant: "button", text: t(".exclude_from_reports"), href: toggle_exclude_from_reports_account_path(account), method: :patch, icon: "eye-off", data: { turbo_frame: :_top }) %>
   <% end %>
 
-  <% if account.owned_by?(Current.user) && !account.linked? %>
+  <% if account.supports_trades? %>
+    <% menu.with_item(
+      variant: "link",
+      text: t(".import_trades"),
+      href: imports_path({ import: { type: "TradeImport", account_id: account.id } }),
+      icon: "download",
+      data: { turbo_frame: :_top }
+    ) %>
+  <% else %>
+    <% menu.with_item(
+      variant: "link",
+      text: t(".import_transactions"),
+      href: imports_path({ import: { type: "TransactionImport", account_id: account.id } }),
+      icon: "download",
+      data: { turbo_frame: :_top }
+    ) %>
+  <% end %>
+
+  <% if !account.linked? %>
     <% menu.with_item(
       variant: "button",
       text: t(".delete_account"),

@@ -86,9 +86,6 @@ module AccountsHelper
 
   # Cache key for `accounts/_account_sidebar_tabs.html.erb`.
   # Kept here (not in the ERB) so the partial stays render-only.
-  #
-  # The user's account access comes from `Current.account_share_version`, the
-  # same source the other share-scoped caches use.
   def account_sidebar_tabs_cache_key(family:, active_tab:, mobile:)
     # Linking or unlinking a provider doesn't touch the account, but changes its sparkline versions.
     providers_version = AccountProvider.where(account_id: family.accounts.select(:id))
@@ -97,7 +94,6 @@ module AccountsHelper
     [
       family.build_cache_key("account_sidebar_tabs_v13", invalidate_on_data_updates: true),
       Current.user&.id,
-      Current.account_share_version,
       providers_version,
       active_tab,
       mobile,

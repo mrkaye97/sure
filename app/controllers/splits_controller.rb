@@ -1,6 +1,5 @@
 class SplitsController < ApplicationController
   before_action :set_entry
-  before_action :require_split_write_permission!, only: %i[create update destroy]
 
   def new
     set_form_options
@@ -91,10 +90,6 @@ class SplitsController < ApplicationController
 
     def set_entry
       @entry = Current.accessible_entries.find(params[:transaction_id])
-    end
-
-    def require_split_write_permission!
-      require_account_permission!(@entry.account, redirect_path: transactions_path)
     end
 
     def resolve_to_parent!

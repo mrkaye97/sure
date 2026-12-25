@@ -18,11 +18,9 @@ class Family < ApplicationRecord
   ].freeze
 
   MONIKERS = [ "Family", "Group" ].freeze
-  SHARING_DEFAULTS = %w[shared private].freeze
 
   has_many :users, dependent: :destroy
   has_many :accounts, dependent: :destroy
-  has_many :invitations, dependent: :destroy
 
   has_many :imports, dependent: :destroy
   has_many :import_sessions, dependent: :destroy
@@ -55,9 +53,6 @@ class Family < ApplicationRecord
   validates :date_format, inclusion: { in: DATE_FORMATS.map(&:last) }
   validates :month_start_day, inclusion: { in: 1..28 }
   validates :moniker, inclusion: { in: MONIKERS }
-  validates :default_account_sharing, inclusion: { in: SHARING_DEFAULTS }
-  validates :personal_budgets, inclusion: { in: [ true, false ] }
-  validates :household_budget_enabled, inclusion: { in: [ true, false ] }
   validates :auto_generate_transaction_names, inclusion: { in: [ true, false ] }
   validates :investment_contributions_as_spending, inclusion: { in: [ true, false ] }
   validates :manual_reconciliation, inclusion: { in: [ true, false ] }
@@ -183,37 +178,6 @@ class Family < ApplicationRecord
     else
       "#{moniker}s"
     end
-  end
-
-  def share_all_by_default?
-    default_account_sharing == "shared"
-  end
-
-  # Shares every existing account in this family (except ones the user already
-  # owns) with the given user, honoring the family's default sharing policy and
-  # the user's role. Guests receive read_only; members/admins receive read_write.
-  #
-  # This is the single entry point for "a member just joined, give them the
-  # accounts the family shares by default." It self-guards on the sharing policy
-  # and family membership so every membership path (SSO JIT sign-up, token
-  # registration, mobile SSO) can call it without reintroducing
-  # the "member joined but sees nothing" bug. No-op when sharing is disabled or
-  # there is nothing to share, and idempotent on re-run.
-  def auto_share_existing_accounts_with(user)
-    return unless share_all_by_default?
-    # Load-bearing security guard: insert_all below bypasses AccountShare's
-    # user_in_same_family / cannot_share_with_owner validations, so this
-    # membership check is the ONLY thing preventing cross-family sharing.
-    # Do not drop it when refactoring.
-    return unless user&.persisted? && user.family_id == id
-
-    permission = user.guest? ? "read_only" : "read_write"
-    records = accounts.where.not(owner_id: user.id).pluck(:id).map do |account_id|
-      { account_id: account_id, user_id: user.id, permission: permission,
-        include_in_finances: true, created_at: Time.current, updated_at: Time.current }
-    end
-
-    AccountShare.insert_all(records, unique_by: %i[account_id user_id]) if records.any?
   end
 
   # The calendar date `time` falls on where the family lives. A background job

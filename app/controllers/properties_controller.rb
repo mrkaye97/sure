@@ -2,7 +2,6 @@ class PropertiesController < ApplicationController
   include AccountableResource, StreamExtensions
 
   before_action :set_property, only: [ :balances, :address, :update_balances, :update_address ]
-  before_action :require_property_write_permission!, only: [ :update_balances, :update_address ]
 
   helper_method :purchase_value
 
@@ -160,9 +159,5 @@ class PropertiesController < ApplicationController
     def set_property
       @account = accessible_accounts.find(params[:id])
       @property = @account.property
-    end
-
-    def require_property_write_permission!
-      require_account_permission!(@account)
     end
 end

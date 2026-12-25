@@ -1,8 +1,8 @@
-<%# locals: (transaction:, can_upload: false, can_delete: false) %>
+<%# locals: (transaction:) %>
 
 <div id="transaction_attachments_<%= transaction.id %>" class="pb-4">
   <!-- Upload Form -->
-  <% if can_upload && transaction.attachments.count < Transaction::MAX_ATTACHMENTS_PER_TRANSACTION %>
+  <% if transaction.attachments.count < Transaction::MAX_ATTACHMENTS_PER_TRANSACTION %>
     <%= styled_form_with url: transaction_attachments_path(transaction),
           method: :post,
           multipart: true,
@@ -57,7 +57,7 @@
         </div>
       </div>
     <% end %>
-  <% elsif can_upload %>
+  <% else %>
     <div class="p-3 mb-4 rounded-lg border border-warning bg-warning/5 flex items-start gap-3">
       <%= icon "alert-circle", size: "sm", color: "warning", class: "mt-0.5" %>
       <div class="text-xs text-warning leading-relaxed font-medium">
@@ -106,16 +106,14 @@
                     data: { turbo: false }
                   ) %>
 
-              <% if can_delete %>
-                <%= render DS::Button.new(
-                      href: transaction_attachment_path(transaction, attachment),
-                      method: :delete,
-                      variant: :outline_destructive,
-                      size: :sm,
-                      icon: "trash-2",
-                      confirm: CustomConfirm.for_noun_deletion("attachment")
-                    ) %>
-              <% end %>
+              <%= render DS::Button.new(
+                    href: transaction_attachment_path(transaction, attachment),
+                    method: :delete,
+                    variant: :outline_destructive,
+                    size: :sm,
+                    icon: "trash-2",
+                    confirm: CustomConfirm.for_noun_deletion("attachment")
+                  ) %>
             </div>
           </div>
         <% end %>

@@ -21,19 +21,9 @@ class TransfersController < ApplicationController
     @tags = Current.family.tags.alphabetically
     assign_compact_row_context
 
-    # Whether the current user can hit `mark_as_recurring` (feature flag on)
-    # or switch the investment contribution: both need write access to BOTH
-    # transfer endpoints. Gating the view controls on this avoids showing a
-    # CTA that the controller would reject via `require_account_permission!`
-    # for read-only sharers.
-    endpoint_ids = [ @transfer.from_account&.id, @transfer.to_account&.id ].compact
-    # The drawer opens with access to the inflow side only; each side's own
-    # transaction name is shown only to a user who can see that side's account.
-    @readable_account_ids = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.pluck(:id)
-    writable_endpoint_count = Account.accessible_by(Current.user).where(id: endpoint_ids).distinct.count
-    both_endpoints_writable = endpoint_ids.size == 2 && writable_endpoint_count == 2
-    @can_mark_as_recurring_transfer = !Current.family.recurring_transactions_disabled? && both_endpoints_writable
-    @can_switch_investment_contribution = both_endpoints_writable && @transfer.investment_contribution_switchable?
+    both_endpoints_present = @transfer.from_account.present? && @transfer.to_account.present?
+    @can_mark_as_recurring_transfer = !Current.family.recurring_transactions_disabled? && both_endpoints_present
+    @can_switch_investment_contribution = both_endpoints_present && @transfer.investment_contribution_switchable?
   end
 
   def create
@@ -341,23 +331,6 @@ class TransfersController < ApplicationController
       leg_account_ids.any? { |id| path == account_path(id) } ? "account" : "global"
     rescue URI::InvalidURIError
       "global"
-    end
-
-    # Unlinking (reject/destroy) needs write access to one endpoint, plus every
-    # account holding a fee transaction, since destroying the transfer deletes
-    # those fees. Returns the account to run the permission check against: the
-    # first one the user cannot write to, or a writable endpoint.
-    def unlink_permission_account
-      endpoints = [ @transfer.from_account, @transfer.to_account ].compact
-      fee_accounts = Account.where(id: @transfer.fee_transactions.joins(:entry).select("entries.account_id")).to_a
-      writable_ids = Current.family.accounts
-                       .where(id: (endpoints + fee_accounts).map(&:id))
-                       .pluck(:id).to_set
-
-      writable_endpoint = endpoints.find { |account| writable_ids.include?(account.id) }
-      return endpoints.first unless writable_endpoint
-
-      fee_accounts.find { |account| !writable_ids.include?(account.id) } || writable_endpoint
     end
 
     def transfer_params
