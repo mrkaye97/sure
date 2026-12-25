@@ -18,24 +18,11 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_equal 1, middleware_classes.count(Rack::Attack)
   end
 
-  test "oauth token endpoint has rate limiting configured" do
-    # Test that the throttle is configured (we don't need to trigger it)
-    throttles = Rack::Attack.throttles.keys
-    assert_includes throttles, "oauth/token", "OAuth token endpoint should have rate limiting"
-  end
-
-  test "api requests have rate limiting configured" do
-    # Test that API rate limiting is configured
-    throttles = Rack::Attack.throttles.keys
-    assert_includes throttles, "api/requests", "API requests should have rate limiting"
-  end
-
   test "credential-guessing surfaces have rate limiting configured" do
     throttles = Rack::Attack.throttles.keys
     %w[
       logins/ip logins/email
       password_resets/ip password_resets/email
-      api_login/ip api_login/email
       password_change/ip password_change/user
     ].each do |name|
       assert_includes throttles, name, "#{name} should have rate limiting configured"

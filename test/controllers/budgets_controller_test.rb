@@ -176,30 +176,6 @@ class BudgetsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match I18n.t("budgets.available_cash.heading"), response.body
   end
 
-  test "the cash panel shows what goals have already claimed" do
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-
-    get budget_url(Budget.date_to_param(Date.current.beginning_of_month))
-
-    assert_response :success
-    assert_match I18n.t("budgets.available_cash.heading"), response.body
-    assert_match I18n.t("budgets.available_cash.free"), response.body
-  end
-
-  test "the free figure is the cash panel's one hero figure" do
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-    start_date = Date.current.beginning_of_month
-    budget = Budget.find_or_bootstrap(@user.family, start_date: start_date, user: @user)
-
-    get budget_url(Budget.date_to_param(start_date))
-
-    assert_response :success
-    free_row = css_select("dt").find { |dt| dt.text.strip == I18n.t("budgets.available_cash.free") }.parent
-    assert_select free_row, "dd.privacy-sensitive", text: /#{Regexp.escape(budget.free_cash_money.format)}/
-    assert_select free_row.parent, "dd.text-2xl", count: 1
-    assert_select free_row, "dd.text-2xl", count: 1
-  end
-
   private
     # A 100 line whose 90 bill was paid today: 90% spent, none of it outside bills.
     def gym_line

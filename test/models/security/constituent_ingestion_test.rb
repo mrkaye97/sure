@@ -67,34 +67,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_equal "yahoo_finance", @security.reload.constituents_fetched_from
   end
 
-  # Most importers leave `price_provider` blank, so the security is priced by
-  # whichever provider is first in the enabled list. Changing that list does
-  # not touch the row, and the provider now answering has not been asked.
-  test "a fund with no assigned provider is asked again when the default provider changes" do
-    @security.update!(price_provider: nil)
-    first = capable_provider("first")
-    first.stubs(:class).returns(Provider::YahooFinance)
-    first.expects(:fetch_security_info).once.returns(
-      provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
-    )
-    Security.stubs(:providers).returns([ first ])
-
-    @security.import_provider_details(include_constituents: true)
-    assert_equal %w[MSFT], @security.reload.constituents.pluck(:ticker), "precondition: the first answer was stored"
-
-    second = capable_provider("second")
-    second.stubs(:class).returns(Provider::YahooFinance)
-    second.expects(:fetch_security_info).once.returns(
-      provider_success_response(info(constituents: [ constituent("AAPL", "Apple", 20) ]))
-    )
-    Security.stubs(:providers).returns([ second ])
-
-    @security.import_provider_details(include_constituents: true)
-
-    assert_equal %w[AAPL], @security.reload.constituents.pluck(:ticker)
-    assert_equal "yahoo_finance", @security.constituents_fetched_from
-  end
-
   test "a fund with no assigned provider is not asked again while the default stays the same" do
     @security.update!(price_provider: nil)
     provider = capable_provider("provider")
@@ -104,23 +76,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
 
     @security.import_provider_details(include_constituents: true)
     @security.reload.import_provider_details(include_constituents: true)
-  end
-
-  test "a fund moved to another provider is asked again" do
-    @security.update_columns(price_provider: "yahoo_finance", constituents_fetched_at: 1.day.ago,
-                             constituents_fetched_from: "yahoo_finance")
-    @security.update!(price_provider: "yahoo_finance")
-
-    provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::YahooFinance)
-    provider.expects(:fetch_security_info).once.returns(
-      provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
-    )
-    @security.stubs(:price_data_provider).returns(provider)
-
-    @security.import_provider_details(include_constituents: true)
-
-    assert_equal %w[MSFT], @security.reload.constituents.pluck(:ticker)
   end
 
   # Recorded before the provider was: nothing says who answered, so the

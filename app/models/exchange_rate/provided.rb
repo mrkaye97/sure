@@ -42,6 +42,7 @@ module ExchangeRate::Provided
       return nearest if nearest.present?
 
       fx_provider = provider
+      return nil unless fx_provider
       response = fx_provider.fetch_exchange_rate(from: from, to: to, date: date)
       rate = if response.success?
         ExchangeRatePair.record_direct_quote(from: from, to: to)

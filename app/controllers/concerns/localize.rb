@@ -5,17 +5,6 @@ module Localize
     around_action :switch_timezone
   end
 
-  class_methods do
-    # ApplicationController registers this before token-authenticated
-    # controllers set Current.session, so the family is unknown and the request
-    # runs in the app zone. Declare this after the authenticating before_action
-    # to resolve it once it is known.
-    def localize_after_authentication
-      skip_around_action :switch_timezone
-      around_action :switch_timezone
-    end
-  end
-
   private
     def switch_timezone(&action)
       Time.use_zone(resolved_timezone, &action)

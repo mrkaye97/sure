@@ -23,7 +23,7 @@ class TransferMatchesController < ApplicationController
 
   # "Not a transfer" on the list's transfer hint.
   def destroy
-    Current.family.dismiss_transfer_hint!(@entry.transaction, user: Current.user)
+    Current.family.dismiss_transfer_hint!(@entry.transaction)
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: turbo_stream.remove(helpers.dom_id(@entry.transaction, :transfer_hint)) }

@@ -542,10 +542,6 @@ class UserTest < ActiveSupport::TestCase
     assert_nil @user.default_account_for_transactions
   end
 
-  test "has_local_password? returns true when password_digest is present" do
-    assert @user.has_local_password?
-  end
-
   test "user requires password on create" do
     user = User.new(
       email: "needspassword@example.com",

@@ -323,7 +323,7 @@ class Security::ResolverTest < ActiveSupport::TestCase
     assert_nil resolved.offline_reason, "A confirmed no-match must stop the DB fast-path bypass on later resolves"
   end
 
-  test "rejects disabled price_provider" do
+  test "rejects an unknown price_provider" do
     db_security = Security.create!(ticker: "GOOG2", exchange_operating_mic: "XNAS", country_code: "US")
 
     Security.expects(:search_provider).never
@@ -332,11 +332,11 @@ class Security::ResolverTest < ActiveSupport::TestCase
       "GOOG2",
       exchange_operating_mic: "XNAS",
       country_code: "US",
-      price_provider: "yahoo_finance"
+      price_provider: "tiingo"
     ).resolve
 
     assert_equal db_security, resolved
-    assert_nil resolved.reload.price_provider, "Disabled providers should be rejected"
+    assert_nil resolved.reload.price_provider, "Unknown providers should be rejected"
   end
 
   test "canonicalizes legacy WAR MIC to XWAR on resolve and reuses existing row" do

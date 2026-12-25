@@ -18,7 +18,6 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     @provider = capable_provider("provider")
     Provider::Registry.any_instance
                       .stubs(:get_provider)
-                      .with(:yahoo_finance)
                       .returns(@provider)
   end
 

@@ -53,31 +53,18 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
     # The trade page is left out: its unrealized gain still subtracts a cost
     # basis in the trade's currency from a price in the security's. That
     # call site is fixed in a separate change.
-    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /recurring_transactions]
+    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /recurring_transactions]
     paths << budget_path(Budget.date_to_param(Date.current))
     paths += @family.accounts.map { |account| account_path(account) }
     paths += Holding.where(account: @family.accounts).map { |holding| holding_path(holding) }
     paths += Entry.where(account: @family.accounts, entryable_type: %w[Transaction Valuation]).map do |entry|
       entry.entryable_type == "Transaction" ? transaction_path(entry) : valuation_path(entry)
     end
-    paths += @family.goals.map { |goal| goal_path(goal) }
 
     assert_no_currency_mismatch do
       paths.each do |path|
         get path
         assert_response :success, "GET #{path}"
-      end
-    end
-  end
-
-  test "API reads convert before combining amounts" do
-    api_key = ApiKey.create!(user: @user, name: "Mixed currency", scopes: [ "read" ], source: "web",
-                             display_key: "mixed_currency_#{SecureRandom.hex(8)}")
-
-    assert_no_currency_mismatch do
-      %w[accounts balance_sheet holdings trades transactions budgets recurring_transactions balances valuations].each do |resource|
-        get "/api/v1/#{resource}", headers: api_headers(api_key)
-        assert_response :success, "GET /api/v1/#{resource}"
       end
     end
   end

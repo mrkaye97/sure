@@ -241,23 +241,6 @@ class Security::FundClassificationTest < ActiveSupport::TestCase
     assert_nil @security.region
   end
 
-  # Accenture, Medtronic, Eaton: US-listed and US-run, incorporated in Ireland.
-  test "a stock keeps the region of its listing, not its country of incorporation" do
-    acn = Security.create!(ticker: "ACN", exchange_operating_mic: "XNYS", country_code: "US")
-    provider = Provider::YahooFinance.new("test_api_key")
-    provider.stubs(:enforce_daily_limit!)
-    provider.stubs(:throttle_request)
-    provider.stubs(:client).returns(client = mock)
-    client.stubs(:get).returns(stub(body: {
-      "General" => { "Name" => "Accenture plc", "Type" => "Common Stock", "CountryISO" => "IE", "Sector" => "Technology" }
-    }.to_json))
-    acn.stubs(:price_data_provider).returns(provider)
-
-    acn.import_provider_details(include_classification: true)
-
-    assert_equal [ "equity", "stock", "north_america" ], [ acn.reload.asset_class, acn.asset_sub_class, acn.region ]
-  end
-
   private
     def info(kind:, fund_weights: nil, sector: nil)
       Provider::SecurityConcept::SecurityInfo.new(

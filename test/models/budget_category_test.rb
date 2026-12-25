@@ -972,7 +972,7 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
       true
     end.returns(30)
 
-    Budget::RolloverCalculator.new(family: @family, user: nil).recompute!
+    Budget::RolloverCalculator.new(family: @family).recompute!
 
     assert_equal 70, stored_rollover(second)
     assert_equal 250, budget_category_for(second).budgeted_spending
@@ -1223,8 +1223,8 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
       )
     end
 
-    def initialized_budget(date, user: nil)
-      Budget.find_or_bootstrap(@family, start_date: date, user: user).tap do |budget|
+    def initialized_budget(date)
+      Budget.find_or_bootstrap(@family, start_date: date).tap do |budget|
         budget.update!(budgeted_spending: 5_000, expected_income: 7_000)
       end
     end
@@ -1239,8 +1239,8 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
       create_transaction(account: @account, date: budget.start_date, amount: amount, category: category)
     end
 
-    def recompute!(user: nil)
-      Budget::RolloverCalculator.new(family: @family, user: user).recompute!
+    def recompute!
+      Budget::RolloverCalculator.new(family: @family).recompute!
     end
 
     def settle_chain

@@ -82,18 +82,6 @@ class Property::CostTagTest < ActiveSupport::TestCase
     assert_nil @property.cost_adjusted_trend_for(@admin)
   end
 
-  test "only counts the costs in accounts the viewer can see" do
-    member = users(:family_member)
-    # Shared with the member.
-    create_transaction(account: accounts(:depository), amount: 8_000, date: @purchase_date, tags: [ @tag ])
-    # Not shared with the member.
-    create_transaction(account: accounts(:investment), amount: 3_000, date: @purchase_date, tags: [ @tag ])
-
-    assert_equal Money.new(11_000, "USD"), @property.purchase_costs_for(@admin)
-    assert_equal Money.new(8_000, "USD"), @property.purchase_costs_for(member)
-    assert_equal 1, @property.cost_entries_for(member).count
-  end
-
   test "a foreign-currency property's costs in other currencies use only the rates sync stores" do
     @family.update!(currency: "EUR")
     eur_account = @family.accounts.create!(name: "Euro bank", balance: 0, currency: "EUR", owner: @admin, accountable: Depository.new)

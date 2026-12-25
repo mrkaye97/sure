@@ -107,8 +107,6 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "create sends email for user with local password" do
-    assert @user.has_local_password?, "Test user should have local password"
-
     assert_enqueued_emails 1 do
       post password_reset_path, params: { email: @user.email }
     end
@@ -127,5 +125,4 @@ class PasswordResetsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
     assert_equal 0, @user.sessions.reload.count
   end
-
 end

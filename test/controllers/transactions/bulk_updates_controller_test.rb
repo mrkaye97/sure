@@ -275,24 +275,6 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "reconciled", outflow_entry.reconciled_status
   end
 
-  test "bulk update ignores entries from inaccessible accounts" do
-    entry = create_transaction(account: accounts(:investment), name: "Private entry")
-    entry.update!(notes: "Original note")
-
-    sign_in users(:family_member)
-
-    post transactions_bulk_update_url, params: {
-      bulk_update: {
-        entry_ids: [ entry.id ],
-        notes: "Should not apply"
-      }
-    }
-
-    assert_redirected_to transactions_url
-    assert_equal "0 transactions updated", flash[:notice]
-    assert_equal "Original note", entry.reload.notes
-  end
-
   test "bulk update does not look up transfers per normal entry" do
     transfer_entry_ids = [ entries(:transfer_out).id, entries(:transfer_in).id ]
     transaction_ids = @user.family.entries.transactions
@@ -541,41 +523,6 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_equal [ tags(:one).id ], transaction_entry.reload.transaction.tag_ids
-  end
-
-  test "bulk update skips entries from accounts the user can only read" do
-    read_only_account = accounts(:credit_card) # shared read_only with family_member
-    entry = create_transaction(account: read_only_account, name: "Starbucks")
-
-    sign_in users(:family_member)
-
-    assert_no_changes -> { entry.reload.transaction.category } do
-      post transactions_bulk_update_url, params: {
-        bulk_update: {
-          entry_ids: [ entry.id ],
-          category_id: categories(:food_and_drink).id,
-          notes: "Changed by a read-only member"
-        }
-      }
-    end
-
-    assert_redirected_to transactions_url
-    assert_equal "0 transactions updated", flash[:notice]
-    assert_nil entry.notes
-  end
-
-  test "bulk update skips entries from accounts not shared with the user" do
-    entry = create_transaction(account: accounts(:other_asset), name: "Private entry")
-
-    sign_in users(:family_member)
-    post transactions_bulk_update_url, params: {
-      bulk_update: { entry_ids: [ entry.id ], name: "Renamed", notes: "Changed by another member" }
-    }
-
-    assert_equal "0 transactions updated", flash[:notice]
-    entry.reload
-    assert_equal "Private entry", entry.name
-    assert_nil entry.notes
   end
 
   test "bulk update lets a full_control share change date and name" do

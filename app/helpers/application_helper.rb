@@ -183,11 +183,6 @@ module ApplicationHelper
     "#{currency.name} (#{currency.iso_code})"
   end
 
-  def sidekiq_web_available?
-    named_routes = Rails.application.routes.named_routes
-    named_routes.route_defined?(:sidekiq_web_path) || named_routes.route_defined?(:sidekiq_web_url)
-  end
-
   # Renders Markdown text using Redcarpet
   def markdown(text)
     return "" if text.blank?

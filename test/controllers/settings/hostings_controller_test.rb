@@ -34,8 +34,6 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "cannot edit when self hosting is disabled" do
-    @provider.stubs(:usage).returns(@usage_response)
-
     Rails.configuration.stubs(:app_mode).returns("managed".inquiry)
     get settings_hosting_url
     assert_response :forbidden
@@ -72,79 +70,9 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should get edit when self hosting is enabled" do
-    @provider.expects(:usage).returns(@usage_response)
-
     with_self_hosting do
       get settings_hosting_url
       assert_response :success
-    end
-  end
-
-  test "caps the Twelve Data usage bar at full width when usage exceeds the daily limit" do
-    @provider.stubs(:usage).returns(provider_success_response(
-      OpenStruct.new(used: 900, limit: 800, utilization: 112.5, plan: "free")
-    ))
-
-    with_self_hosting do
-      get settings_hosting_url
-
-      assert_response :success
-      bar = css_select("div.w-52.bg-surface-inset > div.bg-green-500").sole
-      assert_equal "width: 100%;", bar["style"]
-    end
-  end
-
-  test "keeps the Twelve Data usage bar at the utilization when usage is within the daily limit" do
-    with_self_hosting do
-      get settings_hosting_url
-
-      assert_response :success
-      bar = css_select("div.w-52.bg-surface-inset > div.bg-green-500").sole
-      assert_equal "width: 10%;", bar["style"]
-    end
-  end
-
-  test "keeps a sliver of the Twelve Data usage bar visible when nothing is used" do
-    @provider.stubs(:usage).returns(provider_success_response(
-      OpenStruct.new(used: 0, limit: 800, utilization: 0, plan: "free")
-    ))
-
-    with_self_hosting do
-      get settings_hosting_url
-
-      assert_response :success
-      bar = css_select("div.w-52.bg-surface-inset > div.bg-green-500").sole
-      assert_equal "width: 2%;", bar["style"]
-    end
-  end
-
-  test "clear cache texts promise reloaded market data only when a provider is configured" do
-    with_self_hosting do
-      ExchangeRate.stubs(:provider).returns(@provider)
-      get settings_hosting_url
-      assert_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning"))
-
-      ExchangeRate.stubs(:provider).returns(nil)
-      Security.stubs(:provider).returns(nil)
-      get settings_hosting_url
-      assert_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning_without_provider"))
-      assert_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.confirm_clear_cache.body_without_provider"))
-      assert_not_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning"))
-    end
-  end
-
-  test "a blank exchange rate setting counts as the default provider in the clear cache text" do
-    Setting.stubs(:exchange_rate_provider).returns("")
-    Security.stubs(:provider).returns(nil)
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => nil) do
-      with_self_hosting do
-        get settings_hosting_url
-
-        assert_response :success
-        assert_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning"))
-        assert_not_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning_without_provider"))
-      end
     end
   end
 

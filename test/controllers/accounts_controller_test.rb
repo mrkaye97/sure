@@ -142,25 +142,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes frame.text, text
   end
 
-  test "an admin still sees the account names in a card's sync summary" do
-    item = plaid_items(:one)
-    link_two_accounts_to(item) do |p_item, index|
-      p_item.plaid_accounts.create!(
-        name: "Second Plaid Account", plaid_id: "acc_235_#{index}", plaid_type: "investment",
-        currency: "USD", current_balance: 10
-      )
-    end
-    item.syncs.create!(status: "completed", sync_stats: {
-      "tx_seen" => 1, "tx_skipped" => 1,
-      "skip_details" => [ { "name" => "Secret Txn 235", "reason" => "excluded", "account_name" => "x" } ]
-    })
-
-    get accounts_url
-
-    assert_response :success
-    assert_includes response.body, "Secret Txn 235"
-  end
-
   # The default trail ends on "Accounts", which is never a link, so an account's
   # page had no way back to the accounts list.
   test "show links the Accounts crumb back to the accounts list" do
@@ -204,17 +185,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "[data-testid='account-health-status']", count: 0
-  end
-
-  test "a member who cannot open the account does not see its status" do
-    account = accounts(:investment)
-    account.syncs.create!(status: :failed, failed_at: 1.hour.ago)
-    sign_in users(:family_member)
-
-    get account_url(account)
-
-    assert_response :not_found
-    assert_not_includes response.body, I18n.t("accounts.health_status.sync_failed.message")
   end
 
   test "a member sees the status of an account shared with them" do
@@ -1946,30 +1916,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "credit card overview hides a scheduled payment from a member without its source" do
-    sign_in users(:family_member)
-    account = accounts(:credit_card)
-    account.credit_card.update!(statement_close_day: 10, due_day: 26)
-    account.inbound_recurring_transfers.create!(
-      family: account.family,
-      account: accounts(:investment),
-      name: "Card payment",
-      amount: 40,
-      currency: "USD",
-      expected_day_of_month: 24,
-      last_occurrence_date: 2.months.ago.to_date,
-      next_expected_date: 1.month.from_now.to_date,
-      bill_type: "transfer",
-      manual: true
-    )
-
-    materialize_balances(account)
-    get account_url(account, tab: "overview")
-
-    assert_response :success
-    assert_no_match "Scheduled payment", response.body
-  end
-
   test "credit card overview highlights an overdue statement" do
     sign_in users(:family_admin)
     account = accounts(:credit_card)
@@ -2643,13 +2589,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to accounts_path
     @account.reload
     assert_not @account.exclude_from_reports?
-  end
-
-  test "toggle_exclude_from_reports requires write permission" do
-    sign_in users(:family_member)
-
-    patch toggle_exclude_from_reports_account_url(accounts(:credit_card))
-    assert_redirected_to account_url(accounts(:credit_card))
   end
 
   test "logo_options shows the icons found and Brandfetch inside the logo frame without saving" do

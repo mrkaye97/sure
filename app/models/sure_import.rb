@@ -24,13 +24,6 @@ class SureImport < Import
     "Rule" => :rules
   }.freeze
   VERIFICATION_STATUSES = %w[not_verified matched mismatch failed reverted].freeze
-  ALLOWED_NDJSON_CONTENT_TYPES = %w[
-    application/x-ndjson
-    application/ndjson
-    application/json
-    application/octet-stream
-    text/plain
-  ].freeze
 
   has_one_attached :ndjson_file, dependent: :purge_later
 

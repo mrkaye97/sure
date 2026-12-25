@@ -4132,16 +4132,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
         source_fee_amount: source_fee_amount
       ).create
     end
-      @family.update!(currency: "EUR")
-      item = TradeRepublicItem.create!(family: @family, name: "Trade Republic", currency: "EUR", phone_number: "+4917000#{rand(10**6)}")
-      kinds.map do |kind|
-        provider_account = item.trade_republic_accounts.create!(
-          name: kind, kind: kind, trade_republic_account_id: "#{kind}:DESTMT", currency: "EUR", raw_timeline_payload: []
-        )
-        provider_account.ensure_account_provider!(Account.create_from_trade_republic_account(provider_account))
-        provider_account.reload
-      end
-    end
 
     def create_trade(account:, qty:, amount:, date:)
       account.entries.create!(

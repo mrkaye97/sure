@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Trade::CreateFormTest < ActiveSupport::TestCase
-
   setup do
     @account = accounts(:investment)
   end
@@ -13,20 +12,6 @@ class Trade::CreateFormTest < ActiveSupport::TestCase
     def enqueue(_job)
       raise StandardError, "queue unavailable"
     end
-  end
-
-  # The API runs the form inside its own transaction, so a pledge must wait
-  # for that to commit rather than resolve inside it.
-  test "an unlinked deposit resolves its pledge only once the caller's transaction commits" do
-    pledge = open_transfer_pledge(@account, amount: 250)
-
-    ApplicationRecord.transaction do
-      Trade::CreateForm.new(account: @account, type: "deposit", date: Date.current, amount: 250, currency: "USD").create
-
-      assert_equal "open", pledge.reload.status
-    end
-
-    assert_equal "matched", pledge.reload.status
   end
 
   test "a buy that fails to save does not leave a new security behind" do

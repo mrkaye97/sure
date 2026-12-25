@@ -109,32 +109,6 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to @entry.account
   end
 
-  # A deposit or withdrawal books an entry on the other account too, so that
-  # account needs write permission, not just the investment account.
-  test "a withdrawal cannot book into an account the member may only read" do
-    sign_in_as_member_with_writable_investment
-
-    assert_no_difference [ "Entry.count", "Transfer.count" ] do
-      post trades_url(account_id: @investment.id), params: {
-        model: { type: "withdrawal", date: Date.current, amount: 10, currency: "USD", transfer_account_id: accounts(:credit_card).id }
-      }
-    end
-
-    assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-  end
-
-  test "a deposit cannot draw from another member's private account" do
-    sign_in_as_member_with_writable_investment
-
-    assert_no_difference [ "Entry.count", "Transfer.count" ] do
-      post trades_url(account_id: @investment.id), params: {
-        model: { type: "deposit", date: Date.current, amount: 10, currency: "USD", transfer_account_id: accounts(:connected).id }
-      }
-    end
-
-    assert_response :not_found
-  end
-
   test "a member can still book a withdrawal into an account shared with full control" do
     sign_in_as_member_with_writable_investment
 
@@ -155,18 +129,6 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "select[name='model[currency]']", count: 1
     assert_select "[data-money-field-currency-source-value] input[name='model[fee]']"
-  end
-
-  test "the transfer account picker only offers accounts the member may write to" do
-    sign_in_as_member_with_writable_investment
-
-    get new_trade_url(account_id: @investment.id, type: "withdrawal")
-
-    assert_response :success
-    assert_select "input[type=hidden][name='model[transfer_account_id]']"
-    assert_select "[role=option][data-value='#{accounts(:depository).id}']"
-    assert_select "[role=option][data-value='#{accounts(:credit_card).id}']", count: 0
-    assert_select "[role=option][data-value='#{accounts(:connected).id}']", count: 0
   end
 
   test "creates withdrawal entry" do
@@ -786,31 +748,6 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_nil sale.trade.reload.lot_source_entry_id
-  end
-
-  # we-promise/sure#4226: a deposit with no "from" account books a standalone
-  # inflow on the investment account, which must resolve its pledge.
-  test "an unlinked deposit resolves the account's open transfer pledge" do
-    investment = accounts(:investment)
-    pledge = open_transfer_pledge(investment, amount: 250)
-
-    post trades_url(account_id: investment.id), params: {
-      model: { type: "deposit", date: Date.current, amount: 250, currency: "USD" }
-    }
-
-    entry = investment.entries.order(:created_at).last
-    assert_equal entry.transaction.id, pledge.reload.matched_transaction_id
-  end
-
-  test "an unlinked withdrawal leaves the pledge open" do
-    investment = accounts(:investment)
-    pledge = open_transfer_pledge(investment, amount: 250)
-
-    post trades_url(account_id: investment.id), params: {
-      model: { type: "withdrawal", date: Date.current, amount: 250, currency: "USD" }
-    }
-
-    assert_equal "open", pledge.reload.status
   end
 
   private

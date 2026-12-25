@@ -230,44 +230,6 @@ class SecuritiesDeduplicateTest < ActiveSupport::TestCase
     end
   end
 
-  test "backfill_warsaw_price_currency defaults to dry_run true and sync_accounts false" do
-    captured = invoke_warsaw_backfill
-    assert_equal({ dry_run: true, sync_accounts: false }, captured)
-  end
-
-  test "backfill_warsaw_price_currency with empty arg and no env defaults to dry_run true" do
-    captured = invoke_warsaw_backfill("")
-    assert_equal({ dry_run: true, sync_accounts: false }, captured)
-  end
-
-  test "backfill_warsaw_price_currency with empty arg falls back to ENV DRY_RUN" do
-    ENV["DRY_RUN"] = "false"
-    captured = invoke_warsaw_backfill("")
-    assert_equal({ dry_run: false, sync_accounts: true }, captured)
-  end
-
-  [ "false", "FALSE", "0", " 0 ", "no", "n", "  No " ].each do |arg|
-    test "backfill_warsaw_price_currency with dry_run=#{arg.inspect} runs live with sync_accounts true" do
-      captured = invoke_warsaw_backfill(arg)
-      assert_equal({ dry_run: false, sync_accounts: true }, captured)
-    end
-  end
-
-  [ "false", "0", "no", "n", "FALSE", " 0 " ].each do |env_val|
-    test "backfill_warsaw_price_currency with ENV DRY_RUN=#{env_val.inspect} runs live with sync_accounts true" do
-      ENV["DRY_RUN"] = env_val
-      captured = invoke_warsaw_backfill
-      assert_equal({ dry_run: false, sync_accounts: true }, captured)
-    end
-  end
-
-  [ "true", "1", "yes", "y", "  TRUE ", "custom" ].each do |arg|
-    test "backfill_warsaw_price_currency with dry_run=#{arg.inspect} runs dry with sync_accounts false" do
-      captured = invoke_warsaw_backfill(arg)
-      assert_equal({ dry_run: true, sync_accounts: false }, captured)
-    end
-  end
-
   private
     def invoke_warsaw_backfill(*args)
       captured = nil

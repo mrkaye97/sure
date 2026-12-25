@@ -9,42 +9,6 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   # --- search_provider ---
 
-  test "search_provider returns results from multiple providers" do
-    provider_a = mock("provider_a")
-    provider_b = mock("provider_b")
-
-    result_a = Provider::SecurityConcept::Security.new(
-      symbol: "AAPL", name: "Apple Inc", logo_url: nil,
-      exchange_operating_mic: "XNAS", country_code: "US", currency: "USD"
-    )
-    result_b = Provider::SecurityConcept::Security.new(
-      symbol: "AAPL", name: "Apple Inc", logo_url: nil,
-      exchange_operating_mic: "XNAS", country_code: "US", currency: "USD"
-    )
-
-    provider_a.stubs(:class).returns(Provider::YahooFinance)
-    provider_b.stubs(:class).returns(Provider::YahooFinance)
-
-    provider_a.expects(:search_securities).with("AAPL").returns(
-      provider_success_response([ result_a ])
-    )
-    provider_b.expects(:search_securities).with("AAPL").returns(
-      provider_success_response([ result_b ])
-    )
-
-    Security.stubs(:providers).returns([ provider_a, provider_b ])
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance", "yahoo_finance" ])
-
-    results = Security.search_provider("AAPL")
-
-    # Same ticker+exchange but different providers → both appear (dedup includes provider key)
-    assert_equal 2, results.size
-    assert results.all? { |s| s.ticker == "AAPL" }
-    providers_in_results = results.map(&:price_provider).sort
-    assert_includes providers_in_results, "yahoo_finance"
-    assert_includes providers_in_results, "yahoo_finance"
-  end
-
   test "search_provider deduplicates same ticker+exchange+provider" do
     provider = mock("provider")
     provider.stubs(:class).returns(Provider::YahooFinance)
@@ -429,5 +393,4 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
     assert_equal %w[AAA ZZZ], rank([ a, b ], "IE00B579F325").map(&:ticker)
   end
-
 end

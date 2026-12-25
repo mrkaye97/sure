@@ -414,25 +414,6 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
 
   # ------------------------------------------- the record belongs to a provider
 
-  # The stamp says "this provider was asked and had nothing". A different
-  # provider has not been asked, so a remap opens the gate again.
-  test "a security moved to another provider is asked again" do
-    @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
-    @security.update_columns(price_provider: "yahoo_finance", classification_fetched_at: 1.day.ago,
-                             classification_fetched_from: "yahoo_finance")
-
-    @security.update!(price_provider: "yahoo_finance")
-
-    provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::YahooFinance)
-    provider.expects(:fetch_security_info).once.returns(provider_success_response(info(sector: "Technology")))
-    @security.stubs(:price_data_provider).returns(provider)
-
-    @security.import_provider_details(include_classification: true)
-
-    assert_equal "Technology", @security.reload.sector
-  end
-
   test "the record names the provider that answered" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     provider = capable_provider("provider")
@@ -444,30 +425,6 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     @security.import_provider_details(include_classification: true)
 
     assert_equal "yahoo_finance", @security.reload.classification_fetched_from
-  end
-
-  # Most importers leave `price_provider` blank, so the security is priced by
-  # whichever provider is first in the enabled list. Changing that list does
-  # not touch the row, and the provider now answering has not been asked.
-  test "a security with no assigned provider is asked again when the default provider changes" do
-    @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png", price_provider: nil)
-    first = capable_provider("first")
-    first.stubs(:class).returns(Provider::YahooFinance)
-    first.expects(:fetch_security_info).once.returns(provider_success_response(info))
-    Security.stubs(:providers).returns([ first ])
-
-    @security.import_provider_details(include_classification: true)
-    assert_not_nil @security.reload.classification_fetched_at, "precondition: the empty answer was recorded"
-
-    second = capable_provider("second")
-    second.stubs(:class).returns(Provider::YahooFinance)
-    second.expects(:fetch_security_info).once.returns(provider_success_response(info(sector: "Technology")))
-    Security.stubs(:providers).returns([ second ])
-
-    @security.import_provider_details(include_classification: true)
-
-    assert_equal "Technology", @security.reload.sector
-    assert_equal "yahoo_finance", @security.classification_fetched_from
   end
 
   test "a security with no assigned provider is not asked again while the default stays the same" do

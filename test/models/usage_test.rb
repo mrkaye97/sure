@@ -33,14 +33,12 @@ class UsageTest < ActiveSupport::TestCase
   test "events have independent install claims and minimal daily identities" do
     3.times do
       Usage.capture("job_served_daily")
-      Usage.capture("api_served_daily")
     end
-    assert_equal %w[job_served_daily api_served_daily], @events.pluck(:event)
-    assert_equal 1, @events.pluck(:distinct_id).uniq.size
+    assert_equal %w[job_served_daily], @events.pluck(:event)
     assert_match(/\A[0-9a-f]{64}\z/, @events.first[:distinct_id])
     assert_equal({ sure_version: Sure.version.to_s, "$process_person_profile" => false,
                    "$geoip_disable" => true }, @events.first[:properties])
-    assert_equal 2, @claims.size
+    assert_equal 1, @claims.size
   end
 
   test "web and installation events preserve independent claims identities and properties" do
@@ -52,23 +50,20 @@ class UsageTest < ActiveSupport::TestCase
     2.times do
       Usage.capture("web_ui_served_daily", user: user, date: date, ip: "203.0.113.42")
       Usage.capture("job_served_daily")
-      Usage.capture("api_served_daily")
     end
 
-    assert_equal %w[web_ui_served_daily job_served_daily api_served_daily], @events.pluck(:event)
-    web, job, api = @events
+    assert_equal %w[web_ui_served_daily job_served_daily], @events.pluck(:event)
+    web, job = @events
     web_key = Rails.application.key_generator.generate_key("daily-web-usage")
     assert_equal OpenSSL::HMAC.hexdigest("SHA256", web_key, "#{user.id}:#{date.iso8601}"), web[:distinct_id]
-    assert_equal "a" * 64, api[:distinct_id]
-    assert_equal api[:distinct_id], job[:distinct_id]
-    assert_not_equal web[:distinct_id], api[:distinct_id]
+    assert_equal "a" * 64, job[:distinct_id]
     assert_equal({ sure_version: Sure.version.to_s, preview_features_enabled: user.preview_features_enabled?,
                    "$process_person_profile" => false, "$geoip_disable" => false,
                    "$ip" => "203.0.113.42" }, web[:properties])
     assert_equal({ sure_version: Sure.version.to_s, "$process_person_profile" => false,
                    "$geoip_disable" => true }, job[:properties])
     assert_equal true, cache.read([ "daily-web-usage", web[:distinct_id] ])
-    assert_equal 2, @claims.size
+    assert_equal 1, @claims.size
   end
 
   test "web events require a user and family-local date" do
@@ -84,18 +79,16 @@ class UsageTest < ActiveSupport::TestCase
     Rails.stubs(:cache).returns(ActiveSupport::Cache::NullStore.new)
 
     assert_not Usage.enabled?("web_ui_served_daily")
-    assert Usage.enabled?("api_served_daily")
     assert Usage.enabled?("job_served_daily")
   end
 
   test "UTC rollover is independent of thread or family timezone" do
-    events = %w[api_served_daily job_served_daily]
-    Time.use_zone("Pacific/Auckland") { events.each { |event| Usage.capture(event) } }
-    Time.use_zone("America/Los_Angeles") { events.each { |event| Usage.capture(event) } }
-    assert_equal 2, @events.size
+    Time.use_zone("Pacific/Auckland") { Usage.capture("job_served_daily") }
+    Time.use_zone("America/Los_Angeles") { Usage.capture("job_served_daily") }
+    assert_equal 1, @events.size
     travel_to Time.utc(2026, 10, 19)
-    events.each { |event| Usage.capture(event) }
-    assert_equal 4, @events.size
+    Usage.capture("job_served_daily")
+    assert_equal 2, @events.size
     assert_equal @events.first[:distinct_id], @events.last[:distinct_id]
   end
 
@@ -129,46 +122,11 @@ class UsageTest < ActiveSupport::TestCase
     assert_empty @claims
   end
 
-  test "API categories have independent daily claims and share one stable installation" do
-    Usage::API_CLIENTS.each do |client|
-      2.times { Usage.capture("api_served_daily", client: client) }
-    end
-    assert_equal Usage::API_CLIENTS, @events.map { |event| event[:properties][:client] }
-    assert_equal 1, @events.pluck(:distinct_id).uniq.size
-    assert_equal 6, @claims.size
-    travel 1.day do
-      Usage.capture("api_served_daily", client: "sure_cli")
-    end
-    assert_equal 7, @events.size
-    assert_equal 1, @events.pluck(:distinct_id).uniq.size
-  end
-
-  test "API client input is reduced to fixed categories and never emitted raw" do
-    assert_equal "unknown", Usage.api_client(nil)
-    assert_equal "unknown", Usage.api_client("  ")
-    assert_equal "flutter_ios", Usage.api_client(" Flutter_iOS ")
-    Usage.capture("api_served_daily", client: "private-agent@example.com")
-    Usage.capture("api_served_daily", client: "another-unrecognized-client")
-    assert_equal 1, @events.size
-    assert_equal "other", @events.first[:properties][:client]
-    refute_includes @events.to_json, "private-agent"
-    refute_includes @claims.keys.join, "private-agent"
-  end
-
-  test "API opt out does not read installation metadata or claim Redis" do
-    Rails.configuration.x.posthog.stubs(:feedback_enabled).returns(false)
-    InstallationIdentity.expects(:telemetry_id).never
-    Usage.capture("api_served_daily", client: "sure_cli")
-    assert_empty @claims
-    assert_empty @events
-  end
-
   test "Redis claim loss allows recapture without changing installation identity" do
     Usage.capture("job_served_daily")
     @claims.clear
     Usage.capture("job_served_daily")
     assert_equal 2, @events.size
-    assert_equal 1, @events.pluck(:distinct_id).uniq.size
   end
 
   test "missing persistent identity skips capture and Redis claims" do

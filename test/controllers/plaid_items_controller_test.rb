@@ -323,27 +323,6 @@ class PlaidItemsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_path(account)
   end
 
-  test "a member may not attach their own connection to an account they cannot write" do
-    member = users(:family_member)
-    plaid_items(:one).update!(owner: member)
-    other_account = Account.create!(
-      family: families(:dylan_family), owner: users(:family_admin),
-      name: "Admin Only Checking", balance: 100, currency: "USD", accountable: Depository.new
-    )
-    plaid_account = PlaidAccount.create!(
-      plaid_item: plaid_items(:one), name: "Theirs", plaid_id: "acct_theirs",
-      plaid_type: "depository", plaid_subtype: "checking", currency: "USD",
-      current_balance: 100, available_balance: 100
-    )
-    sign_in member
-
-    assert_no_difference "AccountProvider.count" do
-      post link_existing_account_plaid_items_url, params: {
-        account_id: other_account.id, plaid_account_id: plaid_account.id
-      }
-    end
-  end
-
   test "select_existing_account offers a member only the connections they own" do
     member = users(:family_member)
     plaid_items(:one).update!(owner: users(:family_admin))

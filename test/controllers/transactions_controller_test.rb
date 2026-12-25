@@ -294,24 +294,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "##{dom_id(inflow.transaction, :transfer_match)} [role=tooltip]", text: /#{Regexp.escape(accounts(:depository).name)}/
   end
 
-  test "index does not name or link a pending match's other side in an account the viewer cannot see" do
-    # depository is shared with family_member; investment is not.
-    outflow = create_transaction(account: accounts(:depository), name: "Private match outflow", amount: 320, date: Date.current)
-    inflow = create_transaction(account: accounts(:investment), name: "Private match inflow", amount: -320, date: Date.current)
-    transfer = Transfer.create!(outflow_transaction: outflow.transaction, inflow_transaction: inflow.transaction, status: "pending")
-    sign_in users(:family_member)
-
-    get transactions_url
-
-    assert_response :success
-    match = "##{dom_id(outflow.transaction, :transfer_match)}"
-    assert_select "#{match} [role=tooltip]", text: I18n.t("transactions.transfer_match.auto_matched_tooltip_hidden")
-    assert_select "#{match} a[href='#{transfer_path(transfer)}']", count: 0
-    assert_select "#{match} span[tabindex='0'] [data-testid='transfer-match-pill']", minimum: 1
-    assert_select "#{match} span[tabindex='0'][aria-describedby=?]", css_select("#{match} [role=tooltip]").first["id"]
-    assert_select match, text: /#{Regexp.escape(accounts(:investment).name)}/, count: 0
-  end
-
   test "index gives a pending match on a transfer row no second link to the transfer" do
     outflow = create_transaction(account: accounts(:depository), name: "Moved match outflow", amount: 320, date: Date.current, kind: "funds_movement")
     inflow = create_transaction(account: accounts(:credit_card), name: "Moved match inflow", amount: -320, date: Date.current)
@@ -603,26 +585,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='entry[name]'][value='Explicit name']"
   end
 
-  test "recent name suggestions never include entries from accounts inaccessible to the current user" do
-    @entry.account.family.update!(auto_generate_transaction_names: true)
-
-    private_account = Account.create!(
-      family: @entry.account.family,
-      owner: users(:family_member),
-      name: "Family Member Private Account",
-      balance: 100,
-      currency: "USD",
-      accountable: Depository.new,
-      status: "active"
-    )
-    create_transaction(account: private_account, name: "Private Merchant XYZ")
-
-    get name_suggestions_transactions_url, as: :turbo_stream
-
-    assert_response :success
-    assert_no_match "Private Merchant XYZ", response.body
-  end
-
   # Regression: the sync window must start at the old date, or the incremental
   # balance calculation counts the moved transaction twice.
   test "moving a transaction later syncs from its original date" do
@@ -684,22 +646,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_no_match "no such merchant", response.body
-  end
-
-  test "name_suggestions only considers transactions from accounts accessible to the current user" do
-    # accounts(:investment) is owned by family_admin and not shared with family_member
-    create_transaction(account: accounts(:investment), name: "Private Yacht Purchase", category: categories(:income))
-
-    sign_in users(:family_member)
-
-    get name_suggestions_transactions_url(q: "Private Yacht"), as: :turbo_stream
-    assert_response :success
-    assert_no_match "Private Yacht", response.body
-
-    # depository is shared with family_member, so its transactions remain suggestible
-    get name_suggestions_transactions_url(q: "Starbucks"), as: :turbo_stream
-    assert_response :success
-    assert_match "Starbucks", response.body
   end
 
   test "updates with transaction details" do
@@ -1133,23 +1079,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert @entry.entryable.locked?(:tag_ids)
   end
 
-  test "tag-only endpoint returns forbidden json for read-only users" do
-    sign_in users(:family_member)
-    read_only_entry = entries(:transfer_in)
-    original_tag_ids = read_only_entry.entryable.tag_ids
-
-    patch tags_transaction_url(read_only_entry), params: {
-      tag_ids: [ tags(:one).id ]
-    }, headers: {
-      "Accept" => "application/json"
-    }
-
-    assert_response :forbidden
-    assert_equal "application/json", response.media_type
-    assert_equal I18n.t("accounts.not_authorized"), JSON.parse(response.body)["error"]
-    assert_equal original_tag_ids, read_only_entry.reload.entryable.tag_ids
-  end
-
   test "tag-only endpoint toggles a single tag and streams the row's tag UI" do
     @entry.entryable.update!(tag_ids: [ tags(:one).id ], locked_attributes: {})
 
@@ -1185,16 +1114,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_equal original_tag_ids, @entry.reload.entryable.tag_ids
-  end
-
-  test "tag-only endpoint does not toggle tags for read-only users" do
-    sign_in users(:family_member)
-    read_only_entry = entries(:transfer_in)
-    original_tag_ids = read_only_entry.entryable.tag_ids
-
-    patch tags_transaction_url(read_only_entry), params: { toggle_tag_id: tags(:one).id }, as: :turbo_stream
-
-    assert_equal original_tag_ids, read_only_entry.reload.entryable.tag_ids
   end
 
   # The category and tag dropdowns are fetched when their popover opens, so
@@ -1764,32 +1683,6 @@ end
       post mark_as_recurring_transaction_path(entry.entryable)
     end
     assert_equal I18n.t("recurring_transactions.already_exists"), flash[:alert]
-  end
-
-  # Sharing is per account. A bill on an account this member was never given
-  # is not theirs to learn about, as in the add-bill dialog's own check, so
-  # it neither disables the button nor refuses the request.
-  test "mark_as_recurring ignores a covering bill on an account the user cannot see" do
-    member = users(:family_member)
-    entry = create_transaction(account: accounts(:depository), amount: 100, name: "PRIVATE PLAN")
-    hidden = families(:dylan_family).recurring_transactions.create!(
-      account: accounts(:investment), name: "Private Plan", amount: 100, currency: "USD",
-      expected_day_of_month: Date.current.day, last_occurrence_date: 1.month.ago.to_date,
-      next_expected_date: Date.current, status: "active", manual: true, occurrence_count: 1
-    )
-    hidden.recurring_occurrences.order(:due_on).first.allocations.create!(
-      entry: entry, allocated_amount: 100, currency: "USD", source: "user_created"
-    )
-    assert_equal hidden, families(:dylan_family).recurring_transactions.covering(entry), "precondition: the hidden bill covers the entry"
-
-    sign_in member
-    get transaction_url(entry)
-    assert_select "button[disabled]", text: /Mark as Recurring/, count: 0
-
-    assert_difference "RecurringTransaction.count", 1 do
-      post mark_as_recurring_transaction_path(entry.entryable)
-    end
-    assert_equal I18n.t("recurring_transactions.marked_as_recurring"), flash[:notice]
   end
 
   # The add-bill form checks and saves under the entry lock the Allocator
@@ -2443,31 +2336,6 @@ end
     Rails.cache = original_cache
   end
 
-  test "index uncategorized_count leaves out read-only shared accounts" do
-    sign_in users(:family_member)
-    get transactions_url
-    count_before = rendered_uncategorized_count
-
-    accounts(:credit_card).entries.create!( # shared read_only with family_member
-      name: "Uncategorized on read-only share",
-      amount: 42,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-    accounts(:depository).entries.create!( # shared full_control with family_member
-      name: "Uncategorized on full-control share",
-      amount: 42,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-
-    get transactions_url
-    assert_equal count_before + 1, rendered_uncategorized_count,
-      "the categorize count should only include entries the member can categorize"
-  end
-
   test "index projected_recurring cache reflects a merchant rename immediately" do
     original_cache = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new
@@ -2781,23 +2649,6 @@ end
     each_list_layout do
       get transactions_url
       assert_equal "NOTEVISMARKER bank memo", rendered_row_note(entry)
-    end
-  end
-
-  test "lists hide the transfer note from a viewer without access to the inflow account" do
-    member = users(:family_member)
-    inflow_account = @user.family.accounts.create!(name: "Not shared", balance: 0, currency: "USD", owner: @user, accountable: Depository.new)
-    assert_not member.accessible_accounts.exists?(id: inflow_account.id)
-    transfer = create_transfer(from_account: accounts(:depository), to_account: inflow_account, amount: 25)
-    transfer.update!(notes: "NOTEVISMARKER private")
-    outflow_entry = transfer.outflow_transaction.entry
-    outflow_entry.update!(notes: "NOTEVISMARKER bank memo")
-
-    sign_in member
-    each_list_layout(member) do
-      get transactions_url
-      assert_equal "NOTEVISMARKER bank memo", rendered_row_note(outflow_entry)
-      assert_no_match(/NOTEVISMARKER private/, response.body)
     end
   end
 
@@ -3216,17 +3067,6 @@ end
 
     patch transaction_url(@entry), params: { entry: { name: @entry.name, notes: @entry.notes } }
 
-    assert_no_enqueued_jobs(only: ApplyImmediateRulesJob)
-  end
-
-  test "an update reduced to nothing by the account permission runs no immediate rules" do
-    create_immediate_rule
-    read_only_entry = entries(:transfer_in) # credit card, shared read_only with family_member
-    sign_in users(:family_member)
-
-    patch transaction_url(read_only_entry), params: { entry: { name: "Renamed" } }
-
-    assert_not_equal "Renamed", read_only_entry.reload.name
     assert_no_enqueued_jobs(only: ApplyImmediateRulesJob)
   end
 

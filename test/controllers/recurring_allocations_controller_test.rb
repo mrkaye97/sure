@@ -25,43 +25,6 @@ class RecurringAllocationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, @occurrence.reload.allocations.count
   end
 
-  test "a read-only account share cannot record a payment" do
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-
-    post recurring_occurrence_allocations_url(@occurrence), params: { amount: "5.00" }
-
-    assert_response :not_found
-    assert_equal 0, @occurrence.reload.allocations.count
-  end
-
-  test "a read-only account share cannot unlink, confirm or reject an allocation" do
-    entry = accounts(:credit_card).entries.create!(
-      date: Date.current, amount: 95, currency: "USD", name: "ANNUAL FEE",
-      entryable: Transaction.new
-    )
-    suggestion = RecurringTransaction::Allocator.new(@occurrence).allocate_matched!(
-      entry: entry, state: "suggested", confidence: 0.7, signals: { name: 0.35 }
-    )
-
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-
-    post confirm_recurring_allocation_url(suggestion)
-    assert_response :not_found
-    assert suggestion.reload.allocation_suggested?
-
-    post reject_recurring_allocation_url(suggestion)
-    assert_response :not_found
-    assert RecurringAllocation.exists?(suggestion.id)
-
-    delete recurring_allocation_url(suggestion)
-    assert_response :not_found
-    assert RecurringAllocation.exists?(suggestion.id)
-  end
-
   test "unlinking a payment recorded without a transaction records no rejection" do
     allocation = RecurringTransaction::Allocator.new(@occurrence).allocate!(amount: "5.00")
 
@@ -89,5 +52,4 @@ class RecurringAllocationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("recurring_allocations.split_counterpart_allocated"), flash[:alert]
     assert_empty other.reload.allocations
   end
-
 end

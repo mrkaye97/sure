@@ -3094,25 +3094,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal 0.0, @family.budgets.first.budgeted_spending.to_f
   end
 
-  test "does not reuse the household default for an exported personal budget" do
-    default_budget = @family.budgets.create!(
-      start_date: Date.parse("2024-01-01"), end_date: Date.parse("2024-01-31"), currency: "USD"
-    )
-
-    ndjson = build_ndjson([
-      {
-        type: "Budget",
-        data: {
-          id: "budget-1", user_id: "old-user-1", start_date: "2024-01-01", end_date: "2024-01-31",
-          budgeted_spending: "3000.00", expected_income: "5000.00", currency: "USD"
-        }
-      }
-    ])
-
-    assert_raises(ActiveRecord::RecordInvalid) { Family::DataImporter.new(@family, ndjson).import! }
-    assert_nil default_budget.reload.budgeted_spending
-  end
-
   test "imports rules in their exported run order after existing rules" do
     existing = @family.rules.create!(resource_type: "transaction",
       actions: [ Rule::Action.new(action_type: "exclude_transaction") ])

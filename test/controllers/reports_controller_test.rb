@@ -349,20 +349,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the spending baseline starts at the first transaction in the user's own finances" do
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-    @family.entries.where(entryable_type: "Transaction").destroy_all
-    hidden = Account.create!(family: @family, owner: users(:family_member), name: "Not shared", currency: @family.currency, balance: 0, accountable: Depository.new)
-    create_transaction(account: hidden, date: 200.days.ago.to_date, amount: 10)
-    own_first = 100.days.ago.to_date
-    create_transaction(account: accounts(:depository), date: own_first, amount: 10)
-
-    get reports_path
-
-    baseline = controller.instance_variable_get(:@spending_comparison).baseline_period
-    assert_equal own_first, baseline.start_date
-  end
-
   # The desktop app clones these into the tray when a download such as the CSV
   # export ends, since it has no download list of its own, and reads their data
   # attributes for its native notification.
@@ -520,26 +506,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
       assert_equal %w[transactions_breakdown trends_insights], keys.first(2)
       assert_select "section[data-section-key=trends_insights] details:not([open])"
     end
-  end
-
-  test "warming several members builds each one's report from their own accounts" do
-    member = users(:family_member)
-    @family.accounts.create!(name: "Admin only", balance: 0, currency: "USD", accountable: Depository.new, owner: @user)
-    assert_not_equal @user.accessible_accounts.pluck(:id).sort, member.accessible_accounts.pluck(:id).sort
-
-    seen = {}
-    ReportsController.any_instance.stubs(:render_report_body).with do
-      seen[Current.user.id] = Current.accessible_accounts.map(&:id).sort
-      true
-    end.returns({ notes: "", has_transactions: false, summary: "", sections: [] })
-
-    with_memory_cache do
-      ReportsController.warm_body_cache(user: @user, query: { period_type: :ytd })
-      ReportsController.warm_body_cache(user: member, query: { period_type: :ytd })
-    end
-
-    assert_equal @user.accessible_accounts.pluck(:id).sort, seen[@user.id]
-    assert_equal member.accessible_accounts.pluck(:id).sort, seen[member.id]
   end
 
   test "each sort and filter of the breakdown is its own cached report" do
@@ -752,21 +718,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes @response.body, (first - 1.month).strftime("%b %Y")
   end
 
-  test "all time doesn't start at activity in an account the member can't see" do
-    member = users(:family_member)
-    hidden = @family.accounts.create!(name: "Admin's old account", balance: 0, currency: "USD",
-      accountable: Depository.new, owner: @user)
-    hidden.entries.create!(date: Date.new(2001, 2, 3), name: "Old", amount: 10, currency: "USD", entryable: Transaction.new)
-    assert_not member.finance_accounts.include?(hidden), "the member must not see the account"
-
-    sign_in member
-    get reports_path(period_type: :all_time)
-
-    assert_response :ok
-    assert_not_includes @response.body, "2001-02-03"
-    assert_not_includes @response.body, I18n.l(Date.new(2001, 2, 3), format: :short_month_year)
-  end
-
   test "all time ignores scheduled entries after today" do
     @family.entries.where(entryable_type: %w[Transaction Trade]).delete_all
     account = @family.accounts.first
@@ -896,35 +847,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_select "p", text: "#{expected}%"
-  end
-
-  test "the share of the household budget spent counts only the accounts the member can see" do
-    member = users(:family_member)
-    category = @family.categories.expenses.first
-    create_transaction(account: accounts(:connected), category: category, amount: 300)
-    budget = Budget.find_or_bootstrap(@family, start_date: Date.current.beginning_of_month)
-    budget.budget_categories.find_by!(category: category).update!(budgeted_spending: 500)
-    percent_used = ->(viewer) do
-      seen = Budget.find(budget.id).tap { |b| b.current_user = viewer }
-      (seen.actual_spending / seen.allocated_spending * 100).round(1)
-    end
-    expected = percent_used.call(member)
-    assert_not_equal expected, percent_used.call(nil), "setup: the member must see less spending than the family"
-
-    sign_in member
-    get reports_path(period_type: :monthly)
-
-    assert_response :ok
-    assert_select "p", text: "#{expected}%"
-
-    # Built by RebuildReportJob/WarmReportsCacheJob, outside a request.
-    with_memory_cache do
-      assert ReportsController.warm_body_cache(user: member, query: { period_type: :monthly })
-      ReportsController.any_instance.expects(:setup_report_data).never
-      get reports_path(period_type: :monthly)
-
-      assert_select "p", text: "#{expected}%"
-    end
   end
 
   test "index shows nothing used when this month has no budget" do
@@ -1088,37 +1010,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :ok
     assert_empty queries.grep(/SELECT "categories"\.\* FROM "categories" WHERE "categories"\."id" = \$1 LIMIT \$2/)
-  end
-
-  test "export transactions with API key authentication" do
-    # Use an active API key with read permissions
-    api_key = api_keys(:active_key)
-
-    # Make sure the API key has the correct source
-    api_key.update!(source: "web") unless api_key.source == "web"
-
-    get export_transactions_reports_path(
-      format: :csv,
-      period_type: :ytd,
-      start_date: Date.current.beginning_of_year,
-      end_date: Date.current,
-      api_key: api_key.plain_key
-    )
-
-    assert_response :ok
-    assert_equal "text/csv", @response.media_type
-    assert_match /Category/, @response.body
-  end
-
-  test "export transactions with invalid API key" do
-    get export_transactions_reports_path(
-      format: :csv,
-      period_type: :ytd,
-      api_key: "invalid_key"
-    )
-
-    assert_response :unauthorized
-    assert_match /Invalid or expired API key/, @response.body
   end
 
   test "export transactions without API key uses session auth" do
@@ -1742,18 +1633,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-section-key='investment_performance']", count: 0
   end
 
-  # Another member's closed account that this user does not include in their
-  # finances is not the user's to see; it must not open the card for them.
-  test "another member's closed account with a disposal does not show the investment card" do
-    exclude_fixture_investment_accounts
-    closed_account_with_disposal(date: Date.current.beginning_of_month, owner: users(:family_member))
-
-    get reports_path
-    assert_response :ok
-
-    assert_select "[data-section-key='investment_performance']", count: 0
-  end
-
   # An excluded trade is left out of reports, as investment totals leave it
   # out; it is not a disposal for the card's gate or its list.
   test "an excluded disposal from a closed account does not show the investment card" do
@@ -2178,24 +2057,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "a[href*='sort_by=amount'][href*='trend_category_ids']", minimum: 1
     assert_select "a[href*='sort_by=amount'][href*='trend_granularity=year']", minimum: 1
-  end
-
-  # POSTing to settings_api_keys_path is create, which needs api_key params.
-  test "google sheets instructions link to the API keys page" do
-    get google_sheets_instructions_reports_url
-
-    assert_response :success
-    assert_select "a[href=?][data-turbo-frame=_top]", settings_api_keys_path, text: I18n.t("reports.google_sheets_instructions.go_to_api_keys")
-    assert_select "form[action=?]", settings_api_keys_path, count: 0
-  end
-
-  test "google sheets instructions give an export URL with the selected tags" do
-    tag = @family.tags.create!(name: "Sheets tag")
-
-    get google_sheets_instructions_reports_url(period_type: :monthly, filter_tag_ids: [ tag.id ])
-
-    assert_response :success
-    assert_includes CGI.unescapeHTML(@response.body), export_transactions_reports_url(period_type: :monthly, filter_tag_ids: [ tag.id ], format: :csv)
   end
 
   test "the tag filter limits the summary, trends and breakdown to transactions with any of the tags" do

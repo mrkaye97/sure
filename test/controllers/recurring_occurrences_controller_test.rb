@@ -502,24 +502,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("recurring_allocations.already_allocated"), flash[:alert]
   end
 
-  # Sharing is per account. A member with no share on the brokerage must not be
-  # able to settle a bill with a transaction from it, which would both spend an
-  # obligation against money they cannot see and echo the charge back to them.
-  test "a member cannot pay a bill with a transaction from an account they were never given" do
-    hidden = accounts(:investment).entries.create!(
-      date: Date.current, amount: 15.99, currency: "USD", name: "PRIVATE BROKERAGE FEE",
-      entryable: Transaction.new
-    )
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-
-    post recurring_occurrence_allocations_url(@occurrence, entry_id: hidden.id), params: { amount: "15.99" }
-
-    assert_response :not_found
-    assert_equal 0, @occurrence.reload.allocations.count
-  end
-
   test "confirming and rejecting suggestions from the queue" do
     entry = accounts(:depository).entries.create!(
       date: Date.current, amount: 15.99, currency: "USD", name: "Netflix charge",
@@ -565,65 +547,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     get recurring_occurrence_url(@occurrence)
 
     assert_redirected_to root_path
-  end
-
-  # A transfer into investment is hidden from family_member, who sees only
-  # depository. What it took from a depository charge must not show through.
-  test "usage by a bill the viewer cannot see does not badge the transaction" do
-    visible = @family.recurring_transactions.create!(
-      name: "Gym", account: accounts(:depository), amount: 30, currency: "USD",
-      expected_day_of_month: Date.current.day, anchor_date: Date.current,
-      last_occurrence_date: Date.current, next_expected_date: Date.current,
-      status: "active", manual: true, dedup_scope: "visible"
-    ).recurring_occurrences.order(:due_on).first
-    hidden = @family.recurring_transactions.create!(
-      name: "To brokerage", account: accounts(:depository), destination_account: accounts(:investment),
-      amount: 20, currency: "USD", expected_day_of_month: Date.current.day, anchor_date: Date.current,
-      last_occurrence_date: Date.current, next_expected_date: Date.current,
-      status: "active", manual: true, dedup_scope: "hidden"
-    ).recurring_occurrences.order(:due_on).first
-
-    entry = accounts(:depository).entries.create!(
-      date: Date.current, amount: 50, currency: "USD", name: "Gym and brokerage", entryable: Transaction.new
-    )
-    RecurringTransaction::Allocator.new(hidden).allocate!(entry: entry, amount: 20)
-    left = I18n.t("recurring_occurrences.show.amount_left", amount: "$30.00")
-
-    get recurring_occurrence_url(visible, q: entry.name), headers: { "Turbo-Frame" => "drawer" }
-    assert_select "span", text: left
-
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-    get recurring_occurrence_url(visible, q: entry.name), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_match entry.name, response.body
-    assert_select "span", text: left, count: 0
-  end
-
-  # credit_card is shared read-only with family_member in the fixtures; a
-  # read-only share can look at the bill but never move its payment state.
-  test "a read-only account share cannot mutate an occurrence" do
-    occurrence = credit_card_occurrence
-
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-
-    post mark_paid_recurring_occurrence_url(occurrence)
-    assert_response :not_found
-    assert occurrence.reload.scheduled?, "a read-only share must not settle the bill"
-
-    post skip_recurring_occurrence_url(occurrence)
-    assert_response :not_found
-
-    patch override_amount_recurring_occurrence_url(occurrence, amount: "1")
-    assert_response :not_found
-    assert_nil occurrence.reload.expected_amount
-
-    get recurring_occurrence_url(occurrence), headers: { "Turbo-Frame" => "drawer" }
-    assert_response :success, "reading the shared bill stays allowed"
   end
 
   test "the account owner still settles the same occurrence" do

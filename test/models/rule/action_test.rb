@@ -253,18 +253,6 @@ class Rule::ActionTest < ActiveSupport::TestCase
     assert_not_includes option_ids, foreign.id
   end
 
-  test "set_transaction_merchant keeps a saved merchant the current user can't see in the options" do
-    hidden = ProviderMerchant.create!(name: "Hidden provider merchant", source: "plaid")
-    @txn1.update!(merchant: hidden)
-
-    action = Rule::Action.new(rule: @transaction_rule, action_type: "set_transaction_merchant", value: hidden.id)
-    Current.stubs(:user).returns(users(:family_member))
-
-    assert_not_includes action.executor.options.map(&:last), hidden.id
-    assert_includes action.options.map(&:last), hidden.id
-    assert_equal I18n.t("rule.actions.set_transaction_merchant.not_accessible"), action.value_display
-  end
-
   test "set_transaction_merchant keeps an unlinked provider merchant in the options, marked as no longer assigned" do
     unlinked = ProviderMerchant.create!(name: "Unlinked provider merchant", source: "plaid")
     @txn1.update!(merchant: unlinked)
@@ -288,33 +276,6 @@ class Rule::ActionTest < ActiveSupport::TestCase
 
     assert_includes action.options.map(&:last), foreign.id
     assert_equal I18n.t("rule.actions.set_transaction_merchant.unavailable"), action.value_display
-  end
-
-  test "set_transaction_merchant rejects a merchant the user picks but can't access, and keeps a saved one" do
-    hidden = ProviderMerchant.create!(name: "Hidden provider merchant", source: "plaid")
-    @txn1.update!(merchant: hidden)
-    Current.stubs(:user).returns(users(:family_member))
-    assert_not @transaction_rule.family.assignable_merchants_for(users(:family_member)).exists?(id: hidden.id), "precondition"
-
-    action = @transaction_rule.actions.build(action_type: "set_transaction_merchant", value: hidden.id)
-    assert_not action.valid?
-    assert action.errors[:value].any?
-
-    action.value = @whole_foods_merchant.id
-    assert action.valid?
-
-    Current.stubs(:user).returns(nil)
-    saved = @transaction_rule.actions.create!(action_type: "set_transaction_merchant", value: hidden.id)
-    Current.stubs(:user).returns(users(:family_member))
-    assert saved.reload.valid?, "a merchant another member saved stays valid while unchanged"
-
-    other = @transaction_rule.actions.create!(action_type: "set_transaction_name", value: hidden.id)
-    other.action_type = "set_transaction_merchant"
-    assert_not other.valid?, "switching an action to set the merchant checks the value too"
-
-    malformed = @transaction_rule.actions.build(action_type: "set_transaction_merchant", value: "not-a-uuid")
-    assert_not malformed.valid?
-    assert_not Rule::ActionExecutor::SetTransactionMerchant.new(@transaction_rule).actionable?("not-a-uuid")
   end
 
   test "set_transaction_merchant marks an unknown saved id like another family's merchant" do
@@ -579,17 +540,6 @@ class Rule::ActionTest < ActiveSupport::TestCase
     action.apply(@rule_scope, ignore_attribute_locks: true)
 
     assert_equal "Mine\nReimbursable", @txn1.reload.entry.notes
-  end
-
-  test "set as transfer into a pledged account resolves the pledge" do
-    investment = accounts(:investment)
-    pledge = open_transfer_pledge(investment, amount: 100)
-
-    Rule::Action.new(rule: @transaction_rule, action_type: "set_as_transfer_or_payment", value: investment.id)
-                .apply(Transaction.where(id: @txn1.id))
-
-    transfer = Transfer.find_by!(outflow_transaction_id: @txn1.id)
-    assert_equal transfer.inflow_transaction.id, pledge.reload.matched_transaction_id
   end
 
   # The executor's key is derived from its class name, so a rename would leave

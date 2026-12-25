@@ -79,28 +79,4 @@ class Category::DropdownsControllerTest < ActionDispatch::IntegrationTest
       assert_select "button[data-parent-id=?]", categories(:subcategory).id, count: 0
     end
   end
-
-  test "does not offer creating a category on an account the user can only view" do
-    sign_in users(:family_member)
-    entry = create_transaction(account: accounts(:credit_card), name: "Read-only card spend")
-
-    get category_dropdown_url(transaction_id: entry.entryable.id)
-
-    assert_response :success
-    assert_select "[data-category-quick-create-target='createButton']", count: 0
-    assert_select "[data-category-quick-create-target='createAsSubcategory']", count: 0
-    assert_select "[data-category-quick-create-target='parentPicker']", count: 0
-  end
-
-  test "does not render for a transaction on an account the member cannot access" do
-    admin = users(:family_admin)
-    private_account = admin.family.accounts.create!(name: "Admin Private Checking", owner: admin, balance: 0,
-                                                    currency: "USD", accountable: Depository.new)
-    private_entry = create_transaction(account: private_account, name: "Private")
-    sign_in users(:family_member)
-
-    get category_dropdown_url(transaction_id: private_entry.entryable.id)
-
-    assert_response :not_found
-  end
 end

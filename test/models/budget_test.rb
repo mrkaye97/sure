@@ -579,7 +579,7 @@ class BudgetTest < ActiveSupport::TestCase
     # copy_from! changes what the chain should hold, so it must leave it
     # recomputed: running the calculator again has nothing left to do.
     derived = target_bc[:rolled_over_amount]
-    Budget::RolloverCalculator.new(family: family, user: nil).recompute!
+    Budget::RolloverCalculator.new(family: family).recompute!
     assert_equal derived, target_bc.reload[:rolled_over_amount]
   end
 
@@ -720,5 +720,4 @@ class BudgetTest < ActiveSupport::TestCase
     assert_equal 0, budget.remaining_expected_income
     assert_equal 0, budget.surplus_percent
   end
-
 end

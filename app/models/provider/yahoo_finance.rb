@@ -2,31 +2,6 @@ require "set"
 require "timeout"
 
 class Provider::YahooFinance < Provider
-  # US venues, which Yahoo looks up without a suffix: every US MIC in
-  # config/exchanges.yml, plus OTC codes that list doesn't carry and the Yahoo
-  # codes map_exchange_mic passes through unmapped (PNK for Pink Sheets, BTS
-  # for Cboe BZX).
-  UNSUFFIXED_MICS = (
-    Security::EXCHANGES.select { |_mic, info| info["country"] == "US" }.keys +
-    %w[OOTC XOTC PNK BTS]
-  ).to_set.freeze
-
-  # A ticker already in Yahoo's suffixed form (0005.HK, 7203.T), as Yahoo's own
-  # search stores it for venues EXCHANGE_CONFIG doesn't map.
-  YAHOO_SUFFIXED_TICKER = /\.[A-Z]{1,3}\z/
-
-  # Whether Yahoo resolves this ticker to the listing on this MIC. A MIC with
-  # no suffix mapping is looked up bare, which can be a different listing
-  # (BHP alone is the NYSE ADR), unless the ticker already carries Yahoo's
-  # suffix. A security
-  # with no MIC is looked up bare, as most of them are US shares entered by hand.
-  def self.venue_supported?(exchange_operating_mic, ticker: nil)
-    exchange_operating_mic.blank? ||
-      UNSUFFIXED_MICS.include?(exchange_operating_mic) ||
-      EXCHANGE_CONFIG.key?(exchange_operating_mic) ||
-      ticker.to_s.match?(YAHOO_SUFFIXED_TICKER)
-  end
-
   include ExchangeRateConcept, SecurityConcept
   extend SslConfigurable
 

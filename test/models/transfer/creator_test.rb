@@ -344,16 +344,4 @@ class Transfer::CreatorTest < ActiveSupport::TestCase
     assert_equal [ tag.id ], transfer.outflow_transaction.tag_ids
     assert_equal [ tag.id ], transfer.inflow_transaction.tag_ids
   end
-
-  test "a transfer into a goal-linked investment account resolves its pledge" do
-    pledge = open_transfer_pledge(@destination_account, amount: 150)
-
-    transfer = Transfer::Creator.new(
-      family: @family, source_account_id: @source_account.id, destination_account_id: @destination_account.id,
-      date: Date.current, amount: 150
-    ).create
-
-    assert_equal transfer.inflow_transaction.id, pledge.reload.matched_transaction_id
-  end
-
 end

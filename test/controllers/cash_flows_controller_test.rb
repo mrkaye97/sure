@@ -9,8 +9,8 @@ class CashFlowsControllerTest < ActionDispatch::IntegrationTest
     @dates = { start_date: "2024-02-01", end_date: "2024-02-29" }
   end
 
-  test "requires a browser session even when an API key is supplied" do
-    get dashboard_cash_flow_path, params: @dates, headers: { "X-Api-Key" => api_key.display_key }
+  test "requires a browser session" do
+    get dashboard_cash_flow_path, params: @dates
     assert_redirected_to new_session_path
   end
 

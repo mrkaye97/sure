@@ -10,7 +10,6 @@ class Settings::SearchNavigationTest < ActionDispatch::IntegrationTest
     assert_select "input[type=search][data-settings-search-target=input][data-hotkey='/']"
     assert_includes search_labels, I18n.t("settings.settings_nav.preferences_label")
     assert_includes search_labels, I18n.t("settings.settings_nav.bank_sync_label")
-    assert_includes search_labels, I18n.t("settings.settings_nav.api_keys_label")
   end
 
   test "search results link to the page and name its section" do
@@ -31,7 +30,6 @@ class Settings::SearchNavigationTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes search_labels, I18n.t("settings.settings_nav.preferences_label")
     assert_not_includes search_labels, I18n.t("settings.settings_nav.bank_sync_label")
-    assert_not_includes search_labels, I18n.t("settings.settings_nav.api_keys_label")
   end
 
   test "pages whose settings can be searched are handed to the controller" do

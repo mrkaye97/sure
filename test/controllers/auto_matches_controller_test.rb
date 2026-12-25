@@ -42,19 +42,6 @@ class AutoMatchesControllerTest < ActionDispatch::IntegrationTest
     assert_select row, text: /#{Regexp.escape(I18n.t("auto_matches.table.days_apart", count: 3))}/
   end
 
-  test "index excludes matches where the outflow account is private to another family member" do
-    # other_asset is owned by family_admin and not shared with family_member;
-    # depository is shared with family_member (full_control).
-    outflow_entry = create_transaction(date: Date.current, account: accounts(:other_asset), amount: 500)
-    inflow_entry = create_transaction(date: Date.current, account: accounts(:depository), amount: -500)
-    @family.auto_match_transfers!
-
-    sign_in users(:family_member)
-    get auto_matches_url
-    assert_response :success
-    assert_select "tr##{ActionView::RecordIdentifier.dom_id(outflow_entry.transaction.transfer)}", false
-  end
-
   # Regression: the bulk-select <form> used to wrap the whole table,
   # including each row's own Confirm/Reject button_to form. Nested <form>
   # elements are invalid HTML -- browsers flatten them, which merged every

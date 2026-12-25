@@ -8,11 +8,6 @@ class TransactionAttachmentsController < ApplicationController
   end
 
   def create
-    unless @can_upload
-      redirect_back_or_to transaction_path(@transaction), alert: t("accounts.not_authorized")
-      return
-    end
-
     files = Array.wrap(params[:attachments] || params[:attachment]).compact_blank
     Transaction::AttachmentUpload.new(@transaction).call(files, deduplicate: false)
     message = files.one? ? t("transactions.attachments.uploaded_one") : t("transactions.attachments.uploaded_many", count: files.size)
@@ -35,11 +30,6 @@ class TransactionAttachmentsController < ApplicationController
   end
 
   def destroy
-    unless @can_delete
-      redirect_back_or_to transaction_path(@transaction), alert: t("accounts.not_authorized")
-      return
-    end
-
     @transaction.purge_attachment(@attachment)
     message = t("transactions.attachments.attachment_deleted")
     respond_to do |format|

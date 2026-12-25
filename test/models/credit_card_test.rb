@@ -656,18 +656,6 @@ class CreditCardTest < ActiveSupport::TestCase
     end
   end
 
-  test "the statement summary hides a scheduled payment the viewer cannot reach" do
-    card = accounts(:credit_card).credit_card
-    card.update!(statement_close_day: 10, due_day: 26)
-    scheduled_payment_series(card, source: accounts(:investment), stale: 45.days.ago.to_date)
-
-    member_summary = card.statement_summary(as_of: Date.current, viewer: users(:family_member))
-    admin_summary = card.statement_summary(as_of: Date.current, viewer: users(:family_admin))
-
-    assert_nil member_summary.scheduled_payment
-    assert admin_summary.scheduled_payment.present?
-  end
-
   test "the statement summary shows the interest the open cycle has accrued so far" do
     card = statement_card(close_day: 10, due_day: 26)
     card.update!(apr: 12)

@@ -308,11 +308,11 @@ class SecurityTest < ActiveSupport::TestCase
   end
 
   test "assigning a different price provider clears the first price date and its source" do
-    security = Security.create!(ticker: "RDDT", exchange_operating_mic: "XNYS",
+    security = Security.create!(ticker: "RDDT", exchange_operating_mic: "XNYS", price_provider: "yahoo_finance",
                                 first_provider_price_on: Date.new(2024, 3, 21),
                                 first_provider_price_source: "yahoo_finance")
 
-    security.update!(price_provider: "twelve_data")
+    security.update!(price_provider: nil)
 
     assert_nil security.first_provider_price_on
     assert_nil security.first_provider_price_source

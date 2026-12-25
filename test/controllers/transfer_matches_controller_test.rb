@@ -127,21 +127,6 @@ class TransferMatchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal category, outflow_txn.category
   end
 
-  # we-promise/sure#4226: marking a synced bank outflow as a transfer to a
-  # manual account creates the deposit there, which must resolve its pledge.
-  test "matching an outflow to a new inflow on a pledged account resolves the pledge" do
-    investment = accounts(:investment)
-    pledge = open_transfer_pledge(investment, amount: 120)
-    outflow = create_transaction(amount: 120, account: accounts(:depository), name: "To brokerage")
-
-    post transaction_transfer_match_path(outflow), params: {
-      transfer_match: { method: "new", target_account_id: investment.id }
-    }
-
-    transfer = Transfer.find_by!(outflow_transaction_id: outflow.transaction.id)
-    assert_equal transfer.inflow_transaction.id, pledge.reload.matched_transaction_id
-  end
-
   test "new shows the transaction being matched with its account logo" do
     Setting.stubs(:brand_fetch_client_id).returns("test-client")
     accounts(:credit_card).update!(institution_domain: "example-card.com")
@@ -166,5 +151,4 @@ class TransferMatchesControllerTest < ActionDispatch::IntegrationTest
     assert_match %(<turbo-stream action="remove" target="#{ActionView::RecordIdentifier.dom_id(outflow.transaction, :transfer_hint)}">), response.body
     assert RejectedTransfer.exists?(inflow_transaction_id: inflow.entryable_id, outflow_transaction_id: outflow.entryable_id)
   end
-
 end

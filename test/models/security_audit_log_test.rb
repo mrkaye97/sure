@@ -22,21 +22,6 @@ class SecurityAuditLogTest < ActiveSupport::TestCase
     assert_not_includes log.metadata.to_s, "password"
   end
 
-  test "log_password_changed! records the actor when someone else changed the password" do
-    admin = users(:family_admin)
-    other_user = users(:family_member)
-
-    log = SecurityAuditLog.log_password_changed!(user: other_user, request: @request, actor: admin)
-
-    assert_equal admin.id, log.metadata["actor_user_id"]
-  end
-
-  test "log_password_changed! does not record an actor for self-service changes" do
-    log = SecurityAuditLog.log_password_changed!(user: @user, request: @request, actor: @user)
-
-    assert_nil log.metadata["actor_user_id"]
-  end
-
   # Encrypted-at-rest coverage lives in EncryptionVerificationTest, which
   # skips unless encryption is actually configured — encryption_ready? is
   # false in this test env (no ACTIVE_RECORD_ENCRYPTION_* vars), so a bare

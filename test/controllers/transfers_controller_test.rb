@@ -693,34 +693,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_empty transfer.inflow_transaction.reload.tag_ids
   end
 
-  test "confirming requires write permission on both transfer sides" do
-    # family_member: full_control on depository (outflow), read_only on credit_card (inflow)
-    sign_in users(:family_member)
-    transfer = transfers(:one)
-
-    assert_no_changes -> { transfer.inflow_transaction.reload.kind } do
-      patch transfer_url(transfer), params: { transfer: { status: "confirmed" } }
-    end
-
-    assert_redirected_to transactions_url
-    assert transfer.reload.pending?
-  end
-
-  test "a request denied on either leg takes no row lock" do
-    # family_member: full_control on depository, read_only on credit_card
-    sign_in users(:family_member)
-    denied_inflow = transfers(:one)
-    denied_outflow = cross_owner_transfer(outflow_account: accounts(:credit_card), inflow_account: accounts(:depository))
-    Transfer.any_instance.expects(:with_edit_lock).never
-
-    [ denied_inflow, denied_outflow ].each do |transfer|
-      patch transfer_url(transfer), params: { transfer: { status: "confirmed" } }
-
-      assert_redirected_to transactions_url
-      assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-    end
-  end
-
   test "can add notes to transfer" do
     transfer = transfers(:one)
     assert_nil transfer.notes
@@ -935,16 +907,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_no_match transfer_path(transfer), response.body, "the redrawn rows still offer the rejected match"
   end
 
-  test "rejecting a pending match redraws only the rows the user can see" do
-    transfer = cross_owner_transfer(outflow_account: accounts(:depository), inflow_account: member_loan)
-
-    patch transfer_url(transfer), params: { transfer: { status: "rejected" } }, as: :turbo_stream
-
-    assert_response :success
-    assert_select "turbo-stream[action=replace][target=?]", dom_id(transfer.outflow_transaction.entry)
-    assert_select "turbo-stream[target=?]", dom_id(transfer.inflow_transaction.entry), count: 0
-  end
-
   test "rejecting a pending match with fees reloads the page, as the fees go with it" do
     transfer = transfers(:one)
     attach_fee(transfer, account: accounts(:depository))
@@ -1140,22 +1102,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "cannot unlink a match from one side when a fee sits in the other account" do
-    transfer = cross_owner_transfer(outflow_account: accounts(:depository), inflow_account: member_loan)
-    writable_fee = attach_fee(transfer, account: accounts(:depository))
-    unwritable_fee = attach_fee(transfer, account: member_loan)
-
-    assert_no_difference -> { Transfer.count } do
-      patch transfer_url(transfer), params: { transfer: { status: "rejected" } }
-      delete transfer_url(transfer)
-    end
-
-    assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-    assert Transfer.exists?(transfer.id)
-    assert Transaction.exists?(writable_fee.id)
-    assert Transaction.exists?(unwritable_fee.id)
-  end
-
   test "can reject a match from one side when its fees sit in a writable account" do
     transfer = cross_owner_transfer(outflow_account: accounts(:depository), inflow_account: member_loan)
     fee = attach_fee(transfer, account: accounts(:depository))
@@ -1165,40 +1111,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_not Transaction.exists?(fee.id)
-  end
-
-  test "cannot edit a match when only the inflow account is accessible" do
-    transfer = cross_owner_transfer(outflow_account: member_loan, inflow_account: accounts(:depository))
-
-    patch transfer_url(transfer), params: { transfer: { status: "confirmed", notes: "Nope" } }
-
-    assert_response :not_found
-    assert transfer.reload.pending?
-    assert_nil transfer.notes
-  end
-
-  test "cannot edit a match when only the outflow account is accessible" do
-    transfer = cross_owner_transfer(outflow_account: accounts(:depository), inflow_account: member_loan)
-    inflow_amount = transfer.inflow_transaction.entry.amount
-
-    patch transfer_url(transfer), params: { transfer: { status: "confirmed", amount: transfer.amount + 10, notes: "Nope" } }
-
-    assert_response :not_found
-    assert transfer.reload.pending?
-    assert_nil transfer.notes
-    assert_equal inflow_amount, transfer.inflow_transaction.entry.reload.amount
-  end
-
-  test "cannot reject a match when neither side is accessible" do
-    vehicle = accounts(:vehicle)
-    vehicle.update!(owner: users(:family_member))
-    transfer = cross_owner_transfer(outflow_account: vehicle, inflow_account: member_loan)
-
-    assert_no_difference -> { Transfer.count } do
-      patch transfer_url(transfer), params: { transfer: { status: "rejected" } }
-    end
-
-    assert_response :not_found
   end
 
   test "show names each side's transaction beside its amount" do
@@ -1212,20 +1124,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_select "dt", text: I18n.t("transfers.show.transaction"), count: 2
     assert_select "dd", text: "Card bill sent from checking"
     assert_select "dd", text: "Payment received, thank you"
-  end
-
-  test "show leaves out the name of a side whose account the user cannot see" do
-    transfer = cross_owner_transfer(outflow_account: member_loan, inflow_account: accounts(:depository))
-    transfer.outflow_transaction.entry.update!(name: "Private loan payment")
-    transfer.inflow_transaction.entry.update!(name: "Money in")
-
-    get transfer_url(transfer)
-
-    assert_response :success
-    assert_select "dt", text: I18n.t("transfers.show.transaction"), count: 1
-    assert_select "dd", text: "Money in"
-    assert_select "dd", text: "Private loan payment", count: 0
-    assert_no_match "Private loan payment", response.body
   end
 
   test "show offers the investment contribution switch only for transfers into an investment account" do

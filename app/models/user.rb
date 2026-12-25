@@ -204,11 +204,6 @@ class User < ApplicationRecord
     end
   end
 
-  # Check if user has a local password set (can authenticate locally)
-  def has_local_password?
-    password_digest.present?
-  end
-
   # Deactivation
   validate :can_deactivate, if: -> { active_changed? && !active }
 
