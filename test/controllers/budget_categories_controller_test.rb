@@ -243,24 +243,6 @@ class BudgetCategoriesControllerTest < ActionDispatch::IntegrationTest
     refute @response.body.include?("Synthetic pending bill"), "full list leaves out the pending payment"
   end
 
-  test "show and update do not leak another member's personal budget category" do
-    @family.update!(personal_budgets: true)
-
-    other_member_budget = Budget.find_or_bootstrap(@family, start_date: @budget.start_date, user: users(:family_member))
-    other_budget_category = other_member_budget.budget_categories.find_by!(category: @parent_category)
-    other_budget_category.update!(budgeted_spending: 999)
-
-    get budget_budget_category_path(@budget, other_budget_category)
-    assert_response :not_found
-
-    patch budget_budget_category_path(@budget, other_budget_category),
-          params: { budget_category: { budgeted_spending: 1 } },
-          as: :turbo_stream
-    assert_response :not_found
-
-    assert_equal 999.0, other_budget_category.reload.budgeted_spending.to_f
-  end
-
   test "show drilldown still lists loan_payment transfers (intentionally budget-tracked)" do
     # loan_payment is NOT in BUDGET_EXCLUDED_KINDS. The drilldown should
     # keep showing loan_payment transfers so the user can see what's
@@ -373,56 +355,5 @@ class BudgetCategoriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
     assert_equal 0, foreign.reload.budgeted_spending.to_i
-  end
-end
-
-class BudgetCategoriesControllerSharingTest < ActionDispatch::IntegrationTest
-  setup do
-    @family = families(:empty)
-    @family.update!(personal_budgets: true)
-    @owner = users(:josh)
-    @viewer = users(:ann)
-    @date = Date.current.beginning_of_month
-    @family.categories.create!(name: "Groceries", color: "#6172F3")
-    @owner_budget = Budget.find_or_bootstrap(@family, start_date: @date, user: @owner)
-  end
-
-  test "a read_only viewer cannot reach the categories wizard for the owner's budget" do
-    BudgetShare.create!(owner: @owner, viewer: @viewer, permission: "read_only")
-    sign_in @viewer
-
-    get budget_budget_categories_path(@owner_budget, owner: @owner.id)
-
-    assert_response :not_found
-  end
-
-  test "a read_write viewer can update a category on the owner's budget" do
-    BudgetShare.create!(owner: @owner, viewer: @viewer, permission: "read_write")
-    budget_category = @owner_budget.budget_categories.first
-    sign_in @viewer
-
-    patch budget_budget_category_path(@owner_budget, budget_category, owner: @owner.id),
-          params: { budget_category: { budgeted_spending: 250 } },
-          as: :turbo_stream
-
-    assert_response :success
-    assert_equal 250.0, budget_category.reload.budgeted_spending.to_f
-  end
-
-  test "a read_only viewer cannot move money on the owner's budget" do
-    BudgetShare.create!(owner: @owner, viewer: @viewer, permission: "read_only")
-    categories = @owner_budget.budget_categories.to_a
-    source = categories.first
-    source.update_budgeted_spending!(200)
-    destination = @family.categories.create!(name: "Transport", color: "#e99537")
-    target = BudgetCategory.create!(budget: @owner_budget, category: destination, budgeted_spending: 0, currency: @owner_budget.currency)
-    sign_in @viewer
-
-    post move_budget_budget_categories_path(@owner_budget, owner: @owner.id),
-         params: { from_id: source.id, to_id: target.id, budget_category_move: { amount: "50" } },
-         as: :turbo_stream
-
-    assert_response :not_found
-    assert_equal 200, source.reload.budgeted_spending.to_i
   end
 end

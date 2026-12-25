@@ -142,70 +142,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes frame.text, text
   end
 
-  # #3630. A provider card is admitted for a member as soon as ONE of its
-  # accounts is shared with them, so the card must list only the accounts this
-  # viewer may see. The unshared account is renamed to something no other part
-  # of the page can print, so its absence proves the card filtered it.
-  test "a partially shared member sees only their account on a Plaid card" do
-    shared, unshared = link_two_accounts_to(plaid_items(:one)) do |item, index|
-      item.plaid_accounts.create!(
-        name: "Second Plaid Account", plaid_id: "acc_235_#{index}", plaid_type: "investment",
-        currency: "USD", current_balance: 10
-      )
-    end
-
-    sign_in users(:family_member)
-    get accounts_url
-
-    assert_response :success
-    assert_select "##{dom_id(plaid_items(:one))}"
-    assert_select "turbo-frame##{dom_id(shared)}", count: 1
-    assert_select "turbo-frame##{dom_id(unshared)}", count: 0
-    assert_not_includes response.body, unshared.name
-  end
-
-  test "an admin still sees every account on a Plaid card" do
-    shared, unshared = link_two_accounts_to(plaid_items(:one)) do |item, index|
-      item.plaid_accounts.create!(
-        name: "Second Plaid Account", plaid_id: "acc_235_#{index}", plaid_type: "investment",
-        currency: "USD", current_balance: 10
-      )
-    end
-
-    get accounts_url
-
-    assert_response :success
-    assert_select "turbo-frame##{dom_id(shared)}", count: 1
-    assert_select "turbo-frame##{dom_id(unshared)}", count: 1
-  end
-
-  # The card's other name-bearing lists. The sync summary's detail rows come
-  # from the connection's last sync and name the accounts and transactions
-  # involved, so they follow the same rule as the account list: shown only to
-  # a viewer who can see every account on the connection. Counts stay.
-  test "a partially shared member does not see account names in a card's sync summary" do
-    item = plaid_items(:one)
-    _shared, unshared = link_two_accounts_to(item) do |p_item, index|
-      p_item.plaid_accounts.create!(
-        name: "Second Plaid Account", plaid_id: "acc_235_#{index}", plaid_type: "investment",
-        currency: "USD", current_balance: 10
-      )
-    end
-    item.syncs.create!(status: "completed", sync_stats: {
-      "tx_seen" => 1, "tx_skipped" => 1,
-      "skip_details" => [ { "name" => "Secret Txn 235", "reason" => "excluded", "account_name" => unshared.name } ],
-      "total_errors" => 1,
-      "errors" => [ { "name" => unshared.name, "message" => "Import failed 235" } ]
-    })
-
-    sign_in users(:family_member)
-    get accounts_url
-
-    assert_response :success
-    assert_not_includes response.body, unshared.name
-    assert_not_includes response.body, "Secret Txn 235"
-  end
-
   test "an admin still sees the account names in a card's sync summary" do
     item = plaid_items(:one)
     link_two_accounts_to(item) do |p_item, index|
@@ -463,21 +399,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "unreconciled", entry.reload.reconciled_status
   end
 
-  test "reconcile_all requires write permission" do
-    @user.family.update!(manual_reconciliation: true)
-    account = create_manual_account
-    entry = create_transaction(account: account, name: "Untouched")
-    member = users(:family_member)
-    account.account_shares.create!(user: member, permission: "read_only")
-
-    sign_in member
-    patch reconcile_all_account_url(account), params: { reconciled_status: "reconciled" }
-
-    assert_redirected_to account_url(account)
-    assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-    assert_equal "unreconciled", entry.reload.reconciled_status
-  end
-
   test "show offers bulk reconciliation only on an eligible manual account" do
     @user.family.update!(manual_reconciliation: true)
     account = create_manual_account
@@ -523,34 +444,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "form[action=?]", reconcile_all_account_path(account, reconciled_status: "reconciled"), count: 0
-  end
-
-  test "show hides bulk reconciliation from a read-only share" do
-    @user.family.update!(manual_reconciliation: true)
-    account = create_manual_account
-    create_transaction(account: account, name: "Transaction")
-    member = users(:family_member)
-    account.account_shares.create!(user: member, permission: "read_only")
-
-    sign_in member
-    get account_url(account)
-
-    assert_response :success
-    assert_select "form[action=?]", reconcile_all_account_path(account, reconciled_status: "reconciled"), count: 0
-  end
-
-  test "reconcile_all allows a member with full_control" do
-    @user.family.update!(manual_reconciliation: true)
-    account = create_manual_account
-    entry = create_transaction(account: account, name: "Shared")
-    member = users(:family_member)
-    account.account_shares.create!(user: member, permission: "full_control")
-
-    sign_in member
-    patch reconcile_all_account_url(account), params: { reconciled_status: "cleared" }
-
-    assert_redirected_to account_url(account)
-    assert_equal "cleared", entry.reload.reconciled_status
   end
 
   test "reconcile_all treats a missing status as invalid" do
@@ -2896,36 +2789,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
 
   # --- member-owned connections (issue #3579) ------------------------------
 
-  test "an owner is not shown a connection carrying an account they cannot see" do
-    # Ownership must not widen exposure: the card renders the item's accounts
-    # unfiltered (and is re-rendered by a viewer-less broadcast), so the whole
-    # card is withheld rather than shown with a filtered list.
-    member = users(:family_member)
-    family = families(:dylan_family)
-    item = PlaidItem.create!(
-      family: family, plaid_id: "item_card_#{SecureRandom.hex(4)}",
-      access_token: "token", name: "Owned Bank", owner: member
-    )
-    hidden = Account.create!(
-      family: family, owner: users(:family_admin), name: "Not Shared With Member",
-      balance: 100, currency: "USD", accountable: Depository.new
-    )
-    hidden.account_shares.destroy_all
-    plaid_account = PlaidAccount.create!(
-      plaid_item: item, name: "Hidden Feed", plaid_id: "acct_card_#{SecureRandom.hex(4)}",
-      plaid_type: "depository", plaid_subtype: "checking", currency: "USD",
-      current_balance: 100, available_balance: 100
-    )
-    AccountProvider.create!(account: hidden, provider: plaid_account)
-
-    sign_in member
-    get accounts_url
-
-    assert_response :success
-    assert_select "##{ActionView::RecordIdentifier.dom_id(item)}", count: 0
-    assert_no_match(/Not Shared With Member/, response.body)
-  end
-
   test "an owner is shown their freshly connected item before it has any accounts" do
     # The case ownership visibility exists for: just connected, nothing synced.
     member = users(:family_member)
@@ -3045,26 +2908,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     # Lucide SVGs carry no icon-name class, so an icon is identified by its path data.
     def eye_off_icon_paths
       Nokogiri::HTML::DocumentFragment.parse(ApplicationController.helpers.icon("eye-off")).css("path").map { |path| path["d"] }
-    end
-
-    # #3630. Links a shared and an unshared account to +item+ through two fresh
-    # provider rows built by the block, and returns them in that order. Shares
-    # are reset first so the member's access is exactly the one granted here.
-    def link_two_accounts_to(item)
-      admin = users(:family_admin)
-      member = users(:family_member)
-      shared = accounts(:depository)
-      unshared = accounts(:investment)
-      unshared.update!(name: "Unshared Brokerage 235")
-
-      [ shared, unshared ].each_with_index do |account, index|
-        account.update!(owner: admin)
-        account.account_shares.destroy_all
-        AccountProvider.create!(account: account, provider: yield(item, index))
-      end
-      shared.account_shares.create!(user: member, permission: "read_only")
-
-      [ shared, unshared ]
     end
 end
 

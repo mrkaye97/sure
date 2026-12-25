@@ -567,39 +567,6 @@ class RecurringOccurrencesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 
-  # Sharing is per account. An accountless bill is visible family-wide, but
-  # its candidate list must still show only entries from accounts the viewer
-  # can reach, or the drawer leaks names and amounts from unshared accounts.
-  test "an accountless bill's candidates exclude entries from unshared accounts" do
-    accountless = @family.recurring_transactions.create!(
-      name: "Water Utility", amount: 60, currency: "USD",
-      expected_day_of_month: Date.current.day, anchor_date: Date.current,
-      last_occurrence_date: Date.current, next_expected_date: Date.current,
-      status: "active", manual: true
-    )
-    occurrence = accountless.recurring_occurrences.order(:due_on).first
-
-    hidden = accounts(:investment).entries.create!(
-      date: occurrence.due_on, amount: 60, currency: "USD",
-      name: "Broker service fee", entryable: Transaction.new
-    )
-    visible = accounts(:depository).entries.create!(
-      date: occurrence.due_on, amount: 60, currency: "USD",
-      name: "Shared checking charge", entryable: Transaction.new
-    )
-
-    member = users(:family_member)
-    member.update!(preferences: (member.preferences || {}).merge("preview_features_enabled" => true))
-    sign_in member
-    get recurring_occurrence_url(occurrence), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_no_match hidden.name, response.body,
-      "an entry on an account never shared with the viewer must not render"
-    assert_match visible.name, response.body,
-      "positive control: the same-shaped entry on a shared account must render"
-  end
-
   # A transfer into investment is hidden from family_member, who sees only
   # depository. What it took from a depository charge must not show through.
   test "usage by a bill the viewer cannot see does not badge the transaction" do

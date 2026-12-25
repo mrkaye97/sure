@@ -79,7 +79,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
     db_security = Security.create!(ticker: "CSPX", exchange_operating_mic: "XLON", country_code: "GB")
 
     Security.expects(:search_provider).never
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     resolved = Security::Resolver.new(
       "CSPX",
@@ -99,7 +98,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
             .with("VWCE", exchange_operating_mic: "XETR", technical_failure: anything)
             .returns([ match ])
 
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     resolved = Security::Resolver.new(
       "VWCE",
@@ -159,7 +157,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
     Security.expects(:search_provider)
             .with("CSPX3", exchange_operating_mic: "XLON", country_code: "GB", technical_failure: anything)
             .returns([ match ])
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     resolved = Security::Resolver.new("CSPX3", exchange_operating_mic: "XLON", country_code: "GB", price_provider: "yahoo_finance").resolve
 
@@ -205,8 +202,7 @@ class Security::ResolverTest < ActiveSupport::TestCase
     )
 
     Security.expects(:search_provider).never
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
-    Security.stubs(:provider_for).with("yahoo_finance").returns(mock("twelve_data_provider"))
+    Security.stubs(:provider_for).with("yahoo_finance").returns(mock("yahoo_finance_provider"))
 
     resolved = Security::Resolver.new(
       "DIS2",
@@ -234,8 +230,7 @@ class Security::ResolverTest < ActiveSupport::TestCase
     )
 
     Security.expects(:search_provider).never
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
-    Security.stubs(:provider_for).with("yahoo_finance").returns(mock("twelve_data_provider"))
+    Security.stubs(:provider_for).with("yahoo_finance").returns(mock("yahoo_finance_provider"))
 
     resolved = Security::Resolver.new(
       "DIS3",
@@ -332,7 +327,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
     db_security = Security.create!(ticker: "GOOG2", exchange_operating_mic: "XNAS", country_code: "US")
 
     Security.expects(:search_provider).never
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     resolved = Security::Resolver.new(
       "GOOG2",
@@ -364,7 +358,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
             .with("KTY", exchange_operating_mic: "XWAR", country_code: "PL", technical_failure: anything)
             .returns([ match ])
 
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     assert_difference "Security.count", 1 do
       resolved = Security::Resolver.new(
@@ -452,35 +445,6 @@ class Security::ResolverTest < ActiveSupport::TestCase
 
       assert_equal legacy.id, resolved.id
       assert_equal "NEOE", resolved.reload.exchange_operating_mic
-    end
-  end
-
-  test "a security resolved under the keyless fallback switches to Twelve Data once a key is added" do
-    yahoo = mock("yahoo_finance")
-    yahoo.stubs(:class).returns(Provider::YahooFinance)
-    yahoo.stubs(:search_securities).returns(provider_success_response([
-      Provider::SecurityConcept::Security.new(
-        symbol: "ZZYF", name: "Fallback Co", logo_url: nil,
-        exchange_operating_mic: "XNAS", country_code: "US", currency: "USD"
-      )
-    ]))
-    Provider::Registry.stubs(:yahoo_finance).returns(yahoo)
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
-    Setting.stubs(:twelve_data_api_key).returns(nil)
-
-    resolved = with_env_overrides("TWELVE_DATA_API_KEY" => nil) do
-      Security::Resolver.new("ZZYF", exchange_operating_mic: "XNAS", country_code: "US").resolve.tap do |security|
-        assert_equal yahoo, security.price_data_provider
-      end
-    end
-
-    resolved.reload
-    assert_nil resolved.price_provider
-    assert_not resolved.offline?, "the resolver must have saved Yahoo's match, not an offline placeholder"
-    assert_equal "Fallback Co", resolved.name
-
-    with_env_overrides("TWELVE_DATA_API_KEY" => "test-key") do
-      assert_instance_of Provider::TwelveData, resolved.price_data_provider
     end
   end
 

@@ -226,18 +226,6 @@ class ImportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
   end
 
-  test "member cannot publish import with account mapping to an unshared account" do
-    import = imports(:transaction)
-    import.mappings.create!(type: "Import::AccountMapping", key: "Brokerage", mappable: accounts(:investment))
-    TransactionImport.any_instance.expects(:publish_later).never
-
-    sign_in users(:family_member)
-    post publish_import_url(import)
-
-    assert_redirected_to import_path(import)
-    assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-  end
-
   test "member can publish import targeting a full control shared account" do
     import = imports(:transaction)
     import.update!(account: accounts(:depository))

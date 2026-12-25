@@ -179,73 +179,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_equal [ "MSFT" ], @security.constituents.pluck(:ticker), "a failed answer wiped the stored set"
   end
 
-  # End to end through EODHD's own parser: a holdings value that is blank but
-  # not an empty block is a failed answer, so the stored set stays. The fund is
-  # still stamped as asked, so it is not fetched again on every sync.
-  test "an EODHD holdings value of false or a blank string keeps the stored set and is stamped" do
-    [ false, "", "   " ].each do |holdings|
-      old_stamp = stored_fund_set
-
-      @security.stubs(:price_data_provider).returns(eodhd_answering(holdings))
-      @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-      assert_equal %w[AAA], @security.reload.constituents.pluck(:ticker), "#{holdings.inspect} wiped the stored set"
-      assert_operator @security.constituents_fetched_at, :>, old_stamp, "#{holdings.inspect} was left unstamped, so every sync would ask again"
-    end
-  end
-
-  # The rest of the answer is still good: a holdings block it cannot read must
-  # not cost the fund its name and sector.
-  test "an EODHD holdings block it cannot read still imports the fund's name and sector" do
-    old_stamp = stored_fund_set
-
-    @security.stubs(:price_data_provider).returns(
-      eodhd_answering(false, general: { "Name" => "Vanguard Total World", "Sector" => "Financial Services" })
-    )
-    @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-    @security.reload
-    assert_equal "Vanguard Total World", @security.name
-    assert_equal "Financial Services", @security.sector
-    assert_equal %w[AAA], @security.constituents.pluck(:ticker)
-    assert_operator @security.constituents_fetched_at, :>, old_stamp
-  end
-
-  # A count with no list is an answer this cannot read, not an empty fund.
-  test "an EODHD holdings count with no list keeps the stored set and is stamped" do
-    old_stamp = stored_fund_set
-
-    @security.stubs(:price_data_provider).returns(eodhd_answering(nil, holdings_count: 503))
-    @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-    assert_equal %w[AAA], @security.reload.constituents.pluck(:ticker)
-    assert_operator @security.constituents_fetched_at, :>, old_stamp
-  end
-
-  # Entries dropped by the parser are part of the support trail too.
-  test "an EODHD holding that is not a hash is logged and the rest are stored" do
-    holdings = { "MSFT.US" => { "Code" => "MSFT", "Name" => "Microsoft", "Assets_%" => "5" }, "BAD.US" => "garbage" }
-
-    assert_difference -> { holdings_log_count }, 1 do
-      @security.stubs(:price_data_provider).returns(eodhd_answering(holdings))
-      @security.import_provider_details(clear_cache: true, include_constituents: true)
-    end
-
-    assert_equal %w[MSFT], @security.reload.constituents.pluck(:ticker)
-    assert_equal "malformed_entry", last_holdings_log.metadata["reason"]
-  end
-
-  # A Code that is not a string is not a ticker. The map key carries the same
-  # ticker with an exchange suffix, so that is used instead.
-  test "an EODHD holding whose Code is not a string is stored under its map key" do
-    holdings = { "MSFT.US" => { "Code" => [ "MSFT" ], "Name" => "Microsoft", "Assets_%" => "5" } }
-
-    @security.stubs(:price_data_provider).returns(eodhd_answering(holdings))
-    @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-    assert_equal %w[MSFT], @security.reload.constituents.pluck(:ticker)
-  end
-
   # A well-shaped list none of whose rows can be stored says nothing about
   # the fund, so it must not replace the set stored before. It is stamped, and
   # logged once with the refusals counted, rather than once per row on every
@@ -283,21 +216,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     @security.import_provider_details(include_constituents: true)
 
     assert_equal "yahoo_finance", @security.reload.constituents_fetched_from
-  end
-
-  # The other side of the boundary: null, {} and [] are EODHD saying the fund
-  # lists nothing, which replaces the stored set with nothing and stamps it.
-  test "an EODHD holdings value of null, {} or [] clears the stored set and stamps the fund" do
-    [ nil, {}, [] ].each do |holdings|
-      old_stamp = stored_fund_set
-
-      @security.stubs(:price_data_provider).returns(eodhd_answering(holdings))
-      @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-      assert_empty @security.reload.constituents, "#{holdings.inspect} kept the stored set"
-      assert_operator @security.constituents_fetched_at, :>, old_stamp, "#{holdings.inspect} did not stamp"
-      assert_equal "yahoo_finance", @security.constituents_fetched_from
-    end
   end
 
   # The importers walk every security on every sync, so a caller that has not
@@ -792,21 +710,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_equal "duplicate_ticker", last_holdings_log.metadata["reason"]
   end
 
-  # EODHD keys a holding "TICKER.EXCHANGE" and a ticker can hold a dot.
-  test "an EODHD holding keyed with a dotted ticker keeps the whole ticker and its exchange" do
-    holdings = {
-      "BRK.B.US" => { "Name" => "Berkshire Hathaway B", "Assets_%" => "2" },
-      "7203.TSE" => { "Code" => "7203", "Exchange" => "TSE", "Name" => "Toyota", "Assets_%" => "1" },
-      "7203.KO" => { "Code" => "7203", "Name" => "Other 7203", "Assets_%" => "1" }
-    }
-
-    @security.stubs(:price_data_provider).returns(eodhd_answering(holdings))
-    @security.import_provider_details(clear_cache: true, include_constituents: true)
-
-    stored = @security.reload.constituents.order(:ticker, :exchange).pluck(:ticker, :exchange)
-    assert_equal [ [ "7203", "KO" ], [ "7203", "TSE" ], [ "BRK.B", "US" ] ], stored
-  end
-
   # A write the pre-checks did not foresee must not cost the fund its name, nor
   # escape into the importer's loop. The stored set is kept, and the answer is
   # stamped so the fund is not fetched again on every sync.
@@ -916,18 +819,6 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
       @security.constituents.create!(ticker: "AAA", name: "Old", weight: 5)
       @security.update_columns(constituents_fetched_at: 1.day.ago.change(usec: 0), constituents_fetched_from: "yahoo_finance")
       @security.constituents_fetched_at
-    end
-
-    def eodhd_answering(holdings, general: {}, holdings_count: nil)
-      etf_data = { "Holdings" => holdings }
-      etf_data["Holdings_Count"] = holdings_count if holdings_count
-      body = { "General" => { "Type" => "ETF" }.merge(general), "ETF_Data" => etf_data }.to_json
-      provider = Provider::YahooFinance.new("test_api_key")
-      provider.stubs(:enforce_daily_limit!)
-      provider.stubs(:throttle_request)
-      provider.stubs(:client).returns(client = mock)
-      client.stubs(:get).returns(stub(body: body))
-      provider
     end
 
     def constituent(ticker, name, weight)

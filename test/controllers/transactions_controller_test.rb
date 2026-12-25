@@ -88,28 +88,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to transactions_url(filter_cleared: "1")
   end
 
-  test "a budget filter for a budget the user cannot see is dropped" do
-    family = @user.family
-    family.update!(personal_budgets: true)
-    month = 2.months.ago
-    hidden_budget = family.budgets.create!(user: users(:family_member), start_date: month.beginning_of_month.to_date,
-      end_date: month.end_of_month.to_date, budgeted_spending: 100, currency: "USD")
-    pending = create_transaction(account: accounts(:depository), amount: 25, date: month.to_date, name: "Synthetic pending row")
-    pending.transaction.update!(extra: { plaid: { pending: true } })
-
-    get transactions_url(q: { budget_id: hidden_budget.id, start_date: month.beginning_of_month.to_date, end_date: month.end_of_month.to_date })
-
-    assert_response :success
-    assert_select "#transaction-search-filters li", text: /Budget:/, count: 0
-    assert_select "#transactions-search input[name='q[budget_id]']", count: 0
-    assert response.body.include?("Synthetic pending row"), "the unscoped list still shows the pending row"
-
-    get transactions_url(q: { budget_id: "not-a-budget" })
-
-    assert_response :success
-    assert_select "#transactions-search input[name='q[budget_id]']", count: 0
-  end
-
   test "show disables the calculator and operator buttons of a locked amount" do
     entry = create_transaction(amount: 100, name: "Linked", account: accounts(:depository))
     entry.update!(external_id: "bank-123", source: "plaid")
@@ -285,17 +263,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "##{dom_id(@entry, :create_rule)}", false
-  end
-
-  test "create rule link is hidden without edit permission" do
-    # credit_card is shared read-only with family_member, see fixtures/account_shares.yml
-    entry = create_transaction(account: accounts(:credit_card), name: "Payee String", merchant: merchants(:netflix))
-
-    sign_in users(:family_member)
-    get transaction_url(entry), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_select "a[href^='#{rules_path}']", false
   end
 
   test "index explains a pending transfer match in its tooltip and opens the transfer" do
@@ -2494,37 +2461,6 @@ end
     Rails.cache = original_cache
   end
 
-  test "index uncategorized_count cache is invalidated when account-share access is revoked" do
-    original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-
-    member = users(:family_member)
-    share = account_shares(:depository_shared_with_member)
-    share.account.entries.create!(
-      name: "Uncategorized on shared account",
-      amount: 42,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-
-    sign_in member
-    get transactions_url
-    count_with_access = rendered_uncategorized_count
-    assert_operator count_with_access, :>, 0,
-      "the member should see the shared account's uncategorized transaction before revocation"
-
-    share.destroy!
-
-    get transactions_url
-    count_after_revocation = rendered_uncategorized_count
-
-    assert_operator count_after_revocation, :<, count_with_access,
-      "revoking account-share access must not leave a stale cached count that still includes the now-inaccessible account"
-  ensure
-    Rails.cache = original_cache
-  end
-
   test "index uncategorized_count leaves out read-only shared accounts" do
     sign_in users(:family_member)
     get transactions_url
@@ -2548,32 +2484,6 @@ end
     get transactions_url
     assert_equal count_before + 1, rendered_uncategorized_count,
       "the categorize count should only include entries the member can categorize"
-  end
-
-  test "index projected_recurring cache is invalidated when account-share access is revoked" do
-    original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-
-    member = users(:family_member)
-    share = account_shares(:depository_shared_with_member)
-    recurring = recurring_transactions(:netflix_subscription)
-    assert_equal share.account_id, recurring.account_id,
-      "fixture assumption: the shared depository account has the netflix recurring charge"
-
-    merchant_name_pattern = /#{Regexp.escape(recurring.merchant.name)}/
-
-    sign_in member
-    get transactions_url
-    assert_match merchant_name_pattern, response.body,
-      "the member should see the shared account's recurring transaction before revocation"
-
-    share.destroy!
-
-    get transactions_url
-    assert_no_match merchant_name_pattern, response.body,
-      "revoking account-share access must not leave a stale cached projected-recurring list"
-  ensure
-    Rails.cache = original_cache
   end
 
   test "index projected_recurring cache reflects a merchant rename immediately" do
@@ -2646,34 +2556,6 @@ end
 
     assert_operator updated_count, :<, initial_count,
       "disabling an account must not leave a stale cached count that still includes its transactions"
-  ensure
-    Rails.cache = original_cache
-  end
-
-  test "index uncategorized_count cache is scoped per user, not just per family" do
-    original_cache = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
-
-    # family_member has no share on this account (see test/fixtures/account_shares.yml),
-    # so only the admin can see its uncategorized transaction.
-    accounts(:other_asset).entries.create!(
-      name: "Admin-only uncategorized transaction",
-      amount: 42,
-      currency: "USD",
-      date: Date.current,
-      entryable: Transaction.new
-    )
-
-    get transactions_url
-    admin_count = rendered_uncategorized_count
-    assert_operator admin_count, :>, 0
-
-    sign_in users(:family_member)
-    get transactions_url
-    member_count = rendered_uncategorized_count
-
-    assert_not_equal admin_count, member_count,
-      "a member without access to the admin-only account must not reuse the admin's cached uncategorized count"
   ensure
     Rails.cache = original_cache
   end

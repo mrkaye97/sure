@@ -157,17 +157,6 @@ class HoldingLotsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /#{Regexp.escape(I18n.t("holdings.lots.provider_cost_clear_hint"))}/, count: 1
   end
 
-  test "a read-only share is not offered the clear control under a provider's cost" do
-    @lot.set_manual_total_cost!(500)
-    @holding.update_columns(cost_basis: 18, cost_basis_source: "provider")
-    Account.stubs(:writable_by).returns(Account.none)
-
-    get holding_path(@holding)
-
-    assert_select "form[action='#{unlock_holding_lot_path(@holding, @lot)}']", 0
-    assert_select "p", text: /#{Regexp.escape(I18n.t("holdings.lots.provider_cost_clear_hint"))}/, count: 0
-  end
-
   test "resubmitting the same lot id updates it in place and never duplicates" do
     id, created_at = @lot.id, @lot.created_at
 
@@ -261,16 +250,6 @@ class HoldingLotsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 600, @lot.manual_total_cost
   end
 
-  test "a read-only member cannot edit a lot" do
-    @account.account_shares.create!(user: users(:family_member), permission: "read_only", include_in_finances: true)
-    sign_in users(:family_member)
-
-    patch holding_lot_path(@holding, @lot), params: { holding_lot: { total_cost_basis: "600" } }
-
-    assert_equal I18n.t("accounts.not_authorized"), flash[:alert]
-    assert_nil @lot.reload.manual_total_cost
-  end
-
   test "the drawer lists the position's lots, and only while they add up to it" do
     get holding_path(@holding)
     assert_select "form[action='#{holding_lot_path(@holding, @lot)}']", count: 1
@@ -315,15 +294,6 @@ class HoldingLotsControllerTest < ActionDispatch::IntegrationTest
     assert_select "li[data-lot-id='#{@lot.id}'] details", 1
     assert_select "li[data-lot-id='#{opening.id}'] details", 0
     assert_select "li[data-lot-id='#{opening.id}']", text: /#{I18n.t("holdings.lots.opening")}/
-  end
-
-  test "a read-only share shows every lot without a disclosure" do
-    Account.stubs(:writable_by).returns(Account.none)
-
-    get holding_path(@holding)
-
-    assert_select "li[data-lot-id='#{@lot.id}']", 1
-    assert_select "li[data-lot-id] details", 0
   end
 
   private

@@ -16,8 +16,6 @@ class InvestmentFlowStatementTest < ActiveSupport::TestCase
   test "period totals aggregate contributions and withdrawals in one query" do
     period = Period.custom(start_date: Date.current.beginning_of_month, end_date: Date.current.end_of_month)
 
-    @account.share_with!(users(:new_email), permission: "read_only", include_in_finances: true)
-    @account.share_with!(users(:intro_user), permission: "read_only", include_in_finances: true)
 
     create_flow(label: "Contribution", amount: -125, date: period.start_date)
     create_flow(label: "Contribution", amount: 25, date: period.start_date + 1.day)

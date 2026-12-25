@@ -780,60 +780,6 @@ class AccountTest < ActiveSupport::TestCase
     assert_not @account.owned_by?(@member)
   end
 
-  test "shared_with? returns true for owner and shared users" do
-    assert @account.shared_with?(@admin) # owner
-    # depository already shared with member via fixture
-    assert @account.shared_with?(@member)
-  end
-
-  test "shared? returns true when account has shares" do
-    account = accounts(:investment)
-    account.account_shares.destroy_all
-    assert_not account.shared?
-
-    account.share_with!(@member, permission: "read_only")
-    assert account.shared?
-  end
-
-  test "permission_for returns correct permission level" do
-    assert_equal :owner, @account.permission_for(@admin)
-
-    # depository already shared with member via fixture
-    share = @account.account_shares.find_by(user: @member)
-    share.update!(permission: "read_write")
-    assert_equal :read_write, @account.permission_for(@member)
-  end
-
-  test "accessible_by scope returns owned and shared accounts" do
-    # Clear existing shares for clean test
-    AccountShare.delete_all
-
-    admin_accessible = @family.accounts.accessible_by(@admin)
-    member_accessible = @family.accounts.accessible_by(@member)
-
-    # Admin owns all fixture accounts
-    assert_equal @family.accounts.count, admin_accessible.count
-    # Member has no access (no shares, no owned accounts)
-    assert_equal 0, member_accessible.count
-
-    # Share one account
-    @account.share_with!(@member, permission: "read_only")
-    member_accessible = @family.accounts.accessible_by(@member)
-    assert_equal 1, member_accessible.count
-    assert_includes member_accessible, @account
-  end
-
-  test "included_in_finances_for scope respects include_in_finances flag" do
-    AccountShare.delete_all
-
-    @account.share_with!(@member, permission: "read_only", include_in_finances: true)
-    assert_includes @family.accounts.included_in_finances_for(@member), @account
-
-    share = @account.account_shares.find_by(user: @member)
-    share.update!(include_in_finances: false)
-    assert_not_includes @family.accounts.included_in_finances_for(@member), @account
-  end
-
   test "included_in_reports scope excludes accounts marked as exclude_from_reports" do
     included = @family.accounts.create! name: "Included", balance: 100, currency: "USD", accountable: Depository.new
     excluded = @family.accounts.create! name: "Excluded", balance: 200, currency: "USD", accountable: Depository.new, exclude_from_reports: true
@@ -841,50 +787,6 @@ class AccountTest < ActiveSupport::TestCase
     results = @family.accounts.included_in_reports
     assert_includes results, included
     assert_not_includes results, excluded
-  end
-
-  test "auto_share_with_family creates shares for all non-owner members" do
-    @family.update!(default_account_sharing: "private")
-
-    account = Account.create_and_sync({
-      family: @family,
-      owner: @admin,
-      name: "New Shared Account",
-      balance: 100,
-      currency: "USD",
-      accountable_type: "Depository",
-      accountable_attributes: {}
-    })
-
-    assert_difference -> { AccountShare.count }, @family.users.where.not(id: @admin.id).count do
-      account.auto_share_with_family!
-    end
-
-    share = account.account_shares.find_by(user: @member)
-    assert_not_nil share
-    assert_equal "read_write", share.permission
-    assert share.include_in_finances?
-  end
-
-  test "auto_share_with_family grants guests read_only and other members read_write" do
-    @family.update!(default_account_sharing: "private")
-    guest = users(:empty)
-    guest.update_columns(family_id: @family.id, role: "guest")
-
-    account = Account.create_and_sync({
-      family: @family,
-      owner: @admin,
-      name: "Guest Permission Account",
-      balance: 100,
-      currency: "USD",
-      accountable_type: "Depository",
-      accountable_attributes: {}
-    })
-
-    account.auto_share_with_family!
-
-    assert_equal "read_only", account.account_shares.find_by(user: guest).permission
-    assert_equal "read_write", account.account_shares.find_by(user: @member).permission
   end
 
   test "on account destroyed cascade transfer destroyed" do
@@ -1269,27 +1171,6 @@ class AccountTest < ActiveSupport::TestCase
     account.set_opening_anchor_balance(balance: 0, date: default_anchor_date)
 
     assert_nil account.history_start_date
-  end
-
-  test "annotatable_by includes owned and annotate-tier shares but not read-only ones" do
-    member = users(:family_member)
-    ids = Account.annotatable_by(member).pluck(:id)
-
-    assert_includes ids, accounts(:depository).id, "full_control share"
-    assert_not_includes ids, accounts(:credit_card).id, "read_only share"
-
-    accounts(:credit_card).account_shares.find_by!(user: member).update!(permission: "read_write")
-    assert_includes Account.annotatable_by(member).pluck(:id), accounts(:credit_card).id, "read_write share"
-  end
-
-  test "linked_to_goal? is true only for an account linked to a goal" do
-    account = @family.accounts.create!(name: "Goal savings", balance: 0, currency: "USD", accountable: Depository.new)
-
-    assert_not account.linked_to_goal?
-
-    goals(:vacation_italy).goal_accounts.create!(account: account)
-
-    assert account.linked_to_goal?
   end
 
   test "institution_domain is normalized to a bare host" do

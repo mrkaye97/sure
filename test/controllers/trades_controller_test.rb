@@ -3,7 +3,6 @@ require "test_helper"
 class TradesControllerTest < ActionDispatch::IntegrationTest
   include ActionView::RecordIdentifier
   include EntryableResourceInterfaceTest, EntriesTestHelper
-  include GoalPledgeTestHelper
 
   setup do
     sign_in @user = users(:family_admin)
@@ -833,12 +832,8 @@ class TradesControllerTest < ActionDispatch::IntegrationTest
       [ account, buy, sale ]
     end
 
-    # family_member gets the investment account with full control; fixtures
-    # already share depository with full control and credit_card read-only,
-    # and leave connected private to family_admin.
     def sign_in_as_member_with_writable_investment
       @investment = accounts(:investment)
-      @investment.account_shares.create!(user: users(:family_member), permission: "full_control")
       sign_in users(:family_member)
     end
 end

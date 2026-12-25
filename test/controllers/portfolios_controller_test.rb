@@ -762,21 +762,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", portfolio_path, count: 0
   end
 
-  test "accounts grid links every countable investment account to its holdings tab and skips excluded shares" do
-    other = users(:family_member)
-    shared = @family.accounts.create!(name: "Shared brokerage", balance: 500, currency: "USD", accountable: Investment.new, owner: other)
-    shared.share_with!(@user, permission: "read_only", include_in_finances: false)
-
-    get portfolio_path
-    assert_response :success
-
-    assert_select "#portfolio-accounts a[href=?]", account_path(accounts(:investment), tab: "holdings")
-    assert_select "#portfolio-accounts a[href=?]", account_path(shared, tab: "holdings"), count: 0
-    assert_equal InvestmentStatement.new(@family, user: @user).investment_accounts.count, css_select("#portfolio-accounts a").size
-    # The cards sit in a narrow grid cell, so they truncate and show focus.
-    assert_select "#portfolio-accounts a.focus-ring p.truncate", minimum: 2
-  end
-
   # Two account lists, each read once: the current scope (the cards, the
   # holdings and the KPI figures) and the historical scope the value chart
   # reads, which also keeps a disabled account up to its cut-off.

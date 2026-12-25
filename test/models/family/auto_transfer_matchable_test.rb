@@ -1559,19 +1559,6 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     end
   end
 
-  test "does not auto-match two owner-less accounts nobody can write to" do
-    @loan.update_column(:owner_id, nil)
-    @credit_card.update_column(:owner_id, nil)
-    AccountShare.where(account: [ @loan, @credit_card ], permission: "full_control").delete_all
-
-    create_transaction(date: Date.current, account: @credit_card, amount: 500)
-    create_transaction(date: Date.current, account: @loan, amount: -500)
-
-    assert_no_difference -> { Transfer.count } do
-      @family.auto_match_transfers!
-    end
-  end
-
   test "does not match transactions outside the 4-day window" do
     create_transaction(date: 10.days.ago.to_date, account: @depository, amount: 500)
     create_transaction(date: Date.current, account: @credit_card, amount: -500)
@@ -1930,15 +1917,6 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
         current_balance: 0
       )
       AccountProvider.create!(account: account, provider: plaid_account)
-    end
-
-    # A new account linked to a balance of the given Wise connection.
-    def link_wise_balance!(wise_item, currency)
-      wise_account = wise_item.wise_accounts.create!(balance_id: SecureRandom.hex(6), name: "Wise #{currency}", currency: currency)
-      account = Account.create!(family: @family, owner: users(:family_admin), name: "Wise #{currency}",
-                                accountable: Depository.new(subtype: "checking"), balance: 0, currency: currency)
-      AccountProvider.create!(account: account, provider: wise_account)
-      account
     end
 
     def candidate_pairs

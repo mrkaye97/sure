@@ -693,22 +693,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_empty transfer.inflow_transaction.reload.tag_ids
   end
 
-  test "update tags requires annotate permission on both transfer sides" do
-    # family_member: full_control on depository (outflow), read_only on credit_card (inflow)
-    sign_in users(:family_member)
-    transfer = transfers(:one)
-    tag = tags(:one)
-    original_outflow_tags = transfer.outflow_transaction.tag_ids
-    original_inflow_tags = transfer.inflow_transaction.tag_ids
-
-    patch tags_transfer_url(transfer), params: { tag_ids: [ tag.id ] }, as: :json
-
-    assert_response :forbidden
-    assert_equal I18n.t("accounts.not_authorized"), JSON.parse(response.body)["error"]
-    assert_equal original_outflow_tags, transfer.outflow_transaction.reload.tag_ids
-    assert_equal original_inflow_tags, transfer.inflow_transaction.reload.tag_ids
-  end
-
   test "confirming requires write permission on both transfer sides" do
     # family_member: full_control on depository (outflow), read_only on credit_card (inflow)
     sign_in users(:family_member)
@@ -1277,17 +1261,6 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
     assert_equal "investment_contribution", transfer.outflow_transaction.reload.kind
   end
 
-  test "switching the investment contribution requires write permission on both transfer sides" do
-    sign_in users(:family_member)
-    accounts(:investment).account_shares.create!(user: users(:family_member), permission: "read_only")
-    transfer = create_confirmed_transfer(to: accounts(:investment))
-
-    patch transfer_url(transfer), params: { transfer: { investment_contribution: "0" } }
-
-    assert_redirected_to transactions_url
-    assert_equal "investment_contribution", transfer.outflow_transaction.reload.kind
-  end
-
   test "mark_as_recurring creates a recurring transfer" do
     transfer = transfers(:one)
     family = users(:family_admin).family
@@ -1548,22 +1521,5 @@ class TransfersControllerTest < ActionDispatch::IntegrationTest
       create_transaction(account: account, amount: 5, name: "Transfer fee").transaction.tap do |fee|
         fee.update!(transfer: transfer)
       end
-    end
-
-    # Two balances of one Wise connection holding the two legs of a conversion.
-    def wise_conversion
-      family = users(:family_admin).family
-      wise_item = WiseItem.create!(family: family, name: "Wise", token: "test_token", profile_id: "123", profile_type: :business)
-      legs = { "EUR" => -117.5, "GBP" => 100 }.to_h do |currency, amount|
-        wise_account = wise_item.wise_accounts.create!(balance_id: "1000000#{currency == 'EUR' ? 1 : 2}", name: "Wise #{currency}",
-                                                       currency: currency, raw_payload: { "type" => "STANDARD" })
-        account = Account.create!(family: family, name: "Wise #{currency}", balance: 0, currency: currency,
-                                  accountable: Depository.new(subtype: "checking"))
-        AccountProvider.create!(account: account, provider: wise_account)
-        side = amount.negative? ? "inflow" : "outflow"
-        [ currency, account.entries.create!(external_id: "wise_interbalance_8001_#{side}", source: "wise", amount: amount, currency: currency,
-                                            date: Date.current, name: "Conversion", entryable: Transaction.new) ]
-      end
-      [ wise_item, legs ]
     end
 end

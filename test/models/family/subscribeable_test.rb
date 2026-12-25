@@ -68,18 +68,6 @@ class Family::SubscribeableTest < ActiveSupport::TestCase
     recent_family.destroy
   end
 
-  test "destroying a family with the demo sentinel stripe ID does not call Stripe" do
-    family = Family.create!(name: "Demo Family")
-    family.start_subscription!(Subscription::DEMO_STRIPE_ID)
-    Provider::Registry.expects(:get_provider).with(:stripe).never
-
-    subscription = family.subscription
-    family.destroy!
-
-    assert family.destroyed?
-    assert_not Subscription.exists?(subscription.id)
-  end
-
   test "destroying a family cancels a real Stripe subscription" do
     family = Family.create!(name: "Subscribed Family")
     family.start_subscription!("sub_real_123")

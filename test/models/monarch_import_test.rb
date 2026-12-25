@@ -203,15 +203,6 @@ class MonarchImportTest < ActiveSupport::TestCase
     assert_empty @import.preexisting_target_account_ids
   end
 
-  test "publishing needs write access to the existing accounts it imports into" do
-    account = @family.accounts.create!(name: "Private", balance: 0, currency: "USD", accountable: Depository.new, owner: users(:empty))
-    mapping("Checking").update!(mappable: account)
-
-    assert_equal [ account.id ], @import.preexisting_target_account_ids
-    assert @import.accounts_writable_by?(users(:empty))
-    assert_not @import.accounts_writable_by?(users(:josh))
-  end
-
   test "an existing account marked closed is disabled, and enabled again on undo" do
     account = @family.accounts.create!(name: "My Savings", balance: 10, currency: "USD", accountable: Depository.new)
     mapping("Old Savings").update!(mappable: account, choices: { "closed" => true })

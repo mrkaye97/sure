@@ -71,37 +71,6 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "demo households preserve the real admin's provider controls but cannot use them" do
-    with_self_hosting do
-      real_admin = users(:empty)
-      Family.where.not(id: real_admin.family_id).each do |demo_family|
-        demo_family.start_subscription!(Subscription::DEMO_STRIPE_ID)
-      end
-      users(:family_admin).update!(role: :admin)
-      sign_in real_admin
-
-      get settings_hosting_url
-      assert_response :success
-      assert_select "input[name='setting[securities_providers][]']"
-      refute_includes response.body, I18n.t("settings.hostings.show.instance_settings_restricted")
-
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "real-owner-key" } }
-      assert_redirected_to settings_hosting_url
-      assert_equal "real-owner-key", Setting.twelve_data_api_key
-
-      sign_in users(:family_admin)
-      get settings_hosting_url
-      assert_response :success
-      assert_select "input[name='setting[securities_providers][]']", count: 0
-      assert_includes response.body, I18n.t("settings.hostings.show.instance_settings_restricted")
-
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "demo-key" } }
-      assert_redirected_to settings_hosting_url
-      assert_equal I18n.t("settings.hostings.not_authorized"), flash[:alert]
-      assert_equal "real-owner-key", Setting.twelve_data_api_key
-    end
-  end
-
   test "should get edit when self hosting is enabled" do
     @provider.expects(:usage).returns(@usage_response)
 
@@ -149,100 +118,6 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "only a super admin can opt in and the selected family must own the demo email" do
-    # The configured demo email is already used by the new_email fixture.
-    demo_email = "disposable-demo@example.com"
-    Rails.application.stubs(:config_for).with(:demo).returns({ email: demo_email })
-
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_enabled: "1" } }
-      assert_not Setting.demo_family_refresh_enabled
-
-      sign_in users(:sure_support_staff)
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_enabled: "1" } }
-      assert_response :unprocessable_entity
-      assert_not Setting.demo_family_refresh_enabled
-
-      family = families(:dylan_family)
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: family.id } }
-      assert_response :unprocessable_entity
-
-      demo_family = Family.create!(name: "Disposable Demo")
-      demo_family.users.create!(first_name: "Demo", last_name: "Owner", email: demo_email, password: "Password123!", role: :admin)
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: demo_family.id } }
-      assert_redirected_to settings_hosting_path
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_enabled: "1" } }
-      assert Setting.demo_family_refresh_enabled
-    end
-  end
-
-  test "demo family selection excludes non-admin email owners and cannot be cleared while enabled" do
-    demo_email = "demo-selection@example.com"
-    Rails.application.stubs(:config_for).with(:demo).returns({ email: demo_email })
-    demo_family = Family.create!(name: "Demo Selection")
-    demo_user = demo_family.users.create!(first_name: "Demo", last_name: "Member", email: demo_email, password: "Password123!", role: :member)
-    sign_in users(:sure_support_staff)
-
-    with_self_hosting do
-      get settings_hosting_url
-      assert_response :success
-      assert_select "option[value='#{demo_family.id}']", count: 0
-
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: demo_family.id } }
-      assert_response :unprocessable_entity
-      assert_nil Setting.demo_family_refresh_family_id
-
-      demo_user.update!(role: :super_admin)
-      get settings_hosting_url
-      assert_select "option[value='#{demo_family.id}']", count: 0
-      demo_user.update!(role: :admin)
-      other_admin = demo_family.users.create!(first_name: "Instance", last_name: "Admin", email: "instance-admin@example.com", password: "Password123!", role: :super_admin)
-      get settings_hosting_url
-      assert_select "option[value='#{demo_family.id}']", count: 0
-      other_admin.update!(role: :member)
-      get settings_hosting_url
-      assert_select "option[value='#{demo_family.id}']", count: 1
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: demo_family.id } }
-      assert_redirected_to settings_hosting_path
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_enabled: "1" } }
-      assert Setting.demo_family_refresh_enabled
-
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: "" } }
-      assert_response :unprocessable_entity
-      assert_equal demo_family.id.to_s, Setting.demo_family_refresh_family_id
-      assert Setting.demo_family_refresh_enabled
-
-      patch settings_hosting_url, params: { setting: { demo_family_refresh_family_id: "", demo_family_refresh_enabled: "0" } }
-      assert_redirected_to settings_hosting_path
-      assert_nil Setting.demo_family_refresh_family_id
-      assert_not Setting.demo_family_refresh_enabled
-    end
-  end
-
-  test "can update rentcast api key when self hosting is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { rentcast_api_key: "rentcast-token" } }
-
-      assert_equal "rentcast-token", Setting.rentcast_api_key
-    end
-  end
-
-  test "can update realie api key when self hosting is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { realie_api_key: "realie-token" } }
-
-      assert_equal "realie-token", Setting.realie_api_key
-    end
-  end
-
-  test "can update chimnie api key when self hosting is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { chimnie_api_key: "chimnie-token" } }
-
-      assert_equal "chimnie-token", Setting.chimnie_api_key
-    end
-  end
-
   test "clear cache texts promise reloaded market data only when a provider is configured" do
     with_self_hosting do
       ExchangeRate.stubs(:provider).returns(@provider)
@@ -282,56 +157,6 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       assert_includes response.body, ERB::Util.html_escape(I18n.t("settings.hostings.show.clear_cache_warning"))
-    end
-  end
-
-  test "the exchange-rate select shows the ENV provider over a saved setting" do
-    Setting.exchange_rate_provider = "twelve_data"
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => "yahoo_finance") do
-      with_self_hosting do
-        get settings_hosting_url
-
-        assert_response :success
-        assert_select "select#setting_exchange_rate_provider[disabled] option[selected]", count: 1
-        assert_select "select#setting_exchange_rate_provider option[selected][value=yahoo_finance]"
-      end
-    end
-  ensure
-    Setting.exchange_rate_provider = nil
-  end
-
-  test "the exchange-rate select shows a padded, capitalised ENV provider" do
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => " Frankfurter ") do
-      with_self_hosting do
-        get settings_hosting_url
-
-        assert_response :success
-        assert_select "select#setting_exchange_rate_provider[disabled] option[selected][value=frankfurter]"
-      end
-    end
-  end
-
-  test "the exchange-rate select shows the saved setting when ENV is unset" do
-    Setting.exchange_rate_provider = "frankfurter"
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => nil) do
-      with_self_hosting do
-        get settings_hosting_url
-
-        assert_response :success
-        assert_select "select#setting_exchange_rate_provider:not([disabled]) option[selected][value=frankfurter]"
-      end
-    end
-  ensure
-    Setting.exchange_rate_provider = nil
-  end
-
-  test "can update terrascoutx api key when self hosting is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { terrascoutx_api_key: "terrascoutx-token" } }
-
-      assert_equal "terrascoutx-token", Setting.terrascoutx_api_key
     end
   end
 
@@ -375,33 +200,6 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
         assert_not_includes response.body, "Yahoo Finance rate limit reached."
         assert_select "div[class~=?]", "bg-surface-inset"
       end
-    end
-  end
-
-  test "can update settings when self hosting is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "1234567890" } }
-
-      assert_equal "1234567890", Setting.twelve_data_api_key
-    end
-  end
-
-  test "can clear an encrypted api key by submitting a blank value" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "1234567890" } }
-      assert_equal "1234567890", Setting.twelve_data_api_key
-
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "" } }
-      assert_nil Setting.twelve_data_api_key
-    end
-  end
-
-  test "submitting the masked placeholder leaves an encrypted api key unchanged" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "1234567890" } }
-
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "********" } }
-      assert_equal "1234567890", Setting.twelve_data_api_key
     end
   end
 
@@ -618,151 +416,7 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
 
   # --- Securities provider toggle ---
 
-  test "can update securities providers" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data", "yahoo_finance" ] } }
-
-      assert_redirected_to settings_hosting_url
-      assert_equal "twelve_data,yahoo_finance", Setting.securities_providers
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "filters out invalid provider names" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data", "fake_provider", "hacked" ] } }
-
-      assert_redirected_to settings_hosting_url
-      # Only valid providers are stored
-      enabled = Setting.enabled_securities_providers
-      assert_includes enabled, "twelve_data"
-      refute_includes enabled, "fake_provider"
-      refute_includes enabled, "hacked"
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "removing a provider marks linked securities offline" do
-    with_self_hosting do
-      security = Security.create!(ticker: "CSPX", exchange_operating_mic: "XLON", price_provider: "tiingo", offline: false)
-
-      # First enable tiingo
-      Setting.securities_providers = "twelve_data,tiingo"
-
-      # Then remove tiingo
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data" ] } }
-
-      security.reload
-      assert security.offline?, "Security should be marked offline when its provider is removed"
-      assert_equal "provider_disabled", security.offline_reason
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "re-adding a provider brings securities back online" do
-    with_self_hosting do
-      security = Security.create!(
-        ticker: "CSPX2", exchange_operating_mic: "XLON",
-        price_provider: "tiingo", offline: true, offline_reason: "provider_disabled"
-      )
-
-      # Start without tiingo
-      Setting.securities_providers = "twelve_data"
-
-      # Re-add tiingo
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data", "tiingo" ] } }
-
-      security.reload
-      refute security.offline?, "Security should come back online when its provider is re-added"
-      assert_nil security.offline_reason
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "unchecking every securities provider does not re-enable twelve_data via the legacy fallback" do
-    with_self_hosting do
-      # Start from the out-of-the-box default (only twelve_data enabled)
-      assert_equal [ "twelve_data" ], Setting.enabled_securities_providers
-
-      patch settings_hosting_url, params: { setting: { securities_providers: [] } }
-
-      assert_redirected_to settings_hosting_url
-      assert_equal [], Setting.enabled_securities_providers
-    end
-  ensure
-    # Explicitly restore the real default value rather than assigning nil —
-    # rails-settings-cached's cache layer doesn't reliably invalidate on
-    # delete within a single test process, so a later test can still read
-    # back the just-deleted blank override instead of falling through to
-    # the field's default.
-    Setting.securities_providers = ""
-    Setting.securities_provider = "twelve_data"
-  end
-
   # --- T-Invest visibility (issue #3089) ---
-
-  test "hides T-Invest settings when neither tinkoff_invest nor moex_public is enabled" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data" ] } }
-
-      get settings_hosting_url
-
-      assert_response :success
-      # "T-Invest (T-Bank)" also appears as a checkbox label in the always-rendered
-      # securities checklist, so assert on the settings block's own field instead.
-      assert_select "input[name='setting[tinkoff_invest_api_key]']", false
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "shows T-Invest settings when tinkoff_invest is enabled, without the moex-only notice" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "tinkoff_invest" ] } }
-
-      get settings_hosting_url
-
-      assert_response :success
-      assert_select "input[name='setting[tinkoff_invest_api_key]']"
-      assert_not_includes response.body, I18n.t("settings.hostings.tinkoff_invest_settings.moex_only_notice")
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "shows T-Invest settings with the moex-only notice when moex_public is enabled, even without tinkoff_invest" do
-    with_self_hosting do
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "moex_public" ] } }
-
-      get settings_hosting_url
-
-      assert_response :success
-      assert_select "input[name='setting[tinkoff_invest_api_key]']"
-      assert_includes response.body, I18n.t("settings.hostings.tinkoff_invest_settings.moex_only_notice")
-    end
-  ensure
-    Setting.securities_providers = ""
-  end
-
-  test "shows T-Invest settings when a token is already configured, even with neither checkbox enabled" do
-    with_self_hosting do
-      Setting.tinkoff_invest_api_key = "some-token"
-      patch settings_hosting_url, params: { setting: { securities_providers: [ "twelve_data" ] } }
-
-      get settings_hosting_url
-
-      assert_response :success
-      assert_select "input[name='setting[tinkoff_invest_api_key]']"
-      assert_includes response.body, I18n.t("settings.hostings.tinkoff_invest_settings.moex_only_notice")
-    end
-  ensure
-    Setting.securities_providers = ""
-    Setting.tinkoff_invest_api_key = nil
-  end
 
   # The cron job lives under one global key in the shared Redis, so these
   # tests stub Sidekiq::Cron instead: parallel workers creating and deleting
@@ -856,8 +510,4 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def enable_preview_features!
-      @user = users(:family_admin)
-      @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-    end
 end

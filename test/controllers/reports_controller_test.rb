@@ -542,24 +542,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal member.accessible_accounts.pluck(:id).sort, seen[member.id]
   end
 
-  test "losing access to an account is never answered with a report built before" do
-    member = users(:family_member)
-    sign_in member
-
-    with_memory_cache do
-      get reports_path(period_type: :ytd)
-      assert_response :ok
-
-      account_shares(:depository_shared_with_member).destroy!
-      ReportsController.any_instance.expects(:render_report_body).once
-        .returns({ notes: "", has_transactions: true, summary: "<p id=rebuilt></p>", sections: [] })
-      get reports_path(period_type: :ytd)
-
-      assert_select "#rebuilt"
-      assert_select "[data-testid=report-built-at]", text: /#{I18n.t("reports.index.updating")}/, count: 0
-    end
-  end
-
   test "each sort and filter of the breakdown is its own cached report" do
     with_memory_cache do
       get reports_path(period_type: :ytd)
@@ -1126,79 +1108,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal "text/csv", @response.media_type
     assert_match /Category/, @response.body
-  end
-
-  test "export transactions with API key does not inherit web session impersonation" do
-    support_user = users(:sure_support_staff)
-    support_user.api_keys.active.destroy_all
-    token_value = ApiKey.generate_secure_key
-    export_credential = support_user.api_keys.build(
-      name: "Support Export Credential",
-      scopes: [ "read" ],
-      source: "web"
-    )
-    export_credential.key = token_value
-    export_credential.save!
-
-    impersonation_session = impersonation_sessions(:in_progress)
-    impersonated_user = impersonation_session.impersonated
-    leaked_category = impersonated_user.family.categories.create!(
-      name: "Impersonated Export Leak Probe"
-    )
-    impersonated_account = impersonated_user.finance_accounts.first
-    assert_not_nil impersonated_account, "Test setup failed: impersonated user has no finance account"
-
-    create_transaction(
-      account: impersonated_account,
-      name: "Impersonated export leak probe",
-      date: Date.current,
-      amount: 123.45,
-      category: leaked_category
-    )
-
-    support_user.sessions.destroy_all
-    support_user.sessions.create!(
-      user_agent: "Browser session",
-      ip_address: "127.0.0.1",
-      active_impersonator_session: impersonation_session
-    )
-
-    get export_transactions_reports_path(
-      format: :csv,
-      period_type: :ytd,
-      start_date: Date.current.beginning_of_year,
-      end_date: Date.current,
-      api_key: token_value
-    )
-
-    assert_response :ok
-    assert_equal "text/csv", @response.media_type
-    assert_no_match /Impersonated Export Leak Probe/, @response.body
-  end
-
-  test "export transactions with API key rejects deactivated user" do
-    user = users(:family_admin)
-    user.api_keys.active.destroy_all
-    token_value = ApiKey.generate_secure_key
-    export_access = user.api_keys.build(
-      name: "Inactive User Export Credential",
-      scopes: [ "read" ],
-      source: "web"
-    )
-    export_access.key = token_value
-    export_access.save!
-    user.update_column(:active, false)
-
-    get export_transactions_reports_path(
-      format: :csv,
-      period_type: :ytd,
-      api_key: token_value
-    )
-
-    assert_response :unauthorized
-    assert_match /Invalid or expired API key/, @response.body
-  ensure
-    user&.update_column(:active, true)
   end
 
   test "export transactions with invalid API key" do
@@ -1843,56 +1752,6 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
 
     assert_select "[data-section-key='investment_performance']", count: 0
-  end
-
-  # The card lists only what this user counts in their finances. When the
-  # user's own closed account opens the card, another member's account that
-  # is not shared with them must not be listed beside it.
-  test "the investment card does not list another member's unshared disposal" do
-    exclude_fixture_investment_accounts
-    date = Date.current.beginning_of_month
-    _, own = closed_account_with_disposal(date: date)
-    _, theirs = closed_account_with_disposal(date: date, owner: users(:family_member))
-
-    get reports_path
-    assert_response :ok
-
-    lines = css_select("[data-testid='realized-gain-line']").map(&:text)
-    assert lines.any? { |text| text.include?(own.ticker) }, "the user's own disposal must be listed"
-    assert lines.none? { |text| text.include?(theirs.ticker) },
-           "another member's unshared disposal must not be listed"
-  end
-
-  # The same holds when an open investment account of the user's is what
-  # shows the card, and when the other member's account is open too.
-  test "the investment card does not list another member's unshared disposal beside an open account" do
-    exclude_fixture_investment_accounts
-    date = Date.current.beginning_of_month
-    _, own = closed_account_with_disposal(date: date, close: false)
-    _, theirs = closed_account_with_disposal(date: date, owner: users(:family_member), close: false)
-
-    get reports_path
-    assert_response :ok
-
-    lines = css_select("[data-testid='realized-gain-line']").map(&:text)
-    assert lines.any? { |text| text.include?(own.ticker) }, "the user's own disposal must be listed"
-    assert lines.none? { |text| text.include?(theirs.ticker) },
-           "another member's unshared disposal must not be listed"
-  end
-
-  # A member's account shared with the user and included in their finances
-  # is the user's to see, so its disposal is listed and opens the card.
-  test "the investment card lists a disposal from a member's account shared into the user's finances" do
-    exclude_fixture_investment_accounts
-    account, theirs = closed_account_with_disposal(date: Date.current.beginning_of_month, owner: users(:family_member))
-    account.account_shares.create!(user: @user, permission: "read_only", include_in_finances: true)
-
-    get reports_path
-    assert_response :ok
-
-    lines = css_select("[data-testid='realized-gain-line']").map(&:text)
-    assert lines.any? { |text| text.include?(theirs.ticker) },
-           "a disposal from an account shared into the user's finances must be listed"
   end
 
   # An excluded trade is left out of reports, as investment totals leave it

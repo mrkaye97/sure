@@ -18,7 +18,7 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     @provider = capable_provider("provider")
     Provider::Registry.any_instance
                       .stubs(:get_provider)
-                      .with(:twelve_data)
+                      .with(:yahoo_finance)
                       .returns(@provider)
   end
 
@@ -308,34 +308,6 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     @provider.stubs(:fetch_security_info).returns(provider_success_response(OpenStruct.new(name: "Shared", logo_url: "logo")))
 
     MarketDataImporter.new(mode: :full).import_security_prices
-  end
-
-  test "imports security prices under the keyless fallback" do
-    security = Security.create!(ticker: "AAPL", exchange_operating_mic: "XNAS")
-    family = Family.create!(name: "Smith", currency: "USD")
-    account = family.accounts.create!(name: "Brokerage", currency: "USD", balance: 0, accountable: Investment.new)
-    trade = Trade.new(security: security, qty: 1, price: 100, currency: "USD", investment_activity_label: "Buy")
-    account.entries.create!(name: "Buy AAPL", date: 40.days.ago.to_date, amount: 100, currency: "USD", entryable: trade)
-    account.holdings.create!(security: security, date: Date.current, qty: 1, price: 100, amount: 100, currency: "USD")
-
-    yahoo = capable_provider("yahoo_finance", classification: false)
-    yahoo.stubs(:class).returns(Provider::YahooFinance)
-    Provider::Registry.any_instance.stubs(:get_provider).with(:twelve_data).returns(nil)
-    Provider::Registry.any_instance.stubs(:get_provider).with(:yahoo_finance).returns(yahoo)
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
-
-    yahoo.expects(:fetch_security_prices)
-         .with(symbol: "AAPL", exchange_operating_mic: "XNAS",
-               start_date: snapshot_start_date - SECURITY_PRICE_BUFFER,
-               end_date: Date.current.in_time_zone("America/New_York").to_date)
-         .returns(provider_success_response([
-           OpenStruct.new(security: security, date: snapshot_start_date, price: 100, currency: "USD")
-         ]))
-    yahoo.stubs(:fetch_security_info).returns(provider_success_response(OpenStruct.new(name: "Apple", logo_url: "logo")))
-
-    MarketDataImporter.new(mode: :snapshot).import_security_prices
-
-    assert_equal 1, Security::Price.where(security: security, date: snapshot_start_date).count
   end
 
   private

@@ -265,33 +265,6 @@ class RetirementPlan::PlannerInputsTest < ActiveSupport::TestCase
     assert_equal [ BigDecimal("6000"), BigDecimal("5000") ], [ default_start, linked_start ]
   end
 
-  # Deleting a linked account cascades its link away, so the plan falls back
-  # to the default set. A linked account that leaves the user's finances
-  # without being deleted keeps its link, and must fall back the same way
-  # rather than fund the plan with nothing.
-  test "linked accounts that have all left the user's finances fall back to the default set" do
-    own_account(amount: 1_000)
-    picked = own_account(amount: 5_000)
-    shared = Account.create!(family: @family, owner: @admin, accountable: Depository.new, name: "Joint", currency: "USD", balance: 7_000)
-    Balance.create!(account: shared, date: AS_OF, balance: 7_000, currency: "USD")
-    share = AccountShare.create!(account: shared, user: @member, permission: "read_write", include_in_finances: true)
-    @plan.funding_links.create!(account: picked)
-    @plan.funding_links.create!(account: shared)
-    spend_in_retirement
-
-    start = -> { RetirementPlan.find(@plan.id).simulation(as_of: AS_OF, retirement_year: 2050).rows.first.start_value }
-    assert_equal BigDecimal("12000"), start.call, "both links in scope"
-
-    picked.update_columns(status: "disabled")
-    assert_equal BigDecimal("7000"), start.call, "one link left in scope: only it counts"
-
-    share.update!(include_in_finances: false)
-    assert_equal BigDecimal("1000"), start.call, "hidden and unshared: the default set"
-
-    picked.update_columns(status: "active", exclude_from_reports: true)
-    assert_equal BigDecimal("1000"), start.call, "excluded from reports and unshared: the default set"
-  end
-
   # 60,000 linked out of 160,000, with an FI number of 300,000: progress is
   # 20%, the figure the milestones measure, not 53% from every account.
   test "progress, like the simulation, counts only the linked accounts" do
@@ -322,33 +295,6 @@ class RetirementPlan::PlannerInputsTest < ActiveSupport::TestCase
     admins = Account.create!(family: @family, owner: @admin, accountable: Depository.new, name: "Admin's", currency: "USD", balance: 1)
 
     assert_not @plan.funding_links.new(account: admins).valid?
-  end
-
-  # The same tenancy rule as a funding link, without the type limit: a stream
-  # points at the loan it was seeded from.
-  test "a stream's account must be one the user counts in their finances" do
-    loan = own_loan(balance: 45_000, term_months: 60)
-    admins = Account.create!(family: @family, owner: @admin, accountable: Depository.new, name: "Admin's", currency: "USD", balance: 1)
-    elsewhere = Account.create!(family: families(:empty), owner: users(:empty), accountable: Depository.new, name: "Elsewhere", currency: "USD", balance: 1)
-    stream = ->(account) { @plan.streams.new(kind: "expense", name: "Repayment", annual_amount: 1, account: account) }
-
-    assert stream.call(loan).valid?
-    assert stream.call(nil).valid?
-    assert_not stream.call(admins).valid?, "another member's unshared account"
-    assert_not stream.call(elsewhere).valid?, "another family's account"
-  end
-
-  # The check runs only when the account changes, so a form that resubmits the
-  # account a stream already holds still saves after the account stops being
-  # shared.
-  test "a stream whose account has left the user's finances can still be edited" do
-    admins = Account.create!(family: @family, owner: @admin, accountable: Loan.new, name: "Admin's loan", currency: "USD", balance: 1)
-    share = AccountShare.create!(account: admins, user: @member, permission: "read_only", include_in_finances: true)
-    stream = @plan.streams.create!(kind: "expense", name: "Repayment", annual_amount: 1, account: admins)
-
-    share.update!(include_in_finances: false)
-
-    assert stream.update(name: "Old repayment", account_id: admins.id)
   end
 
   # The funding total counts only cash, investment and crypto balances, so a

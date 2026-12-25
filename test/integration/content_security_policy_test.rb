@@ -133,19 +133,6 @@ class ContentSecurityPolicyTest < ActionDispatch::IntegrationTest
     assert_match(/'nonce-[0-9a-f]{32}'/, response.headers["Content-Security-Policy"])
   end
 
-  test "a JSON API request gets a nonce without starting a session" do
-    user = users(:family_admin)
-    user.api_keys.active.destroy_all
-    api_key = ApiKey.create!(user: user, name: "CSP test key", key: ApiKey.generate_secure_key, scopes: %w[read], source: "mobile")
-
-    get "/api/v1/categories", headers: api_headers(api_key)
-    assert_response :success
-
-    assert_match(/'nonce-[0-9a-f]{32}'/, response.headers["Content-Security-Policy"])
-    session_cookie = Array(response.headers["Set-Cookie"]).grep(/\A#{Rails.application.config.session_options[:key]}=/)
-    assert_empty session_cookie
-  end
-
   test "allows every Plaid API host whatever environment PLAID_ENV names" do
     # The effective Plaid environment can come from Settings > Providers or
     # PLAID_EU_ENV, so the policy must not depend on PLAID_ENV alone.

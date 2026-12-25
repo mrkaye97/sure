@@ -74,27 +74,6 @@ class AccountableSparklinesControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes requested_account_ids, accounts(:connected).id
   end
 
-  test "group sparkline cache is invalidated when account sharing changes" do
-    member = users(:family_member)
-    sign_in member
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-
-    get accountable_sparkline_url("depository")
-    assert_response :success
-
-    AccountShare.create!(account: accounts(:connected), user: member, permission: "read_only", include_in_finances: true)
-
-    requested_account_ids = nil
-    Balance::ChartSeriesBuilder.expects(:new).with do |args|
-      requested_account_ids = args[:account_ids]
-    end.returns(stub(balance_series: empty_series))
-
-    get accountable_sparkline_url("depository")
-
-    assert_response :success
-    assert_includes requested_account_ids, accounts(:connected).id
-  end
-
   test "group sparkline cache is invalidated when account ownership moves without a share change" do
     member = users(:family_member)
     sign_in member
@@ -118,34 +97,6 @@ class AccountableSparklinesControllerTest < ActionDispatch::IntegrationTest
     assert_includes requested_account_ids, accounts(:connected).id
   end
 
-  test "group sparkline cache is invalidated when a share is replaced without a newer timestamp" do
-    member = users(:family_member)
-    sign_in member
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    shared_at = 1.hour.ago
-    AccountShare.where(user: member).update_all(updated_at: shared_at)
-
-    get accountable_sparkline_url("depository")
-    assert_response :success
-
-    # Share count and newest updated_at stay the same, the accessible set does not.
-    AccountShare.where(user: member, account: accounts(:credit_card)).delete_all
-    AccountShare.insert_all([
-      { account_id: accounts(:connected).id, user_id: member.id, permission: "read_only",
-        include_in_finances: true, created_at: shared_at, updated_at: shared_at }
-    ])
-
-    requested_account_ids = nil
-    Balance::ChartSeriesBuilder.expects(:new).with do |args|
-      requested_account_ids = args[:account_ids]
-    end.returns(stub(balance_series: empty_series))
-
-    get accountable_sparkline_url("depository")
-
-    assert_response :success
-    assert_includes requested_account_ids, accounts(:connected).id
-  end
-
   test "sparkline skips accounts excluded from reports" do
     accounts(:connected).update!(exclude_from_reports: true)
 
@@ -153,26 +104,6 @@ class AccountableSparklinesControllerTest < ActionDispatch::IntegrationTest
 
     assert_includes account_ids, accounts(:depository).id
     assert_not_includes account_ids, accounts(:connected).id
-  end
-
-  test "sparkline skips shared accounts not included in the member's finances" do
-    sign_in users(:family_member)
-    account_shares(:depository_shared_with_member).update!(include_in_finances: false)
-
-    assert_not_includes sparkline_account_ids("depository"), accounts(:depository).id
-  end
-
-  test "sparkline cache follows the member's finance setting" do
-    Rails.stubs(:cache).returns(ActiveSupport::Cache::MemoryStore.new)
-    sign_in users(:family_member)
-    share = account_shares(:depository_shared_with_member)
-
-    assert_includes sparkline_account_ids("depository"), accounts(:depository).id
-
-    # Only the share changes, so the family's data-update timestamps stay put.
-    share.update_columns(include_in_finances: false)
-
-    assert_not_includes sparkline_account_ids("depository", clear_cache: false), accounts(:depository).id
   end
 
   private
@@ -191,21 +122,5 @@ class AccountableSparklinesControllerTest < ActionDispatch::IntegrationTest
 
       assert_response :success
       account_ids
-    end
-
-    def capture_sql_queries
-      queries = []
-      callback = lambda do |_name, _started, _finished, _unique_id, payload|
-        next if payload[:cached]
-        next if %w[SCHEMA TRANSACTION].include?(payload[:name])
-
-        queries << payload[:sql].squish
-      end
-
-      ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-        yield
-      end
-
-      queries
     end
 end

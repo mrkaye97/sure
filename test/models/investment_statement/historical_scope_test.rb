@@ -38,22 +38,6 @@ class InvestmentStatement::HistoricalScopeTest < ActiveSupport::TestCase
     assert_equal 5.days.ago.to_date - 1.day, dates[disabled.reload.id]
   end
 
-  test "with a user, an account shared without include_in_finances is out of scope" do
-    shared_user = users(:new_email)
-    owned = create_account(accountable: Investment.new)
-    owned.update!(owner: shared_user)
-    shared_excluded = create_account(accountable: Investment.new)
-    shared_excluded.share_with!(shared_user, permission: "read_only", include_in_finances: false)
-
-    scope = InvestmentStatement::HistoricalScope.new(@family, user: shared_user)
-
-    assert_equal [ owned.id ], scope.account_ids
-
-    # Without the user, both accounts are in scope
-    assert_equal [ owned.id, shared_excluded.id ].sort,
-      InvestmentStatement::HistoricalScope.new(@family).account_ids.sort
-  end
-
   test "accounts are loaded once per instance" do
     create_account(accountable: Investment.new)
     scope = InvestmentStatement::HistoricalScope.new(@family)

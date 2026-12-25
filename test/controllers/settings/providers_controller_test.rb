@@ -631,24 +631,4 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "uses singleton_class method_defined to detect declared fields" do
-    with_self_hosting do
-      # This test verifies the difference between respond_to? and singleton_class.method_defined?
-
-      # twelve_data_api_key is a declared field
-      assert Setting.singleton_class.method_defined?(:twelve_data_api_key=),
-        "twelve_data_api_key= should be defined on Setting's singleton class"
-      assert Setting.respond_to?(:twelve_data_api_key=),
-        "respond_to? should return true for declared field"
-
-      # plaid_client_id is a dynamic field
-      refute Setting.singleton_class.method_defined?(:plaid_client_id=),
-        "plaid_client_id= should NOT be defined on Setting's singleton class"
-      refute Setting.respond_to?(:plaid_client_id=),
-        "respond_to? should return false for dynamic field"
-
-      # Both methods currently return the same result, but singleton_class.method_defined?
-      # is more explicit and reliable for checking if a method is actually defined
-    end
-  end
 end

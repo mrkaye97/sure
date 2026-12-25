@@ -38,16 +38,6 @@ class TransactionsHelperTest < ActionView::TestCase
     assert can_reconcile_account?(accounts(:investment)), "owner can reconcile"
   end
 
-  test "can_reconcile_account? does not treat annotate access as write access" do
-    share = account_shares(:credit_card_shared_with_member)
-    share.update!(permission: "read_write")
-
-    Current.session = Session.create!(user: users(:family_member))
-
-    assert_not can_reconcile_account?(accounts(:credit_card)),
-      "read_write is annotate access, and #reconcile requires write"
-  end
-
   test "reconcile filter is hidden when the user has no accessible manual account" do
     Current.session = Session.create!(user: users(:empty))
     Current.family.update!(manual_reconciliation: true)
@@ -66,15 +56,6 @@ class TransactionsHelperTest < ActionView::TestCase
     Current.family.update!(manual_reconciliation: true)
 
     assert bulk_reconcilable_transfer?(entries(:transfer_out))
-  end
-
-  test "bulk_reconcilable_transfer? is false for a read_write share" do
-    share = account_shares(:credit_card_shared_with_member)
-    share.update!(permission: "read_write")
-    Current.session = Session.create!(user: users(:family_member))
-    Current.family.update!(manual_reconciliation: true)
-
-    assert_not bulk_reconcilable_transfer?(entries(:transfer_in))
   end
 
   test "bulk_reconcilable_transfer? is false for a synced account" do

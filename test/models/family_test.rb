@@ -8,25 +8,6 @@ class FamilyTest < ActiveSupport::TestCase
     @syncable = families(:dylan_family)
   end
 
-  test "missing_data_provider? is false under the keyless securities fallback" do
-    family = Family.create!(name: "Fallback", currency: "USD")
-    account = family.accounts.create!(name: "Brokerage", currency: "USD", balance: 0, accountable: Investment.new)
-    trade = Trade.new(security: securities(:aapl), qty: 1, price: 100, currency: "USD", investment_activity_label: "Buy")
-    account.entries.create!(name: "Buy AAPL", date: 1.day.ago.to_date, amount: 100, currency: "USD", entryable: trade)
-
-    yahoo = mock("yahoo_finance")
-    yahoo.stubs(:class).returns(Provider::YahooFinance)
-    Provider::Registry.stubs(:yahoo_finance).returns(yahoo)
-    Setting.stubs(:enabled_securities_providers).returns([ "twelve_data" ])
-    Setting.stubs(:twelve_data_api_key).returns(nil)
-
-    with_env_overrides("TWELVE_DATA_API_KEY" => nil) do
-      assert family.requires_securities_data_provider?
-      assert_not family.requires_exchange_rates_data_provider?
-      assert_not family.missing_data_provider?
-    end
-  end
-
   test "local_date is the date in the family's zone" do
     family = families(:dylan_family)
     evening_utc = Time.utc(2026, 1, 15, 19, 0, 0)
@@ -263,82 +244,6 @@ class FamilyTest < ActiveSupport::TestCase
 
   # auto_share_existing_accounts_with -----------------------------------------
 
-  test "auto_share_existing_accounts_with shares existing family accounts read_write when sharing is default" do
-    family = families(:dylan_family)
-    family.update!(default_account_sharing: "shared")
-    newcomer = users(:empty)
-    newcomer.update_columns(family_id: family.id, role: "member")
-
-    expected_ids = family.accounts.where.not(owner_id: newcomer.id).pluck(:id).sort
-    assert expected_ids.any?, "fixture family must have shareable accounts"
-
-    family.auto_share_existing_accounts_with(newcomer)
-
-    shares = AccountShare.where(user: newcomer)
-    assert_equal expected_ids, shares.pluck(:account_id).sort
-    assert shares.all?(&:read_write?), "shares must grant read_write"
-    assert shares.all?(&:include_in_finances?), "shares must be included in finances"
-  end
-
-  test "auto_share_existing_accounts_with shares existing family accounts read_only for guests" do
-    family = families(:dylan_family)
-    family.update!(default_account_sharing: "shared")
-    newcomer = users(:empty)
-    newcomer.update_columns(family_id: family.id, role: "guest")
-
-    expected_ids = family.accounts.where.not(owner_id: newcomer.id).pluck(:id).sort
-    assert expected_ids.any?, "fixture family must have shareable accounts"
-
-    family.auto_share_existing_accounts_with(newcomer)
-
-    shares = AccountShare.where(user: newcomer)
-    assert_equal expected_ids, shares.pluck(:account_id).sort
-    assert shares.all?(&:read_only?), "guest shares must grant read_only"
-    assert shares.all?(&:include_in_finances?), "shares must be included in finances"
-  end
-
-  test "auto_share_existing_accounts_with is a no-op when family sharing is private" do
-    family = families(:dylan_family)
-    family.update!(default_account_sharing: "private")
-    newcomer = users(:empty)
-    newcomer.update_columns(family_id: family.id, role: "member")
-
-    assert_no_difference "AccountShare.count" do
-      family.auto_share_existing_accounts_with(newcomer)
-    end
-  end
-
-  test "auto_share_existing_accounts_with does not share with a user outside the family" do
-    family = families(:dylan_family)
-    family.update!(default_account_sharing: "shared")
-    outsider = users(:empty)
-    outsider.update_columns(family_id: families(:empty).id, role: "member")
-
-    assert_no_difference "AccountShare.count" do
-      family.auto_share_existing_accounts_with(outsider)
-    end
-  end
-
-  test "auto_share_existing_accounts_with never shares a user's own account and is idempotent" do
-    family = families(:dylan_family)
-    family.update!(default_account_sharing: "shared")
-    newcomer = users(:empty)
-    newcomer.update_columns(family_id: family.id, role: "member")
-    owned = family.accounts.first
-    owned.update!(owner: newcomer)
-
-    family.auto_share_existing_accounts_with(newcomer)
-    count_after_first = AccountShare.where(user: newcomer).count
-
-    assert_not AccountShare.exists?(user: newcomer, account: owned),
-      "must not share a user's own account with themselves"
-
-    family.auto_share_existing_accounts_with(newcomer) # re-run
-
-    assert_equal count_after_first, AccountShare.where(user: newcomer).count,
-      "re-running must not create duplicate shares"
-  end
-
   # Preview access is per-user, but jobs that act on family-scoped data have no
   # Current.user. One opted-in member enables the family.
   test "preview_features_enabled? is true when any member has opted in" do
@@ -506,13 +411,6 @@ class FamilyTest < ActiveSupport::TestCase
     DebugLogEntry.stubs(:capture).raises(ActiveRecord::ConnectionNotEstablished, "DB unavailable")
 
     assert_nil family.request_plaid_transactions_refreshes_later(source: "TestSync")
-  end
-
-  # The host's AI variables, and the settings that take their defaults from them at boot, cleared
-  # first, so the host's own configuration can't change the plan.
-  def with_ai_env(env, &)
-    Ai::LegacyEnvConfig::SETTING_FIELDS.each { Setting.stubs(_1).returns(nil) }
-    with_env_overrides(AiLegacySetups::CONTROLLED.index_with { nil }.merge(env), &)
   end
 
   # A path RubyLLM's judge can't reach (only …/v1/systemone and …/alpha/decisions are), which

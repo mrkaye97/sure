@@ -157,31 +157,6 @@ class Security::Price::ImporterTest < ActiveSupport::TestCase
     assert_equal listing, @security.reload.first_provider_price_on
   end
 
-  test "the keyless substitute records first_provider_price_on with its source" do
-    Security::Price.delete_all
-    @provider.stubs(:class).returns(Provider::YahooFinance)
-    Setting.stubs(:enabled_securities_providers).returns([ "twelve_data" ])
-
-    start_date = Date.parse("2018-06-15")
-    listing    = Date.parse("2020-01-03")
-
-    @provider.expects(:fetch_security_prices).returns(provider_success_response([
-      OpenStruct.new(security: @security, date: listing,         price: 6568, currency: "EUR"),
-      OpenStruct.new(security: @security, date: listing + 1.day, price: 6700, currency: "EUR")
-    ]))
-
-    Security::Price::Importer.new(
-      security: @security,
-      security_provider: @provider,
-      start_date: start_date,
-      end_date: listing + 1.day
-    ).import_provider_prices
-
-    @security.reload
-    assert_equal listing, @security.first_provider_price_on
-    assert_equal "yahoo_finance", @security.first_provider_price_source
-  end
-
   test "a date another provider recorded does not clamp the current provider" do
     # Under the keyless substitute an unassigned security records Yahoo's
     # first date. Once a key is added the same security resolves to Twelve

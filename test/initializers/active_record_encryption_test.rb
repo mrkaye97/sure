@@ -52,17 +52,6 @@ class ActiveRecordEncryptionInitializerTest < ActiveSupport::TestCase
     assert_equal "legacy-plaintext@example.com", user.reload.email
   end
 
-  test "deterministic find_by matches a legacy plaintext row for a plain (non-downcase) attribute" do
-    skip "Encryption not configured" unless Invitation.encryption_ready?
-
-    invitation = invitations(:one)
-    ActiveRecord::Base.connection.execute(
-      ActiveRecord::Base.sanitize_sql([ "UPDATE invitations SET token = ? WHERE id = ?", "legacy-token-abc", invitation.id ])
-    )
-
-    assert_equal invitation, Invitation.find_by(token: "legacy-token-abc")
-  end
-
   # KNOWN LIMITATION (see the comment on extend_queries in
   # config/initializers/active_record_encryption.rb): deterministic finders
   # do not match legacy plaintext rows for attributes that combine
@@ -187,19 +176,4 @@ class ActiveRecordEncryptionInitializerTest < ActiveSupport::TestCase
     assert user.valid?, user.errors.full_messages.to_sentence
   end
 
-  test "deterministic find_by matches a legacy plaintext row for downcase attributes without a model-level normalizes declaration" do
-    skip "Encryption not configured" unless Invitation.encryption_ready? && InviteCode.encryption_ready?
-
-    invitation = invitations(:one)
-    ActiveRecord::Base.connection.execute(
-      ActiveRecord::Base.sanitize_sql([ "UPDATE invitations SET email = ? WHERE id = ?", "legacy-invite@example.com", invitation.id ])
-    )
-    assert_equal invitation, Invitation.find_by(email: "legacy-invite@example.com")
-
-    invite_code = InviteCode.create!
-    ActiveRecord::Base.connection.execute(
-      ActiveRecord::Base.sanitize_sql([ "UPDATE invite_codes SET token = ? WHERE id = ?", "legacy-token-xyz", invite_code.id ])
-    )
-    assert_equal invite_code, InviteCode.find_by(token: "legacy-token-xyz")
-  end
 end

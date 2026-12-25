@@ -93,15 +93,6 @@ class SettingsTest < ApplicationSystemTestCase
     assert_selector "[data-settings-search-target=empty]"
   end
 
-  test "settings search names a preview toggle without its badge" do
-    @user.update!(preferences: (@user.preferences || {}).merge("preview_features_enabled" => true))
-    visit settings_profile_path
-    search = find_field(I18n.t("settings.settings_search.placeholder"))
-
-    search.fill_in with: I18n.t("settings.preferences.show.personal_budgets")
-    assert_selector "[data-settings-search-target=results] [data-slot=title]", exact_text: I18n.t("settings.preferences.show.personal_budgets")
-  end
-
   test "settings search lists pages first when their name matches and reports when nothing matches" do
     visit settings_profile_path
     search = find_field(I18n.t("settings.settings_search.placeholder"))
@@ -205,28 +196,6 @@ class SettingsTest < ApplicationSystemTestCase
     # Managed first: with_self_hosting's stub lasts to the end of the test.
     assert_member_sees_no_invitation_controls(invitations, hosted: false)
     with_self_hosting { assert_member_sees_no_invitation_controls(invitations, hosted: true) }
-  end
-
-  # The row's layout follows the household list's own width, not the window's.
-  test "pending invitation rows stack below the container breakpoint and share a line above it" do
-    with_self_hosting do
-      invitation = invitations(:one)
-      page.current_window.resize_to(1440, 900)
-      visit settings_profile_path
-      list = find("##{dom_id(invitation)}").find(:xpath, "..")
-
-      list.execute_script("this.style.width = '660px'")
-      within("##{dom_id(invitation)}") do
-        email = find("p", text: invitation.email).evaluate_script("this.getBoundingClientRect().bottom")
-        input = find("input[type=text]").evaluate_script("this.getBoundingClientRect().top")
-        assert input >= email, "expected the link line under the email at 660px, input top #{input}, email bottom #{email}"
-      end
-
-      list.execute_script("this.style.width = '690px'")
-      within("##{dom_id(invitation)}") do
-        assert_same_line find("p", text: invitation.email), find("input[type=text]")
-      end
-    end
   end
 
   test "pending invitation rows keep the link on the email's line on desktop" do

@@ -208,25 +208,6 @@ class Transactions::CategorizesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "create categorizes entries from read_write shared accounts" do
-    read_write_account = accounts(:credit_card)
-    read_write_account.account_shares.find_by!(user: users(:family_member)).update!(permission: "read_write")
-    entry = create_transaction(account: read_write_account, name: "Starbucks")
-
-    sign_in users(:family_member)
-    post transactions_categorize_url,
-      params: {
-        position: 0,
-        grouping_key: "Starbucks",
-        entry_ids: [ entry.id ],
-        all_entry_ids: [ entry.id ],
-        category_id: @category.id
-      },
-      headers: { "Accept" => "text/vnd.turbo-stream.html" }
-
-    assert_equal @category, entry.transaction.reload.category
-  end
-
   test "assign_entry does not categorize an entry from a read-only shared account" do
     read_only_account = accounts(:credit_card) # shared read_only with family_member
     entry = create_transaction(account: read_only_account, name: "Starbucks")

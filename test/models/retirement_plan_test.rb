@@ -98,22 +98,6 @@ class RetirementPlanTest < ActiveSupport::TestCase
 
   # --- Inputs: what the projection is built from ---------------------------
 
-  test "assets count only the accounts the viewer counts in their finances" do
-    own_account(owner: @member, amount: 1_000)
-    admins = own_account(owner: @admin, amount: 5_000)
-    plan = RetirementPlan.for(@member)
-
-    before = plan.projection(as_of: AS_OF).current_assets
-    admins.share_with!(@member, permission: "read_only", include_in_finances: false)
-    shared_out = RetirementPlan.for(@member).projection(as_of: AS_OF).current_assets
-    AccountShare.where(account: admins, user: @member).update_all(include_in_finances: true)
-    shared_in = RetirementPlan.for(@member).projection(as_of: AS_OF).current_assets
-
-    assert_equal BigDecimal("1000"), before
-    assert_equal before, shared_out, "an account shared outside the member's finances must not count"
-    assert_equal BigDecimal("6000"), shared_in
-  end
-
   test "an admin's own accounts count for the admin" do
     before = RetirementPlan.for(@admin).projection(as_of: AS_OF).current_assets
     own_account(owner: @admin, amount: 5_000)

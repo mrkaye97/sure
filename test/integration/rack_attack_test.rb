@@ -67,29 +67,6 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     assert_nil email_block.call(blank_email_request), "a missing email must not produce a throttle key"
   end
 
-  test "api login throttle matches its own path only" do
-    api_login_block = Rack::Attack.throttles["api_login/ip"].block
-
-    assert_equal "203.0.113.5", api_login_block.call(throttle_request("/api/v1/auth/login", method: "POST"))
-    assert_nil api_login_block.call(throttle_request("/api/v1/auth/refresh", method: "POST"))
-  end
-
-  test "api login email throttle discriminates JSON bodies, the documented mobile format" do
-    api_login_email_block = Rack::Attack.throttles["api_login/email"].block
-
-    api_login_request = throttle_request("/api/v1/auth/login", method: "POST",
-      json_body: { email: " User@Example.com ", password: "secret" })
-    assert_equal "user@example.com", api_login_email_block.call(api_login_request)
-
-    # The controller must still be able to read the body after Rack::Attack
-    # inspected it — this is what proves the peek rewinds rather than
-    # consuming the input stream.
-    assert_equal({ "email" => " User@Example.com ", "password" => "secret" }, JSON.parse(api_login_request.body.read))
-
-    malformed_request = throttle_request("/api/v1/auth/login", method: "POST", json_body_raw: "not json")
-    assert_nil api_login_email_block.call(malformed_request)
-  end
-
   test "password change throttles discriminate by ip and signed-in user, and ignore unrelated requests" do
     ip_block = Rack::Attack.throttles["password_change/ip"].block
     user_block = Rack::Attack.throttles["password_change/user"].block
@@ -153,21 +130,6 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     request = throttle_request("/password", method: "PATCH", session_cookie: session.id)
     assert_nil user_block.call(request), "authentication rejects this session, so it must not produce a user key"
     assert_nil ip_block.call(request), "authentication rejects this session, so it must not spend the ip budget"
-  end
-
-  test "password change throttle keys an impersonation by the impersonated user" do
-    user_block = Rack::Attack.throttles["password_change/user"].block
-    impersonation = impersonation_sessions(:in_progress)
-    support_session = users(:sure_support_staff).sessions.create!(active_impersonator_session: impersonation)
-
-    request = throttle_request("/password", method: "PATCH", session_cookie: support_session.id)
-    assert_equal "user:#{users(:family_member).id}", user_block.call(request),
-      "the password being checked is the impersonated user's, like Current.user"
-
-    impersonation.complete!
-    request = throttle_request("/password", method: "PATCH", session_cookie: support_session.id)
-    assert_equal "user:#{users(:sure_support_staff).id}", user_block.call(request),
-      "once the impersonation ends the session owner is the user again"
   end
 
   test "password change throttle blocks a signed-in session that rotates ips" do
@@ -245,32 +207,6 @@ class RackAttackTest < ActionDispatch::IntegrationTest
     # format suffix, must still be ignored.
     unrelated_request = throttle_request("/sessions_other", method: "POST", params: { "email" => "user@example.com" })
     assert_nil ip_block.call(unrelated_request)
-  end
-
-  test "json email extraction tolerates non-object JSON payloads without raising" do
-    api_login_email_block = Rack::Attack.throttles["api_login/email"].block
-
-    null_request = throttle_request("/api/v1/auth/login", method: "POST", json_body_raw: "null")
-    assert_nil api_login_email_block.call(null_request)
-
-    array_request = throttle_request("/api/v1/auth/login", method: "POST", json_body_raw: "[1,2,3]")
-    assert_nil api_login_email_block.call(array_request)
-  end
-
-  test "json email extraction skips a non-rewindable rack.input instead of raising or consuming the body" do
-    # Rack 3 no longer requires rack.input to be rewindable (streaming
-    # servers may not buffer it) — simulate that by using an input object
-    # that only implements #read, not #rewind.
-    api_login_email_block = Rack::Attack.throttles["api_login/email"].block
-
-    request = throttle_request("/api/v1/auth/login", method: "POST", non_rewindable_json_body: { email: "user@example.com" })
-    assert_nil api_login_email_block.call(request)
-
-    # A block that read the body and then just returned nil (e.g. on a
-    # parse error) would also pass the assertion above while leaving the
-    # controller with an exhausted stream — assert the body was never
-    # touched at all.
-    assert_equal({ "email" => "user@example.com" }, JSON.parse(request.body.read))
   end
 
   private

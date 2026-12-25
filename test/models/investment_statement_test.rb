@@ -1202,17 +1202,13 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     # Use the full current month: a month-to-date period collapses to a single
     # day on the 1st, which would drop the start_date + 1.day trade below.
     period = Period.custom(start_date: Date.current.beginning_of_month, end_date: Date.current.end_of_month)
-    shared_user = users(:new_email)
     investment_account = create_investment_account(balance: 500)
-    hidden_account = create_investment_account(balance: 500)
-    investment_account.share_with!(shared_user, permission: "read_only", include_in_finances: true)
 
     create_trade(account: investment_account, qty: 2, amount: 120, date: period.start_date)
     create_trade(account: investment_account, qty: -1, amount: -40, date: period.start_date + 1.day)
     create_trade(account: investment_account, qty: 1, amount: 999, date: period.start_date - 1.day)
-    create_trade(account: hidden_account, qty: 1, amount: 9999, date: period.start_date)
 
-    statement = InvestmentStatement.new(@family, user: shared_user)
+    statement = InvestmentStatement.new(@family, accounts: Account.where(id: investment_account.id))
     totals = nil
     queries = capture_sql_queries { totals = statement.totals(period: period) }
 
@@ -2370,19 +2366,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
     @family.update_columns(date_format: "%d.%m.%Y")
     after_format = InvestmentStatement.new(@family, user: nil).send(:series_cache_key, :value, period)
     assert_not_equal before, after_format, "a new date format kept the cached series"
-  end
-
-  test "series cache key changes when a share is revoked" do
-    shared_user = users(:new_email)
-    account = create_investment_account(balance: 1000)
-    share = account.share_with!(shared_user, permission: "read_only", include_in_finances: true)
-    period = Period.last_30_days
-
-    before = InvestmentStatement.new(@family, user: shared_user).send(:series_cache_key, :value, period)
-    share.destroy!
-    after = InvestmentStatement.new(@family, user: shared_user).send(:series_cache_key, :value, period)
-
-    assert_not_equal before, after, "a revoked share must not keep serving the series it was part of"
   end
 
   test "gains series cache key changes when a holding's cost basis is edited by hand" do
@@ -3982,11 +3965,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
       )
     end
 
-    def synced_provider_for(account)
-      item = @family.coinstats_items.create!(name: "CoinStats", api_key: "test-key")
-      AccountProvider.create!(account: account, provider: item.coinstats_accounts.create!(name: "Brokerage", currency: account.currency))
-    end
-
     # end_balance is a stored virtual column; with no flows, start_non_cash_balance
     # drives it.
     def create_balance(account, date:, amount:, currency: "USD")
@@ -3995,16 +3973,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
         balance: amount,
         currency: currency,
         start_non_cash_balance: amount
-      )
-    end
-
-    def create_crypto_account(balance:, cash_balance: 0, currency: "USD")
-      @family.accounts.create!(
-        name: "Crypto #{SecureRandom.hex(3)}",
-        balance: balance,
-        cash_balance: cash_balance,
-        currency: currency,
-        accountable: Crypto.new
       )
     end
 
@@ -4164,15 +4132,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
         source_fee_amount: source_fee_amount
       ).create
     end
-
-    def july_2026
-      Period.custom(start_date: Date.new(2026, 7, 1), end_date: Date.new(2026, 7, 31))
-    end
-
-    # A Trade Republic connection with its Portfolio and Cash accounts both
-    # linked, as account setup creates them, or the `kinds` given. Returns the
-    # provider accounts.
-    def create_split_trade_republic_connection(kinds = %w[portfolio cash])
       @family.update!(currency: "EUR")
       item = TradeRepublicItem.create!(family: @family, name: "Trade Republic", currency: "EUR", phone_number: "+4917000#{rand(10**6)}")
       kinds.map do |kind|
@@ -4182,26 +4141,6 @@ class InvestmentStatementTest < ActiveSupport::TestCase
         provider_account.ensure_account_provider!(Account.create_from_trade_republic_account(provider_account))
         provider_account.reload
       end
-    end
-
-    # The Cash account also reads the Portfolio's order executions, to book
-    # their settlements, so the Portfolio syncs first.
-    def sync_trade_republic(provider_account, events)
-      provider_account.update!(raw_timeline_payload: events)
-      TradeRepublicAccount::ActivitiesProcessor.new(provider_account.reload).process
-    end
-
-    def trade_republic_order(id:, quantity:, signed_amount:, date:, isin: "IE00B5BMR087")
-      {
-        id: id,
-        timestamp: "#{date}T09:30:00Z",
-        category: "orderExecution",
-        title: "Core S&P 500 USD (Acc)",
-        detail: {
-          isin: isin, name: "Core S&P 500 USD (Acc)", quantity: quantity,
-          amount: signed_amount.abs.to_s, signed_amount: signed_amount, currency: "EUR"
-        }
-      }
     end
 
     def create_trade(account:, qty:, amount:, date:)

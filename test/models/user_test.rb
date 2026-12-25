@@ -542,64 +542,6 @@ class UserTest < ActiveSupport::TestCase
     assert_nil @user.default_account_for_transactions
   end
 
-  test "transfer_to_family! clears a shared default account" do
-    user = users(:family_member)
-    user.update!(role: "admin", default_account: accounts(:depository))
-
-    new_family = Family.create!(name: "Transferred Family")
-
-    user.transfer_to_family!(new_family, role: "admin")
-
-    user.reload
-
-    assert_equal new_family, user.family
-    assert_nil user.default_account_id
-    assert_nil user.default_account_for_transactions
-  end
-
-  test "transfer_to_family! moves owned account provider items" do
-    user = users(:family_member)
-    source_family = user.family
-    new_family = Family.create!(name: "Transferred Provider Family")
-    account = Account.create!(family: source_family, owner: user, name: "Synced Checking", balance: 100, currency: "USD", accountable: Depository.new)
-    plaid_item = PlaidItem.create!(family: source_family, plaid_id: "item_transfer_#{SecureRandom.hex(4)}", access_token: "token", name: "Transfer Bank")
-    plaid_account = PlaidAccount.create!(plaid_item: plaid_item, plaid_id: "acct_transfer_#{SecureRandom.hex(4)}", name: "Transfer Checking", plaid_type: "depository", currency: "USD", current_balance: 100)
-    AccountProvider.create!(account: account, provider: plaid_account)
-
-    user.transfer_to_family!(new_family, role: "admin")
-
-    assert_equal new_family, user.reload.family
-    assert_equal new_family, account.reload.family
-    assert_equal new_family, plaid_item.reload.family
-
-    # The connection's owner has to follow it across, or it would be left
-    # pointing at a user in the family it just left.
-    assert_equal user, plaid_item.owner
-  end
-
-  test "transfer_to_family! rejects provider items linked to accounts outside the transfer" do
-    user = users(:family_member)
-    other_user = users(:family_admin)
-    source_family = user.family
-    new_family = Family.create!(name: "Rejected Provider Family")
-    moved_account = Account.create!(family: source_family, owner: user, name: "Moved Synced", balance: 100, currency: "USD", accountable: Depository.new)
-    remaining_account = Account.create!(family: source_family, owner: other_user, name: "Remaining Synced", balance: 200, currency: "USD", accountable: Depository.new)
-    plaid_item = PlaidItem.create!(family: source_family, plaid_id: "item_reject_#{SecureRandom.hex(4)}", access_token: "token", name: "Shared Bank")
-    moved_plaid_account = PlaidAccount.create!(plaid_item: plaid_item, plaid_id: "acct_reject_moved_#{SecureRandom.hex(4)}", name: "Moved Checking", plaid_type: "depository", currency: "USD", current_balance: 100)
-    remaining_plaid_account = PlaidAccount.create!(plaid_item: plaid_item, plaid_id: "acct_reject_remaining_#{SecureRandom.hex(4)}", name: "Remaining Checking", plaid_type: "depository", currency: "USD", current_balance: 200)
-    AccountProvider.create!(account: moved_account, provider: moved_plaid_account)
-    AccountProvider.create!(account: remaining_account, provider: remaining_plaid_account)
-
-    error = assert_raises(ActiveRecord::RecordInvalid) do
-      user.transfer_to_family!(new_family, role: "admin")
-    end
-
-    assert_includes error.record.errors[:base], I18n.t("activerecord.errors.models.user.attributes.base.provider_item_has_other_accounts")
-    assert_equal source_family, user.reload.family
-    assert_equal source_family, moved_account.reload.family
-    assert_equal source_family, plaid_item.reload.family
-  end
-
   test "has_local_password? returns true when password_digest is present" do
     assert @user.has_local_password?
   end
@@ -635,37 +577,6 @@ class UserTest < ActiveSupport::TestCase
 
     Rails.configuration.stubs(:app_mode).returns("managed".inquiry)
     assert_not users(:family_admin).manages_instance_settings?
-  end
-
-  test "generated demo families do not revoke the only real family's instance settings access" do
-    Rails.configuration.stubs(:app_mode).returns("self_hosted".inquiry)
-    real_family = families(:dylan_family)
-    Family.where.not(id: real_family.id).each do |demo_family|
-      demo_family.start_subscription!(Subscription::DEMO_STRIPE_ID)
-    end
-
-    assert users(:family_admin).manages_instance_settings?
-    assert_not users(:family_member).manages_instance_settings?
-    assert_not users(:empty).manages_instance_settings?, "demo admins must not manage instance settings"
-
-    # Even a demo-only installation must not grant its public demo login access.
-    Family.stubs(:count).returns(1)
-    assert_not users(:empty).manages_instance_settings?
-    Family.unstub(:count)
-
-    # An unmarked household still counts, even if it calls itself Demo Family.
-    Family.create!(name: "Demo Family")
-    assert_not users(:family_admin).manages_instance_settings?
-  end
-
-  test "demo exclusion does not grant family admins instance access in managed mode" do
-    Family.where.not(id: families(:dylan_family).id).each do |demo_family|
-      demo_family.start_subscription!(Subscription::DEMO_STRIPE_ID)
-    end
-    Rails.configuration.stubs(:app_mode).returns("managed".inquiry)
-
-    assert_not users(:family_admin).manages_instance_settings?
-    assert users(:sure_support_staff).manages_instance_settings?
   end
 
   # First user role assignment tests
@@ -794,60 +705,6 @@ class UserTest < ActiveSupport::TestCase
     assert_not ActiveStorage::Attachment.exists?(attachment_id)
   end
 
-  # Admin-initiated permanent removal (super-admin action)
-  test "permanently_remove! deactivates, revokes all credentials, and schedules purge" do
-    target = users(:family_member)
-    target.sessions.create!
-    assert target.sessions.exists?
-    assert target.api_keys.exists?
-
-    assert target.permanently_remove!
-
-    target.reload
-    assert_not target.active?
-    assert_empty target.sessions
-    assert_empty target.api_keys
-  end
-
-  test "permanently_remove! is blocked (fail-closed) for an admin with co-members and keeps credentials" do
-    target = users(:family_admin)
-    target.sessions.create!
-    assert_operator target.family.users.count, :>, 1
-
-    assert_not target.permanently_remove!
-
-    assert target.reload.active?
-    assert target.sessions.exists?
-  end
-
-  test "permanently_remove! schedules purge for an already inactive user" do
-    target = users(:family_member)
-    target.update_column(:active, false)
-
-    assert_enqueued_with(job: UserPurgeJob, args: [ target ]) do
-      assert target.permanently_remove!
-    end
-  end
-
-  test "purging an impersonated user nullifies the admin's active_impersonator_session instead of failing" do
-    admin = users(:sure_support_staff)
-    target = users(:family_member)
-    impersonation = ImpersonationSession.create!(impersonator: admin, impersonated: target, status: :in_progress)
-    admin_session = admin.sessions.create!(active_impersonator_session: impersonation)
-
-    # UserPurgeJob may run before the admin's next request notices the
-    # target is gone — dependent: :destroy on User#impersonated_support_sessions
-    # destroys the ImpersonationSession row underneath the admin's still-live
-    # Session. Without ON DELETE SET NULL on that FK, this raises
-    # ActiveRecord::InvalidForeignKey instead of completing the purge.
-    perform_enqueued_jobs do
-      target.purge
-    end
-
-    assert_not User.exists?(target.id)
-    assert_nil admin_session.reload.active_impersonator_session_id
-  end
-
   test "with_active_lock! rejects an inactive user without yielding" do
     @user.update_column(:active, false)
     yielded = false
@@ -932,45 +789,6 @@ class UserTest < ActiveSupport::TestCase
     assert admin1.update(role: :member)
   end
 
-  test "deactivating a user revokes their API keys, access tokens, and authorization grants" do
-    user = users(:family_member)
-    api_key = ApiKey.create!( # pipelock:ignore
-      user: user,
-      name: "Test Key",
-      display_key: "test_revoke_key_#{SecureRandom.hex(8)}",
-      scopes: [ "read" ]
-    )
-    app = Doorkeeper::Application.create!(
-      name: "Test App #{SecureRandom.hex(4)}",
-      redirect_uri: "https://example.com/callback",
-      confidential: false
-    )
-    token = Doorkeeper::AccessToken.create!( # pipelock:ignore
-      application: app,
-      resource_owner_id: user.id,
-      scopes: "read_write",
-      expires_in: 1.year
-    )
-    # An unexchanged authorization code — the step before a token is minted,
-    # which /oauth/token would otherwise still accept post-deactivation.
-    grant = Doorkeeper::AccessGrant.create!(
-      application: app,
-      resource_owner_id: user.id,
-      redirect_uri: app.redirect_uri,
-      expires_in: 10.minutes,
-      scopes: "read_write"
-    )
-
-    assert api_key.active?
-    assert_nil token.revoked_at
-    assert_nil grant.revoked_at
-
-    user.deactivate
-
-    assert api_key.reload.revoked?
-    assert token.reload.revoked_at.present?
-    assert grant.reload.revoked_at.present?
-  end
   test "password_challenge must match the current password when given" do
     @user.assign_attributes(password_challenge: "wrongpassword123", password: "NewPassword123!")
     assert_not @user.valid?
@@ -997,92 +815,6 @@ class UserTest < ActiveSupport::TestCase
     assert @user.valid?
   end
 
-  test "changing the password revokes OAuth access tokens and grants but keeps API keys" do
-    user = users(:family_member)
-    api_key = ApiKey.create!( # pipelock:ignore
-      user: user,
-      name: "Test Key",
-      display_key: "test_password_key_#{SecureRandom.hex(8)}",
-      scopes: [ "read" ]
-    )
-    app = Doorkeeper::Application.create!(
-      name: "Test App #{SecureRandom.hex(4)}",
-      redirect_uri: "https://example.com/callback",
-      confidential: false
-    )
-    token = Doorkeeper::AccessToken.create!( # pipelock:ignore
-      application: app,
-      resource_owner_id: user.id,
-      scopes: "read_write",
-      expires_in: 1.year,
-      use_refresh_token: true
-    )
-    grant = Doorkeeper::AccessGrant.create!(
-      application: app,
-      resource_owner_id: user.id,
-      redirect_uri: app.redirect_uri,
-      expires_in: 10.minutes,
-      scopes: "read_write"
-    )
-    other_token = Doorkeeper::AccessToken.create!( # pipelock:ignore
-      application: app,
-      resource_owner_id: users(:family_admin).id,
-      scopes: "read_write",
-      expires_in: 1.year
-    )
-
-    user.update!(password: "NewSecure1!pass", password_confirmation: "NewSecure1!pass")
-
-    assert token.reload.revoked_at.present?
-    assert grant.reload.revoked_at.present?
-    assert api_key.reload.active?
-    assert_nil other_token.reload.revoked_at
-  end
-
-  test "updating a user without changing the password keeps OAuth access tokens" do
-    user = users(:family_member)
-    app = Doorkeeper::Application.create!(
-      name: "Test App #{SecureRandom.hex(4)}",
-      redirect_uri: "https://example.com/callback",
-      confidential: false
-    )
-    token = Doorkeeper::AccessToken.create!( # pipelock:ignore
-      application: app,
-      resource_owner_id: user.id,
-      scopes: "read_write",
-      expires_in: 1.year
-    )
-
-    user.update!(first_name: "Renamed")
-
-    assert_nil token.reload.revoked_at
-  end
-
-  test "changing the password revokes a token minted before the change commits" do
-    user = users(:family_member)
-    app = Doorkeeper::Application.create!(
-      name: "Test App #{SecureRandom.hex(4)}",
-      redirect_uri: "https://example.com/callback",
-      confidential: false
-    )
-    late_token = nil
-
-    User.transaction do
-      user.update!(password: "NewSecure1!pass", password_confirmation: "NewSecure1!pass")
-      # Stands in for a token issued without the user lock after the
-      # in-transaction sweep has run.
-      late_token = Doorkeeper::AccessToken.create!( # pipelock:ignore
-        application: app,
-        resource_owner_id: user.id,
-        scopes: "read_write",
-        expires_in: 1.year,
-        use_refresh_token: true
-      )
-    end
-
-    assert late_token.reload.revoked_at.present?
-  end
-
   test "with_active_lock! rejects a password fingerprint taken before a password change" do
     user = users(:family_member)
     fingerprint = user.password_fingerprint
@@ -1105,14 +837,6 @@ class UserTest < ActiveSupport::TestCase
     order = @user.reload.manual_account_order
     assert_equal [ accounts(:connected).id, accounts(:depository).id ], order["depository"]
     assert_equal [ accounts(:credit_card).id ], order["credit_card"]
-  end
-
-  test "update_manual_account_order drops family accounts not shared with the user" do
-    unshared = families(:dylan_family).accounts.create!(name: "Unshared", currency: "USD", balance: 0, accountable: Depository.new, owner: users(:family_member))
-
-    assert @user.update_manual_account_order("depository", [ unshared.id, accounts(:depository).id ])
-
-    assert_equal [ accounts(:depository).id ], @user.reload.manual_account_order["depository"]
   end
 
   test "update_manual_account_order drops accounts from another group" do

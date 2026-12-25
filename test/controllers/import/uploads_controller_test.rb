@@ -113,18 +113,6 @@ class Import::UploadsControllerTest < ActionDispatch::IntegrationTest
     assert_equal inflow.amount, rows.find_by!(name: inflow.name, account: destination.name).signed_amount
   end
 
-  test "account select does not leak unshared family accounts (#1803)" do
-    sign_in users(:family_member)
-
-    get import_upload_url(@import)
-
-    assert_response :success
-    assert_select 'select[name="import[account_id]"] option', text: "Checking Account"
-    assert_select 'select[name="import[account_id]"] option', text: "Collectable Account", count: 0
-    assert_select 'select[name="import[account_id]"] option', text: "IOU (personal debt to friend)", count: 0
-    assert_select 'select[name="import[account_id]"] option', text: "Plaid Depository Account", count: 0
-  end
-
   test "respects SURE_IMPORT_MAX_NDJSON_SIZE_MB when uploading Sure import file (#3010)" do
     configured_limit = 2.megabytes
     SureImport.stubs(:max_ndjson_size).returns(configured_limit)

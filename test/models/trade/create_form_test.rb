@@ -1,7 +1,6 @@
 require "test_helper"
 
 class Trade::CreateFormTest < ActiveSupport::TestCase
-  include GoalPledgeTestHelper
 
   setup do
     @account = accounts(:investment)

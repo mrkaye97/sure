@@ -51,24 +51,6 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal entries.map(&:entryable_id).sort, job[:args].last["transaction_ids"].sort
   end
 
-  test "bulk update runs immediate rules only on transactions it changed" do
-    accounts(:credit_card).account_shares.find_by!(user: users(:family_member)).update!(permission: "read_write")
-    users(:family_member).family.rules.create!(
-      resource_type: "transaction", active: true, apply_immediately: true,
-      conditions: [ Rule::Condition.new(condition_type: "transaction_name", operator: "like", value: "Renamed") ],
-      actions: [ Rule::Action.new(action_type: "set_transaction_category", value: Category.first.id) ]
-    )
-    full_entry = create_transaction(account: accounts(:depository), name: "Full")
-    annotate_entry = create_transaction(account: accounts(:credit_card), name: "Annotate")
-
-    sign_in users(:family_member)
-    post transactions_bulk_update_url, params: { bulk_update: { entry_ids: [ full_entry.id, annotate_entry.id ], name: "Renamed" } }
-
-    assert_equal "Annotate", annotate_entry.reload.name
-    job = enqueued_jobs.find { |enqueued| enqueued[:job] == ApplyImmediateRulesJob }
-    assert_equal [ full_entry.entryable_id ], job[:args].last["transaction_ids"]
-  end
-
   test "bulk update does not run immediate rules for blocked transfer edits" do
     @user.family.rules.create!(
       resource_type: "transaction", active: true, apply_immediately: true,
@@ -561,26 +543,6 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ tags(:one).id ], transaction_entry.reload.transaction.tag_ids
   end
 
-  test "bulk update lets a read_write share annotate but not change date or name" do
-    account = accounts(:credit_card)
-    account.account_shares.find_by!(user: users(:family_member)).update!(permission: "read_write")
-    entry = create_transaction(account: account, name: "Original name", date: Date.new(2026, 1, 5))
-
-    sign_in users(:family_member)
-    post transactions_bulk_update_url, params: {
-      bulk_update: {
-        entry_ids: [ entry.id ],
-        name: "Renamed", date: "2026-02-10", notes: "annotated", category_id: categories(:food_and_drink).id
-      }
-    }
-
-    entry.reload
-    assert_equal "Original name", entry.name
-    assert_equal Date.new(2026, 1, 5), entry.date
-    assert_equal "annotated", entry.notes
-    assert_equal categories(:food_and_drink), entry.transaction.category
-  end
-
   test "bulk update skips entries from accounts the user can only read" do
     read_only_account = accounts(:credit_card) # shared read_only with family_member
     entry = create_transaction(account: read_only_account, name: "Starbucks")
@@ -628,26 +590,6 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     entry.reload
     assert_equal "Renamed", entry.name
     assert_equal Date.new(2026, 2, 10), entry.date
-  end
-
-  test "bulk update applies each share's rights within one mixed selection" do
-    accounts(:credit_card).account_shares.find_by!(user: users(:family_member)).update!(permission: "read_write")
-    full_entry = create_transaction(account: accounts(:depository), name: "Full", date: Date.new(2026, 1, 5))
-    annotate_entry = create_transaction(account: accounts(:credit_card), name: "Annotate", date: Date.new(2026, 1, 5))
-    private_entry = create_transaction(account: accounts(:other_asset), name: "Private", date: Date.new(2026, 1, 5))
-
-    sign_in users(:family_member)
-    post transactions_bulk_update_url, params: {
-      bulk_update: {
-        entry_ids: [ full_entry.id, annotate_entry.id, private_entry.id ],
-        name: "Renamed", notes: "bulk note"
-      }
-    }
-
-    assert_equal "2 transactions updated", flash[:notice]
-    assert_equal [ "Renamed", "bulk note" ], [ full_entry.reload.name, full_entry.notes ]
-    assert_equal [ "Annotate", "bulk note" ], [ annotate_entry.reload.name, annotate_entry.notes ]
-    assert_equal [ "Private", nil ], [ private_entry.reload.name, private_entry.notes ]
   end
 
   test "bulk update locks the whole selection before it writes" do

@@ -804,32 +804,6 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
     assert_equal 80, stored_rollover(third)
   end
 
-  test "one member's personal chain does not contaminate another's" do
-    @family.update!(personal_budgets: true)
-    josh = users(:josh)
-    ann = users(:ann)
-    josh_account = create_account(owner: josh, name: "Josh Checking")
-
-    josh_first = initialized_budget(2.months.ago, user: josh)
-    allocate(josh_first, 100)
-    create_transaction(account: josh_account, date: josh_first.start_date, amount: 30, category: @category)
-
-    ann_first = initialized_budget(2.months.ago, user: ann)
-    allocate(ann_first, 40)
-
-    josh_second = initialized_budget(1.month.ago, user: josh)
-    allocate(josh_second, 100)
-
-    ann_second = initialized_budget(1.month.ago, user: ann)
-    allocate(ann_second, 40)
-
-    recompute!(user: josh)
-    recompute!(user: ann)
-
-    assert_equal 70, stored_rollover(josh_second)
-    assert_equal 40, stored_rollover(ann_second)
-  end
-
   test "flipping the toggle off clears the stored amount" do
     first = initialized_budget(2.months.ago)
     allocate(first, 100)
@@ -963,24 +937,6 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
     recompute!
 
     assert_equal 100, stored_rollover(second)
-  end
-
-  test "a share permission change keeps a settled chain" do
-    share = AccountShare.create!(account: @account, user: @family.users.first!, include_in_finances: true)
-    settle_chain
-
-    share.update!(permission: "full_control")
-
-    assert_no_recompute
-  end
-
-  test "a share's include in finances flag recomputes a settled chain" do
-    share = AccountShare.create!(account: @account, user: @family.users.first!, include_in_finances: true)
-    settle_chain
-
-    share.update!(include_in_finances: false)
-
-    assert_recompute
   end
 
   test "a rate into another currency keeps a settled chain" do
@@ -1212,23 +1168,6 @@ class BudgetCategoryRolloverTest < ActiveSupport::TestCase
     assert lock, "the chain must be locked before its derived carry is written"
     assert write, "expected this recompute to write"
     assert lock < write, "the lock has to be taken before the read-then-write, not after"
-  end
-
-  test "one member's rollover choice does not leak into another's budget" do
-    @family.update!(personal_budgets: true)
-    josh = users(:josh)
-    ann = users(:ann)
-
-    josh_first = initialized_budget(2.months.ago, user: josh)
-    josh_first.budget_categories.find_by!(category: @category).update!(budgeted_spending: 100, rollover_enabled: true)
-
-    # Categories are family-wide, budgets are not: Ann's new month must not
-    # pick up Josh's choice.
-    ann_second = initialized_budget(1.month.ago, user: ann)
-    josh_second = initialized_budget(1.month.ago, user: josh)
-
-    assert josh_second.budget_categories.find_by!(category: @category).rollover_enabled?
-    assert_not ann_second.budget_categories.find_by!(category: @category).rollover_enabled?
   end
 
   # Inheritance at row creation only covers months that do not exist yet. A

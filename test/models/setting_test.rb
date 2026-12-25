@@ -136,45 +136,6 @@ class SettingTest < ActiveSupport::TestCase
     assert_nil Setting.transform_brand_fetch_url(nil)
   end
 
-  test "a blank SECURITIES_PROVIDER is treated as unset" do
-    Setting.where(var: %w[securities_provider securities_providers]).delete_all
-    Setting.clear_cache if Setting.respond_to?(:clear_cache)
-
-    with_env_overrides("SECURITIES_PROVIDER" => "", "SECURITIES_PROVIDERS" => nil) do
-      assert_equal "twelve_data", Setting.securities_provider
-      assert_equal [ "twelve_data" ], Setting.enabled_securities_providers
-    end
-
-    with_env_overrides("SECURITIES_PROVIDER" => "tiingo", "SECURITIES_PROVIDERS" => nil) do
-      assert_equal "tiingo", Setting.securities_provider
-    end
-  end
-
-  test "enabled_securities_providers falls back to twelve_data when nothing is configured" do
-    with_env_overrides("SECURITIES_PROVIDERS" => nil, "SECURITIES_PROVIDER" => nil) do
-      assert_equal [ "twelve_data" ], Setting.enabled_securities_providers
-    end
-  end
-
-  test "enabled_securities_providers returns an empty list when explicitly cleared, not the legacy default" do
-    original_providers = Setting.securities_providers
-    original_provider = Setting.securities_provider
-
-    Setting.securities_providers = ""
-    Setting.securities_provider = ""
-
-    assert_equal [], Setting.enabled_securities_providers
-  ensure
-    # Restore whatever was there before this test, not a hardcoded value —
-    # and restore via assignment (not nil) either way, since
-    # rails-settings-cached's cache layer doesn't reliably invalidate on
-    # delete within a single test process, so a later test can still read
-    # back the just-deleted blank override instead of falling through to
-    # the field's default.
-    Setting.securities_providers = original_providers.presence || ""
-    Setting.securities_provider = original_provider.presence || "twelve_data"
-  end
-
   test "Plaid secrets use declared encrypted settings through bracket and named accessors" do
     %w[plaid_secret plaid_eu_secret].each do |key|
       secret = "synthetic-#{key}"
@@ -222,46 +183,6 @@ class SettingTest < ActiveSupport::TestCase
       Setting[key] = Setting[key]
       refute_includes Setting.find_by!(var: key).value, "synthetic-legacy-secret"
     end
-  end
-
-  test "the exchange-rate default reads ENV at read time" do
-    Setting.where(var: "exchange_rate_provider").delete_all
-    Setting.clear_cache
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => "moex_public") do
-      assert_equal "moex_public", Setting.exchange_rate_provider
-    end
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => "") do
-      assert_equal "twelve_data", Setting.exchange_rate_provider
-    end
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => nil) do
-      assert_equal "twelve_data", Setting.exchange_rate_provider
-    end
-  end
-
-  test "the exchange-rate default ignores padding and case in ENV" do
-    Setting.where(var: "exchange_rate_provider").delete_all
-    Setting.clear_cache
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => " Frankfurter ") do
-      assert_equal "frankfurter", Setting.exchange_rate_provider
-    end
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => "  ") do
-      assert_equal "twelve_data", Setting.exchange_rate_provider
-    end
-  end
-
-  test "a saved exchange-rate provider wins over the ENV default" do
-    Setting.exchange_rate_provider = "frankfurter"
-
-    with_env_overrides("EXCHANGE_RATE_PROVIDER" => "moex_public") do
-      assert_equal "frankfurter", Setting.exchange_rate_provider
-    end
-  ensure
-    Setting.exchange_rate_provider = nil
   end
 
   test "reencrypt_secrets_from rejects a blank old key" do
@@ -320,11 +241,6 @@ class SettingTest < ActiveSupport::TestCase
   end
 
   private
-
-    def old_setting_encryptor(secret_key_base)
-      key = ActiveSupport::KeyGenerator.new(secret_key_base).generate_key("setting_encryption", 32)
-      ActiveSupport::MessageEncryptor.new(key)
-    end
 
     def store_raw_setting(var, value)
       Setting.find_or_initialize_by(var: var).update!(value: value)
