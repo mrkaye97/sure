@@ -20,12 +20,17 @@ en:
               required_with_intro: is needed when there is an intro rate
             intro_apr_expires_on:
               required_with_rate: is needed when there is a rate after the intro rate
+        import:
+          duplicate_headers: 'CSV headers normalize to duplicate columns: %{columns}'
         import/row:
           attributes:
             entity_type:
               unsupported_trade_activity: must be Buy, Sell, Dividend, Interest or Fee
             amount:
               required_for_trade_activity: is required for Dividend, Interest and Fee rows
+        loan:
+          invalid_rate_schedule_snapshot: The rate changes could not be compared with the saved schedule. Reload the loan and reapply your changes.
+          rate_change_before_origination: A rate change cannot take effect before the loan originated.
         family_merchant:
           attributes:
             logo:
@@ -102,6 +107,13 @@ en:
               percentages_must_total_100: percentages must add up to 100 (got %{total})
               fixed_requires_exact_amount_condition: fixed-amount splits require a rule condition that matches an exact transaction amount (e.g. Amount = 42.00), otherwise the shares can't reliably sum to every matching transaction's total
               fixed_shares_must_equal_condition_amount: split shares must add up to %{amount}, the exact amount required by this rule's condition
+        rule/condition:
+          attributes:
+            value:
+              regex_invalid: is not a valid regular expression
+              regex_too_complex: is too complex to run safely
+              regex_too_long: is too long (maximum is %{count} characters)
+              regex_backreference: cannot use back-references (\1 to \9)
         rule_import:
           unsupported_resource_type: 'Unsupported resource type: %{resource_type}'
           invalid_json: 'Invalid JSON in conditions or actions: %{message}'
@@ -151,9 +163,6 @@ en:
         subtype: Loan type
       import:
         col_sep: Column separator
-        col_seps:
-          comma: Comma (,)
-          semicolon: Semicolon (;)
         currency: Currency
         number_format: Number Format
       property:
@@ -197,14 +206,6 @@ en:
         purchase_date: Purchase date
     models:
       account: Account
-      account/credit: Credit Card
-      account/depository: Bank Account
-      account/investment: Investment
-      account/loan: Loan
-      account/other_asset: Other Asset
-      account/other_liability: Other Liability
-      account/property: Real Estate
-      account/vehicle: Vehicle
       rule_group:
         one: Group
         other: Groups
