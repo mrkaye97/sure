@@ -130,10 +130,10 @@ defmodule SureWeb.AppTest do
 
     Repo.query!(
       """
-      insert into balances (account_id, date, balance, start_cash_balance, flows_factor, created_at, updated_at)
-      values ($1::text::uuid, current_date - 1, $2, $2, case when $3::text = 'CreditCard' then -1 else 1 end, now(), now())
+      insert into balances (account_id, date, balance, created_at, updated_at)
+      values ($1::text::uuid, current_date - 1, $2, now(), now())
       """,
-      [account.id, balance, type]
+      [account.id, balance]
     )
 
     account.id

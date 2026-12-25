@@ -12,7 +12,7 @@ defmodule Sure.BalanceHistory do
       """
       select day::date as date,
              coalesce(sum((
-               select b.end_balance * b.flows_factor
+               select case when a.classification = 'asset' then b.balance else -b.balance end
                from balances b
                where b.account_id = a.id and b.date <= day
                order by b.date desc
@@ -36,7 +36,7 @@ defmodule Sure.BalanceHistory do
       """
       select day::date as date,
              coalesce((
-               select b.end_balance
+               select b.balance
                from balances b
                where b.account_id = a.id and b.date <= day
                order by b.date desc

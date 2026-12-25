@@ -231,10 +231,6 @@ defmodule Sure.CsvImport do
 
         entries |> Enum.map(& &1.id) |> TransactionEditing.delete_with_transactions()
 
-        for table <- ["import_rows", "import_mappings"] do
-          Repo.query!("delete from #{table} where import_id = $1::text::uuid", [import_id])
-        end
-
         Repo.query!("delete from imports where id = $1::text::uuid", [import_id])
 
         Enum.each(entries, &AccountHistory.changed_on(&1.account_id, &1.date))

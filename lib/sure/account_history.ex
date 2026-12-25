@@ -80,7 +80,7 @@ defmodule Sure.AccountHistory do
     known_day =
       Repo.rows!(
         """
-        select date, end_balance as balance, end_cash_balance as cash
+        select date, balance, cash_balance as cash
         from balances b
         where account_id = $1::text::uuid and date <= $2 and date > $3 and date >= $4
           and not exists (
@@ -237,8 +237,6 @@ defmodule Sure.AccountHistory do
     )
   end
 
-  # end_balance and end_cash_balance are generated from the start columns and the
-  # day's movements. Nothing reads the movements, so they stay zero.
   defp store_balances(account_id, balances, first_date) do
     Repo.query!(
       """
@@ -252,25 +250,12 @@ defmodule Sure.AccountHistory do
           and ($5::date is null or b.date >= $5)
           and not exists (select 1 from calculated c where c.date = b.date)
       )
-      insert into balances (
-        account_id, date, balance, cash_balance, start_cash_balance, start_non_cash_balance,
-        flows_factor, currency, created_at, updated_at
-      )
-      select a.id, c.date, c.balance, c.cash, c.cash, c.balance - c.cash,
-             case when a.classification = 'asset' then 1 else -1 end, 'USD', now(), now()
-      from calculated c
-      join accounts a on a.id = $1::text::uuid
+      insert into balances (account_id, date, balance, cash_balance, currency, created_at, updated_at)
+      select $1::text::uuid, date, balance, cash, 'USD', now(), now()
+      from calculated
       on conflict (account_id, date, currency) do update
-      set balance = excluded.balance,
-          cash_balance = excluded.cash_balance,
-          start_cash_balance = excluded.start_cash_balance,
-          start_non_cash_balance = excluded.start_non_cash_balance,
-          flows_factor = excluded.flows_factor,
-          cash_inflows = 0, cash_outflows = 0, cash_adjustments = 0,
-          non_cash_inflows = 0, non_cash_outflows = 0, non_cash_adjustments = 0,
-          net_market_flows = 0,
-          updated_at = now()
-      where (balances.end_balance, balances.end_cash_balance)
+      set balance = excluded.balance, cash_balance = excluded.cash_balance, updated_at = now()
+      where (balances.balance, balances.cash_balance)
         is distinct from (excluded.balance, excluded.cash_balance)
       """,
       [

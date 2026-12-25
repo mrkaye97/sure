@@ -187,9 +187,7 @@ defmodule Sure.SyncTest do
   end
 
   defp history do
-    Repo.rows!(
-      "select account_id::text, date, end_balance, end_cash_balance from balances order by 1, 2"
-    ) ++
+    Repo.rows!("select account_id::text, date, balance, cash_balance from balances order by 1, 2") ++
       Repo.rows!(
         "select account_id::text, security_id::text, date, qty, amount from holdings order by 1, 2, 3"
       )

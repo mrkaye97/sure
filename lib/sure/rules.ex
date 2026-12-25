@@ -114,7 +114,6 @@ defmodule Sure.Rules do
   def delete(id) do
     Repo.transact(fn ->
       delete_conditions_and_actions(id)
-      Repo.query!("delete from rule_runs where rule_id = $1::text::uuid", [id])
       Repo.query!("delete from rules where id = $1::text::uuid", [id])
       {:ok, nil}
     end)

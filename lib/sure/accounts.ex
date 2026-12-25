@@ -9,17 +9,9 @@ defmodule Sure.Accounts do
   @doc "A SQL condition on the accounts alias `a`."
   def not_retirement_or_health_account_sql do
     """
-    not exists (
-      select 1 from investments i
-      where i.id = a.accountable_id and a.accountable_type = 'Investment'
-        and i.subtype in (
-          '401k', 'roth_401k', '403b', '457b', 'tsp', 'ira', 'roth_ira', 'sep_ira', 'simple_ira',
-          '529_plan', 'hsa', 'pension', 'retirement'
-        )
-    )
-    and not exists (
-      select 1 from depositories d
-      where d.id = a.accountable_id and a.accountable_type = 'Depository' and d.subtype = 'hsa'
+    coalesce(a.subtype, '') not in (
+      '401k', 'roth_401k', '403b', '457b', 'tsp', 'ira', 'roth_ira', 'sep_ira', 'simple_ira',
+      '529_plan', 'hsa', 'pension', 'retirement'
     )
     """
   end

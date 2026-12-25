@@ -7,11 +7,6 @@ defmodule Sure.BankImport do
 
   alias Sure.{AccountHistory, BankInvestments, BankTransactions, Repo}
 
-  @account_tables %{
-    "Depository" => "depositories",
-    "CreditCard" => "credit_cards",
-    "Investment" => "investments"
-  }
   @account_types %{
     "depository" => "Depository",
     "credit" => "CreditCard",
@@ -156,7 +151,7 @@ defmodule Sure.BankImport do
 
   defp linked_account(plaid_account_id) do
     """
-    select a.id::text, a.accountable_type as type, a.accountable_id::text, ap.id::text as link_id,
+    select a.id::text, a.accountable_type as type, ap.id::text as link_id,
            a.enable_category_matcher as uses_bank_categories
     from account_providers ap
     join accounts a on a.id = ap.account_id
@@ -172,18 +167,13 @@ defmodule Sure.BankImport do
 
     Repo.query!(
       """
-      with details as (
-        insert into #{Map.fetch!(@account_tables, type)} (subtype, created_at, updated_at)
-        values ($1, now(), now())
-        returning id
-      ),
-      account as (
+      with account as (
         insert into accounts (
-          family_id, owner_id, name, accountable_type, accountable_id, balance, currency,
+          family_id, owner_id, name, accountable_type, subtype, balance, currency,
           account_providers_count, created_at, updated_at
         )
-        select pi.family_id, pi.owner_id, pa.name, $2, details.id, 0, 'USD', 1, now(), now()
-        from details, plaid_accounts pa
+        select pi.family_id, pi.owner_id, pa.name, $2, $1, 0, 'USD', 1, now(), now()
+        from plaid_accounts pa
         join plaid_items pi on pi.id = pa.plaid_item_id
         where pa.id = $3::text::uuid
         returning id
@@ -334,7 +324,7 @@ defmodule Sure.BankImport do
 
     Repo.query!(
       """
-      update credit_cards
+      update accounts
       set minimum_payment = coalesce($2, minimum_payment),
           apr = case when intro_apr_expires_on is null then coalesce($3, apr) else apr end,
           statement_close_day = coalesce(statement_close_day, $4),
@@ -343,32 +333,13 @@ defmodule Sure.BankImport do
       where id = $1::text::uuid
       """,
       [
-        account.accountable_id,
+        account.id,
         card["minimum_payment_amount"],
         purchase_rate["apr_percentage"],
         day_of_month(card["last_statement_issue_date"]),
         day_of_month(card["next_payment_due_date"])
       ]
     )
-
-    if card["minimum_payment_amount"] do
-      Repo.query!(
-        """
-        insert into data_enrichments (
-          enrichable_type, enrichable_id, attribute_name, source, value, metadata, created_at, updated_at
-        )
-        values ('CreditCard', $1::text::uuid, 'minimum_payment', 'plaid', to_jsonb($2::numeric),
-                jsonb_build_object('last_statement_issue_date', $3::text), now(), now())
-        on conflict (enrichable_id, enrichable_type, source, attribute_name) do update
-        set value = excluded.value, metadata = excluded.metadata, updated_at = now()
-        """,
-        [
-          account.accountable_id,
-          card["minimum_payment_amount"],
-          card["last_statement_issue_date"]
-        ]
-      )
-    end
   end
 
   defp day_of_month(nil), do: nil
