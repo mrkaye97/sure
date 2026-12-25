@@ -2363,16 +2363,13 @@ class InvestmentStatementTest < ActiveSupport::TestCase
 
   # A cached series holds its formatted date strings, so a change of date
   # format or locale must not serve the old strings.
-  test "the series cache key moves with the family date format and the locale" do
+  test "the series cache key moves with the family date format" do
     period = Period.last_30_days
     before = @statement.send(:series_cache_key, :value, period)
 
     @family.update_columns(date_format: "%d.%m.%Y")
     after_format = InvestmentStatement.new(@family, user: nil).send(:series_cache_key, :value, period)
     assert_not_equal before, after_format, "a new date format kept the cached series"
-
-    after_locale = I18n.with_locale(:fr) { InvestmentStatement.new(@family, user: nil).send(:series_cache_key, :value, period) }
-    assert_not_equal after_format, after_locale, "a new locale kept the cached series"
   end
 
   test "series cache key changes when a share is revoked" do

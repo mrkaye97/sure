@@ -580,7 +580,6 @@ components:
       required:
       - id
       - currency
-      - locale
       - date_format
       - month_start_day
       - moniker
@@ -597,8 +596,6 @@ components:
           type: string
           nullable: true
         currency:
-          type: string
-        locale:
           type: string
         date_format:
           type: string

@@ -266,19 +266,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", new_rule_path(resource_type: "transaction", name: "Payee String")
   end
 
-  test "create rule section is localized in German" do
-    entry = create_transaction(account: accounts(:depository), name: "Payee String")
-
-    get transaction_url(entry, locale: "de"), headers: { "Turbo-Frame" => "drawer" }
-
-    assert_response :success
-    assert_select "##{dom_id(entry, :create_rule)}" do
-      assert_select "h4", text: "Regel erstellen"
-      assert_select "p", text: "Künftige Transaktionen wie diese automatisch bearbeiten."
-      assert_select "a", text: /Regel erstellen/
-    end
-  end
-
   test "create rule link is hidden for split child transactions" do
     parent = create_transaction(account: accounts(:depository), amount: 100)
     parent.split!([ { name: "Part 1", amount: 60, category_id: nil }, { name: "Part 2", amount: 40, category_id: nil } ])
@@ -395,22 +382,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "a[href='#{merchant_path(merchant)}'][data-turbo-frame=_top][title=?]", I18n.t("transactions.transaction.view_merchant")
-  end
-
-  test "the investment activity badge shows translated labels" do
-    @user.update!(locale: "ru")
-    accounts(:investment).entries.create!(
-      name: "Broker cash move", date: Date.current, amount: 100, currency: "USD",
-      entryable: Transaction.new(investment_activity_label: "Transfer")
-    )
-
-    get transactions_url
-
-    assert_response :success
-    assert_select "[data-activity-label-quick-edit-target=badge]", text: /Перевод/
-    assert_select "[data-activity-label-quick-edit-target=badge]", text: /Transfer/, count: 0
-    # The picker shows translated names but still submits the stored label.
-    assert_select "button[data-label='Sweep In']", text: "Автоперевод (зачисление)"
   end
 
   # The form passes its own change action on the currency select; the money
@@ -683,18 +654,6 @@ class TransactionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_no_match "Private Merchant XYZ", response.body
-  end
-
-  test "recent name suggestions exclude the unknown-name fallback in every supported locale, not just the current one" do
-    @entry.account.family.update!(auto_generate_transaction_names: true)
-
-    create_transaction(account: @entry.account, name: I18n.t("transactions.unknown_name", locale: :en))
-    create_transaction(account: @entry.account, name: I18n.t("transactions.unknown_name", locale: :de))
-
-    get name_suggestions_transactions_url, as: :turbo_stream
-
-    assert_response :success
-    assert_no_match I18n.t("transactions.unknown_name", locale: :de), response.body
   end
 
   # Regression: the sync window must start at the old date, or the incremental
@@ -1980,24 +1939,6 @@ end
     assert_empty entry.locked_attributes, "Entry locked_attributes should be cleared"
     assert_empty entry.entryable.locked_attributes, "Transaction locked_attributes should be cleared"
     assert_not entry.protected_from_sync?
-  end
-
-  test "new renders category and merchant selectors in German" do
-    get new_transaction_url(locale: "de")
-
-    assert_response :success
-
-    assert_select "[data-controller='category-select']" do
-      assert_select "input[type='search'][placeholder=?]", "Kategorien suchen"
-      assert_select "[data-category-select-create-label-value=?]", "„__CATEGORY_NAME__“ erstellen"
-      assert_select "[data-category-select-create-error-message-value=?]", "Kategorie konnte nicht erstellt werden"
-    end
-
-    assert_select "[data-controller='merchant-select']" do
-      assert_select "input[type='search'][placeholder=?]", "Händler suchen oder erstellen"
-      assert_select "[data-merchant-select-error-message-value=?]", "Händler konnte nicht erstellt werden"
-      assert_select "[data-merchant-select-target='createForm']", text: /Erstellen/
-    end
   end
 
   test "new groups subcategories immediately after their parent in the category select" do

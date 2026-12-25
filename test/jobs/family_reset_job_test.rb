@@ -44,7 +44,7 @@ class FamilyResetJobTest < ActiveJob::TestCase
   end
 
   test "reset leaves another family's imports and mappings untouched" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_category = other_family.categories.create!(name: "Other Category")
     other_session = other_family.import_sessions.create!(expected_chunks: 1)
     other_import = other_session.imports.create!(

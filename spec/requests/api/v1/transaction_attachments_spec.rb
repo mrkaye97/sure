@@ -3,7 +3,7 @@
 require 'swagger_helper'
 
 RSpec.describe 'API V1 Transaction Attachments', type: :request do
-  let(:family) { Family.create!(name: 'API Family', currency: 'USD', locale: 'en', date_format: '%m-%d-%Y') }
+  let(:family) { Family.create!(name: 'API Family', currency: 'USD', date_format: '%m-%d-%Y') }
   let(:user) { family.users.create!(email: 'api-user@example.com', password: 'Password123!', password_confirmation: 'Password123!') }
   let(:scope) { 'read_write' }
   let(:api_key) do

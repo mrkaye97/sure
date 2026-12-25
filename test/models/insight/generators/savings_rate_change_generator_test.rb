@@ -176,14 +176,6 @@ class Insight::Generators::SavingsRateChangeGeneratorTest < ActiveSupport::TestC
     end
   end
 
-  # The generator passes no interpolation to the title, so a translation still
-  # asking for one would show the raw placeholder to the users of that locale.
-  test "titles need no interpolation in any locale" do
-    I18n.available_locales.product(%w[up down]).each do |locale, direction|
-      assert_no_match(/%\{/, I18n.t!("insights.titles.savings_rate_change.#{direction}", locale: locale), locale)
-    end
-  end
-
   # Both windows save half of a 1,000 monthly income on the shared
   # `depository`. The extra spend sits on `connected`, private to
   # family_admin, so the shared feed must not read it as a drop in the

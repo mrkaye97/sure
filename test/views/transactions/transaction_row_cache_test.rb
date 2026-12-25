@@ -52,12 +52,11 @@ class Transactions::TransactionRowCacheTest < ActionView::TestCase
     assert_includes render_row, "Renamed account"
   end
 
-  test "the key depends on the viewer, locale, view context and grouping" do
+  test "the key depends on the viewer, view context and grouping" do
     base = row_key
 
     assert_not_equal base, row_key(view_ctx: "account")
     assert_not_equal base, row_key(in_split_group: true)
-    assert_not_equal base, I18n.with_locale(:de) { row_key }
 
     Current.session = Session.create!(user: users(:family_member))
     assert_not_equal base, row_key

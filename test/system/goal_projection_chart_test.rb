@@ -161,20 +161,6 @@ class GoalProjectionChartTest < ApplicationSystemTestCase
     end
   end
 
-  # $3,000 saved at $200 a month falls short, so both the target and the
-  # shortfall label are drawn.
-  test "the target and shortfall labels are translated" do
-    @user.update!(locale: "de")
-    travel_to TODAY do
-      visit_goal(target: 10_000, saved: 3_000, pace: 200)
-
-      texts = chart_texts.map { |t| t["text"] }
-      assert texts.any? { |t| t.start_with?("Ziel · ") }, "no German target label: #{texts.inspect}"
-      assert texts.any? { |t| t.end_with?(" fehlen") }, "no German shortfall label: #{texts.inspect}"
-      assert_not texts.any? { |t| t.start_with?("Target") || t.end_with?(" short") }, "English label left: #{texts.inspect}"
-    end
-  end
-
   # The colours are live CSS variables, so the browser repaints them from the
   # dark palette without a redraw; nothing in the controller watches the theme.
   test "the text, line and gridline colours follow the theme without a redraw" do

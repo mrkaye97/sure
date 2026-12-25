@@ -101,7 +101,7 @@ module Account::Chartable
     end
 
     def sparkline_version_for(cache_key)
-      Digest::SHA256.hexdigest("#{cache_key}_#{I18n.locale}").first(16)
+      Digest::SHA256.hexdigest(cache_key).first(16)
     end
 
     def rows_version_columns(model)

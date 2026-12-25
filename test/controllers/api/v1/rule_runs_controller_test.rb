@@ -222,7 +222,7 @@ class Api::V1::RuleRunsControllerTest < ActionDispatch::IntegrationTest
     end
 
     def create_other_family_rule_run
-      other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+      other_family = Family.create!(name: "Other Family", currency: "USD")
       other_rule = other_family.rules.build(name: "Other", resource_type: "transaction", active: true)
       other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other")
       other_rule.actions.build(action_type: "set_transaction_name", value: "Other")

@@ -568,14 +568,11 @@ class Entry < ApplicationRecord
     return false if name.blank?
 
     normalized = name.strip
-    # Checked across every supported locale, not just the current one -- a
-    # name generated (or saved by a background job) under one locale must
-    # still read as generic when this is later checked under another.
-    return true if LanguagesHelper::SUPPORTED_LOCALES.any? { |locale| normalized.casecmp?(I18n.t("transactions.unknown_name", locale: locale)) }
+    return true if normalized.casecmp?(I18n.t("transactions.unknown_name"))
     return false unless entryable_type == "Transaction"
 
     category = entryable&.category
-    category.present? && category.any_locale_display_name_matches?(normalized)
+    category.present? && normalized.casecmp?(category.name)
   end
 
   def balance_trend(entries, balances)

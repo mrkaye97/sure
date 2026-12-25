@@ -77,22 +77,6 @@ class DeliverInsightNotificationJobTest < ActiveJob::TestCase
     DeliverInsightNotificationJob.perform_now(insight_id: @insight.id, push_subscription_id: @subscription.id)
   end
 
-  test "localizes notifications using the family locale" do
-    @insight.family.update!(locale: "de")
-    delivery = record_delivery
-    response = stub(ok?: true)
-    client = mock
-    Apns::Client.stubs(:new).returns(client)
-    client.expects(:deliver).with(
-      token: @subscription.token,
-      title: "Neue Finanzanalyse",
-      body: "Öffne Sure, um deine neueste Analyse anzusehen.",
-      insight_id: @insight.id
-    ).returns(response)
-
-    DeliverInsightNotificationJob.perform_now(push_delivery_id: delivery.id)
-  end
-
   test "does not record or push an insight whose account is no longer shared with everyone" do
     @insight.update!(metadata: @insight.metadata.merge("account_id" => accounts(:connected).id))
     PushDelivery.record_for_insight!(@insight)

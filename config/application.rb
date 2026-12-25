@@ -48,8 +48,7 @@ module Sure
         if: ->(_env, status, _headers, _body) { status != 206 }
     end
 
-    # TODO: This is here for incremental adoption of localization.  This can be removed when all translations are implemented.
-    config.i18n.fallbacks = true
+    config.i18n.available_locales = [ :en ]
 
     # Exact opt-in: version metadata is authenticated by default.
     config.public_version_endpoint = ENV["PUBLIC_VERSION_ENDPOINT"] == "true"

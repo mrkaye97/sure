@@ -3,7 +3,6 @@
 json.id @family.id
 json.name @family.name
 json.currency @family.currency
-json.locale @family.locale
 json.date_format @family.date_format
 json.country @family.country
 json.timezone @family.timezone

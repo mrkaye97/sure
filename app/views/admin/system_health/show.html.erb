@@ -26,7 +26,7 @@
   <% if @hosted_usage_available %>
     <% tabs.with_panel(tab_id: "hosted_usage") do %>
       <%= turbo_frame_tag "hosted_usage",
-            src: hosted_usage_admin_system_health_path(locale: locale_from_param),
+            src: hosted_usage_admin_system_health_path,
             loading: :lazy, target: "_top", refresh: :morph do %>
         <%= render "entries/loading", message: t("admin.system_health.hosted_usage.loading") %>
       <% end %>

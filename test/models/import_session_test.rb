@@ -346,7 +346,7 @@ class ImportSessionTest < ActiveSupport::TestCase
   end
 
   test "source mappings from another family cannot satisfy missing references" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_session = other_family.import_sessions.create!(expected_chunks: 1)
     other_session.attach_chunk!(
       sequence: 1,
@@ -627,7 +627,7 @@ class ImportSessionTest < ActiveSupport::TestCase
   end
 
   test "session mode imports rule records exported by Sure packages" do
-    source_family = Family.create!(name: "Rule Export Source", currency: "USD", locale: "en")
+    source_family = Family.create!(name: "Rule Export Source", currency: "USD")
     # Without the matcher and Bayes rules a new family starts with.
     source_family.rules.destroy_all
     category = source_family.categories.create!(
@@ -688,7 +688,7 @@ class ImportSessionTest < ActiveSupport::TestCase
     assert_includes import.errors[:sequence], "must be greater than 0"
     assert_includes import.errors[:checksum], "is the wrong length (should be 64 characters)"
 
-    other_family = Family.create!(name: "Other Import Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Import Family", currency: "USD")
     import.import_session = other_family.import_sessions.build
     import.sequence = nil
     import.checksum = nil
@@ -753,7 +753,7 @@ class ImportSessionTest < ActiveSupport::TestCase
   end
 
   test "source mappings must belong to the same family as their import session" do
-    other_family = Family.create!(name: "Other Mapping Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Mapping Family", currency: "USD")
     mapping = other_family.import_source_mappings.build(
       import_session: @family.import_sessions.build,
       source_type: "Account",
@@ -766,7 +766,7 @@ class ImportSessionTest < ActiveSupport::TestCase
   end
 
   test "source mapping targets must not cross family boundaries" do
-    other_family = Family.create!(name: "Other Mapping Target Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Mapping Target Family", currency: "USD")
     mapping = @family.import_source_mappings.build(
       import_session: @family.import_sessions.build,
       source_type: " Account ",

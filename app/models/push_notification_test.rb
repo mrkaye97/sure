@@ -86,14 +86,12 @@ class PushNotificationTest
     end
 
     result = PushSubscription::Delivery.new(subscription).call do |client|
-      I18n.with_locale(user.locale.presence || user.family.locale) do
-        client.deliver_test(
-          token: subscription.token,
-          title: I18n.t("admin.system_health.push_notification.title"),
-          body: I18n.t("admin.system_health.push_notification.body"),
-          request_id: request_id
-        )
-      end
+      client.deliver_test(
+        token: subscription.token,
+        title: I18n.t("admin.system_health.push_notification.title"),
+        body: I18n.t("admin.system_health.push_notification.body"),
+        request_id: request_id
+      )
     end
     if result == :gone
       subscription.invalidate_if_unchanged!

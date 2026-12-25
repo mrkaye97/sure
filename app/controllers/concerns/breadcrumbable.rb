@@ -6,8 +6,6 @@ module Breadcrumbable
   end
 
   private
-    # Render-time helper so I18n.locale (set by Localize's around_action) is
-    # already in effect when the breadcrumb labels are translated.
     # Controllers can still override by assigning @breadcrumbs in their action.
     def breadcrumbs
       @breadcrumbs || default_breadcrumbs

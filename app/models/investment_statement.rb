@@ -764,7 +764,6 @@ class InvestmentStatement
         ExchangeRate::CONVERSION_CACHE_VERSION,
         ExchangeRate.updated_at_version,
         family.date_format,
-        I18n.locale,
         shares_version,
         holdings_version,
         period.start_date,

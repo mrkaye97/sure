@@ -44,7 +44,7 @@ class Settings::ProvidersTest < ApplicationSystemTestCase
     visit settings_providers_path
 
     assert_selector "details summary h3", text: "Plaid EU"
-    assert_no_selector "#available"
+    assert_no_selector "a[data-providers-filter-target='card']", text: /Plaid EU/i
   end
 
   test "clear filters button resets search input and chip state" do

@@ -927,7 +927,6 @@ DEPENDENCIES
   rack-cors
   rack-mini-profiler
   rails (~> 8.1.0)
-  rails-i18n
   rails-settings-cached
   rchardet
   redcarpet

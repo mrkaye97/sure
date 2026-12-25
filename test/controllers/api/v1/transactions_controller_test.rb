@@ -2253,11 +2253,10 @@ end
     assert_amount_cents_fields(data)
   end
 
-  test "amount_decimal keeps the stored sign and ignores the request locale" do
+  test "amount_decimal keeps the stored sign" do
     entry = create_transaction(account: @account, amount: -1234.5, name: "Refund")
 
-    get api_v1_transaction_url(entry.transaction),
-        headers: api_headers(@api_key).merge("Accept-Language" => "de")
+    get api_v1_transaction_url(entry.transaction), headers: api_headers(@api_key)
     assert_response :success
 
     assert_equal "-1234.5", JSON.parse(response.body)["amount_decimal"]

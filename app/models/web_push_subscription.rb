@@ -129,14 +129,12 @@ class WebPushSubscription < ApplicationRecord
 
   # The browser adapter for PushDelivery. Lock-screen text stays generic.
   def deliver(delivery)
-    payload = I18n.with_locale(user.family.locale) do
-      {
-        title: Rails.configuration.x.product_name,
-        body: I18n.t(delivery.insight ? "web_push.notification.body" : "web_push.notification.test_body"),
-        tag: delivery.insight ? "insight-#{delivery.insight_id}" : "web-push-test-#{delivery.id}",
-        data: { path: delivery.insight ? "/insights#insight_#{delivery.insight_id}" : "/insights" }
-      }
-    end
+    payload = {
+      title: Rails.configuration.x.product_name,
+      body: I18n.t(delivery.insight ? "web_push.notification.body" : "web_push.notification.test_body"),
+      tag: delivery.insight ? "insight-#{delivery.insight_id}" : "web-push-test-#{delivery.id}",
+      data: { path: delivery.insight ? "/insights#insight_#{delivery.insight_id}" : "/insights" }
+    }
     WebPush::Client.new.deliver(subscription: self, payload: payload)
   rescue WebPush::Client::TransientError => e
     raise PushDelivery::TransientError, e.message

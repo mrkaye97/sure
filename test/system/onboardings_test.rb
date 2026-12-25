@@ -148,13 +148,11 @@ class OnboardingsTest < ApplicationSystemTestCase
     visit preferences_onboarding_path
 
     # Fill out form with specific values
-    select "Spanish (es)", from: "user_family_attributes_locale"
     select "Euro (EUR)", from: "user_family_attributes_currency"
     select "DD/MM/YYYY", from: "user_family_attributes_date_format"
     select_theme("dark")
 
-    # Button text is in Spanish due to locale preview
-    click_button I18n.t("onboardings.preferences.submit", locale: :es)
+    click_button I18n.t("onboardings.preferences.submit")
 
     # Wait for redirect to the tools step to ensure form was submitted
     assert_current_path tools_onboarding_path
@@ -163,7 +161,6 @@ class OnboardingsTest < ApplicationSystemTestCase
     @family.reload
     @user.reload
 
-    assert_equal "es", @family.locale
     assert_equal "EUR", @family.currency
     assert_equal "%d/%m/%Y", @family.date_format
     assert_equal "dark", @user.theme

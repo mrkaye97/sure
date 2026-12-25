@@ -33,7 +33,7 @@ class AccountableSparkline
 
   # Changes whenever the sparkline does; the sidebar puts it in the frame URL.
   def version
-    Digest::SHA256.hexdigest("#{cache_key}_#{I18n.locale}").first(16)
+    Digest::SHA256.hexdigest(cache_key).first(16)
   end
 
   # The series is built from exactly these account rows, so the key carries a

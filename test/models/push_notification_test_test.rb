@@ -49,17 +49,6 @@ class PushNotificationTestTest < ActiveJob::TestCase
     assert_equal "accepted", result_status
   end
 
-  test "localizes the test alert for the initiating user" do
-    @user.update!(locale: "de")
-    @test.request!
-    Apns::Client.any_instance.expects(:deliver_test).with(
-      token: @subscription.token, title: "Sure-Testbenachrichtigung",
-      body: "Dies ist eine Testbenachrichtigung für dein Sure-Konto.", request_id: @test.latest[:id]
-    ).returns(stub(ok?: true))
-    deliver
-    assert_equal "accepted", result_status
-  end
-
   test "skips a device removed after queueing" do
     @test.request!
     @subscription.destroy!

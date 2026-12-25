@@ -101,7 +101,6 @@ module AccountsHelper
       providers_version,
       active_tab,
       mobile,
-      I18n.locale,
       # Sparkline URLs carry a version that rolls over with the 30-day window.
       Date.current,
       sidebar_active_account_id,

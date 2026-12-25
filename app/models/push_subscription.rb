@@ -66,10 +66,8 @@ class PushSubscription < ApplicationRecord
   # The APNs adapter for PushDelivery.
   def deliver(delivery)
     PushSubscription::Delivery.new(self).call do |client|
-      I18n.with_locale(user.family.locale) do
-        client.deliver(token: token, title: I18n.t("insights.notification.title"),
-          body: I18n.t("insights.notification.body"), insight_id: delivery.insight_id)
-      end
+      client.deliver(token: token, title: I18n.t("insights.notification.title"),
+        body: I18n.t("insights.notification.body"), insight_id: delivery.insight_id)
     end
   rescue Apns::Client::TransientError => e
     raise PushDelivery::TransientError, e.message

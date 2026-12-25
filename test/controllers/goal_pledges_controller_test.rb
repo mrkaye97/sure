@@ -93,7 +93,7 @@ class GoalPledgesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "another family's goal returns redirect" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
     other_account = Account.create!(family: other_family, accountable: Depository.new, name: "Foreign", currency: "USD", balance: 100)
     other_goal = other_family.goals.new(name: "Foreign goal", target_amount: 100, currency: "USD")
     other_goal.goal_accounts.build(account: other_account)

@@ -4,7 +4,7 @@ require 'swagger_helper'
 
 RSpec.describe 'API V1 Account Statements', type: :request do
   let(:family) do
-    Family.create!(name: 'API Family', currency: 'USD', locale: 'en', date_format: '%m-%d-%Y')
+    Family.create!(name: 'API Family', currency: 'USD', date_format: '%m-%d-%Y')
   end
   let(:user) do
     family.users.create!(

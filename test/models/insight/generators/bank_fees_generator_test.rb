@@ -94,27 +94,6 @@ class Insight::Generators::BankFeesGeneratorTest < ActiveSupport::TestCase
     assert_nil generate_for(@checking)
   end
 
-  test "subcategories of Fees count, and so does the Fees category named in the family's locale" do
-    @family.update!(locale: "es")
-    @fees.update!(name: I18n.t("models.category.defaults.fees", locale: :es))
-    overdraft = @family.categories.create!(name: "Overdraft", parent: @fees, color: "#6b7280", lucide_icon: "receipt")
-    fee(@checking, 8, 30.days.ago, category: overdraft)
-    fee(@checking, 8, 20.days.ago)
-    fee(@checking, 1, 100.days.ago)
-
-    assert_equal "$16.00", generate_for(@checking).facts[:amount]
-  end
-
-  # Transfer fees create the category in the locale of whoever made the
-  # transfer, which can be a member's own rather than the family's.
-  test "the Fees category is found under a member's locale too" do
-    @fees.update!(name: I18n.t("models.category.defaults.fees", locale: :fr))
-    fee(@checking, 40, 10.days.ago)
-    fee(@checking, 1, 100.days.ago)
-
-    assert_equal "$40.00", generate_for(@checking).facts[:amount]
-  end
-
   test "excluded, pending, transfer-kind and split-parent rows are ignored" do
     fee(@checking, 1, 100.days.ago)
     fee(@checking, 40, 10.days.ago).update!(excluded: true)

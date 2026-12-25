@@ -169,58 +169,15 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "D", user.initial
   end
 
-  test "family validation label uses localized default moniker" do
-    I18n.with_locale(:es) do
-      Current.stubs(:family).returns(nil)
-      user = User.new(email: "missing-family@example.com", password: user_password_test)
-
-      assert_not user.valid?
-      assert_includes user.errors.full_messages, "Familia debe existir"
-    end
-  end
-
   test "family validation label uses current family moniker" do
     family = families(:dylan_family)
     family.update!(moniker: "Group")
 
-    I18n.with_locale(:es) do
-      Current.stubs(:family).returns(family)
-      user = User.new(email: "missing-group@example.com", password: user_password_test)
-
-      assert_not user.valid?
-      assert_includes user.errors.full_messages, "Grupo debe existir"
-    end
-  end
-
-  test "family attribute labels use requested locale for current family moniker" do
-    family = families(:dylan_family)
-    family.update!(moniker: "Group")
     Current.stubs(:family).returns(family)
+    user = User.new(email: "missing-group@example.com", password: user_password_test)
 
-    I18n.with_locale(:en) do
-      assert_equal "Grupo", User.human_attribute_name(:family, locale: :es)
-      assert_equal "Grupo", User.human_attribute_name(:family_id, locale: :es)
-    end
-  end
-
-  test "family validation label renders in every supported locale" do
-    family = families(:dylan_family)
-    family.update!(moniker: "Group")
-    Current.stubs(:family).returns(family)
-
-    LanguagesHelper::SUPPORTED_LOCALES.each do |locale|
-      I18n.with_locale(locale) do
-        user = User.new(email: "missing-family-#{locale.parameterize}@example.com", password: user_password_test)
-        family_label = User.human_attribute_name(:family, locale: locale)
-        family_id_label = User.human_attribute_name(:family_id, locale: locale)
-
-        assert_not user.valid?
-        assert_includes user.errors.full_messages_for(:family).to_sentence,
-                        family_label,
-                        "expected family error to include moniker label for #{locale}"
-        assert_equal family_label, family_id_label
-      end
-    end
+    assert_not user.valid?
+    assert_includes user.errors.full_messages, "Group must exist"
   end
 
   test "names are normalized" do
@@ -1290,7 +1247,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "deactivate refuses the last active super admin" do
-    family = Family.create!(name: "Sole admin family", locale: "en", date_format: "%m-%d-%Y", currency: "USD")
+    family = Family.create!(name: "Sole admin family", date_format: "%m-%d-%Y", currency: "USD")
     target = User.create!(
       family: family,
       email: "sole-super-admin@example.com",
@@ -1305,7 +1262,7 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "purging the last user cascades to remove family and its export attachments" do
-    family = Family.create!(name: "Solo Family", locale: "en", date_format: "%m-%d-%Y", currency: "USD")
+    family = Family.create!(name: "Solo Family", date_format: "%m-%d-%Y", currency: "USD")
     user = User.create!(family: family, email: "solo@example.com", password: "Password123!")
     export = family.family_exports.create!
     export.export_file.attach(

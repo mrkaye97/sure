@@ -61,22 +61,6 @@ class GoalTest < ActiveSupport::TestCase
   # the backend has I18n::Backend::Fallbacks mixed in, so a missing German key
   # resolves to the English string and a plain `.present?` assertion passes
   # while a German family reads English in the dialog.
-  test "confirm_delete copy resolves in every locale that ships goal translations" do
-    locales = Rails.root.glob("config/locales/views/goals/*.yml").map { |f| f.basename(".yml").to_s.to_sym }
-    assert_operator locales.size, :>=, 7, "goal locale files disappeared — check the glob"
-
-    locales.each do |locale|
-      body = I18n.t("goals.show.confirm_delete_body", name: "Wedding", locale: locale, fallback: false, default: nil)
-      assert body, "#{locale} is missing goals.show.confirm_delete_body"
-      assert_includes body, "Wedding", "#{locale} dropped the %{name} interpolation"
-
-      %w[confirm_delete_title confirm_delete_cta].each do |key|
-        assert I18n.t("goals.show.#{key}", locale: locale, fallback: false, default: nil).present?,
-               "#{locale} is missing goals.show.#{key}"
-      end
-    end
-  end
-
   # The days-left segment is returned separately so the view can keep it
   # unbroken; joined into one string it wrapped after "days" on a phone.
   test "header_summary_parts keeps the days-left phrase in its own segment" do
@@ -178,7 +162,7 @@ class GoalTest < ActiveSupport::TestCase
   end
 
   test "linked accounts must belong to family" do
-    other_family = Family.create!(name: "Other", currency: "USD", locale: "en", country: "US", timezone: "UTC")
+    other_family = Family.create!(name: "Other", currency: "USD", country: "US", timezone: "UTC")
     foreign_account = Account.create!(
       family: other_family,
       accountable: Depository.new,

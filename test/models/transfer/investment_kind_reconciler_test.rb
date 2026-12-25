@@ -93,7 +93,7 @@ class Transfer::InvestmentKindReconcilerTest < ActiveSupport::TestCase
   end
 
   test "dry run reports a missing category without creating or assigning one" do
-    @family.categories.where(name: Category.all_investment_contributions_names).destroy_all
+    @family.categories.where(name: Category.investment_contributions_name).destroy_all
     transfer = create_transfer(from: accounts(:depository), to: accounts(:investment), outflow_kind: "investment_contribution")
 
     assert_no_difference -> { @family.categories.count } do

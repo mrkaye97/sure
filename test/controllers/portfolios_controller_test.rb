@@ -477,66 +477,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_no_match(/\$0\.21/, response.body, "a rate must not be formatted as currency")
   end
 
-  # The money-weighted return is solved per unit of the PERIOD'S SPAN, not as a
-  # holding-period figure. Capital that arrives part-way through is therefore
-  # expressed over the whole period: money invested for half of a ten-day
-  # period and gaining 10% reports about 21% (1.1 ** (10/5) - 1), where TWR
-  # reports 10%.
-  #
-  # The UI must not label that a holding-period return. This
-  # is the card copy most likely to produce a "my broker says something
-  # different" report, so the wording is pinned rather than left to drift, in
-  # both locales -- a German reader gets the same warning or none at all.
-  test "the money-weighted card says it is a period figure, in every locale" do
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return).returns(BigDecimal("0.21"))
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([])
-
-    get portfolio_path
-
-    assert_response :success
-    # A fragment, not the whole hint: it carries an apostrophe and an em dash,
-    # which render HTML-escaped and would never match the raw string.
-    assert_match(/Money-weighted, over the period/, response.body)
-
-    %i[en de].each do |locale|
-      label = I18n.t("portfolios.performance.mwr", locale: locale)
-      hint = I18n.t("portfolios.performance.mwr_hint", locale: locale)
-
-      assert_match(/period|Zeitraum/i, label,
-                   "#{locale} label must say the figure is over the period, not a holding-period return")
-      assert_match(/when money was invested|wann Geld angelegt wurde/i, hint,
-                   "#{locale} hint must say the figure reflects when money was invested")
-    end
-  end
-
-  # Flows that change sign more than once can fit more than one rate, and the
-  # figure is one of them. Both money-weighted cards say so when the solve
-  # flags it, and neither does otherwise.
-  test "both money-weighted cards say when the rate may be one of several" do
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return).returns(BigDecimal("0.21"))
-    Portfolio::Performance.any_instance.stubs(:annualized_money_weighted_return).returns(BigDecimal("0.4"))
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([])
-    note = I18n.t("portfolios.performance.mwr_ambiguous_hint")
-    mwr_labels = [ I18n.t("portfolios.performance.mwr"), I18n.t("portfolios.performance.annualized_mwr") ]
-    noted_cards = lambda do
-      css_select("#portfolio-performance .grid > div").select { |card| card.text.include?(note) }.map { |card| card.at_css("span").text.strip }
-    end
-
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return_ambiguous?).returns(false)
-    get portfolio_path
-    assert_empty noted_cards.call, "an unambiguous rate carries no note"
-
-    Portfolio::Performance.any_instance.stubs(:money_weighted_return_ambiguous?).returns(true)
-    get portfolio_path
-    assert_equal mwr_labels, noted_cards.call
-
-    %i[en de].each do |locale|
-      assert_match(/more than one|mehrere/i, I18n.t("portfolios.performance.mwr_ambiguous_hint", locale: locale), locale)
-    end
-  end
-
   # Under a year the annualised figure is withheld and the card reads "no
   # data". The note qualifies a figure, so that card carries none; the period
   # card, which still shows its rate, keeps it.
@@ -556,33 +496,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_includes annualized, I18n.t("portfolios.performance.annualized_hint")
     assert_not_includes annualized, note
     assert_includes cards.fetch(I18n.t("portfolios.performance.mwr")), note
-  end
-
-  # "Left out" is true of the chained TWR and of nothing else on this section. A
-  # suppressed day keeps its place in the series: volatility counts it as an
-  # observation of zero, and its flows stay in the money-weighted series. Three
-  # of the six figures on the card are computed from a day the banner told the
-  # reader was omitted, so the wording is pinned in both locales rather than left
-  # to drift back.
-  test "the suppressed-days banner says a day was counted as zero, in every locale" do
-    Portfolio::Performance.any_instance.stubs(:rate_missing?).returns(false)
-    Portfolio::Performance.any_instance.stubs(:suppressed_dates).returns([ Date.current ])
-
-    get portfolio_path
-    assert_response :success
-
-    assert_match(/counted as a zero return/, response.body)
-
-    %i[en de].each do |locale|
-      %i[one other].each do |count|
-        line = I18n.t("portfolios.performance.suppressed_days.#{count}", locale: locale)
-
-        assert_match(/zero return|Nullrendite/i, line,
-                     "#{locale}.#{count} must say the day was counted as zero")
-        assert_no_match(/left out|ausgelassen/i, line,
-                        "#{locale}.#{count} must not say the day was omitted: it is still in the series")
-      end
-    end
   end
 
   # Every figure may be withheld: a missing rate, too short a history, or a
@@ -660,22 +573,6 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "#portfolio-index-chart p", text: I18n.t("portfolios.index_chart.explainer_value_return")
     assert_no_match removed, response.body, "nothing on the page may say deposits were removed"
     assert_match(/not removed/, response.body)
-  end
-
-  # The same claim, in both locales: the value-return copy says the flows are
-  # NOT removed, and never that they were.
-  test "the value-return copy says deposits are not removed, in every locale" do
-    %i[en de].each do |locale|
-      [
-        I18n.t("portfolios.performance.value_return_hint", locale: locale),
-        I18n.t("portfolios.index_chart.explainer_value_return", locale: locale)
-      ].each do |copy|
-        assert_match(/not removed|nicht herausgerechnet/i, copy, "#{locale}: #{copy}")
-        assert_no_match(/time-weighted|zeitgewichtet/i, copy, "#{locale}: #{copy}")
-      end
-      assert_no_match(/time-weighted|zeitgewichtet/i, I18n.t("portfolios.performance.value_return", locale: locale))
-      assert_no_match(/time-weighted|zeitgewichtet/i, I18n.t("portfolios.performance.annualized_value_return", locale: locale))
-    end
   end
 
   # The index chart is mounted with the levels the registry built, and only
@@ -1051,13 +948,13 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-portfolio-positions='AAPL'] td", text: ApplicationController.helpers.format_money(aapl_cost)
   end
 
-  test "holdings table renders its figures with design-system parts in the page's locale" do
+  test "holdings table renders its figures with design-system parts" do
     second = create_second_aapl_account(qty: 20, price: 215)
     statement = InvestmentStatement.new(@family, user: @user)
     row = statement.holdings_table_rows.find { |r| r.ticker == "AAPL" }
     assert row.unrealized, "precondition: AAPL has a return to show"
 
-    get portfolio_path(locale: "de")
+    get portfolio_path
     assert_response :success
 
     aapl = "#portfolio-holdings tr[data-portfolio-holding='AAPL']"
@@ -1065,11 +962,10 @@ class PortfoliosControllerTest < ActionDispatch::IntegrationTest
     # the legacy partial's hard-coded gray track.
     assert_select "#{aapl} svg[aria-hidden='true'] circle", minimum: 2
     assert_select "#{aapl} circle.text-gray-300", count: 0
-    expected = I18n.with_locale(:de) { ApplicationController.helpers.number_to_percentage(row.unrealized.percent, precision: 1) }
+    expected = ApplicationController.helpers.number_to_percentage(row.unrealized.percent, precision: 1)
     assert_select "#{aapl} [data-trend-percent]", text: "(#{expected})"
-    assert_match ",", expected, "precondition: German writes a decimal comma"
     assert_select "#{aapl} p.wrap-anywhere", text: row.name
-    assert_select "[data-portfolio-positions='AAPL'] th", text: I18n.t("portfolios.holdings.columns.cost_basis_per_share", locale: :de)
+    assert_select "[data-portfolio-positions='AAPL'] th", text: I18n.t("portfolios.holdings.columns.cost_basis_per_share")
     assert second
   end
 

@@ -188,35 +188,6 @@ class Admin::SystemHealthHostedUsageControllerTest < ActionDispatch::Integration
     assert_match "Scheduled trial cleanup is disabled outside managed mode", response.body
   end
 
-  test "the hosted frame preserves valid locale overrides and drops invalid ones" do
-    ClimateControl.modify("APP_DOMAIN" => "app.sure.am") do
-      get admin_system_health_path(tab: "hosted_usage", locale: "de")
-      assert_select "button[role='tab'][aria-selected='true']", text: "Nutzung"
-      assert_select "turbo-frame#hosted_usage[src='#{hosted_usage_admin_system_health_path(locale: "de")}']"
-
-      [ "xx", { "x" => "de" } ].each do |locale|
-        get admin_system_health_path(tab: "hosted_usage", locale: locale)
-        assert_response :success
-        assert_select "turbo-frame#hosted_usage[src='#{hosted_usage_admin_system_health_path}']"
-      end
-    end
-  end
-
-  test "all hosted usage labels have translations in the supported health locales" do
-    keys = I18n.t("admin.system_health.hosted_usage", locale: :en, fallback: false, raise: true)
-    %i[en de fr pt-PT].each do |locale|
-      assert_kind_of String, I18n.t("admin.system_health.show.tabs.hosted_usage", locale: locale, fallback: false, raise: true)
-      assert_translations(keys, "admin.system_health.hosted_usage", locale)
-
-      ClimateControl.modify("APP_DOMAIN" => "app.sure.am") do
-        get hosted_usage_admin_system_health_path(locale: locale)
-      end
-      assert_response :success
-      assert_select "h2", text: I18n.t("admin.system_health.hosted_usage.title", locale: locale)
-      assert_no_match(/translation missing/i, response.body)
-    end
-  end
-
   private
     def assert_translations(keys, prefix, locale)
       keys.each do |key, value|

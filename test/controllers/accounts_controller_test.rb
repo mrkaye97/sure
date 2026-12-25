@@ -142,19 +142,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes frame.text, text
   end
 
-  test "index localizes the Plaid add accounts action" do
-    ensure_tailwind_build
-    @user.update!(locale: "de")
-
-    get accounts_url
-
-    assert_response :success
-    assert_select "a[href=?]",
-                  edit_plaid_item_path(plaid_items(:one), add_accounts: true),
-                  text: "Konten hinzufügen",
-                  count: 1
-  end
-
   # #3630. A provider card is admitted for a member as soon as ONE of its
   # accounts is shared with them, so the card must list only the accounts this
   # viewer may see. The unshared account is renamed to something no other part
@@ -1729,9 +1716,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
       assert_match I18n.t("credit_cards.tabs.overview.daily_rate_label"), response.body
       assert_match "0.03288%", response.body
       assert_no_match "Monthly rate", response.body
-      I18n.available_locales.each do |locale|
-        refute I18n.exists?("credit_cards.tabs.overview.monthly_rate_label", locale), "#{locale} still has the monthly rate label"
-      end
       assert_no_match "1.000%", response.body
     end
   end

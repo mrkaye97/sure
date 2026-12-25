@@ -608,25 +608,6 @@ class UI::Account::ChartTest < ViewComponent::TestCase
     assert_equal 1, builds
   end
 
-  # The tooltip sets the value's percentage beside the difference's, so both
-  # are written in the page's locale.
-  test "the value line's percentages follow the page's locale beside the comparison's" do
-    day_one = Date.new(2026, 3, 2)
-    account = create_portfolio_account(families(:empty), balance: 15_400)
-    create_balance(account: account, date: day_one, balance: 10_000, start_cash_balance: 10_000)
-    create_balance(account: account, date: day_one + 1, balance: 15_400, start_cash_balance: 10_000, cash_adjustments: 5_400)
-    create_labelled_transaction account: account, label: nil, amount: -5_000, date: day_one + 1
-
-    I18n.with_locale(:de) do
-      render_inline(UI::Account::Chart.new(account: account, period: Period.custom(start_date: day_one, end_date: day_one + 1), view: "balance"))
-    end
-
-    value_trend = JSON.parse(page.find("#lineChart")["data-time-series-chart-data-value"])["values"].last["trend"]
-    difference = JSON.parse(page.find("#lineChart")["data-time-series-chart-comparison-value"])["values"].last["difference"]
-    assert_equal "54,0%", value_trend["percent_formatted"]
-    assert_equal "+2,7%", difference["percent_formatted"]
-  end
-
   test "net contributions are not drawn on the holdings, cash or gains views" do
     %w[holdings_balance cash_balance gains].each do |view|
       component = UI::Account::Chart.new(account: @account, view: view)
@@ -653,23 +634,6 @@ class UI::Account::ChartTest < ViewComponent::TestCase
 
     assert_equal [], JSON.parse(page.find("#lineChart")["data-time-series-chart-comparison-value"])["values"]
     refute_selector "[data-net-contributions-legend]"
-  end
-
-  # The tooltip shows the percentage as the server formats it, signed, in
-  # the page's locale, beside money amounts formatted the same way.
-  test "the difference percentage is signed and formatted in the active locale" do
-    day_one = Date.new(2026, 3, 2)
-    account = create_portfolio_account(families(:empty), balance: 15_400)
-    create_balance(account: account, date: day_one, balance: 10_000, start_cash_balance: 10_000)
-    create_balance(account: account, date: day_one + 1, balance: 15_400, start_cash_balance: 10_000, cash_adjustments: 5_400)
-    create_labelled_transaction account: account, label: nil, amount: -5_000, date: day_one + 1
-
-    I18n.with_locale(:fr) do
-      render_inline(UI::Account::Chart.new(account: account, period: Period.custom(start_date: day_one, end_date: day_one + 1), view: "balance"))
-    end
-
-    last = JSON.parse(page.find("#lineChart")["data-time-series-chart-comparison-value"])["values"].last
-    assert_equal "+2,7%", last["difference"]["percent_formatted"]
   end
 
   # Nothing in and nothing held: the difference is zero over a base of zero,

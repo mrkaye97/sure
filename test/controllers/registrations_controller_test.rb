@@ -136,18 +136,6 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p", text: /at least one special character/
   end
 
-  test "sign-up names the broken password rules in the user's language" do
-    assert_no_difference "User.count" do
-      post registration_url, params: { user: { email: "weakpassword@example.com", password: "abc" } },
-        headers: { "Accept-Language" => "de" }
-    end
-
-    assert_response :unprocessable_entity
-    assert_select "p", text: /Groß- und Kleinbuchstaben/
-    assert_select "p", text: /mindestens eine Ziffer/
-    assert_select "p", text: /mindestens ein Sonderzeichen/
-  end
-
   test "sign-up rejects a password longer than 72 bytes" do
     assert_no_difference "User.count" do
       post registration_url, params: { user: { email: "longpassword@example.com", password: "Aa1!" + "a" * 69 } }

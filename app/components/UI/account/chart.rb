@@ -448,7 +448,7 @@ class UI::Account::Chart < ApplicationComponent
     end
 
     def localized_percent(percent)
-      ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1, locale: I18n.locale)
+      ActiveSupport::NumberHelper.number_to_percentage(percent, precision: 1)
     end
 
     def chart_params

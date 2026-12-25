@@ -69,7 +69,7 @@ class Transaction < ApplicationRecord
   scope :with_stale_contribution_category, -> {
     without_user_category_lock
       .joins(:category)
-      .where(kind: UNCATEGORIZED_EXCLUDED_KINDS, categories: { name: Category.all_investment_contributions_names })
+      .where(kind: UNCATEGORIZED_EXCLUDED_KINDS, categories: { name: Category.investment_contributions_name })
       .where.not(category_from_sql("rule"))
   }
 

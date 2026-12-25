@@ -4,8 +4,7 @@
 class RebuildReportJob < ApplicationJob
   queue_as :low_priority
 
-  # `locale` keeps the rebuild in the language the stale build was made in.
-  def perform(user, query, locale = nil)
-    ReportsController.warm_body_cache(user: user, query: query, locale: locale)
+  def perform(user, query)
+    ReportsController.warm_body_cache(user: user, query: query)
   end
 end

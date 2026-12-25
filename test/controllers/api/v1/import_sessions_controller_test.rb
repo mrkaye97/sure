@@ -232,7 +232,7 @@ class Api::V1::ImportSessionsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "does not expose another family's import session" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_session = other_family.import_sessions.create!
 
     get api_v1_import_session_url(other_session), headers: api_headers(@api_key)

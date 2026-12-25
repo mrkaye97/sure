@@ -97,14 +97,6 @@ class Admin::SystemHealthPushNotificationsTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 
-  test "all system health locales include the notification labels and outcomes" do
-    %i[en de fr pt-PT].each do |locale|
-      %w[title requested_at results_label send_test messages.no_devices messages.queued statuses.accepted statuses.failed].each do |key|
-        assert_kind_of String, I18n.t("admin.system_health.push_notifications.#{key}", locale: locale, time: "2026-09-12", fallback: false, raise: true)
-      end
-    end
-  end
-
   private
     def register_device
       @user.push_subscriptions.create!(

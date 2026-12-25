@@ -380,12 +380,11 @@ RSpec.configure do |config|
           },
           FamilySettings: {
             type: :object,
-            required: %w[id currency locale date_format month_start_day moniker default_account_sharing custom_enabled_currencies enabled_currencies created_at updated_at],
+            required: %w[id currency date_format month_start_day moniker default_account_sharing custom_enabled_currencies enabled_currencies created_at updated_at],
             properties: {
               id: { type: :string, format: :uuid },
               name: { type: :string, nullable: true },
               currency: { type: :string },
-              locale: { type: :string },
               date_format: { type: :string },
               country: { type: :string, nullable: true },
               timezone: { type: :string, nullable: true },

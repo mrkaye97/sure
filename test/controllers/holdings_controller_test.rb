@@ -180,18 +180,6 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[data-controller=cost-basis-form][data-turbo=false]", count: 0
   end
 
-  test "cost basis overwrite confirmation labels its button in the user's language" do
-    users(:family_admin).update!(locale: "de")
-    @holding.update!(qty: 10, cost_basis: 12.5, cost_basis_locked: true)
-
-    get holding_path(@holding)
-
-    form = css_select("form[data-controller=cost-basis-form]").first
-    confirmation = JSON.parse(form["data-turbo-confirm"])
-    assert_equal I18n.t("holdings.cost_basis_cell.overwrite_confirm_title", locale: :de), confirmation["title"]
-    assert_equal I18n.t("shared.custom_confirm.default_btn_text", locale: :de), confirmation["confirmText"]
-  end
-
   test "cost basis editor shows a stored zero basis instead of placeholders" do
     @holding.update!(qty: 10, cost_basis: 0, cost_basis_locked: true)
 
@@ -254,15 +242,11 @@ class HoldingsControllerTest < ActionDispatch::IntegrationTest
   test "unlock confirmation says earlier locks on the position are released too" do
     @holding.update!(cost_basis: 50.0, cost_basis_source: "manual", cost_basis_locked: true)
 
-    { en: /earlier date/, nl: /eerdere datum/ }.each do |locale, earlier_locks|
-      users(:family_admin).update!(locale: locale.to_s)
+    get holding_path(@holding)
 
-      get holding_path(@holding)
-
-      button = css_select("form[action='#{unlock_cost_basis_holding_path(@holding)}'] [data-turbo-confirm]").first
-      assert button, "the unlock button carries a confirmation"
-      assert_match earlier_locks, JSON.parse(button["data-turbo-confirm"])["body"]
-    end
+    button = css_select("form[action='#{unlock_cost_basis_holding_path(@holding)}'] [data-turbo-confirm]").first
+    assert button, "the unlock button carries a confirmation"
+    assert_match(/earlier date/, JSON.parse(button["data-turbo-confirm"])["body"])
   end
 
   test "reset_security restores the provider security and confirms it" do

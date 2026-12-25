@@ -50,15 +50,6 @@ class DeliverInsightNotificationJobWebPushTest < ActiveJob::TestCase
     assert_equal "accepted", delivery.reload.status
   end
 
-  test "localizes the generic payload with the family locale" do
-    @insight.family.update!(locale: "de")
-    delivery = enqueue_delivery
-    @client.expects(:deliver).with do |subscription:, payload:|
-      payload[:body] == I18n.t("web_push.notification.body", locale: :de)
-    end.returns(:accepted)
-    DeliverInsightNotificationJob.perform_now(push_delivery_id: delivery.id)
-  end
-
   test "a material version can be delivered again without replaying the old version" do
     first = enqueue_delivery
     @insight.increment!(:notification_version)

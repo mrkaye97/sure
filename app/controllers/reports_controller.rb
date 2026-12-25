@@ -34,7 +34,7 @@ class ReportsController < ApplicationController
       family: Current.family,
       user: Current.user,
       refresh: refresh,
-      rebuild_later: -> { RebuildReportJob.perform_later(Current.user, report_query, I18n.locale.to_s) }
+      rebuild_later: -> { RebuildReportJob.perform_later(Current.user, report_query) }
     ) { render_report_body }
     # A refresh is rebuilt above; drop it from the URL so reloading doesn't
     # rebuild again. A page too big to keep is shown as built instead, since
@@ -61,12 +61,9 @@ class ReportsController < ApplicationController
   # what the page's URL would carry (period_type, start_date, end_date,
   # filter_tag_ids). Returns whether it had to build the body: one already
   # built from the current data is left alone.
-  # `locale` is the one the cached build was made in, when a request chose it
-  # (a ?locale= or the browser's language); without it the member's own applies.
-  def self.warm_body_cache(user:, query: {}, locale: nil)
+  def self.warm_body_cache(user:, query: {})
     controller = new
-    url_query = locale.present? ? query.merge(locale: locale) : query
-    request = ActionDispatch::Request.new(Rack::MockRequest.env_for("/reports?#{url_query.to_query}"))
+    request = ActionDispatch::Request.new(Rack::MockRequest.env_for("/reports?#{query.to_query}"))
     request.routes = _routes
     controller.set_request!(request)
     controller.set_response!(make_response!(request))
@@ -77,10 +74,7 @@ class ReportsController < ApplicationController
     # this outside a request.
     Current.reset
     Current.session = Session.new(user: user)
-    # The member's locale and time zone, chosen as a request would choose them.
-    controller.send(:switch_locale) do
-      controller.send(:switch_timezone) { controller.send(:warm_report_body) }
-    end
+    controller.send(:switch_timezone) { controller.send(:warm_report_body) }
   ensure
     Current.reset
   end
@@ -284,7 +278,7 @@ class ReportsController < ApplicationController
     def report_body_cache_key
       [
         "reports_body", REPORT_BODY_CACHE_VERSION, Current.family.id, Current.user.id, report_member_version,
-        report_family_settings_version, I18n.locale,
+        report_family_settings_version,
         report_access_digest, Digest::SHA256.hexdigest(report_query.to_query),
         report_period_start_key
       ].join("/")

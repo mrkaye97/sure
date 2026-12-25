@@ -18,17 +18,6 @@ class Insight::Generators::MaintainedGoalDepletedGeneratorTest < ActiveSupport::
     assert_equal 2_000, insight.metadata[:missing]
   end
 
-  test "writes the maintained reserve insight in German" do
-    reserve(name: "Notgroschen", balance: 4_000, target: 6_000)
-
-    generated = I18n.with_locale(:de) { generate.first }
-    body = I18n.with_locale(:de) { Insight::BodyWriter.new.write(generated) }
-
-    assert_equal "Notgroschen liegt unter dem Zielstand", generated.title
-    assert_equal "Für Notgroschen sind #{generated.facts[:saved]} von #{generated.facts[:target]} zurückgelegt. " \
-                 "Bis zum Zielstand fehlen #{generated.facts[:missing]}.", body
-  end
-
   test "says nothing about a reserve sitting at its level" do
     reserve(name: "Whole", balance: 6_000, target: 6_000)
 

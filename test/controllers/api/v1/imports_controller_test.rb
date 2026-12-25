@@ -314,7 +314,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not expose another family's import rows" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_import = other_family.imports.create!(type: "TransactionImport", raw_file_str: "date,amount,name")
 
     get rows_api_v1_import_url(other_import), headers: api_headers(@api_key)
@@ -1251,7 +1251,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should return not found for preflight account outside family" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_depository = Depository.create!(subtype: "checking")
     other_account = Account.create!(
       family: other_family,
@@ -1487,7 +1487,7 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not create import for account in another family" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_depository = Depository.create!(subtype: "checking")
     other_account = Account.create!(family: other_family, name: "Other Account", currency: "USD", classification: "asset", accountable: other_depository, balance: 0)
 

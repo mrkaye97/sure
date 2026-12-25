@@ -1,4 +1,0 @@
----
-id:
-  provider_warnings:
-    limited_investment_data: "Data investasi dari penyedia ini terbatas. Label aktivitas (Beli, Jual, Dividen) tidak tersedia, yang dapat memengaruhi akurasi anggaran. Pertimbangkan untuk membuat aturan guna mengecualikan atau mengategorikan transaksi investasi."

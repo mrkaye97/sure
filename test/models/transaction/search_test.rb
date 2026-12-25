@@ -788,9 +788,7 @@ class Transaction::SearchTest < ActiveSupport::TestCase
     assert_not_includes result_ids, no_match.entryable.id
   end
 
-  test "uncategorized filter works regardless of current locale since the filter value is a stable sentinel" do
-    # The category filter now matches on the stable Category::UNCATEGORIZED_FILTER_VALUE sentinel
-    # (not the translated display name), so the current locale can no longer affect matching.
+  test "uncategorized filter matches on the stable filter value" do
     uncategorized1 = create_transaction(
       account: @checking_account,
       amount: 100,
@@ -810,16 +808,12 @@ class Transaction::SearchTest < ActiveSupport::TestCase
       kind: "standard"
     )
 
-    LanguagesHelper::SUPPORTED_LOCALES.each do |locale|
-      I18n.with_locale(locale) do
-        results = Transaction::Search.new(@family, filters: { categories: [ Category::UNCATEGORIZED_FILTER_VALUE ] }).transactions_scope
-        result_ids = results.pluck(:id)
+    results = Transaction::Search.new(@family, filters: { categories: [ Category::UNCATEGORIZED_FILTER_VALUE ] }).transactions_scope
+    result_ids = results.pluck(:id)
 
-        assert_includes result_ids, uncategorized1.entryable.id
-        assert_includes result_ids, uncategorized2.entryable.id
-        assert_not_includes result_ids, categorized.entryable.id
-      end
-    end
+    assert_includes result_ids, uncategorized1.entryable.id
+    assert_includes result_ids, uncategorized2.entryable.id
+    assert_not_includes result_ids, categorized.entryable.id
   end
 
   test "a real category literally named like the localized Uncategorized label remains selectable" do

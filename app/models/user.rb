@@ -47,7 +47,6 @@ class User < ApplicationRecord
   validate :ensure_valid_profile_image
   validates :default_period, inclusion: { in: Period::PERIODS.keys }
   validates :default_account_order, inclusion: { in: AccountOrder::ORDERS.keys }
-  validates :locale, inclusion: { in: I18n.available_locales.map(&:to_s) }, allow_nil: true
 
   # Password is required on create unless the user is being created via SSO JIT.
   # SSO JIT users have password_digest = nil and authenticate via OIDC only.
@@ -61,7 +60,6 @@ class User < ApplicationRecord
   validate :password_meets_complexity_requirements
   normalizes :email, with: ->(email) { email.strip.downcase }
   normalizes :unconfirmed_email, with: ->(email) { email&.strip&.downcase }
-  normalizes :locale, with: ->(locale) { locale.presence }
 
   normalizes :first_name, :last_name, with: ->(value) { value.strip.presence }
 
@@ -143,10 +141,7 @@ class User < ApplicationRecord
 
   class << self
     def human_attribute_name(attribute, options = {})
-      locale = options[:locale] || I18n.locale
-      moniker = I18n.with_locale(locale) do
-        Current.family&.moniker_label || I18n.t("shared.family_moniker.singular", default: "Family")
-      end
+      moniker = Current.family&.moniker_label || I18n.t("shared.family_moniker.singular", default: "Family")
 
       options = {
         moniker: moniker

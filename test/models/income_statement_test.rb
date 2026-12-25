@@ -1252,7 +1252,6 @@ class IncomeStatementTest < ActiveSupport::TestCase
     family_only_retirement = Family.create!(
       name: "Retirement Only Family",
       currency: "USD",
-      locale: "en",
       date_format: "%Y-%m-%d"
     )
 

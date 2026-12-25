@@ -39,7 +39,7 @@ class Api::V1::RulesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not list another family's rules" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_rule = other_family.rules.build(name: "Other", resource_type: "transaction", active: true)
     other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other")
     other_rule.actions.build(action_type: "set_transaction_name", value: "Other")
@@ -145,7 +145,7 @@ class Api::V1::RulesControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should not show another family's rule" do
-    other_family = Family.create!(name: "Other Family", currency: "USD", locale: "en")
+    other_family = Family.create!(name: "Other Family", currency: "USD")
     other_rule = other_family.rules.build(name: "Other", resource_type: "transaction", active: true)
     other_rule.conditions.build(condition_type: "transaction_name", operator: "like", value: "other")
     other_rule.actions.build(action_type: "set_transaction_name", value: "Other")
