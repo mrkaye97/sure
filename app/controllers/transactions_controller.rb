@@ -907,7 +907,7 @@ class TransactionsController < ApplicationController
       cleaned_params = params.fetch(:q, {})
               .permit(
                 :start_date, :end_date, :search, :amount,
-                :amount_operator, :active_accounts_only, :budget_id,
+                :amount_operator, :active_accounts_only, :budget_id, :reported,
                 accounts: [], account_ids: [],
                 categories: [], merchants: [], types: [], tags: [], status: [], ai_status: [],
                 attachment_status: [], reconcile_status: []
@@ -915,6 +915,7 @@ class TransactionsController < ApplicationController
               .to_h
               .compact_blank
 
+      cleaned_params.delete(:reported) unless cleaned_params[:reported] == Transaction::Search::REPORTED
       cleaned_params.delete(:amount_operator) unless cleaned_params[:amount].present?
 
       if cleaned_params[:ai_status]

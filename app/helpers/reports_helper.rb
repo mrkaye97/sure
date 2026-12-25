@@ -40,7 +40,7 @@ module ReportsHelper
   def breakdown_transactions_path(item, start_date, end_date, tags: [])
     return unless item[:has_transactions] && start_date.present? && end_date.present?
 
-    query = { categories: [ item[:category_filter_value] ], start_date: start_date, end_date: end_date }
+    query = { categories: [ item[:category_filter_value] ], start_date: start_date, end_date: end_date, reported: Transaction::Search::REPORTED }
     query[:tags] = tags.map(&:filter_value) if tags.any?
     transactions_path(q: query)
   end

@@ -4,7 +4,7 @@ class ReportsController < ApplicationController
   SIGN_AGNOSTIC_EXPENSE_KINDS = %w[loan_payment investment_contribution].freeze
 
   # Bump when the body's markup changes, so a deploy never serves the old one.
-  REPORT_BODY_CACHE_VERSION = 7
+  REPORT_BODY_CACHE_VERSION = 8
   # Every parameter the body is built from, as a background rebuild repeats
   # it and as part of the cache key: the period, the tag and entry filters,
   # the breakdown's sort and the trend chart's selection.
@@ -662,6 +662,8 @@ class ReportsController < ApplicationController
         .where(accounts: { family_id: Current.family.id, status: [ "draft", "active" ] })
         .merge(Account.included_in_reports)
         .where(entries: { entryable_type: "Transaction", excluded: false, date: @period.date_range })
+        .where(entries: { date: ..Date.current })
+        .excluding_pending
         .where.not(kind: excluded_kinds)
         .includes(entry: :account, category: :parent)
       transactions = exclude_tax_advantaged_accounts(transactions)
@@ -730,21 +732,20 @@ class ReportsController < ApplicationController
         sort_direction == "asc" ? (value || 0) : -(value || 0)
       end
 
-      # Group by category (tracking parent relationship) and type
-      # Structure: { [parent_category_id, type] => { parent_data, subcategories: { subcategory_id => data } } }
+      # Group by category (tracking parent relationship)
+      # Structure: { parent_category_id => { parent_data, subcategories: { subcategory_id => data } } }
       grouped_data = {}
       family_currency = Current.family.currency
 
       # Helper to initialize a category group hash
-      init_category_group = ->(id, name, color, icon, type, filter_value) do
+      init_category_group = ->(id, name, color, icon, filter_value) do
         {
           category_id: id,
           category_name: name,
           category_filter_value: filter_value,
           category_color: color,
           category_icon: icon,
-          type: type,
-          total: 0,
+          net: 0,
           count: 0,
           has_transactions: false,
           subcategories: {}
@@ -759,7 +760,7 @@ class ReportsController < ApplicationController
           category_filter_value: category.filter_value,
           category_color: category.color,
           category_icon: category.lucide_icon,
-          total: 0,
+          net: 0,
           count: 0,
           has_transactions: false
         }
@@ -771,38 +772,39 @@ class ReportsController < ApplicationController
         # No money moved (e.g. a 0.00 card authorisation): neither income nor expense
         next if entry.amount.zero?
 
-        type = entry.amount > 0 ? "expense" : "income"
         converted_amount = convert.call(entry)
         next if converted_amount.nil?
+
+        net_amount = entry.amount.positive? ? -converted_amount : converted_amount
 
         if category.nil?
           # Uncategorized or Other Investments (for trades)
           if is_trade
-            parent_key = [ :other_investments, type ]
-            grouped_data[parent_key] ||= init_category_group.call(:other_investments, Category.other_investments.name, Category.other_investments.color, Category.other_investments.lucide_icon, type, Category.other_investments.name)
+            parent_key = :other_investments
+            grouped_data[parent_key] ||= init_category_group.call(:other_investments, Category.other_investments.name, Category.other_investments.color, Category.other_investments.lucide_icon, Category.other_investments.name)
           else
-            parent_key = [ :uncategorized, type ]
-            grouped_data[parent_key] ||= init_category_group.call(:uncategorized, Category.uncategorized.name, Category.uncategorized.color, Category.uncategorized.lucide_icon, type, Category.uncategorized.filter_value)
+            parent_key = :uncategorized
+            grouped_data[parent_key] ||= init_category_group.call(:uncategorized, Category.uncategorized.name, Category.uncategorized.color, Category.uncategorized.lucide_icon, Category.uncategorized.filter_value)
           end
         elsif category.parent_id.present?
           # This is a subcategory - group under parent
           parent = category.parent
-          parent_key = [ parent.id, type ]
-          grouped_data[parent_key] ||= init_category_group.call(parent.id, parent.name, parent.color || Category::UNCATEGORIZED_COLOR, parent.lucide_icon, type, parent.filter_value)
+          parent_key = parent.id
+          grouped_data[parent_key] ||= init_category_group.call(parent.id, parent.name, parent.color || Category::UNCATEGORIZED_COLOR, parent.lucide_icon, parent.filter_value)
 
           # Add to subcategory
           grouped_data[parent_key][:subcategories][category.id] ||= init_subcategory.call(category)
           grouped_data[parent_key][:subcategories][category.id][:count] += 1
-          grouped_data[parent_key][:subcategories][category.id][:total] += converted_amount
+          grouped_data[parent_key][:subcategories][category.id][:net] += net_amount
           grouped_data[parent_key][:subcategories][category.id][:has_transactions] = true unless is_trade
         else
           # This is a root category (no parent)
-          parent_key = [ category.id, type ]
-          grouped_data[parent_key] ||= init_category_group.call(category.id, category.name, category.color || Category::UNCATEGORIZED_COLOR, category.lucide_icon, type, category.filter_value)
+          parent_key = category.id
+          grouped_data[parent_key] ||= init_category_group.call(category.id, category.name, category.color || Category::UNCATEGORIZED_COLOR, category.lucide_icon, category.filter_value)
         end
 
         grouped_data[parent_key][:count] += 1
-        grouped_data[parent_key][:total] += converted_amount
+        grouped_data[parent_key][:net] += net_amount
         grouped_data[parent_key][:has_transactions] = true unless is_trade
       end
 
@@ -816,10 +818,14 @@ class ReportsController < ApplicationController
         process_entry.call(trade.category, trade.entry, true)
       end
 
+      with_type_and_total = ->(item) do
+        item.except(:net).merge(type: item[:net].negative? ? "expense" : "income", total: item[:net].abs)
+      end
+
       # Convert to array and sort subcategories
       result = grouped_data.values.map do |parent_data|
-        subcategories = parent_data[:subcategories].values.sort_by(&sort_logic)
-        parent_data.merge(subcategories: subcategories)
+        subcategories = parent_data[:subcategories].values.map(&with_type_and_total).sort_by(&sort_logic)
+        with_type_and_total.call(parent_data).merge(subcategories: subcategories)
       end
 
       # Sort by the chosen key with the specified direction

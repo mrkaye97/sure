@@ -179,6 +179,9 @@ class Transaction::Search
 
   ATTACHMENT_STATUSES = %w[with without].freeze
 
+  # The `reported` filter's only value, also shown as its badge.
+  REPORTED = "Counted in Reports".freeze
+
   attribute :search, :string
   attribute :amount, :string
   attribute :amount_operator, :string
@@ -195,6 +198,7 @@ class Transaction::Search
   attribute :ai_status, array: true
   attribute :attachment_status, array: true
   attribute :active_accounts_only, :boolean, default: true
+  attribute :reported, :string
 
   # Filters the web list leaves at their defaults; the API sets them.
   attribute :excluded, :boolean
@@ -262,6 +266,7 @@ class Transaction::Search
       query = query.where(entries: { excluded: }) unless excluded.nil?
       query = query.where(NATURE_CONDITIONS.fetch(nature)) if NATURE_CONDITIONS.key?(nature)
       query = query.where(id: budget.reportable_transactions.select(:id)) if budget
+      query = apply_reported_filter(query) if reported
 
       query
     end
@@ -369,6 +374,7 @@ class Transaction::Search
       Digest::SHA256.hexdigest(family.tax_advantaged_account_ids.sort.to_json), # stable across processes
       accessible_account_ids ? Digest::SHA256.hexdigest(accessible_account_ids.sort.to_json) : "all",
       budget_cache_key,
+      reported_cache_key,
       include_split_parents,
       search_merchant_names,
       Date.current # totals exclude scheduled entries as of "today" -- must roll over daily
@@ -411,6 +417,23 @@ class Transaction::Search
 
       ids = budget.reporting_account_ids
       [ budget.id, ids ? Digest::SHA256.hexdigest(ids.sort.to_json) : "all" ].join(":")
+    end
+
+    # Matches ReportsController#report_transactions_scope.
+    def apply_reported_filter(query)
+      query
+        .excluding_pending
+        .merge(Account.included_in_reports)
+        .where(entries: { date: ..Date.current, excluded: false, account_id: Current.user.finance_accounts.pluck(:id) })
+        .where.not(entries: { amount: 0 })
+        .where.not(kind: family.analytics_excluded_kinds)
+        .where.not(entries: { account_id: family.tax_advantaged_account_ids })
+    end
+
+    def reported_cache_key
+      return unless reported
+
+      [ Current.user.id, family.investment_contributions_as_spending, Current.user.finance_accounts.pluck(:id).sort.join(",") ].join(":")
     end
 
     def look_ahead?
