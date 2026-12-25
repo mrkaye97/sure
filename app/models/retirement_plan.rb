@@ -77,6 +77,9 @@ class RetirementPlan < ApplicationRecord
   # find every month.
   SAVING_KINDS = %w[investment_contribution].freeze
 
+  # Left out of annual income because the plan lists these gifts as streams.
+  FAMILY_GIFTS_CATEGORY_NAME = "Family gifts"
+
   # Living costs, which the FI number is built from, leave out loan payments
   # as well as contributions: a loan payment stops when the loan is paid off,
   # so it is not spending a retired portfolio has to fund every year. The
@@ -113,11 +116,16 @@ class RetirementPlan < ApplicationRecord
   end
 
   def annual_income(as_of)
-    income_statement.median_income(interval: "month", period: living_costs_period(as_of)).to_d * 12
+    family_gifts_category_ids = user.family.categories.where(name: FAMILY_GIFTS_CATEGORY_NAME).pluck(:id)
+    monthly = income_statement.net_amounts_by_month(living_costs_period(as_of), excluding_category_ids: family_gifts_category_ids)
+      .values.map(&:income).select(&:positive?).sort
+    return BigDecimal("0") if monthly.empty?
+
+    (monthly[(monthly.size - 1) / 2] + monthly[monthly.size / 2]) / 2 * 12
   end
 
   def annual_expenses(as_of)
-    income_statement.median_expense(interval: "month", excluding_kinds: SAVING_KINDS, period: living_costs_period(as_of)).to_d * 12
+    actual_expenses(as_of, excluding_kinds: SAVING_KINDS)
   end
 
   # --- The year-by-year planner ---------------------------------------------
@@ -426,18 +434,22 @@ class RetirementPlan < ApplicationRecord
     end
 
     # The 12 whole months before the reference date's month, for living costs
-    # and the savings rate alike. The median is taken over the months in it
-    # with spending (or income): a month with none is left out, not counted
-    # as zero.
+    # and the savings rate alike. Income is the median of the months in it
+    # with income: a month with none is left out, not counted as zero.
     def living_costs_period(as_of)
       month_start = as_of.beginning_of_month
       Period.custom(start_date: month_start - 12.months, end_date: month_start - 1.day)
     end
 
     def annual_living_costs(as_of)
-      income_statement.median_expense(
-        interval: "month", excluding_kinds: LIVING_COSTS_EXCLUDED_KINDS, period: living_costs_period(as_of)
-      ).to_d * 12
+      actual_expenses(as_of, excluding_kinds: LIVING_COSTS_EXCLUDED_KINDS)
+    end
+
+    # The year's total, not its median month times 12, which misses bills paid
+    # once a year.
+    def actual_expenses(as_of, excluding_kinds:)
+      income_statement.net_amounts_by_month(living_costs_period(as_of), excluding_kinds: excluding_kinds)
+        .values.sum(BigDecimal("0"), &:expenses)
     end
 
     # The same scope InvestmentStatement#investment_accounts uses:

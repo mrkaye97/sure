@@ -5,6 +5,8 @@ class IncomeStatement
 
   monetize :median_expense, :median_income
 
+  INCOME_CATEGORY_NAME = "Income"
+
   attr_reader :family, :user
 
   # `accounts:` overrides the account scope entirely (e.g. a personal
@@ -65,6 +67,21 @@ class IncomeStatement
         }
       end
     end
+  end
+
+  # Income and expenses per calendar month, where money back in a spending
+  # category lowers expenses instead of counting as income. Only the Income
+  # category and its subcategories are income; uncategorized transactions count
+  # by direction.
+  def net_amounts_by_month(period, tag_ids: [], excluding_kinds: [], excluding_category_ids: [])
+    scope = period_transactions(period).where.not(kind: excluding_kinds)
+    scope = scope.with_any_tag(tag_ids) if tag_ids.any?
+
+    monthly_totals_query(transactions_scope: scope, date_range: period.date_range)
+      .select { |row| %w[income expense].include?(row.classification) }
+      .reject { |row| excluding_category_ids.include?(row.category_id) }
+      .group_by(&:month)
+      .transform_values { |rows| net_amounts(rows) }
   end
 
   def expense_totals(period: Period.current_month, tag_ids: nil)
@@ -280,10 +297,28 @@ class IncomeStatement
   end
 
   private
+    NetAmounts = Data.define(:income, :expenses)
     ScopeTotals = Data.define(:transactions_count, :income_money, :expense_money, :invested_money)
     PeriodTotal = Data.define(:classification, :total, :currency, :category_totals)
     CategoryTotal = Data.define(:category, :total, :currency, :weight)
     NetCategoryTotals = Data.define(:net_expense_categories, :net_income_categories, :total_net_expense, :total_net_income, :currency)
+
+    def net_amounts(rows)
+      income_rows, expense_rows = rows.partition do |row|
+        row.category_id ? income_category_ids.include?(row.category_id) : row.classification == "income"
+      end
+      NetAmounts.new(income: money_in_minus_out(income_rows), expenses: -money_in_minus_out(expense_rows))
+    end
+
+    def money_in_minus_out(rows)
+      rows.sum(BigDecimal("0")) { |row| row.classification == "income" ? row.total.to_d : -row.total.to_d }
+    end
+
+    def income_category_ids
+      @income_category_ids ||= categories
+        .select { |category| [ category.name, category.parent&.name ].include?(INCOME_CATEGORY_NAME) }
+        .map(&:id).to_set
+    end
 
     def categories
       # Keep Category#subcategory?'s parent-based orphan semantics without lazy loads.

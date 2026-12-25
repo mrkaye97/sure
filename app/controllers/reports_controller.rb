@@ -202,12 +202,6 @@ class ReportsController < ApplicationController
 
       # Get aggregated data
       @income_statement = Current.family.income_statement(user: Current.user)
-      @current_income_totals = @income_statement.income_totals(period: @period)
-      @current_expense_totals = @income_statement.expense_totals(period: @period)
-
-      @previous_income_totals = @income_statement.income_totals(period: @previous_period)
-      @previous_expense_totals = @income_statement.expense_totals(period: @previous_period)
-
       # Calculate summary metrics
       @summary_metrics = build_summary_metrics
 
@@ -458,12 +452,6 @@ class ReportsController < ApplicationController
       flash.now[:alert] = t("reports.invalid_date_range") if show_flash
     end
 
-    def ensure_money(value)
-      return value if value.is_a?(Money)
-      # Value is numeric (BigDecimal or Integer) in dollars - pass directly to Money.new
-      Money.new(value, Current.family.currency)
-    end
-
     def parse_date_param(param_name)
       date_string = params[param_name]
       return nil if date_string.blank?
@@ -526,37 +514,28 @@ class ReportsController < ApplicationController
     end
 
     def build_summary_metrics
-      # Ensure we always have Money objects
-      if filter_tags.any?
-        current = @income_statement.totals_for(@period, tag_ids: filter_tags.map(&:id))
-        previous = @income_statement.totals_for(@previous_period, tag_ids: filter_tags.map(&:id))
-        current_income, current_expenses = current.income_money, current.expense_money
-        previous_income, previous_expenses = previous.income_money, previous.expense_money
-      else
-        current_income = ensure_money(@current_income_totals.total)
-        current_expenses = ensure_money(@current_expense_totals.total)
-        previous_income = ensure_money(@previous_income_totals.total)
-        previous_expenses = ensure_money(@previous_expense_totals.total)
-      end
-      net_savings = current_income - current_expenses
+      current_income, current_expenses = net_income_and_expenses(@period)
 
-      # Calculate percentage changes. All time has no period before it to compare with.
+      # All time has no period before it to compare with.
       unless @period_type == :all_time
+        previous_income, previous_expenses = net_income_and_expenses(@previous_period)
         income_change = calculate_percentage_change(previous_income, current_income)
         expense_change = calculate_percentage_change(previous_expenses, current_expenses)
       end
-
-      # Get budget performance for current period
-      budget_percent = calculate_budget_performance
 
       {
         current_income: current_income,
         income_change: income_change,
         current_expenses: current_expenses,
         expense_change: expense_change,
-        net_savings: net_savings,
-        budget_percent: budget_percent
+        net_savings: current_income - current_expenses,
+        budget_percent: calculate_budget_performance
       }
+    end
+
+    def net_income_and_expenses(period)
+      months = @income_statement.net_amounts_by_month(period, tag_ids: filter_tags.map(&:id)).values
+      [ months.sum(&:income), months.sum(&:expenses) ].map { |amount| Money.new(amount, Current.family.currency) }
     end
 
     def calculate_percentage_change(previous_value, current_value)
@@ -590,36 +569,22 @@ class ReportsController < ApplicationController
     end
 
     def build_trends_data(income_statement:)
-      # Month-by-month data based on the current period filter, fetched with a
-      # single month-grouped totals query instead of two queries per month.
+      first_month = @start_date.beginning_of_month
+      amounts_by_month = income_statement.net_amounts_by_month(
+        Period.custom(start_date: first_month, end_date: @end_date), tag_ids: filter_tags.map(&:id)
+      )
+
       trends = []
-
-      current_month = @start_date.beginning_of_month
-      end_of_period = @end_date.end_of_month
-
-      monthly_totals = if filter_tags.empty?
-        income_statement.monthly_income_expense_totals(
-          period: Period.custom(start_date: current_month, end_date: @end_date)
-        )
-      end
-
-      while current_month <= end_of_period
-        if filter_tags.any?
-          month_end = [ current_month.end_of_month, @end_date ].min
-          period = Period.custom(start_date: current_month, end_date: month_end)
-          totals = income_statement.totals_for(period, tag_ids: filter_tags.map(&:id))
-          income = totals.income_money.amount
-          expenses = totals.expense_money.amount
-        else
-          totals = monthly_totals[current_month] || { income: 0.to_d, expense: 0.to_d }
-          income = totals[:income]
-          expenses = totals[:expense]
-        end
+      current_month = first_month
+      while current_month <= @end_date.end_of_month
+        amounts = amounts_by_month[current_month]
+        income = amounts&.income || 0.to_d
+        expenses = amounts&.expenses || 0.to_d
 
         trends << {
           month: current_month.strftime("%b %Y"),
           calendar_month: current_month,
-          is_current_month: (current_month.month == Date.current.month && current_month.year == Date.current.year),
+          is_current_month: current_month == Date.current.beginning_of_month,
           income: income,
           expenses: expenses,
           net: income - expenses
