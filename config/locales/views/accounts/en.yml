@@ -149,7 +149,6 @@ en:
         holdings: Holdings
         overview: Overview
         schedule: Schedule
-        statements: Statements
       activity:
         amount: Amount
         balance: Balance
@@ -190,12 +189,11 @@ en:
         reconcile_all:
           cleared: Mark all as cleared
           confirm_accept: Mark all as %{status}
-          confirm_body: This changes the reconciliation status of every transaction in this account. Uploaded statements stay the same.
+          confirm_body: This changes the reconciliation status of every transaction in this account.
           confirm_title: Mark every transaction as %{status}?
           reconciled: Mark all as reconciled
           unreconciled: Mark all as unreconciled
         sharing: Sharing
-        statements: Statements
         exclude_from_reports: Exclude from all reports
         include_in_reports: Include in reports
     update:

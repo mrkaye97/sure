@@ -103,7 +103,7 @@ class DailyWebUsageTest < ActionDispatch::IntegrationTest
   test "HEAD requests redirects errors and logged-out pages do not count" do
     head settings_preferences_url
     assert_response :success
-    get insights_url
+    get plan_url
     assert_response :redirect
     get account_url(SecureRandom.uuid)
     assert_response :not_found

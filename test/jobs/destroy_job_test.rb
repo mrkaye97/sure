@@ -229,22 +229,6 @@ class DestroyJobTest < ActiveJob::TestCase
     assert_equal "StandardError", DebugLogEntry.order(:created_at).last.metadata["error_class"]
   end
 
-  test "an error after the account delete committed is recorded as itself" do
-    account = accounts(:depository)
-    account.mark_for_deletion!
-    account.stubs(:move_account_statements_to_inbox).raises(StandardError, "inbox move failed")
-
-    assert_difference -> { DebugLogEntry.where(source: "DestroyJob").count }, 1 do
-      DestroyJob.perform_now(account)
-    end
-
-    entry = DebugLogEntry.recent.first
-    assert_equal "StandardError", entry.metadata["error_class"]
-    assert_equal account.family, entry.family
-    assert_nil entry.account_id
-    assert_not Account.exists?(account.id)
-  end
-
   test "a reset that the database rejects is recorded and does not raise out of the job" do
     item = plaid_items(:one)
     item.update_column(:scheduled_for_deletion, true)
@@ -268,21 +252,6 @@ class DestroyJobTest < ActiveJob::TestCase
     assert_raises(StandardError) { DestroyJob.perform_now(item) }
 
     assert_not item.reload.scheduled_for_deletion?
-  end
-
-  test "a deadlock after the account delete committed is recorded instead of retried" do
-    account = accounts(:depository)
-    account.mark_for_deletion!
-    account.stubs(:move_account_statements_to_inbox).raises(ActiveRecord::Deadlocked, "deadlock detected")
-
-    assert_no_enqueued_jobs(only: DestroyJob) do
-      assert_difference -> { DebugLogEntry.where(source: "DestroyJob").count }, 1 do
-        DestroyJob.perform_now(account)
-      end
-    end
-
-    assert_equal "ActiveRecord::Deadlocked", DebugLogEntry.recent.first.metadata["error_class"]
-    assert_not Account.exists?(account.id)
   end
 
   test "inherits the deferred-enqueue policy from ApplicationJob" do

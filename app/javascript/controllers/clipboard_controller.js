@@ -27,7 +27,7 @@ export default class extends Controller {
   }
 
   showSuccess(button) {
-    // Markup that ships explicit default/success icons (invite codes, MFA,
+    // Markup that ships explicit default/success icons (invite codes,
     // profiles) toggles between them.
     if (this.hasIconDefaultTarget && this.hasIconSuccessTarget) {
       this.iconDefaultTarget.classList.add("hidden");

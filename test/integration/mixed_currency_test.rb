@@ -6,8 +6,8 @@ require "test_helper"
 # priced in EUR. Each path below must convert before it adds, subtracts or
 # compares.
 #
-# Strict mode is off here on purpose: syncs and insight generators rescue
-# errors broadly, which would swallow a raised mismatch. In report mode every
+# Strict mode is off here on purpose: syncs rescue errors
+# broadly, which would swallow a raised mismatch. In report mode every
 # mismatch reaches Rails.error, so the tests assert that none was reported.
 class MixedCurrencyTest < ActionDispatch::IntegrationTest
   setup do
@@ -36,7 +36,7 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
     Money.reset_reported_mismatches!
   end
 
-  test "syncs, transfer matching and insights convert before combining amounts" do
+  test "syncs and transfer matching convert before combining amounts" do
     assert_no_currency_mismatch do
       @family.accounts.each do |account|
         syncer = Account::Syncer.new(account)
@@ -44,10 +44,6 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
         syncer.perform_post_sync
       end
       @family.auto_match_transfers!
-
-      Insight::GeneratorRegistry::GENERATORS.each do |generator|
-        generator.new(@family).generate
-      end
     end
   end
 
@@ -57,7 +53,7 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
     # The trade page is left out: its unrealized gain still subtracts a cost
     # basis in the trade's currency from a price in the security's. That
     # call site is fixed in a separate change.
-    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /insights /recurring_transactions]
+    paths = %w[/ /accounts /transactions /reports /reports?period_type=quarterly /plan /goals /recurring_transactions]
     paths << budget_path(Budget.date_to_param(Date.current))
     paths += @family.accounts.map { |account| account_path(account) }
     paths += Holding.where(account: @family.accounts).map { |holding| holding_path(holding) }
@@ -79,7 +75,7 @@ class MixedCurrencyTest < ActionDispatch::IntegrationTest
                              display_key: "mixed_currency_#{SecureRandom.hex(8)}")
 
     assert_no_currency_mismatch do
-      %w[accounts balance_sheet holdings trades transactions insights budgets recurring_transactions balances valuations].each do |resource|
+      %w[accounts balance_sheet holdings trades transactions budgets recurring_transactions balances valuations].each do |resource|
         get "/api/v1/#{resource}", headers: api_headers(api_key)
         assert_response :success, "GET /api/v1/#{resource}"
       end

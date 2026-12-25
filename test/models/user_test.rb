@@ -4,8 +4,7 @@ require "concurrent"
 class UserTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  uses_transaction :test_first_user_role_lock_makes_concurrent_family_creators_deterministic,
-    :"test_verify_otp?_claim_otp_time_step!_lets_only_one_of_two_racing_connections_claim_a_step"
+  uses_transaction :test_first_user_role_lock_makes_concurrent_family_creators_deterministic
 
   def setup
     @user = users(:family_admin)
@@ -190,326 +189,6 @@ class UserTest < ActiveSupport::TestCase
     assert_equal "Dylan", @user.last_name
   end
 
-  # MFA Tests
-  test "setup_mfa! generates required fields" do
-    user = users(:family_member)
-    user.setup_mfa!
-
-    assert user.otp_secret.present?
-    assert_not user.otp_required?
-    assert_empty user.otp_backup_codes
-  end
-
-  test "enable_mfa! enables MFA and generates backup codes" do
-    user = users(:family_member)
-    user.setup_mfa!
-    backup_codes = user.enable_mfa!
-
-    assert user.otp_required?
-    assert_equal 8, backup_codes.length
-    assert backup_codes.all? { |code| code.match?(/\A[0-9a-f]{16}\z/) }
-    assert_equal 8, user.otp_backup_codes.length
-    assert user.otp_backup_codes.all? { |code| code.start_with?("$2") }
-    assert_empty backup_codes & user.otp_backup_codes
-  end
-
-  test "enable_mfa! requires an OTP secret" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.update_column(:otp_secret, nil)
-
-    assert_raises(ArgumentError) { user.enable_mfa! }
-    assert_not user.reload.otp_required?
-    assert_empty user.otp_backup_codes
-  end
-
-  test "disable_mfa! removes all MFA data" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.enable_mfa!
-    user.webauthn_credentials.create!(
-      nickname: "YubiKey",
-      credential_id: "credential-id",
-      public_key: "public-key"
-    )
-
-    user.disable_mfa!
-
-    assert_nil user.otp_secret
-    assert_not user.otp_required?
-    assert_empty user.otp_backup_codes
-    assert_empty user.webauthn_credentials
-  end
-
-  test "ensure_webauthn_id! generates a stable credential user handle" do
-    user = users(:family_member)
-    assert_nil user.webauthn_id
-
-    webauthn_id = user.ensure_webauthn_id!
-
-    assert webauthn_id.present?
-    assert_equal webauthn_id, user.reload.ensure_webauthn_id!
-  end
-
-  test "webauthn_enabled? requires MFA and at least one credential" do
-    user = users(:family_member)
-    assert_not user.webauthn_enabled?
-
-    user.setup_mfa!
-    user.enable_mfa!
-    assert_not user.webauthn_enabled?
-
-    user.webauthn_credentials.create!(
-      nickname: "Touch ID",
-      credential_id: "touch-id-credential",
-      public_key: "public-key"
-    )
-
-    assert user.webauthn_enabled?
-  end
-
-  test "verify_otp? validates TOTP codes" do
-    user = users(:family_member)
-    user.setup_mfa!
-
-    totp = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances")
-    valid_code = totp.now
-
-    assert user.verify_otp?(valid_code)
-    assert_not user.verify_otp?("invalid")
-    assert_not user.verify_otp?("123456")
-  end
-
-  # A code stays valid for its whole time step (and the 15s drift window), so
-  # without this anyone who saw it could sign in with it a second time.
-  test "verify_otp? accepts a TOTP code only once" do
-    user = users(:family_member)
-    user.setup_mfa!
-    code = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now
-
-    assert user.verify_otp?(code)
-    assert_not user.verify_otp?(code)
-    assert_not User.find(user.id).verify_otp?(code), "a freshly loaded user must reject it too"
-  end
-
-  test "otp_code_status answers like verify_otp without spending the code" do
-    user = users(:family_member)
-    user.setup_mfa!
-    backup_code = user.enable_mfa!.first
-
-    travel_to Time.zone.parse("2026-10-07 12:00:10") do
-      code = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now
-
-      assert_equal :accepted, user.otp_code_status(code)
-      assert_equal :accepted, user.otp_code_status(code), "checking must not claim the time step"
-      assert_equal :accepted, user.otp_code_status(backup_code)
-      assert_equal :accepted, user.otp_code_status(backup_code), "checking must not consume the backup code"
-      assert_equal :invalid, user.otp_code_status("000000")
-      assert_equal :invalid, user.otp_code_status(nil)
-
-      assert_equal :accepted, user.verify_otp(code)
-      assert_equal :replayed, user.otp_code_status(code)
-      assert_equal :accepted, user.verify_otp(backup_code)
-      assert_equal :invalid, user.otp_code_status(backup_code)
-    end
-  end
-
-  test "verify_otp? accepts the next time step's code after one was used" do
-    user = users(:family_member)
-    user.setup_mfa!
-    totp = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances")
-
-    travel_to Time.zone.at(1_800_000_000) do
-      assert user.verify_otp?(totp.now)
-    end
-
-    travel_to Time.zone.at(1_800_000_000 + totp.interval) do
-      assert user.verify_otp?(totp.now)
-      assert_not user.verify_otp?(totp.at(1_800_000_000)), "an earlier step stays rejected"
-    end
-  end
-
-  # Two sign-in requests with the same code, both loaded before either records it.
-  test "verify_otp? lets only one of two concurrent uses of a code through" do
-    user = users(:family_member)
-    user.setup_mfa!
-    code = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now
-    first = User.find(user.id)
-    second = User.find(user.id)
-
-    assert first.verify_otp?(code)
-    assert_not second.verify_otp?(code)
-  end
-
-  # The test above checks two stale instances one after another. The gap
-  # between "verify" and "claim" is too small for real threads to land inside
-  # reliably, so it would not catch a regression that drops the conditional
-  # UPDATE in claim_otp_time_step! for an unconditional one: two connections
-  # racing the same claim on real, separately loaded (stale) instances must
-  # still let only one through, because Postgres serializes the two UPDATEs
-  # on the same row and the loser's WHERE no longer matches.
-  test "verify_otp? claim_otp_time_step! lets only one of two racing connections claim a step" do
-    user = users(:family_member)
-    user.setup_mfa!
-    totp = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances")
-    now = Time.current
-    time_step = totp.verify(totp.at(now), at: now)
-
-    first = User.find(user.id)
-    second = User.find(user.id)
-    latch = Concurrent::CountDownLatch.new(2)
-
-    results = [ first, second ].map do |instance|
-      Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
-          latch.count_down
-          latch.wait(5)
-          instance.send(:claim_otp_time_step!, time_step)
-        end
-      end
-    end.map(&:value)
-
-    assert_equal 1, results.count(true), "exactly one racing connection should claim the step"
-    assert_not_nil user.reload.otp_last_used_at
-  end
-
-  test "verify_otp tells a replayed code apart from an invalid one" do
-    user = users(:family_member)
-    user.setup_mfa!
-    code = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now
-
-    assert_equal :accepted, user.verify_otp(code)
-    assert_equal :replayed, user.verify_otp(code)
-    assert_equal :replayed, User.find(user.id).verify_otp(code), "a freshly loaded user must see the replay too"
-    assert_equal :invalid, user.verify_otp("invalid")
-    assert_equal :invalid, user.verify_otp("123456")
-  end
-
-  # A claim carried by a stale instance must not mark a time step as used on
-  # a factor enrolled after the secret changed underneath it.
-  test "verify_otp? claim_otp_time_step! does not claim across a replaced secret" do
-    user = users(:family_member)
-    user.setup_mfa!
-    totp = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances")
-    now = Time.current
-    time_step = totp.verify(totp.at(now), at: now)
-    stale = User.find(user.id)
-
-    user.disable_mfa!
-    user.setup_mfa!
-
-    assert_not stale.send(:claim_otp_time_step!, time_step)
-    assert_nil user.reload.otp_last_used_at, "the new factor must not inherit the old claim"
-  end
-
-  test "setting up or disabling MFA forgets the last used time step" do
-    user = users(:family_member)
-    user.setup_mfa!
-    assert user.verify_otp?(ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now)
-    assert_not_nil user.reload.otp_last_used_at
-
-    user.setup_mfa!
-    assert_nil user.reload.otp_last_used_at
-
-    assert user.verify_otp?(ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now)
-    user.disable_mfa!
-    assert_nil user.reload.otp_last_used_at
-  end
-
-  test "verify_otp? does not check backup code digests for normal TOTP input" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.enable_mfa!
-    valid_code = ROTP::TOTP.new(user.otp_secret, issuer: "Sure Finances").now
-
-    BCrypt::Password.expects(:new).never
-
-    assert user.verify_otp?(valid_code)
-  end
-
-  test "verify_otp? fast rejects non-backup-code input before digest checks" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.enable_mfa!
-
-    BCrypt::Password.expects(:new).never
-
-    assert_not user.verify_otp?("not-a-backup-code")
-  end
-
-  test "verify_otp? rejects unmatched legacy-shaped backup input" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.enable_mfa!
-
-    assert_not user.verify_otp?("deadbeef")
-  end
-
-  test "verify_otp? accepts backup codes" do
-    user = users(:family_member)
-    user.setup_mfa!
-    backup_codes = user.enable_mfa!
-
-    backup_code = backup_codes.first
-    matching_digest = user.otp_backup_codes.find { |digest| BCrypt::Password.new(digest).is_password?(backup_code) }
-    assert_not_nil matching_digest
-
-    assert user.verify_otp?(backup_code)
-
-    # Backup code should be consumed
-    assert_equal 7, user.otp_backup_codes.length
-    assert_not_includes user.otp_backup_codes, matching_digest
-
-    # Used backup code should not work again
-    assert_not user.verify_otp?(backup_code)
-  end
-
-  test "verify_otp? reloads backup codes while consuming under lock" do
-    user = users(:family_member)
-    user.setup_mfa!
-    backup_code = user.enable_mfa!.first
-    stale_user = User.find(user.id)
-
-    user.update!(otp_backup_codes: [])
-
-    assert_not stale_user.verify_otp?(backup_code)
-    assert_empty stale_user.reload.otp_backup_codes
-  end
-
-  test "verify_otp? accepts and consumes legacy plaintext backup codes once" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.update!(otp_required: true, otp_backup_codes: [ "deadbeef" ])
-
-    assert user.verify_otp?("deadbeef")
-
-    assert_empty user.reload.otp_backup_codes
-    assert_not user.verify_otp?("deadbeef")
-  end
-
-  test "verify_otp? accepts and consumes migrated legacy backup code digests" do
-    user = users(:family_member)
-    user.setup_mfa!
-    user.update!(
-      otp_required: true,
-      otp_backup_codes: [ BCrypt::Password.create("deadbeef", cost: BCrypt::Engine::MIN_COST).to_s ]
-    )
-
-    assert user.verify_otp?("deadbeef")
-
-    assert_empty user.reload.otp_backup_codes
-    assert_not user.verify_otp?("deadbeef")
-  end
-
-  test "provisioning_uri generates correct URI" do
-    user = users(:family_member)
-    user.setup_mfa!
-
-    assert_match %r{otpauth://totp/}, user.provisioning_uri
-    assert_match %r{secret=#{user.otp_secret}}, user.provisioning_uri
-    assert_match %r{issuer=Sure}, user.provisioning_uri
-  end
-
   test "new member defaults show_ai_sidebar to true when AI is available" do
     Rails.application.config.app_mode.stubs(:self_hosted?).returns(false)
     user = User.new(
@@ -667,7 +346,7 @@ class UserTest < ActiveSupport::TestCase
       "Should return false when collapsed_sections key is missing"
 
     # dashboard_section_order should return default order when key is missing
-    assert_equal %w[insights_feed cashflow_sankey outflows_donut net_worth_chart balance_sheet],
+    assert_equal %w[cashflow_sankey outflows_donut net_worth_chart balance_sheet],
       @user.dashboard_section_order,
       "Should return default order when section_order key is missing"
 
@@ -878,7 +557,7 @@ class UserTest < ActiveSupport::TestCase
     assert_nil user.default_account_for_transactions
   end
 
-  test "transfer_to_family! moves owned account provider items and statements" do
+  test "transfer_to_family! moves owned account provider items" do
     user = users(:family_member)
     source_family = user.family
     new_family = Family.create!(name: "Transferred Provider Family")
@@ -886,18 +565,12 @@ class UserTest < ActiveSupport::TestCase
     plaid_item = PlaidItem.create!(family: source_family, plaid_id: "item_transfer_#{SecureRandom.hex(4)}", access_token: "token", name: "Transfer Bank")
     plaid_account = PlaidAccount.create!(plaid_item: plaid_item, plaid_id: "acct_transfer_#{SecureRandom.hex(4)}", name: "Transfer Checking", plaid_type: "depository", currency: "USD", current_balance: 100)
     AccountProvider.create!(account: account, provider: plaid_account)
-    statement = AccountStatement.create_from_upload!(
-      family: source_family,
-      account: account,
-      file: uploaded_file(filename: "transfer-statement.csv", content_type: "text/csv", content: "date,amount\n2026-01-01,10\n")
-    )
 
     user.transfer_to_family!(new_family, role: "admin")
 
     assert_equal new_family, user.reload.family
     assert_equal new_family, account.reload.family
     assert_equal new_family, plaid_item.reload.family
-    assert_equal new_family, statement.reload.family
 
     # The connection's owner has to follow it across, or it would be left
     # pointing at a user in the family it just left.
@@ -927,51 +600,11 @@ class UserTest < ActiveSupport::TestCase
     assert_equal source_family, plaid_item.reload.family
   end
 
-  # SSO-only user security tests
-  test "sso_only? returns true for user with OIDC identity and no password" do
-    sso_user = users(:sso_only)
-    assert_nil sso_user.password_digest
-    assert sso_user.oidc_identities.exists?
-    assert sso_user.sso_only?
-  end
-
-  test "sso_only? returns false for user with password and OIDC identity" do
-    # family_admin has both password and OIDC identity
-    assert @user.password_digest.present?
-    assert @user.oidc_identities.exists?
-    assert_not @user.sso_only?
-  end
-
-  test "sso_only? returns false for user with password but no OIDC identity" do
-    user_without_oidc = users(:empty)
-    assert user_without_oidc.password_digest.present?
-    assert_not user_without_oidc.oidc_identities.exists?
-    assert_not user_without_oidc.sso_only?
-  end
-
   test "has_local_password? returns true when password_digest is present" do
     assert @user.has_local_password?
   end
 
-  test "has_local_password? returns false when password_digest is nil" do
-    sso_user = users(:sso_only)
-    assert_not sso_user.has_local_password?
-  end
-
-  test "user can be created without password when skip_password_validation is true" do
-    user = User.new(
-      email: "newssuser@example.com",
-      first_name: "New",
-      last_name: "SSO User",
-      skip_password_validation: true,
-      family: families(:empty)
-    )
-    assert user.valid?, user.errors.full_messages.to_sentence
-    assert user.save
-    assert_nil user.password_digest
-  end
-
-  test "user requires password on create when skip_password_validation is false" do
+  test "user requires password on create" do
     user = User.new(
       email: "needspassword@example.com",
       first_name: "Needs",
@@ -1167,7 +800,6 @@ class UserTest < ActiveSupport::TestCase
     target.sessions.create!
     assert target.sessions.exists?
     assert target.api_keys.exists?
-    assert target.oidc_identities.exists?
 
     assert target.permanently_remove!
 
@@ -1175,7 +807,6 @@ class UserTest < ActiveSupport::TestCase
     assert_not target.active?
     assert_empty target.sessions
     assert_empty target.api_keys
-    assert_empty target.oidc_identities
   end
 
   test "permanently_remove! is blocked (fail-closed) for an admin with co-members and keeps credentials" do
@@ -1187,7 +818,6 @@ class UserTest < ActiveSupport::TestCase
 
     assert target.reload.active?
     assert target.sessions.exists?
-    assert target.oidc_identities.exists?
   end
 
   test "permanently_remove! schedules purge for an already inactive user" do

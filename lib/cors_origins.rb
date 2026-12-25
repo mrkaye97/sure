@@ -38,9 +38,8 @@ module CorsOrigins
     domain = ENV["APP_DOMAIN"].to_s.strip
     return [] if domain.empty?
 
-    # APP_DOMAIN is documented as a bare domain, but the WebAuthn initializer
-    # already copes with operators pasting a full URL, so do the same here
-    # rather than building "https://https://app.example.com".
+    # APP_DOMAIN is documented as a bare domain, but operators
+    # sometimes paste a full URL, so accept both rather than building "https://https://app.example.com".
     origin = domain.match?(%r{\Ahttps?://}i) ? domain : "#{scheme}://#{domain}"
     [ normalize(origin) ].compact
   end

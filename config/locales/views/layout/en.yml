@@ -2,13 +2,9 @@
 en:
   layouts:
     application:
-      insights: Insights
       privacy_mode: Toggle privacy mode
       resize_left_sidebar: Resize the accounts sidebar
       skip_to_main: Skip to main content
-      release_highlight:
-        title: What's new
-        done: Got it
       nav:
         budgets: Budgets
         home: Home

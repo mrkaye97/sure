@@ -5,12 +5,11 @@
 #
 # Deliberately excluded directives:
 # - form-action: the OAuth authorization consent form
-#   (app/views/doorkeeper/authorizations/new.html.erb) and the redirect pages
-#   in app/views/doorkeeper/authorizations/form_post.html.erb /
-#   app/views/sessions/mobile_sso_start.html.erb submit to a caller-registered
-#   redirect_uri or custom URL scheme (e.g. "sureapp://") that isn't known
+#   (app/views/doorkeeper/authorizations/new.html.erb) and the redirect page
+#   (app/views/doorkeeper/authorizations/form_post.html.erb) submit to a
+#   caller-registered redirect_uri or custom URL scheme (e.g. "sureapp://") that isn't known
 #   ahead of time, so a static allowlist can't cover it without breaking
-#   every third-party OAuth client and the mobile app's SSO flow.
+#   every third-party OAuth client.
 # - report-uri: no violation-collection endpoint exists yet; add one before
 #   relying on this for detection rather than just enforcement.
 # A CSP source with a path matches only that path, so external URLs are

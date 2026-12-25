@@ -67,8 +67,7 @@ module AllowedHosts
   end
 
   # A Host header is a bare hostname, so drop anything an operator may have
-  # pasted around it. The WebAuthn initializer already does the same with
-  # APP_DOMAIN, which is where most of these values come from.
+  # pasted around it. Most of these values come from APP_DOMAIN.
   def normalize(entry)
     value = entry.to_s.strip.sub(%r{\Ahttps?://}i, "").split("/").first.to_s
     return nil if value.empty?

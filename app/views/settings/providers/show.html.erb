@@ -11,8 +11,8 @@
     <% if @provider_setup_compromised_secret_warning %>
       <%= render DS::Alert.new(
             variant: :warning,
-            title: t("settings.securities.show.compromised_secret_warning.title"),
-            message: t("settings.securities.show.compromised_secret_warning.intro")
+            title: t("settings.providers.show.compromised_secret_warning.title"),
+            message: t("settings.providers.show.compromised_secret_warning.intro")
           ) %>
     <% end %>
     <div class="flex items-center justify-between gap-4">

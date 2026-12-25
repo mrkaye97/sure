@@ -26,7 +26,7 @@ Rails.application.config.after_initialize do
     if !ActiveRecordEncryptionConfig.ready?
       Rails.logger.warn(<<~WARN)
         [SECURITY] ActiveRecord Encryption is NOT configured. Sensitive data
-        (API keys, provider/bank tokens, MFA secrets, and PII) are being stored
+        (API keys, provider/bank tokens, and PII) are being stored
         UNENCRYPTED at rest. To enable encryption, set the following keys in your Rails credentials or environment variables:
           ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
           ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY

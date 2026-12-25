@@ -101,7 +101,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
   end
 
   test "reports link_only and enqueues no mail when self_hosted without SMTP configured" do
-    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :not_configured))
+    ApplicationMailer.stubs(:smtp_configured?).returns(false)
 
     assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
       bulk = BulkInvitation.new(
@@ -119,7 +119,7 @@ class BulkInvitationTest < ActiveSupport::TestCase
   end
 
   test "reports sent and enqueues mail when self_hosted with SMTP configured" do
-    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :configured))
+    ApplicationMailer.stubs(:smtp_configured?).returns(true)
 
     assert_enqueued_jobs 1, only: ActionMailer::MailDeliveryJob do
       bulk = BulkInvitation.new(

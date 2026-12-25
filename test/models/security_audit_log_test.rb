@@ -49,35 +49,6 @@ class SecurityAuditLogTest < ActiveSupport::TestCase
     assert_nil log.metadata["actor_user_id"]
   end
 
-  test "log_webauthn_credential_added! records the credential id and nickname" do
-    credential = @user.webauthn_credentials.create!(
-      nickname: "YubiKey",
-      credential_id: "credential-added-test",
-      public_key: "public-key"
-    )
-
-    log = SecurityAuditLog.log_webauthn_credential_added!(user: @user, credential: credential, request: @request)
-
-    assert_equal "webauthn_credential_added", log.event_type
-    assert_equal credential.id, log.metadata["credential_id"]
-    assert_equal "YubiKey", log.metadata["nickname"]
-    assert_equal @user.email, log.user_email
-  end
-
-  test "log_webauthn_credential_removed! records the credential id and nickname" do
-    credential = @user.webauthn_credentials.create!(
-      nickname: "YubiKey",
-      credential_id: "credential-removed-test",
-      public_key: "public-key"
-    )
-
-    log = SecurityAuditLog.log_webauthn_credential_removed!(user: @user, credential: credential, request: @request)
-
-    assert_equal "webauthn_credential_removed", log.event_type
-    assert_equal credential.id, log.metadata["credential_id"]
-    assert_equal "YubiKey", log.metadata["nickname"]
-  end
-
   # Encrypted-at-rest coverage lives in EncryptionVerificationTest, which
   # skips unless encryption is actually configured — encryption_ready? is
   # false in this test env (no ACTIVE_RECORD_ENCRYPTION_* vars), so a bare
@@ -91,7 +62,7 @@ class SecurityAuditLogTest < ActiveSupport::TestCase
       last_name: "User",
       family: families(:dylan_family)
     )
-    log = SecurityAuditLog.log_mfa_enabled!(user: disposable_user, request: @request)
+    log = SecurityAuditLog.log_password_changed!(user: disposable_user, request: @request)
 
     disposable_user.destroy!
 

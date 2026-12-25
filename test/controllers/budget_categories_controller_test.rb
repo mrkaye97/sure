@@ -66,7 +66,6 @@ class BudgetCategoriesControllerTest < ActionDispatch::IntegrationTest
 
   test "show preserves the abbreviated English budget month" do
     ensure_tailwind_build
-    users(:family_admin).update!(locale: "en")
     @budget.update!(start_date: Date.new(2026, 3, 1), end_date: Date.new(2026, 3, 31))
 
     get budget_budget_category_path(@budget, @parent_budget_category)

@@ -470,7 +470,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     end
   end
 
-  test "the setting and configuration health are unchanged under the fallback" do
+  test "the setting is unchanged under the fallback" do
     yahoo = stub_yahoo_finance
     Setting.securities_providers = "twelve_data"
     Setting.stubs(:twelve_data_api_key).returns(nil)
@@ -478,7 +478,6 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     with_env_overrides("TWELVE_DATA_API_KEY" => nil, "SECURITIES_PROVIDERS" => nil, "SECURITIES_PROVIDER" => nil) do
       assert_equal [ yahoo ], Security.providers
       assert_equal [ "twelve_data" ], Setting.enabled_securities_providers
-      assert_equal :not_configured, ConfigurationHealth.new.securities.status
     end
   end
 

@@ -124,34 +124,6 @@ class Account < ApplicationRecord
       .distinct
   }
 
-  # Accounts every active member of the account's family can access (owned or
-  # shared with them), the same test as accessible_by applied to all of them.
-  # Family-wide surfaces such as the insights feed name accounts and amounts
-  # to everyone, so they draw only from this set.
-  scope :accessible_by_all_active_members, -> {
-    where(<<~SQL.squish)
-      NOT EXISTS (
-        SELECT 1 FROM users
-        WHERE users.family_id = accounts.family_id
-          AND users.active = TRUE
-          AND users.id IS DISTINCT FROM accounts.owner_id
-          AND NOT EXISTS (
-            SELECT 1 FROM account_shares
-            WHERE account_shares.account_id = accounts.id
-              AND account_shares.user_id = users.id
-          )
-      )
-    SQL
-  }
-
-  # SHA-256 of a set of account ids, in id order, joined by commas. An
-  # aggregate over no rows still yields one value, the hash of "". Insight
-  # generators store it with a total and Insight.about_shared_accounts
-  # recomputes it on read, so both share this one expression.
-  ID_SET_DIGEST_SQL = Arel.sql(<<~SQL.squish)
-    encode(sha256(convert_to(coalesce(string_agg(accounts.id::text, ',' ORDER BY accounts.id), ''), 'UTF8')), 'hex')
-  SQL
-
   # Accounts a user can write to (owned or shared with full_control)
   WRITABLE_BY_CONDITION = "accounts.owner_id = :uid OR (account_shares.user_id = :uid AND account_shares.permission = 'full_control')".freeze
 
@@ -190,7 +162,6 @@ class Account < ApplicationRecord
   # People paste whole URLs ("https://www.tbank.ru/") into the domain field,
   # but the Brandfetch logo URL needs the bare host ("tbank.ru").
   normalizes :institution_domain, with: ->(value) { normalize_institution_domain(value) }
-  # No dependent: option; before_destroy captures IDs, after_destroy_commit moves statements back to inbox.
 
   delegated_type :accountable, types: Accountable::TYPES, dependent: :destroy
   delegate :subtype, to: :accountable, allow_nil: true

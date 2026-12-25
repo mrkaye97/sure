@@ -4,8 +4,7 @@ FROM ruby:${RUBY_VERSION}-slim-bookworm
 ENV DEBIAN_FRONTEND=noninteractive
 
 # libvips42 supports ActiveStorage image variants through image_processing/ruby-vips
-# for existing profile/avatar images. AccountStatement.original_file only stores
-# PDF/CSV/XLSX originals, but the devcontainer needs this broader image stack.
+# for existing profile/avatar images.
 RUN apt-get update -qq \
   && apt-get -y install --no-install-recommends \
     apt-utils \

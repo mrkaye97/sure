@@ -555,7 +555,7 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     get settings_providers_url
 
     assert_response :success
-    assert_includes response.body, I18n.t("settings.securities.show.compromised_secret_warning.title")
+    assert_includes response.body, I18n.t("settings.providers.show.compromised_secret_warning.title")
   end
 
   # Explicit keys are not derived from SECRET_KEY_BASE, so the banner's
@@ -569,7 +569,7 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     get settings_providers_url
 
     assert_response :success
-    refute_includes response.body, I18n.t("settings.securities.show.compromised_secret_warning.title")
+    refute_includes response.body, I18n.t("settings.providers.show.compromised_secret_warning.title")
   end
 
   test "GET show hides compromised secret warning when encryption keys are not explicitly configured" do
@@ -581,7 +581,7 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     get settings_providers_url
 
     assert_response :success
-    refute_includes response.body, I18n.t("settings.securities.show.compromised_secret_warning.title")
+    refute_includes response.body, I18n.t("settings.providers.show.compromised_secret_warning.title")
   end
 
   test "GET show hides compromised secret warning in managed mode" do
@@ -592,7 +592,7 @@ class Settings::ProvidersControllerTest < ActionDispatch::IntegrationTest
     get settings_providers_url
 
     assert_response :success
-    refute_includes response.body, I18n.t("settings.securities.show.compromised_secret_warning.title")
+    refute_includes response.body, I18n.t("settings.providers.show.compromised_secret_warning.title")
   end
 
   test "GET show hides provider form encryption warning when only runtime-generated keys are available" do

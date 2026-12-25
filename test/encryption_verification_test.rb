@@ -67,24 +67,6 @@ class EncryptionVerificationTest < ActiveSupport::TestCase
     user.update!(first_name: original_first, last_name: original_last)
   end
 
-  test "user MFA otp_secret is encrypted" do
-    user = users(:family_admin)
-
-    # Setup MFA
-    user.setup_mfa!
-    assert user.otp_secret.present?
-
-    # Reload and verify we can still read it
-    user.reload
-    assert user.otp_secret.present?
-
-    # Verify provisioning URI works
-    assert user.provisioning_uri.present?
-
-    # Clean up
-    user.disable_mfa!
-  end
-
   test "user unconfirmed_email is encrypted" do
     user = users(:family_admin)
     original_email = user.email
@@ -208,7 +190,7 @@ class EncryptionVerificationTest < ActiveSupport::TestCase
     request.remote_addr = "203.0.113.5"
     request.user_agent = "EncryptionVerification/1.0"
 
-    log = SecurityAuditLog.log_mfa_enabled!(user: users(:family_admin), request: request)
+    log = SecurityAuditLog.log_password_changed!(user: users(:family_admin), request: request)
 
     assert_equal users(:family_admin).email, log.user_email
     assert_equal "203.0.113.5", log.ip_address

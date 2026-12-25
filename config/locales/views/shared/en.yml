@@ -76,7 +76,7 @@ en:
     sidekiq_health_banner:
       title: Some data may be out of date
       body: "Background jobs aren't being processed, so balances, net worth, and account syncs may be stale or missing."
-      cta: View system health
+      cta: View background jobs
       reasons:
         redis_unreachable: "The app can't reach Redis. Check your REDIS_URL and that Redis is running."
         no_worker_processes: "No Sidekiq worker process is connected. Start the worker container or systemd unit."

@@ -12,16 +12,6 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
       content_type: "application/pdf"
     )
     @attachment_a = @transaction_a.attachments.first
-
-    @statement_a = AccountStatement.create_from_upload!(
-      family: @user_a.family,
-      account: @transaction_a.entry.account,
-      file: uploaded_file(
-        filename: "statement.pdf",
-        content_type: "application/pdf",
-        content: "%PDF-1.4 Family A Secret Statement"
-      )
-    )
   end
 
   test "user can access attachments within their own family" do
@@ -42,7 +32,7 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
   test "disk service urls require authentication" do
     sign_in @user_a
 
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
     assert_response :redirect
     disk_url = response.location
     sign_out @user_a
@@ -71,7 +61,7 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
   test "a disk service url for a protected file still has the browser ask every time" do
     sign_in @user_a
 
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
     get response.location
 
     assert_response :success
@@ -83,7 +73,7 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
   test "disk service urls enforce statement blob authorization" do
     sign_in @user_a
 
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
     assert_response :redirect
     disk_url = response.location
     sign_out @user_a
@@ -124,77 +114,19 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
   test "user cannot access statement blob from a different family" do
     sign_in @user_b
 
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
 
     assert_response :not_found
   end
 
   test "unauthenticated user is redirected before statement blob access" do
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
 
     assert_redirected_to new_session_url
   end
 
-  test "user cannot access linked statement blob for an inaccessible account" do
-    private_account = accounts(:other_asset)
-    statement = AccountStatement.create_from_upload!(
-      family: @user_a.family,
-      account: private_account,
-      file: uploaded_file(
-        filename: "private_statement.pdf",
-        content_type: "application/pdf",
-        content: "%PDF-1.4 Private Family Statement"
-      )
-    )
-
-    sign_in users(:family_member)
-
-    get rails_blob_path(statement.original_file)
-
-    assert_response :not_found
-  end
-
-  test "user can access linked statement blob for a shared account" do
-    statement = AccountStatement.create_from_upload!(
-      family: @user_a.family,
-      account: accounts(:credit_card),
-      file: uploaded_file(
-        filename: "shared_statement.pdf",
-        content_type: "application/pdf",
-        content: "%PDF-1.4 Shared Family Statement"
-      )
-    )
-
-    sign_in users(:family_member)
-
-    get rails_blob_path(statement.original_file)
-
-    assert_response :redirect
-    follow_redirect!
-    assert_response :success
-    assert_match(/rails\/active_storage\/disk/, request.path)
-  end
-
-  test "guest cannot access unmatched statement blob" do
-    statement = AccountStatement.create_from_upload!(
-      family: @user_a.family,
-      account: nil,
-      file: uploaded_file(
-        filename: "unmatched_statement.pdf",
-        content_type: "application/pdf",
-        content: "%PDF-1.4 Unmatched Family Statement"
-      )
-    )
-
-    sign_in family_guest
-
-    get rails_blob_path(statement.original_file)
-
-    assert_response :not_found
-  end
-
-  test "orphaned statement attachment fails closed" do
-    attachment = @statement_a.original_file.attachment
+  test "orphaned attachment fails closed" do
+    attachment = @attachment_a
     attachment.update_columns(record_id: SecureRandom.uuid)
 
     sign_in @user_a
@@ -219,21 +151,11 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
   end
 
   test "blob authorization denies when any protected attachment is unauthorized" do
-    statement_b = AccountStatement.new(
-      family: @user_b.family,
-      filename: "shared_statement.pdf",
-      content_type: @statement_a.content_type,
-      byte_size: @statement_a.byte_size,
-      checksum: @statement_a.checksum,
-      content_sha256: @statement_a.content_sha256,
-      currency: @user_b.family.currency
-    )
-    statement_b.original_file.attach(@statement_a.original_file.blob)
-    statement_b.save!
+    attach_family_export(@user_b.family).export_file.attach(@attachment_a.blob)
 
     sign_in @user_a
 
-    get rails_blob_path(@statement_a.original_file)
+    get rails_blob_path(@attachment_a)
 
     assert_response :not_found
   end
@@ -254,7 +176,7 @@ class ActiveStorageAuthorizationTest < ActionDispatch::IntegrationTest
       }
     )
 
-    with_protected_record_types("Transaction", "AccountStatement", "ProtectedAttachmentProbe") do
+    with_protected_record_types("Transaction", "ProtectedAttachmentProbe") do
       sign_in @user_a
 
       get rails_blob_path(blob)

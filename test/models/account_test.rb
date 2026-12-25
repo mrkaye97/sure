@@ -230,9 +230,8 @@ class AccountTest < ActiveSupport::TestCase
     admin = users(:empty)
     super_admin = users(:sure_support_staff)
 
-    # Fixtures stamp every row with one `created_at`, and this family holds a
-    # second admin (`sso_only`), so "the earliest admin" is only meaningful
-    # once the timestamps differ. Without this the assertion below rides on
+    # Fixtures stamp every row with one `created_at`, and so "the
+    # earliest admin" is only meaningful once the timestamps differ. Without this the assertion below rides on
     # whichever admin the query plan happens to return first.
     family.users.update_all(created_at: 1.hour.ago)
     admin.update!(created_at: 2.hours.ago)
@@ -772,56 +771,6 @@ class AccountTest < ActiveSupport::TestCase
     end
 
     assert_not ActiveStorage::Attachment.exists?(attachment_id)
-  end
-
-  test "destroying account moves linked statements to inbox after commit" do
-    statement = AccountStatement.create_from_upload!(
-      family: @family,
-      account: @account,
-      file: uploaded_file(filename: "statement.csv", content_type: "text/csv", content: "date,amount\n2024-01-01,1\n")
-    )
-    statement.update!(match_confidence: 0.8)
-
-    @account.destroy!
-
-    statement.reload
-    assert_nil statement.account_id
-    assert_equal "unmatched", statement.review_status
-    assert_nil statement.match_confidence
-  end
-
-  test "destroying an account keeps a statement an import carries, and the import keeps it" do
-    statement = AccountStatement.create_from_upload!(
-      family: @family,
-      account: @account,
-      file: uploaded_file(filename: "statement.csv", content_type: "text/csv", content: "date,amount\n2024-01-01,1\n")
-    )
-    import = TransactionImport.create!(family: @family, account: @account, account_statement: statement)
-
-    @account.destroy!
-
-    assert_nil statement.reload.account_id
-    assert_equal statement.id, import.reload.account_statement_id
-  end
-
-  test "rolled back account destroy keeps linked statements unchanged" do
-    statement = AccountStatement.create_from_upload!(
-      family: @family,
-      account: @account,
-      file: uploaded_file(filename: "statement.csv", content_type: "text/csv", content: "date,amount\n2024-01-01,1\n")
-    )
-    statement.update!(match_confidence: 0.8)
-
-    Account.transaction do
-      @account.destroy!
-      raise ActiveRecord::Rollback
-    end
-
-    statement.reload
-    assert Account.exists?(@account.id)
-    assert_equal @account.id, statement.account_id
-    assert_equal "linked", statement.review_status
-    assert_equal 0.8.to_d, statement.match_confidence
   end
 
   # Account sharing tests

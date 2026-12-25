@@ -7,14 +7,6 @@
 # APIs (verified by grepping app/javascript for their JS entry points), so
 # those are locked to :none.
 #
-# WebAuthn/passkeys (app/javascript/controllers/webauthn_*_controller.js) are
-# deliberately NOT restricted here: this Rails version's PermissionsPolicy
-# DIRECTIVES list (action_dispatch/http/permissions_policy.rb) doesn't include
-# publickey-credentials-get/-create, so there's no directive to set — leaving
-# it unlisted keeps the browser default (allowed), which is what passkey
-# login/registration needs. Do not add those directive names here; Rails
-# raises NoMethodError for any symbol outside its fixed DIRECTIVES map.
-#
 # Rails only sends this policy as the legacy Feature-Policy header, which
 # Firefox and Safari ignore, so the same list also goes out as
 # Permissions-Policy (each feature disabled with an empty allowlist).

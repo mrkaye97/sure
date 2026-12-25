@@ -25,7 +25,6 @@ class Import::ConfigurationsControllerTest < ActionDispatch::IntegrationTest
 
   test "template suggestion preserves English copy" do
     ensure_tailwind_build
-    @user.update!(locale: "en")
     @user.family.imports.create!(type: "TransactionImport", status: "complete")
 
     get import_configuration_url(@import, template_hint: true)

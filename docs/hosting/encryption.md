@@ -85,7 +85,7 @@ unset ACTIVE_RECORD_ENCRYPTION_PREVIOUS_SECRET_KEY_BASE
 
 The write pass encrypts legacy plaintext rows and re-encrypts every
 encrypted column under the new keys, deterministic ones (emails,
-`otp_secret`, tokens) included. A value that neither the new nor the old
+tokens) included. A value that neither the new nor the old
 keys decrypt is not touched and is reported under `failed_samples`. Check
 that the task ends with `"ok": true` and `failed_count: 0` for every model;
 it exits with status 1 otherwise.
@@ -95,8 +95,7 @@ it exits with status 1 otherwise.
 Start the app with the `ACTIVE_RECORD_ENCRYPTION_PREVIOUS_*` variables
 unset. While they are set, Rails writes deterministically encrypted values
 with the old key (it keeps equality lookups stable that way), and the app
-logs a warning at boot. Spot-check a login, a provider sync and an MFA
-flow.
+logs a warning at boot. Spot-check a login and a provider sync.
 
 ## 4. Settings and `SECRET_KEY_BASE`
 

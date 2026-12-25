@@ -12,7 +12,6 @@ class BudgetRolloverLocalizationTest < ActionDispatch::IntegrationTest
   end
 
   test "English category form preserves rollover copy" do
-    @user.update!(locale: "en")
     get budget_budget_categories_path(@budget)
 
     assert_response :success

@@ -36,7 +36,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "self-hosted with SMTP configured emails the invitation" do
-    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :configured))
+    ApplicationMailer.stubs(:smtp_configured?).returns(true)
 
     with_self_hosting do
       assert_difference("Invitation.count") do
@@ -50,7 +50,7 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "self-hosted without SMTP configured creates the invitation but emails nothing" do
-    ConfigurationHealth.any_instance.stubs(:smtp).returns(stub(status: :not_configured))
+    ApplicationMailer.stubs(:smtp_configured?).returns(false)
 
     with_self_hosting do
       assert_difference("Invitation.count") do

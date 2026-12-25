@@ -1,12 +1,5 @@
 require "test_helper"
 
-class AccountsNewLocalizationTest < ActiveSupport::TestCase
-  TRANSLATIONS = {
-    "previous" => "Zurück",
-    "next" => "Weiter"
-  }.freeze
-end
-
 class AccountsNewLocalizationRenderTest < ActionDispatch::IntegrationTest
   setup do
     ensure_tailwind_build
@@ -14,8 +7,6 @@ class AccountsNewLocalizationRenderTest < ActionDispatch::IntegrationTest
   end
 
   test "English account creation preserves the keyboard controls" do
-    @user.update!(locale: "en")
-
     get new_account_url
 
     assert_response :success

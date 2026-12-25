@@ -17,7 +17,6 @@ class Import::ConfirmsControllerTest < ActionDispatch::IntegrationTest
 
   test "preserves mapping step labels in English" do
     import = imports(:transaction)
-    @user.update!(locale: "en")
     TransactionImport.any_instance.stubs(:cleaned?).returns(true)
 
     get import_confirm_path(import)

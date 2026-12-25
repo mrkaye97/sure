@@ -30,8 +30,6 @@ gem "lookbook", "2.3.11"
 
 gem "hotwire_combobox"
 
-# Standards-based browser push encryption and VAPID signing
-
 # Background Jobs
 gem "connection_pool", "~> 2.5" # pin to 2.x; 3.0 breaks sidekiq 8.x
 gem "sidekiq"
@@ -87,7 +85,6 @@ gem "httparty"
 gem "websocket-driver", "~> 0.9"
 gem "activerecord-import"
 gem "rubyzip", "~> 3.4"
-gem "pdf-reader", "~> 2.17"
 
 # OpenID Connect, OAuth & SAML authentication
 

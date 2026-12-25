@@ -267,9 +267,7 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
         budgeted_spending: 50,
         currency: family.currency
       )
-      account_statement = create_account_statement!(family: family, account: account, label: label)
-      # The import carries the statement, as the assistant's statement import does.
-      import = family.imports.create!(type: "TransactionImport", status: "pending", account_statement: account_statement)
+      import = family.imports.create!(type: "TransactionImport", status: "pending")
       import_row = import.rows.create!(
         source_row_number: 1,
         date: Date.current.strftime(import.date_format),
@@ -329,7 +327,6 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
         import_row: import_row,
         import_mapping: import_mapping,
         family_export: family_export,
-        account_statement: account_statement,
         plaid_item: plaid_item,
         plaid_account: plaid_account,
         account_provider: account_provider,
@@ -372,36 +369,11 @@ class Family::FinancialDataResetTest < ActiveSupport::TestCase
       )
     end
 
-    def create_account_statement!(family:, account:, label:)
-      safe_label = label.parameterize
-      content = "%PDF-1.4\n#{label}\n%%EOF\n"
-      account_statement = family.account_statements.build(
-        account: account,
-        filename: "#{safe_label}.pdf",
-        content_type: "application/pdf",
-        byte_size: content.bytesize,
-        checksum: Digest::MD5.base64digest(content),
-        content_sha256: Digest::SHA256.hexdigest(content),
-        source: :manual_upload,
-        upload_status: :stored,
-        review_status: :linked,
-        currency: account.currency
-      )
-      account_statement.original_file.attach(
-        io: StringIO.new(content),
-        filename: "#{safe_label}.pdf",
-        content_type: "application/pdf"
-      )
-      account_statement.save!
-      account_statement
-    end
-
     def reset_target_snapshot(records)
       records.transform_values { |record| record_snapshot(record) }.merge(
         attachments: [
           attachment_snapshot(records[:transaction], "attachments"),
           attachment_snapshot(records[:family_export], "export_file"),
-          attachment_snapshot(records[:account_statement], "original_file"),
           attachment_snapshot(records[:plaid_item], "logo")
         ]
       )

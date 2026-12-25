@@ -1,10 +1,11 @@
 ---
 en:
   admin:
+    unauthorized: "You are not authorized to access this area."
     users:
       index:
         title: "User Management"
-        description: "Manage user roles, family/group membership, and account removal for your instance. Super admins can access SSO provider settings and user management."
+        description: "Manage user roles, family/group membership, and account removal for your instance."
         section_title: "Families / Groups"
         you: "(You)"
         trial_ends_at: "Trial ends"
@@ -53,26 +54,16 @@ en:
         delete_confirm_last_user: "Are you sure you want to delete this user? This is the last user in their family/group, so deleting them will also delete the entire family/group and all associated data. This action cannot be undone."
         remove: "Delete User"
         role_descriptions_title: "Role Descriptions"
-        removed_sso_identities:
-          title: "Removed SSO identities"
-          description: "These identities cannot create or reconnect an account. Allow an identity again only when the removal was accidental."
-          allow_again: "Allow again"
-          confirm: "Allow %{email} to sign in or create an account through SSO again?"
         roles:
           guest: "Guest"
           member: "Member"
           admin: "Admin"
           super_admin: "Super Admin"
-        auth_types:
-          sso: "SSO"
-          local: "Local"
-          local_and_sso: "Local + SSO"
-          sso_provider_tooltip: "SSO Provider: %{providers}"
         role_descriptions:
           guest: "Intentionally restricted permissions."
           member: "Basic user access. Can manage their own accounts, transactions, and settings."
           admin: "Family administrator. Can access advanced settings like API keys and imports."
-          super_admin: "Instance administrator. Can manage SSO providers, user roles, and impersonate users for support."
+          super_admin: "Instance administrator. Can manage user roles and impersonate users for support."
         invitations:
           pending_label: "Invited (pending)"
           expires: "Expires %{date}"
@@ -92,7 +83,6 @@ en:
         failure: "Failed to update user details (role or family/group membership)."
         family_required: "Select an existing family/group or enter a name for a new one."
         password_and_family_conflict: "Password and family/group membership cannot be updated at the same time."
-        password_disabled: "Setting a password is disabled because users can only sign in with SSO."
         last_super_admin_error: "Cannot demote the last super admin in the system."
       destroy:
         success: "User access revoked and permanent deletion scheduled."

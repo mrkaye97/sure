@@ -1655,19 +1655,4 @@ class Api::V1::ImportsControllerTest < ActionDispatch::IntegrationTest
         display_key: "test_ro_#{SecureRandom.hex(8)}"
       ).tap { |key| Redis.new.del("api_rate_limit:#{key.id}") }
     end
-
-    def pdf_import_with_row(account:)
-      statement = AccountStatement.create_from_upload!(
-        family: @family,
-        account: account,
-        file: uploaded_file(
-          filename: "statement-#{SecureRandom.hex(4)}.pdf",
-          content_type: "application/pdf",
-          content: file_fixture("imports/sample_bank_statement.pdf").binread + SecureRandom.hex(8)
-        )
-      )
-      PdfImport.create_from_statement!(statement: statement).tap do |import|
-        import.rows.create!(source_row_number: 1, date: "01-15-2024", amount: "-42.00", currency: "USD", name: "Statement line")
-      end
-    end
 end

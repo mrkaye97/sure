@@ -16,7 +16,7 @@ class SidekiqHealthBannerTest < ApplicationSystemTestCase
     visit root_path
 
     assert_selector "[data-testid='sidekiq-health-banner']"
-    assert_link "View system health", href: admin_system_health_path
+    assert_link "View background jobs", href: settings_background_jobs_path
 
     banner_rect = page.evaluate_script("document.querySelector('[data-testid=\"sidekiq-health-banner\"]').getBoundingClientRect()")
     heading_rect = page.evaluate_script("document.querySelector('h1').getBoundingClientRect()")

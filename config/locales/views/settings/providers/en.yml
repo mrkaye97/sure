@@ -6,6 +6,10 @@ en:
         updated_successfully: Provider settings updated successfully
         no_changes: No changes were made
       not_authorized: Not authorized
+      show:
+        compromised_secret_warning:
+          title: Encryption keys are not actually secret
+          intro: This install's encryption keys were auto-derived from a publicly known SECRET_KEY_BASE value (a default or placeholder from this project's example files or hosting guides). Anyone who knows that value can compute the same encryption keys, so this data is not actually protected.
       bank_sync:
         page_title: Bank sync
         lede: Connect external accounts so transactions, balances and holdings flow into Sure automatically.

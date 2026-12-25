@@ -84,7 +84,7 @@ class MobileDevice < ApplicationRecord
   # through, so User#with_active_lock! (the actual authorization boundary,
   # locked immediately before minting) lives here rather than at each call
   # site. Callers may *additionally* check active? earlier for fast, friendly
-  # rejection (skip an MFA/device-validation round trip, avoid a pointless
+  # rejection (skip a device-validation round trip, avoid a pointless
   # MobileDevice upsert) — but that's a UX optimization only and must never
   # be assumed a substitute for this check, however "obviously"
   # already-checked the user seems. Raises User::InactiveError for a

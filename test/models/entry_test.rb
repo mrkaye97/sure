@@ -133,15 +133,6 @@ class EntryTest < ActiveSupport::TestCase
     assert_equal [ untagged.id ], yielded
   end
 
-  test "reconciling a transaction leaves what rules read unchanged" do
-    entry = create_transaction(account: accounts(:depository))
-    before = entry.rule_input_snapshot
-
-    entry.update!(reconciled_at: Time.current)
-
-    assert_equal before, entry.rule_input_snapshot
-  end
-
   test "excluding a transaction changes what rules read" do
     entry = create_transaction(account: accounts(:depository))
     before = entry.rule_input_snapshot
@@ -267,18 +258,15 @@ class EntryTest < ActiveSupport::TestCase
     assert_equal 0, Entry.set_reconciled_status_for_account!(account, "reconciled")
   end
 
-  test "set_reconciled_status_for_account! leaves other accounts, valuations and statement data alone" do
+  test "set_reconciled_status_for_account! leaves other accounts, and valuations alone" do
     account = accounts(:depository)
     entry = create_transaction(account: account, name: "Manual entry")
     valuation = create_valuation(account: account, date: 2.days.ago.to_date)
     other_entry = create_transaction(account: accounts(:credit_card), name: "Other account")
-    reconciled_at = 3.days.ago.change(usec: 0)
-    entry.update_columns(reconciled_at: reconciled_at, reconciled_by_statement_id: nil)
 
     Entry.set_reconciled_status_for_account!(account, "cleared")
 
     assert_equal "cleared", entry.reload.reconciled_status
-    assert_equal reconciled_at, entry.reconciled_at
     assert_equal "unreconciled", valuation.reload.reconciled_status
     assert_equal "unreconciled", other_entry.reload.reconciled_status
   end

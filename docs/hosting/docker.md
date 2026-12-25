@@ -166,7 +166,7 @@ On a self-hosted instance, Sure sends these emails:
 - The follow-up email after a PDF import is processed.
 - A daily summary to every super admin after the demo family is refreshed, but only when **Enable daily demo family refresh** is on under Settings > Self-Hosting and a demo family has been selected for it. It is off by default.
 
-Invitations are emailed only when SMTP is fully set up: `SMTP_ADDRESS` and `APP_DOMAIN` are set, `EMAIL_SENDER` is not the default `sender@sure.local`, `SMTP_PORT` (if set) is a valid port, and `SMTP_USERNAME` and `SMTP_PASSWORD` are both set or both left out. **System health** (`/admin/system_health`) shows "SMTP settings are present." when they are. Otherwise no invitation email is sent: after you add a member, copy the invitation link from Settings > Profile Info and send it to them yourself.
+Invitations are emailed only when SMTP is fully set up: `SMTP_ADDRESS` and `APP_DOMAIN` are set, `EMAIL_SENDER` is not the default `sender@sure.local`, `SMTP_PORT` (if set) is a valid port, and `SMTP_USERNAME` and `SMTP_PASSWORD` are both set or both left out. Otherwise no invitation email is sent: after you add a member, copy the invitation link from Settings > Profile Info and send it to them yourself.
 
 | Variable | What it does | Default when not set |
 |----------|--------------|----------------------|
@@ -245,7 +245,7 @@ services:
       - ./my-ca.crt:/certs/my-ca.crt:ro
 ```
 
-The worker is the service that sends email, so it is the one that must have the file. The same setting is also used for other outbound HTTPS connections; see [Self-signed certificate support](https://github.com/we-promise/sure/blob/main/docs/hosting/oidc.md#self-signed-certificate-support) for the certificate format and troubleshooting.
+The worker is the service that sends email, so it is the one that must have the file. The same setting is also used for other outbound HTTPS connections. The certificate must be in PEM format.
 
 Pull request [#2811](https://github.com/we-promise/sure/pull/2811), which is still open, would pass `.env` to both services directly. If it is merged, listing the keys in the anchor is no longer needed.
 
@@ -259,17 +259,6 @@ To check what the worker sees, without printing the password:
 docker compose exec worker bin/rails runner 'p ActionMailer::Base.smtp_settings.slice(:address, :port, :user_name, :tls)'
 docker compose exec worker printenv EMAIL_SENDER APP_DOMAIN
 ```
-
-#### WebAuthn MFA (passkeys and security keys)
-
-If you enable passkeys, Touch ID, Windows Hello, or hardware security keys as MFA credentials, pin the WebAuthn relying party settings in your `.env` file:
-
-```txt
-WEBAUTHN_RP_ID="example.com"
-WEBAUTHN_ALLOWED_ORIGINS="https://sure.example.com"
-```
-
-`WEBAUTHN_RP_ID` should usually be your registrable domain, not a full URL. See [WebAuthn MFA Configuration](https://github.com/we-promise/sure/blob/main/docs/hosting/webauthn.md) before changing hostnames or reverse proxy settings for an instance with registered passkeys.
 
 #### Privacy policy and terms links (optional)
 
@@ -550,7 +539,7 @@ Installs created before the first user was automatically made `super_admin` may 
 docker compose exec web bin/rails runner 'User.find_by!(email: "you@example.com").update!(role: :super_admin)'
 ```
 
-After that, you can promote other users at `/admin/users`. See section 3.5 of the [OIDC guide](https://github.com/we-promise/sure/blob/main/docs/hosting/oidc.md) for the console variant.
+After that, you can promote other users at `/admin/users`.
 
 ## How to change which updates your app receives
 
@@ -810,7 +799,7 @@ The Helm chart is not affected: there the PostgreSQL version comes from the Clou
 
 ## Encrypting sensitive data
 
-Sure encrypts sensitive fields in the database, such as bank and provider credentials, MFA secrets, email addresses and names. A self-hosted instance takes the keys from one of two places:
+Sure encrypts sensitive fields in the database, such as bank and provider credentials, email addresses and names. A self-hosted instance takes the keys from one of two places:
 
 - Your own keys, set with the three `ACTIVE_RECORD_ENCRYPTION_*` variables. Set all three or none: the app refuses to start when only some of them are set.
 - Otherwise, keys that Sure derives from `SECRET_KEY_BASE`. Changing `SECRET_KEY_BASE` then changes the keys as well.

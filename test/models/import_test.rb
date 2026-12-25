@@ -334,14 +334,4 @@ class ImportTest < ActiveSupport::TestCase
 
     assert_equal [ "'+44 Taxis", "+44 Taxis" ], csv["name"]
   end
-
-  private
-    def statement_on(account)
-      AccountStatement.create_from_upload!(
-        family: families(:dylan_family),
-        account: account,
-        file: uploaded_file(filename: "statement-#{SecureRandom.hex(4)}.pdf", content_type: "application/pdf",
-                            content: file_fixture("imports/sample_bank_statement.pdf").binread + SecureRandom.hex(8))
-      )
-    end
 end

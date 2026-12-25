@@ -2,14 +2,14 @@ require "test_helper"
 
 class StyledFormBuilderTest < ActionView::TestCase
   setup do
-    @builder = StyledFormBuilder.new(:account_statement, nil, self, {})
+    @builder = StyledFormBuilder.new(:import, nil, self, {})
   end
 
   test "a labelled file field sits in a form field with its label" do
-    field = Nokogiri::HTML.fragment(@builder.file_field(:files, label: "Statement files")).at(".form-field")
+    field = Nokogiri::HTML.fragment(@builder.file_field(:files, label: "Import files")).at(".form-field")
 
     assert field, "expected the file input wrapped in a .form-field"
-    assert_equal "account_statement_files", field.at("label.form-field__label")["for"]
+    assert_equal "import_files", field.at("label.form-field__label")["for"]
     assert_includes field.at("input[type=file]")["class"].split, "file:bg-container-inset"
   end
 
