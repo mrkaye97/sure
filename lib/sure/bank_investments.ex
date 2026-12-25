@@ -118,11 +118,17 @@ defmodule Sure.BankInvestments do
       saved |> Enum.reject(&(&1.external_id in sent_ids)) |> Enum.group_by(&identity/1)
 
     Enum.reduce(incoming, no_longer_sent, fn transaction, no_longer_sent ->
-      case {saved_by_id[transaction.external_id], no_longer_sent[identity(transaction)]} do
-        {nil, [same | others]} ->
+      candidates = Map.get(no_longer_sent, identity(transaction), [])
+
+      same =
+        Enum.find(candidates, &(&1.name == transaction.name)) ||
+          Enum.find(candidates, & &1.renamed)
+
+      case {saved_by_id[transaction.external_id], same} do
+        {nil, %{}} ->
           set_external_id(same.entry_id, transaction.external_id)
           store_transaction(account, transaction, same)
-          Map.put(no_longer_sent, identity(transaction), others)
+          Map.put(no_longer_sent, identity(transaction), List.delete(candidates, same))
 
         {existing, _} ->
           store_transaction(account, transaction, existing)
@@ -132,7 +138,7 @@ defmodule Sure.BankInvestments do
   end
 
   defp identity(transaction) do
-    {transaction.type, transaction.date, transaction.name,
+    {transaction.type, transaction.date,
      transaction.amount |> Decimal.abs() |> Decimal.round(2) |> Decimal.to_string()}
   end
 
@@ -141,7 +147,12 @@ defmodule Sure.BankInvestments do
       """
       select e.id::text as entry_id, e.entryable_id::text, e.entryable_type as type, e.external_id,
              e.date, e.name, e.amount, e.user_modified, tr.security_id::text, tr.qty as quantity,
-             tr.price
+             tr.price,
+             coalesce(e.locked_attributes, '{}') ? 'name' or exists (
+               select 1 from data_enrichments de
+               where de.enrichable_type = 'Entry' and de.enrichable_id = e.id
+                 and de.attribute_name = 'name' and de.source = 'rule'
+             ) as renamed
       from entries e
       left join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
       where e.account_id = $1::text::uuid and e.source = 'plaid' and e.external_id is not null
