@@ -151,21 +151,12 @@ them without errors, and revoke the old ones.
 
 ## What a new `SECRET_KEY_BASE` invalidates
 
-Data in the database is covered by the steps above, including blocked SSO
-identities of removed users. One exception: blocks created while the
-install had no Active Record encryption keys at all are stored only as a
-digest keyed by `SECRET_KEY_BASE`, and they stop matching once it changes.
-Before changing it, note the entries under removed SSO identities on the
-instance users page; a removed user who signs in again via SSO afterwards
-has to be removed again.
+Data in the database is covered by the steps above.
 
 These signed values are not stored and simply stop working:
 
 - Every session: everyone has to sign in again.
 - Password reset and email confirmation links that were already sent.
-- Subscribed bill calendar links. Copy the link again from the bills
-  calendar page and update the subscription.
-- Connection flows that were in progress, such as a pending Wise login.
 
 ## Rolling back
 
