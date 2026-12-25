@@ -94,7 +94,7 @@ class MarketDataImporterTest < ActiveSupport::TestCase
       symbol: "X", name: nil, links: nil, logo_url: nil, description: nil,
       kind: nil, exchange_operating_mic: "XNAS", sector: "Technology", industry: nil
     )
-    @provider.stubs(:class).returns(Provider::TwelveData)
+    @provider.stubs(:class).returns(Provider::YahooFinance)
     @provider.stubs(:fetch_security_info).returns(provider_success_response(answer))
     @provider.expects(:fetch_security_info).with(has_entry(symbol: "UNHELD")).never
     Security.stubs(:providers).returns([ @provider ])
@@ -322,7 +322,7 @@ class MarketDataImporterTest < ActiveSupport::TestCase
     yahoo.stubs(:class).returns(Provider::YahooFinance)
     Provider::Registry.any_instance.stubs(:get_provider).with(:twelve_data).returns(nil)
     Provider::Registry.any_instance.stubs(:get_provider).with(:yahoo_finance).returns(yahoo)
-    Setting.stubs(:enabled_securities_providers).returns([ "twelve_data" ])
+    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     yahoo.expects(:fetch_security_prices)
          .with(symbol: "AAPL", exchange_operating_mic: "XNAS",

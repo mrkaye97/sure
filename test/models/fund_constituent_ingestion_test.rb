@@ -83,7 +83,7 @@ class FundConstituentIngestionTest < ActiveSupport::TestCase
     Security::Price::ImportWindows.any_instance.stubs(:to_h).returns(windows.slice(fund.id, stock.id))
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.stubs(:fetch_security_prices).returns(provider_success_response([]))
     provider.stubs(:fetch_security_prices).with(has_entry(symbol: "GOOD")).returns(
       provider_success_response([ OpenStruct.new(security: stock, date: trade_date, price: 100, currency: "USD") ])
@@ -124,7 +124,7 @@ class FundConstituentIngestionTest < ActiveSupport::TestCase
     assert_nil stock.name
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     malformed = Provider::SecurityConcept::SecurityInfo.new(
       symbol: "BADF", name: "Bad Fund", links: nil, logo_url: "logo", description: nil,
       kind: "ETF", exchange_operating_mic: "XLON",
@@ -150,7 +150,7 @@ class FundConstituentIngestionTest < ActiveSupport::TestCase
         constituents: [ { ticker: "MSFT", name: "Microsoft", weight: 100 } ]
       )
       provider = capable_provider("provider")
-      provider.stubs(:class).returns(Provider::TwelveData)
+      provider.stubs(:class).returns(Provider::YahooFinance)
       provider.stubs(:fetch_security_info).returns(provider_success_response(info))
       provider
     end

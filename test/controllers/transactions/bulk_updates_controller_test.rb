@@ -650,10 +650,9 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "Private", nil ], [ private_entry.reload.name, private_entry.notes ]
   end
 
-  test "bulk update locks the whole mixed selection before it writes" do
-    accounts(:credit_card).account_shares.find_by!(user: users(:family_member)).update!(permission: "read_write")
+  test "bulk update locks the whole selection before it writes" do
     full_entry = create_transaction(account: accounts(:depository), name: "Full")
-    annotate_entry = create_transaction(account: accounts(:credit_card), name: "Annotate")
+    second_entry = create_transaction(account: accounts(:credit_card), name: "Second")
 
     payloads = []
     callback = ->(_name, _started, _finished, _unique_id, payload) { payloads << payload }
@@ -661,7 +660,7 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:family_member)
     ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
       post transactions_bulk_update_url, params: {
-        bulk_update: { entry_ids: [ full_entry.id, annotate_entry.id ], notes: "bulk note" }
+        bulk_update: { entry_ids: [ full_entry.id, second_entry.id ], notes: "bulk note" }
       }
     end
 
@@ -682,9 +681,9 @@ class Transactions::BulkUpdatesControllerTest < ActionDispatch::IntegrationTest
     first_entry_lock = payloads[entry_lock_indexes.first]
     locked_ids = first_entry_lock[:binds].flat_map { |bind| Array(bind.value) }
     assert_includes locked_ids, full_entry.id,
-      "the first entry lock must cover the full-control entry"
-    assert_includes locked_ids, annotate_entry.id,
-      "the first entry lock must cover the annotate-only entry"
+      "the first entry lock must cover the first entry"
+    assert_includes locked_ids, second_entry.id,
+      "the first entry lock must cover the second entry"
 
     assert_operator transaction_lock_index, :<, entry_lock_indexes.first,
       "the transactions must be locked before the entries"

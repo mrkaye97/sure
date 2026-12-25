@@ -433,8 +433,7 @@ class Account::ProviderImportAdapterTest < ActiveSupport::TestCase
       source: "plaid"
     )
 
-    # A user edit that locks the fields without marking the entry user_modified,
-    # as PATCH /api/v1/transactions/:id does when user_modified is not sent.
+    # A user edit that locks the fields without marking the entry user_modified.
     entry.update!(date: Date.current - 1.day, amount: 80.00)
     entry.lock_saved_attributes!
     assert_not entry.reload.user_modified?

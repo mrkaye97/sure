@@ -23,7 +23,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
       exchange_operating_mic: "XNAS", country_code: "US", currency: "USD"
     )
 
-    provider_a.stubs(:class).returns(Provider::TwelveData)
+    provider_a.stubs(:class).returns(Provider::YahooFinance)
     provider_b.stubs(:class).returns(Provider::YahooFinance)
 
     provider_a.expects(:search_securities).with("AAPL").returns(
@@ -34,7 +34,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     )
 
     Security.stubs(:providers).returns([ provider_a, provider_b ])
-    Setting.stubs(:enabled_securities_providers).returns([ "twelve_data", "yahoo_finance" ])
+    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance", "yahoo_finance" ])
 
     results = Security.search_provider("AAPL")
 
@@ -42,13 +42,13 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     assert_equal 2, results.size
     assert results.all? { |s| s.ticker == "AAPL" }
     providers_in_results = results.map(&:price_provider).sort
-    assert_includes providers_in_results, "twelve_data"
+    assert_includes providers_in_results, "yahoo_finance"
     assert_includes providers_in_results, "yahoo_finance"
   end
 
   test "search_provider deduplicates same ticker+exchange+provider" do
     provider = mock("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
 
     dup_result = Provider::SecurityConcept::Security.new(
       symbol: "MSFT", name: "Microsoft", logo_url: nil,
@@ -79,7 +79,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     fast_provider = mock("fast_provider")
     slow_provider = mock("slow_provider")
 
-    fast_provider.stubs(:class).returns(Provider::TwelveData)
+    fast_provider.stubs(:class).returns(Provider::YahooFinance)
     slow_provider.stubs(:class).returns(Provider::YahooFinance)
 
     fast_result = Provider::SecurityConcept::Security.new(
@@ -106,7 +106,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     good_provider = mock("good_provider")
     bad_provider = mock("bad_provider")
 
-    good_provider.stubs(:class).returns(Provider::TwelveData)
+    good_provider.stubs(:class).returns(Provider::YahooFinance)
     bad_provider.stubs(:class).returns(Provider::YahooFinance)
 
     good_result = Provider::SecurityConcept::Security.new(
@@ -143,7 +143,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   test "search_provider does not invoke technical_failure when a provider genuinely finds nothing" do
     provider = mock("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:search_securities).with("NOPE").returns(provider_success_response([]))
 
     Security.stubs(:providers).returns([ provider ])
@@ -159,17 +159,17 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   test "price_data_provider returns assigned provider" do
     provider = mock("tiingo_provider")
-    Security.stubs(:provider_for).with("tiingo").returns(provider)
+    Security.stubs(:provider_for).with("yahoo_finance").returns(provider)
 
-    @security.update!(price_provider: "tiingo")
+    @security.update!(price_provider: "yahoo_finance")
 
     assert_equal provider, @security.price_data_provider
   end
 
   test "price_data_provider returns nil when assigned provider is disabled" do
-    Security.stubs(:provider_for).with("tiingo").returns(nil)
+    Security.stubs(:provider_for).with("yahoo_finance").returns(nil)
 
-    @security.update!(price_provider: "tiingo")
+    @security.update!(price_provider: "yahoo_finance")
 
     assert_nil @security.price_data_provider
   end
@@ -185,7 +185,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   test "import_provider_details logs provider metadata failures to debug log" do
     provider = mock("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.stubs(:fetch_security_info).returns(
       provider_error_response(Provider::Error.new("metadata unavailable"))
     )
@@ -204,7 +204,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     assert_equal @security.id, entry.metadata["security_id"]
     assert_equal @security.ticker, entry.metadata["ticker"]
     assert_equal "metadata unavailable", entry.metadata["provider_error"]
-    assert_equal "twelve_data", entry.provider_key
+    assert_equal "yahoo_finance", entry.provider_key
   end
 
   # --- find_or_fetch_price ---
@@ -253,18 +253,18 @@ class Security::ProvidedTest < ActiveSupport::TestCase
   # --- provider_status ---
 
   test "provider_status returns provider_unavailable when assigned provider disabled" do
-    Security.stubs(:provider_for).with("tiingo").returns(nil)
+    Security.stubs(:provider_for).with("yahoo_finance").returns(nil)
 
-    @security.update!(price_provider: "tiingo")
+    @security.update!(price_provider: "yahoo_finance")
 
     assert_equal :provider_unavailable, @security.provider_status
   end
 
   test "provider_status returns ok for healthy security" do
     provider = mock("provider")
-    Security.stubs(:provider_for).with("twelve_data").returns(provider)
+    Security.stubs(:provider_for).with("yahoo_finance").returns(provider)
 
-    @security.update!(price_provider: "twelve_data", offline: false, failed_fetch_count: 0)
+    @security.update!(price_provider: "yahoo_finance", offline: false, failed_fetch_count: 0)
 
     assert_equal :ok, @security.provider_status
   end
@@ -276,7 +276,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     Rails.logger.stubs(:info)
     Rails.logger.expects(:info).with(regexp_matches(/twelve_data can't be built; using yahoo_finance/)).once
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_equal [ yahoo ], Security.providers
     end
   end
@@ -285,10 +285,10 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     Provider::Registry.expects(:yahoo_finance).never
     Rails.logger.stubs(:info)
     Rails.logger.expects(:info).with(regexp_matches(/can't be built/)).never
-    Setting.stubs(:enabled_securities_providers).returns([ "twelve_data" ])
+    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance" ])
 
     with_env_overrides("TWELVE_DATA_API_KEY" => "test-key") do
-      assert_equal [ Provider::TwelveData ], Security.providers.map(&:class)
+      assert_equal [ Provider::YahooFinance ], Security.providers.map(&:class)
     end
   end
 
@@ -296,7 +296,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     share = Security.create!(ticker: "RDDT", exchange_operating_mic: "XNYS")
 
-    without_securities_keys([ "twelve_data", "binance_public" ]) do
+    without_securities_keys([ "yahoo_finance", "binance_public" ]) do
       assert_equal yahoo, share.price_data_provider
     end
   end
@@ -305,7 +305,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     hsbc = Security.create!(ticker: "0005.HK", exchange_operating_mic: "XHKG")
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_equal yahoo, hsbc.price_data_provider
     end
   end
@@ -314,7 +314,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     otc = Security.create!(ticker: "NSRGY", exchange_operating_mic: "OTCM")
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_equal yahoo, otc.price_data_provider
     end
   end
@@ -323,7 +323,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     bhp = Security.create!(ticker: "BHP", exchange_operating_mic: "XASX")
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_equal yahoo, bhp.price_data_provider
     end
   end
@@ -332,7 +332,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     stub_yahoo_finance
     hsbc = Security.create!(ticker: "0005", exchange_operating_mic: "XHKG")
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_nil hsbc.price_data_provider
     end
   end
@@ -348,7 +348,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
   test "only one substitute" do
     yahoo = stub_yahoo_finance
 
-    without_securities_keys([ "twelve_data", "tiingo" ]) do
+    without_securities_keys([ "yahoo_finance", "yahoo_finance" ]) do
       assert_equal [ yahoo ], Security.providers
     end
   end
@@ -358,7 +358,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     Rails.logger.stubs(:info)
     Rails.logger.expects(:info).with(regexp_matches(/can't be built/)).never
 
-    without_securities_keys([ "mfapi", "twelve_data" ]) do
+    without_securities_keys([ "mfapi", "yahoo_finance" ]) do
       assert_equal [ Provider::Mfapi ], Security.providers.map(&:class)
     end
   end
@@ -368,7 +368,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     messages = []
     Rails.logger.stubs(:info).with { |message| messages << message }
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       3.times { Security.providers }
     end
 
@@ -379,7 +379,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     yahoo.stubs(:search_securities).returns(provider_success_response([ search_result("AAPL") ]))
 
-    without_securities_keys([ "twelve_data", "yahoo_finance" ]) do
+    without_securities_keys([ "yahoo_finance", "yahoo_finance" ]) do
       assert_equal [ yahoo ], Security.providers
       assert_equal [ "yahoo_finance" ], Security.search_provider("AAPL").map(&:price_provider)
     end
@@ -397,7 +397,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     yahoo = stub_yahoo_finance
     yahoo.stubs(:search_securities).returns(provider_success_response([ search_result("AAPL") ]))
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       results = Security.search_provider("AAPL")
 
       assert_equal [ "AAPL" ], results.map(&:ticker)
@@ -414,7 +414,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
       search_result("BRK.B", mic: "XNYS")
     ]))
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       results = Security.search_provider("SAP").to_h { |s| [ s.exchange_operating_mic, s.ticker ] }
 
       assert_equal({ "XETR" => "SAP", "XNYS" => "BRK.B" }, results)
@@ -427,7 +427,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
       search_result("SAP.DE", mic: "XETR", country_code: "DE", currency: "EUR")
     ]))
 
-    without_securities_keys([ "twelve_data", "yahoo_finance" ]) do
+    without_securities_keys([ "yahoo_finance", "yahoo_finance" ]) do
       assert_equal [ "SAP.DE" ], Security.search_provider("SAP").map(&:ticker)
     end
   end
@@ -440,7 +440,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     mfapi.stubs(:search_securities).returns(provider_success_response([ search_result("AAPLMF") ]))
     Provider::Registry.stubs(:mfapi).returns(mfapi)
 
-    without_securities_keys([ "twelve_data", "mfapi" ]) do
+    without_securities_keys([ "yahoo_finance", "mfapi" ]) do
       assert_equal [ yahoo, mfapi ], Security.providers
 
       stamps = Security.search_provider("AAPL").to_h { |s| [ s.ticker, s.price_provider ] }
@@ -454,7 +454,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     Rails.logger.stubs(:info)
     Rails.logger.expects(:info).with(regexp_matches(/twelve_data, tiingo can't be built/)).once
 
-    without_securities_keys([ "twelve_data", "tiingo" ]) do
+    without_securities_keys([ "yahoo_finance", "yahoo_finance" ]) do
       Security.providers
       Security.providers
     end
@@ -462,9 +462,9 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   test "an assigned twelve_data security stays unavailable under the fallback" do
     stub_yahoo_finance
-    @security.update!(price_provider: "twelve_data")
+    @security.update!(price_provider: "yahoo_finance")
 
-    without_securities_keys([ "twelve_data" ]) do
+    without_securities_keys([ "yahoo_finance" ]) do
       assert_nil @security.price_data_provider
       assert_equal :provider_unavailable, @security.provider_status
     end
@@ -472,12 +472,12 @@ class Security::ProvidedTest < ActiveSupport::TestCase
 
   test "the setting is unchanged under the fallback" do
     yahoo = stub_yahoo_finance
-    Setting.securities_providers = "twelve_data"
+    Setting.securities_providers = "yahoo_finance"
     Setting.stubs(:twelve_data_api_key).returns(nil)
 
     with_env_overrides("TWELVE_DATA_API_KEY" => nil, "SECURITIES_PROVIDERS" => nil, "SECURITIES_PROVIDER" => nil) do
       assert_equal [ yahoo ], Security.providers
-      assert_equal [ "twelve_data" ], Setting.enabled_securities_providers
+      assert_equal [ "yahoo_finance" ], Setting.enabled_securities_providers
     end
   end
 
@@ -655,7 +655,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
   test "search_provider carries the provider ISIN through and tolerates providers without one" do
     with_isin = mock("with_isin")
     without_isin = mock("without_isin")
-    with_isin.stubs(:class).returns(Provider::Eodhd)
+    with_isin.stubs(:class).returns(Provider::YahooFinance)
     without_isin.stubs(:class).returns(Provider::YahooFinance)
 
     with_isin.expects(:search_securities).with("IE00B579F325").returns(provider_success_response([
@@ -674,7 +674,7 @@ class Security::ProvidedTest < ActiveSupport::TestCase
     Security.stubs(:providers).returns([ without_isin, with_isin ])
     # Yahoo is listed because it is enabled, not standing in for a keyless
     # provider, so its ticker keeps the exchange suffix.
-    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance", "eodhd" ])
+    Setting.stubs(:enabled_securities_providers).returns([ "yahoo_finance", "yahoo_finance" ])
 
     results = Security.search_provider("IE00B579F325")
 

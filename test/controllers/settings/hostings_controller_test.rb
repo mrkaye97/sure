@@ -12,14 +12,9 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:family_admin)
 
     @provider = mock
-    Provider::Registry.stubs(:get_provider).with(:twelve_data).returns(@provider)
 
     @provider.stubs(:health_status).returns(:healthy)
     Provider::Registry.stubs(:get_provider).with(:yahoo_finance).returns(@provider)
-    Provider::Registry.stubs(:get_provider).with(:rentcast).returns(nil)
-    Provider::Registry.stubs(:get_provider).with(:realie).returns(nil)
-    Provider::Registry.stubs(:get_provider).with(:chimnie).returns(nil)
-    Provider::Registry.stubs(:get_provider).with(:terrascoutx).returns(nil)
     @provider.stubs(:usage).returns(provider_success_response(
       OpenStruct.new(
         used: 10,
@@ -33,8 +28,7 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
   teardown do
     # These tests persist global Setting.* values; reset them so state can't
     # leak into later (order-dependent) tests.
-    %i[twelve_data_api_key rentcast_api_key realie_api_key chimnie_api_key terrascoutx_api_key demo_family_refresh_enabled demo_family_refresh_family_id
-       market_data_sync_enabled market_data_sync_time market_data_sync_timezone page_cache_days page_cache_max_mb page_cache_cooldown_minutes plaid_transactions_refresh_mode].each do |key|
+    %i[market_data_sync_enabled market_data_sync_time market_data_sync_timezone page_cache_days page_cache_max_mb page_cache_cooldown_minutes plaid_transactions_refresh_mode].each do |key|
       Setting.public_send("#{key}=", nil)
     end
   end
@@ -46,7 +40,7 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     get settings_hosting_url
     assert_response :forbidden
 
-    patch settings_hosting_url, params: { setting: { onboarding_state: "invite_only" } }
+    patch settings_hosting_url, params: { setting: { onboarding_state: "open" } }
     assert_response :forbidden
   end
 
@@ -67,10 +61,10 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
       Family.stubs(:count).returns(1)
       sign_in users(:empty)
 
-      patch settings_hosting_url, params: { setting: { twelve_data_api_key: "own-key" } }
+      patch settings_hosting_url, params: { setting: { brand_fetch_client_id: "own-id" } }
 
       assert_redirected_to settings_hosting_url
-      assert_equal "own-key", Setting.twelve_data_api_key
+      assert_equal "own-id", Setting.brand_fetch_client_id
 
       get settings_hosting_url
       refute_includes response.body, I18n.t("settings.hostings.show.instance_settings_restricted")
@@ -415,15 +409,13 @@ class Settings::HostingsControllerTest < ActionDispatch::IntegrationTest
     sign_in users(:sure_support_staff)
 
     with_self_hosting do
-      patch settings_hosting_url, params: { setting: { onboarding_state: "invite_only" } }
+      patch settings_hosting_url, params: { setting: { onboarding_state: "open" } }
 
-      assert_equal "invite_only", Setting.onboarding_state
-      assert Setting.require_invite_for_signup
+      assert_equal "open", Setting.onboarding_state
 
       patch settings_hosting_url, params: { setting: { onboarding_state: "closed" } }
 
       assert_equal "closed", Setting.onboarding_state
-      refute Setting.require_invite_for_signup
     end
   end
 

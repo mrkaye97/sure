@@ -43,9 +43,9 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
       name: "Apple", logo_url: "https://example.com/aapl.png",
       sector: "Technology", industry: "Consumer Electronics"
     )
-    @security.update_columns(classification_fetched_at: 1.day.ago, classification_fetched_from: "eodhd")
+    @security.update_columns(classification_fetched_at: 1.day.ago, classification_fetched_from: "yahoo_finance")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -62,7 +62,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     assert_nil @security.reload.classification_source, "an ETF is deliberately left unsourced"
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -264,7 +264,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
 
     incapable = capable_provider("incapable", classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(incapable)
 
@@ -278,7 +278,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
 
     capable = capable_provider("capable")
-    capable.stubs(:class).returns(Provider::Eodhd)
+    capable.stubs(:class).returns(Provider::YahooFinance)
     capable.expects(:fetch_security_info).once.returns(
       provider_success_response(
         Provider::SecurityConcept::SecurityInfo.new(
@@ -302,7 +302,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a capable provider that answers with nothing is asked once" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info))
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -316,7 +316,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a failed answer is not recorded, so the next sync asks again" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).twice.returns(
       provider_error_response(StandardError.new("rate limited")),
       provider_success_response(info)
@@ -346,7 +346,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a provider that cannot classify leaves no record" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     incapable = capable_provider("incapable", classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(incapable)
 
@@ -362,7 +362,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a provider that cannot classify, fetched for its metadata, leaves no record" do
     @security.update!(name: nil, logo_url: nil, website_url: nil)
     incapable = capable_provider("incapable", classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.expects(:fetch_security_info).once.returns(provider_success_response(info))
     @security.stubs(:price_data_provider).returns(incapable)
 
@@ -376,7 +376,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a metadata-only fetch that supplies just a sector leaves classification open" do
     @security.update!(name: nil, logo_url: nil, website_url: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info(sector: "Technology")))
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -401,9 +401,9 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   # what the provider now has.
   test "clear_cache asks a recorded security again" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
-    @security.update_columns(classification_fetched_at: 1.day.ago, classification_fetched_from: "eodhd")
+    @security.update_columns(classification_fetched_at: 1.day.ago, classification_fetched_from: "yahoo_finance")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info(sector: "Technology")))
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -418,8 +418,8 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   # provider has not been asked, so a remap opens the gate again.
   test "a security moved to another provider is asked again" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
-    @security.update_columns(price_provider: "eodhd", classification_fetched_at: 1.day.ago,
-                             classification_fetched_from: "eodhd")
+    @security.update_columns(price_provider: "yahoo_finance", classification_fetched_at: 1.day.ago,
+                             classification_fetched_from: "yahoo_finance")
 
     @security.update!(price_provider: "yahoo_finance")
 
@@ -436,14 +436,14 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "the record names the provider that answered" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.stubs(:fetch_security_info).returns(provider_success_response(info))
     @security.stubs(:price_data_provider).returns(provider)
 
     assert_nil @security.classification_fetched_from
     @security.import_provider_details(include_classification: true)
 
-    assert_equal "eodhd", @security.reload.classification_fetched_from
+    assert_equal "yahoo_finance", @security.reload.classification_fetched_from
   end
 
   # Most importers leave `price_provider` blank, so the security is priced by
@@ -452,7 +452,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a security with no assigned provider is asked again when the default provider changes" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png", price_provider: nil)
     first = capable_provider("first")
-    first.stubs(:class).returns(Provider::Eodhd)
+    first.stubs(:class).returns(Provider::YahooFinance)
     first.expects(:fetch_security_info).once.returns(provider_success_response(info))
     Security.stubs(:providers).returns([ first ])
 
@@ -473,7 +473,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a security with no assigned provider is not asked again while the default stays the same" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png", price_provider: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info))
     Security.stubs(:providers).returns([ provider ])
 
@@ -487,14 +487,14 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
     @security.update_columns(classification_fetched_at: 1.day.ago, classification_fetched_from: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info))
     @security.stubs(:price_data_provider).returns(provider)
 
     @security.import_provider_details(include_classification: true)
     @security.reload.import_provider_details(include_classification: true)
 
-    assert_equal "eodhd", @security.classification_fetched_from
+    assert_equal "yahoo_finance", @security.classification_fetched_from
   end
 
   # --------------------------------------- a write made while the provider answers
@@ -555,7 +555,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "an instrument type from a provider that cannot classify claims no classification" do
     @security.update!(name: nil, logo_url: nil, website_url: nil)
     incapable = capable_provider("incapable", classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.expects(:fetch_security_info).once.returns(provider_success_response(info(kind: "Common Stock")))
     @security.stubs(:price_data_provider).returns(incapable)
 
@@ -569,7 +569,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a capable provider is asked after one that cannot classify reported the instrument type" do
     @security.update!(name: nil, logo_url: nil, website_url: nil)
     incapable = capable_provider("incapable", classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.stubs(:fetch_security_info).returns(
       provider_success_response(Provider::SecurityConcept::SecurityInfo.new(
         symbol: "AAPL", name: "Apple", links: "https://apple.com", logo_url: nil, description: nil,
@@ -580,7 +580,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
     @security.import_provider_details(include_classification: true)
 
     capable = capable_provider("capable")
-    capable.stubs(:class).returns(Provider::Eodhd)
+    capable.stubs(:class).returns(Provider::YahooFinance)
     capable.expects(:fetch_security_info).once.returns(provider_success_response(info(kind: "Common Stock", sector: "Technology")))
     @security.stubs(:price_data_provider).returns(capable)
     @security.import_provider_details(include_classification: true)
@@ -597,7 +597,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
   test "a security with a sector but no asset class is asked once by a capable provider" do
     @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png", sector: "Technology")
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info(kind: "Common Stock", sector: "Information Technology")))
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -615,7 +615,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
       @security.update!(name: "Apple", logo_url: "https://example.com/aapl.png")
       response = provider_success_response(data)
       provider = capable_provider("provider")
-      provider.stubs(:class).returns(Provider::TwelveData)
+      provider.stubs(:class).returns(Provider::YahooFinance)
       provider.define_singleton_method(:fetch_security_info) do |**|
         writer.call
         response
@@ -632,7 +632,7 @@ class Security::ClassificationIngestionTest < ActiveSupport::TestCase
 
     def stub_provider(data)
       provider = capable_provider("provider")
-      provider.stubs(:class).returns(Provider::TwelveData)
+      provider.stubs(:class).returns(Provider::YahooFinance)
       provider.stubs(:fetch_security_info).returns(provider_success_response(data))
       provider
     end

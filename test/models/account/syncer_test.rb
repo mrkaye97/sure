@@ -127,7 +127,6 @@ class Account::SyncerTest < ActiveSupport::TestCase
         name: "Balance", date: 1.day.ago.to_date, amount: 10_000, currency: "USD",
         entryable: Valuation.new(kind: "current_anchor")
       )
-      account.auto_share_with_family!
       [ account, security ]
     end
 end

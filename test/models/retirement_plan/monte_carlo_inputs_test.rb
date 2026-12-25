@@ -10,7 +10,6 @@ class RetirementPlan::MonteCarloInputsTest < ActiveSupport::TestCase
     @family = families(:dylan_family)
     @member = users(:family_member)
     RetirementPlan.where(user: @member).delete_all
-    AccountShare.where(user: @member).delete_all
     account = Account.create!(family: @family, owner: @member, accountable: Depository.new,
                               name: "Checking #{SecureRandom.hex(3)}", currency: "USD", balance: 400_000)
     Balance.create!(account: account, date: AS_OF, balance: 400_000, currency: "USD")

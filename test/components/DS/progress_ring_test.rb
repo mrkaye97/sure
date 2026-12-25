@@ -20,8 +20,8 @@ class DS::ProgressRingTest < ViewComponent::TestCase
   end
 
   test "exposes a progressbar role and value only when labelled" do
-    render_inline(DS::ProgressRing.new(percent: 30, label: "Goal progress"))
-    assert_selector "[role='progressbar'][aria-valuenow='30'][aria-label='Goal progress']"
+    render_inline(DS::ProgressRing.new(percent: 30, label: "Progress"))
+    assert_selector "[role='progressbar'][aria-valuenow='30'][aria-label='Progress']"
 
     render_inline(DS::ProgressRing.new(percent: 30))
     assert_no_selector "[role='progressbar']"

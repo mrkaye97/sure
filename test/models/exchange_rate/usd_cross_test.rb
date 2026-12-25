@@ -42,7 +42,7 @@ class ExchangeRate::UsdCrossTest < ActiveSupport::TestCase
     @provider.expects(:fetch_exchange_rates).never
     cross = ExchangeRate::UsdCross.new(@provider)
 
-    [ Provider::TwelveData::RateLimitError.new("slow down"), Provider::YahooFinance::AuthenticationError.new("no crumb") ].each do |error|
+    [ Provider::YahooFinance::RateLimitError.new("slow down"), Provider::YahooFinance::AuthenticationError.new("no crumb") ].each do |error|
       assert_empty cross.rates(from: "KZT", to: "RUB", start_date: @day1, end_date: @day2, error: error)
     end
   end
@@ -166,7 +166,7 @@ class ExchangeRate::UsdCrossTest < ActiveSupport::TestCase
   end
 
   test "does not remember a leg that failed because the provider is rate limiting" do
-    @provider.expects(:fetch_exchange_rates).twice.returns(provider_error_response(Provider::TwelveData::RateLimitError.new("slow down")))
+    @provider.expects(:fetch_exchange_rates).twice.returns(provider_error_response(Provider::YahooFinance::RateLimitError.new("slow down")))
 
     2.times { assert_empty ExchangeRate::UsdCross.new(@provider).rates(from: "KZT", to: "RUB", start_date: @day1, end_date: @day2) }
   end

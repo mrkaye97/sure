@@ -471,7 +471,7 @@ class Account::MarketDataImporterTest < ActiveSupport::TestCase
                    start_date: expected_start_date,
                    end_date: end_date)
              .returns(provider_error_response(
-               Provider::TwelveData::Error.new("Invalid symbol", details: { code: 400, message: "Invalid symbol" })
+               Provider::YahooFinance::Error.new("Invalid symbol", details: { code: 400, message: "Invalid symbol" })
              ))
 
     @provider.stubs(:fetch_security_info)
@@ -514,7 +514,7 @@ class Account::MarketDataImporterTest < ActiveSupport::TestCase
                    start_date: expected_start_date,
                    end_date: end_date)
              .returns(provider_error_response(
-               Provider::TwelveData::Error.new("Rate limit exceeded", details: { code: 429, message: "Rate limit exceeded" })
+               Provider::YahooFinance::Error.new("Rate limit exceeded", details: { code: 429, message: "Rate limit exceeded" })
              ))
 
     before = ExchangeRate.count

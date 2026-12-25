@@ -376,17 +376,17 @@ class Security::MergerTest < ActiveSupport::TestCase
   test "moved constituents carry the source's fetch stamp" do
     fetched_at = 3.days.ago.change(usec: 0)
     @placeholder.constituents.create!(ticker: "AAA", weight: 100)
-    @placeholder.update_columns(constituents_fetched_at: fetched_at, constituents_fetched_from: "eodhd")
+    @placeholder.update_columns(constituents_fetched_at: fetched_at, constituents_fetched_from: "yahoo_finance")
 
     Security::Merger.new(from: @placeholder, into: @listed).merge!
 
-    assert_equal [ fetched_at, "eodhd" ], @listed.reload.attributes.values_at("constituents_fetched_at", "constituents_fetched_from")
+    assert_equal [ fetched_at, "yahoo_finance" ], @listed.reload.attributes.values_at("constituents_fetched_at", "constituents_fetched_from")
   end
 
   # An empty answer is not carried over: the target would otherwise read as
   # answered and refuse a later source's rows in the same group.
   test "a source the provider answered with no constituents leaves the target unanswered" do
-    @placeholder.update_columns(constituents_fetched_at: 2.days.ago, constituents_fetched_from: "eodhd")
+    @placeholder.update_columns(constituents_fetched_at: 2.days.ago, constituents_fetched_from: "yahoo_finance")
 
     Security::Merger.new(from: @placeholder, into: @listed).merge!
 
@@ -396,7 +396,7 @@ class Security::MergerTest < ActiveSupport::TestCase
 
   test "a group takes a later source's constituents after an earlier empty answer" do
     empty = Security.create!(ticker: "MRGE", offline: true, offline_reason: "resolution_pending")
-    empty.update_columns(constituents_fetched_at: 2.days.ago, constituents_fetched_from: "eodhd")
+    empty.update_columns(constituents_fetched_at: 2.days.ago, constituents_fetched_from: "yahoo_finance")
     held = Security.create!(ticker: "MRGF", offline: true, offline_reason: "resolution_pending")
     held.constituents.create!(ticker: "AAA", weight: 100)
 
@@ -409,7 +409,7 @@ class Security::MergerTest < ActiveSupport::TestCase
   # fund only when the replacement time moved; adopted rows are such a set.
   test "adopted constituents advance the target's replacement time" do
     @placeholder.constituents.create!(ticker: "AAA", weight: 100)
-    @placeholder.update_columns(constituents_fetched_at: 3.days.ago, constituents_fetched_from: "eodhd")
+    @placeholder.update_columns(constituents_fetched_at: 3.days.ago, constituents_fetched_from: "yahoo_finance")
     assert_nil @listed.constituents_replaced_at
 
     travel_to Time.zone.local(2026, 12, 12, 9, 0, 0) do

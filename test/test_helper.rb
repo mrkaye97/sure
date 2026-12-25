@@ -101,13 +101,6 @@ module ActiveSupport
       ClimateControl.modify(**overrides, &block)
     end
 
-    # Fixes the enabled securities providers for the test. Assigning the
-    # setting is not enough: SECURITIES_PROVIDERS in the environment running
-    # the tests takes precedence over it.
-    def stub_securities_providers(*providers)
-      Setting.stubs(:enabled_securities_providers).returns(providers)
-    end
-
     # Self-hosted mode makes ApplicationController run SelfHostable's
     # `verify_self_host_config` prepended before_action, which pings Redis and
     # redirects to the Redis configuration error page when it can't connect.
@@ -122,10 +115,6 @@ module ActiveSupport
       Rails.configuration.stubs(:app_mode).returns("self_hosted".inquiry)
       ApplicationController.any_instance.stubs(:redis_connected?).returns(redis_connected)
       yield
-    end
-
-    def api_headers(api_key)
-      { "X-Api-Key" => api_key.plain_key }
     end
 
     def user_password_test

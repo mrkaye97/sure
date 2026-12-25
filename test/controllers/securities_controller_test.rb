@@ -5,7 +5,7 @@ class SecuritiesControllerTest < ActionDispatch::IntegrationTest
 
   test "index shows the ISIN of a search result when the provider returns one" do
     with_isin = Security.new(ticker: "SGLD", name: "Invesco Physical Gold", exchange_operating_mic: "XLON",
-                             country_code: "GB", price_provider: "eodhd")
+                             country_code: "GB", price_provider: "yahoo_finance")
     with_isin.search_isin = "IE00B579F325"
     without_isin = Security.new(ticker: "PHYM", name: "Another fund", exchange_operating_mic: "XLON",
                                 country_code: "GB", price_provider: "yahoo_finance")

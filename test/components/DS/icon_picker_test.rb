@@ -41,13 +41,6 @@ class DS::IconPickerTest < ViewComponent::TestCase
   test "binds radios to the method it was given" do
     render_icon_picker(icons: %w[pizza])
     assert_selector "input[name='category[lucide_icon]']", visible: :all
-
-    render_inline DS::IconPicker.new(
-      form: form_builder_for(Goal.new, "goal"),
-      method: :icon,
-      icons: %w[pizza]
-    )
-    assert_selector "input[name='goal[icon]']", visible: :all
   end
 
   private

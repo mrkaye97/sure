@@ -13,7 +13,6 @@ class RetirementPlanTest < ActiveSupport::TestCase
     # The fixtures share admin accounts, with their transactions, into the
     # member's finances. Removed so every figure below is made only of what
     # each test adds, and a family-wide scope cannot pass by coincidence.
-    AccountShare.where(user: @member).delete_all
   end
 
   test "a user with no saved plan gets the defaults, and nothing is written" do

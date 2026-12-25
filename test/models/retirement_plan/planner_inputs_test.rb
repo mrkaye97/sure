@@ -15,7 +15,6 @@ class RetirementPlan::PlannerInputsTest < ActiveSupport::TestCase
     # Fixture shares would put the admin's accounts, loans and transactions
     # into the member's finances; every figure here is made only of what the
     # test adds.
-    AccountShare.where(user: @member).delete_all
     @plan = RetirementPlan.create!(user: @member, birth_year: 1980)
   end
 

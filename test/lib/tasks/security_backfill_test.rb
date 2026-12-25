@@ -397,24 +397,24 @@ class SecurityBackfillTest < ActiveSupport::TestCase
   test "backfill re-encrypts deterministic values under the current key during a rotation" do
     old_key_provider = ActiveRecord::Encryption::DeterministicKeyProvider.new(SecureRandom.hex(32))
     probe_class = Class.new(ApplicationRecord) do
-      self.table_name = "invite_codes"
-      def self.name = "InviteCodeRotationProbe"
-      encrypts :token, deterministic: true, previous: [ { deterministic: true, key_provider: old_key_provider } ]
+      self.table_name = "families"
+      def self.name = "FamilyRotationProbe"
+      encrypts :name, deterministic: true, previous: [ { deterministic: true, key_provider: old_key_provider } ]
     end
-    current_key_provider = probe_class.type_for_attribute(:token).key_provider
+    current_key_provider = probe_class.type_for_attribute(:name).key_provider
     encryptor = ActiveRecord::Encryption.encryptor
 
-    record = probe_class.create!(token: "rotation-probe-token")
-    old_ciphertext = record.read_attribute_before_type_cast(:token)
+    record = probe_class.create!(name: "rotation-probe-token")
+    old_ciphertext = record.read_attribute_before_type_cast(:name)
     assert_equal "rotation-probe-token", encryptor.decrypt(old_ciphertext, key_provider: old_key_provider)
     assert_raises(ActiveRecord::Encryption::Errors::Decryption) do
       encryptor.decrypt(old_ciphertext, key_provider: current_key_provider)
     end
 
-    backfill_model(probe_class.where(id: record.id), %i[token], 500, false)
+    backfill_model(probe_class.where(id: record.id), %i[name], 500, false)
 
     new_ciphertext = probe_class.connection.select_value(
-      probe_class.where(id: record.id).select(:token).to_sql)
+      probe_class.where(id: record.id).select(:name).to_sql)
     assert_equal "rotation-probe-token", encryptor.decrypt(new_ciphertext, key_provider: current_key_provider)
     assert_raises(ActiveRecord::Encryption::Errors::Decryption) do
       encryptor.decrypt(new_ciphertext, key_provider: old_key_provider)

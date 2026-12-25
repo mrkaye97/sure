@@ -21,9 +21,6 @@ class ExchangeRatePairTest < ActiveSupport::TestCase
   test "for_pair auto-resets clamp when provider changes" do
     ExchangeRatePair.delete_all
 
-    original_provider = Setting.exchange_rate_provider
-    begin
-      Setting.exchange_rate_provider = "twelve_data"
       ExchangeRatePair.create!(
         from_currency: "USD",
         to_currency: "EUR",
@@ -35,9 +32,6 @@ class ExchangeRatePairTest < ActiveSupport::TestCase
 
       assert_nil refreshed.first_provider_rate_on
       assert_equal "yahoo_finance", refreshed.provider_name
-    ensure
-      Setting.exchange_rate_provider = original_provider
-    end
   end
 
   test "record_direct_quote flags the pair for the current provider" do
@@ -115,9 +109,6 @@ class ExchangeRatePairTest < ActiveSupport::TestCase
   test "record_first_provider_rate_on moves earlier but not forward" do
     ExchangeRatePair.delete_all
 
-    original_provider = Setting.exchange_rate_provider
-    begin
-      Setting.exchange_rate_provider = "twelve_data"
       ExchangeRatePair.create!(
         from_currency: "USD",
         to_currency: "EUR",
@@ -132,8 +123,5 @@ class ExchangeRatePairTest < ActiveSupport::TestCase
       ExchangeRatePair.record_first_provider_rate_on(from: "USD", to: "EUR", date: 3.months.ago.to_date)
       pair.reload
       assert_equal 1.year.ago.to_date, pair.first_provider_rate_on
-    ensure
-      Setting.exchange_rate_provider = original_provider
-    end
   end
 end

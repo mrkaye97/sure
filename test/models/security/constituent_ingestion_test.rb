@@ -25,7 +25,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_nil @security.constituents_fetched_at
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(
       provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
     )
@@ -35,7 +35,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_equal 1, @security.reload.constituents.count
 
     second = capable_provider("provider")
-    second.stubs(:class).returns(Provider::TwelveData)
+    second.stubs(:class).returns(Provider::YahooFinance)
     second.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(second)
     @security.import_provider_details(include_constituents: true)
@@ -52,7 +52,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_not_nil @security.constituents_fetched_at, "nothing recorded that we asked"
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(provider)
 
@@ -64,7 +64,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "the record names the provider that answered" do
     import(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
 
-    assert_equal "twelve_data", @security.reload.constituents_fetched_from
+    assert_equal "yahoo_finance", @security.reload.constituents_fetched_from
   end
 
   # Most importers leave `price_provider` blank, so the security is priced by
@@ -73,7 +73,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a fund with no assigned provider is asked again when the default provider changes" do
     @security.update!(price_provider: nil)
     first = capable_provider("first")
-    first.stubs(:class).returns(Provider::Eodhd)
+    first.stubs(:class).returns(Provider::YahooFinance)
     first.expects(:fetch_security_info).once.returns(
       provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
     )
@@ -98,7 +98,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a fund with no assigned provider is not asked again while the default stays the same" do
     @security.update!(price_provider: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info(constituents: nil)))
     Security.stubs(:providers).returns([ provider ])
 
@@ -107,8 +107,8 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   end
 
   test "a fund moved to another provider is asked again" do
-    @security.update_columns(price_provider: "eodhd", constituents_fetched_at: 1.day.ago,
-                             constituents_fetched_from: "eodhd")
+    @security.update_columns(price_provider: "yahoo_finance", constituents_fetched_at: 1.day.ago,
+                             constituents_fetched_from: "yahoo_finance")
     @security.update!(price_provider: "yahoo_finance")
 
     provider = capable_provider("provider")
@@ -128,14 +128,14 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a record that names no provider is asked once more" do
     @security.update_columns(constituents_fetched_at: 1.day.ago, constituents_fetched_from: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::Eodhd)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(provider_success_response(info(constituents: nil)))
     @security.stubs(:price_data_provider).returns(provider)
 
     @security.import_provider_details(include_constituents: true)
     @security.reload.import_provider_details(include_constituents: true)
 
-    assert_equal "eodhd", @security.constituents_fetched_from
+    assert_equal "yahoo_finance", @security.constituents_fetched_from
   end
 
   # The classification write re-reads the row under a lock. A set another
@@ -144,12 +144,12 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a fund's holdings stored by another import while the provider answers are kept" do
     response = provider_success_response(info(constituents: [ constituent("BBB", "Second", 100) ]))
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     security_id = @security.id
     provider.define_singleton_method(:fetch_security_info) do |**|
       Security::Constituent.create!(security_id: security_id, ticker: "AAA", name: "First", weight: 100)
       stored_at = Time.current
-      Security.where(id: security_id).update_all(constituents_fetched_at: stored_at, constituents_fetched_from: "twelve_data",
+      Security.where(id: security_id).update_all(constituents_fetched_at: stored_at, constituents_fetched_from: "yahoo_finance",
                                                  constituents_replaced_at: stored_at)
       response
     end
@@ -167,7 +167,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a failed answer is not recorded, so the next sync asks again" do
     @security.constituents.create!(ticker: "MSFT", name: "Microsoft", weight: 10)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).twice.returns(
       provider_error_response(Provider::Error.new("fundamentals unavailable"))
     )
@@ -253,7 +253,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a list whose every row is refused keeps the stored set, is stamped and logs once" do
     old_stamp = stored_fund_set
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.stubs(:fetch_security_info).returns(
       provider_success_response(info(constituents: [ constituent("NEG", "Short", -1), constituent("NEG2", "Short", -2) ]))
     )
@@ -273,7 +273,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   # the provider that supplied them even if the default changes mid-import.
   test "the stamp names the provider that answered when the default changes mid-import" do
     first = capable_provider("first")
-    first.stubs(:class).returns(Provider::Eodhd)
+    first.stubs(:class).returns(Provider::YahooFinance)
     first.stubs(:fetch_security_info).returns(provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ])))
     second = capable_provider("second")
     second.stubs(:class).returns(Provider::YahooFinance)
@@ -282,7 +282,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
 
     @security.import_provider_details(include_constituents: true)
 
-    assert_equal "eodhd", @security.reload.constituents_fetched_from
+    assert_equal "yahoo_finance", @security.reload.constituents_fetched_from
   end
 
   # The other side of the boundary: null, {} and [] are EODHD saying the fund
@@ -296,7 +296,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
 
       assert_empty @security.reload.constituents, "#{holdings.inspect} kept the stored set"
       assert_operator @security.constituents_fetched_at, :>, old_stamp, "#{holdings.inspect} did not stamp"
-      assert_equal "eodhd", @security.constituents_fetched_from
+      assert_equal "yahoo_finance", @security.constituents_fetched_from
     end
   end
 
@@ -310,7 +310,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     first_stamp = @security.reload.constituents_fetched_at
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(
       provider_success_response(info(constituents: [ constituent("BBB", "New", 5) ]))
     )
@@ -332,7 +332,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     first_stamp = @security.reload.constituents_fetched_at
 
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(
       provider_error_response(Provider::Error.new("fundamentals unavailable"))
     )
@@ -360,7 +360,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   test "a caller that has not opted in stores nothing, even when it fetches" do
     @security.update!(logo_url: nil, website_url: nil)
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     provider.expects(:fetch_security_info).once.returns(
       provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
     )
@@ -409,7 +409,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   # one.
   test "a security synced under an incapable provider is filled when a capable one arrives" do
     incapable = capable_provider("incapable", constituents: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.stubs(:fetch_security_info).returns(provider_success_response(info(constituents: nil)))
     @security.stubs(:price_data_provider).returns(incapable)
     @security.import_provider_details(include_constituents: true)
@@ -417,7 +417,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_empty @security.reload.constituents, "an incapable provider stored constituents"
 
     capable = capable_provider("capable")
-    capable.stubs(:class).returns(Provider::Eodhd)
+    capable.stubs(:class).returns(Provider::YahooFinance)
     capable.stubs(:fetch_security_info).returns(
       provider_success_response(info(constituents: [ constituent("MSFT", "Microsoft", 10) ]))
     )
@@ -434,7 +434,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   # cannot answer would re-fetch every security, for ever.
   test "an incapable provider is not asked at all" do
     incapable = capable_provider("incapable", constituents: false, classification: false)
-    incapable.stubs(:class).returns(Provider::TwelveData)
+    incapable.stubs(:class).returns(Provider::YahooFinance)
     incapable.expects(:fetch_security_info).never
     @security.stubs(:price_data_provider).returns(incapable)
 
@@ -550,7 +550,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   # another import must leave a trace rather than look like a refresh.
   test "a forced refresh that finds the holdings replaced under the lock logs it" do
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     response = provider_success_response(info(constituents: [ constituent("BBB", "Second", 100) ]))
     security_id = @security.id
     provider.define_singleton_method(:fetch_security_info) do |**|
@@ -573,7 +573,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
   # its old set, and the stamp stops later syncs asking again.
   test "an unreadable answer stamped after another import read the fund does not stop that import storing" do
     provider = capable_provider("provider")
-    provider.stubs(:class).returns(Provider::TwelveData)
+    provider.stubs(:class).returns(Provider::YahooFinance)
     @security.constituents.create!(ticker: "OLD", name: "Old", weight: 100)
     @security.stubs(:price_data_provider).returns(provider)
     valid = Security.find(@security.id)
@@ -826,7 +826,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     assert_equal "Fund Name", @security.name
     assert_equal "Failed to store a fund's holdings", last_holdings_log.message
     assert_not_nil @security.constituents_fetched_at, "a failed store was not stamped"
-    assert_equal "twelve_data", @security.constituents_fetched_from
+    assert_equal "yahoo_finance", @security.constituents_fetched_from
     assert_equal %w[OLD], @security.constituents.pluck(:ticker)
   end
 
@@ -914,7 +914,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
     def stored_fund_set
       @security.constituents.delete_all
       @security.constituents.create!(ticker: "AAA", name: "Old", weight: 5)
-      @security.update_columns(constituents_fetched_at: 1.day.ago.change(usec: 0), constituents_fetched_from: "twelve_data")
+      @security.update_columns(constituents_fetched_at: 1.day.ago.change(usec: 0), constituents_fetched_from: "yahoo_finance")
       @security.constituents_fetched_at
     end
 
@@ -922,7 +922,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
       etf_data = { "Holdings" => holdings }
       etf_data["Holdings_Count"] = holdings_count if holdings_count
       body = { "General" => { "Type" => "ETF" }.merge(general), "ETF_Data" => etf_data }.to_json
-      provider = Provider::Eodhd.new("test_api_key")
+      provider = Provider::YahooFinance.new("test_api_key")
       provider.stubs(:enforce_daily_limit!)
       provider.stubs(:throttle_request)
       provider.stubs(:client).returns(client = mock)
@@ -943,7 +943,7 @@ class Security::ConstituentIngestionTest < ActiveSupport::TestCase
 
     def import(data)
       provider = capable_provider("provider")
-      provider.stubs(:class).returns(Provider::TwelveData)
+      provider.stubs(:class).returns(Provider::YahooFinance)
       provider.stubs(:fetch_security_info).returns(provider_success_response(data))
       @security.stubs(:price_data_provider).returns(provider)
       @security.import_provider_details(include_constituents: true)

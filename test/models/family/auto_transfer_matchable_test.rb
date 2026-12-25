@@ -603,7 +603,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     inflow = create_transaction(date: Date.current, account: @credit_card, amount: -700, currency: "CAD", category: categories(:income))
 
     # Otherwise eligible: the automatic path's other restrictions still offer the pair.
-    eligible = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true, require_common_writer: true)
+    eligible = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true)
     assert_includes eligible.map { |c| [ c.inflow_transaction_id, c.outflow_transaction_id ] }, [ inflow.entryable_id, outflow.entryable_id ]
 
     assert_no_difference -> { Transfer.count } do
@@ -621,7 +621,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     inflow = create_transaction(date: Date.current, account: @other_asset, amount: -680, currency: "CAD", category: categories(:income))
 
     # The route admits the manual-account pair; only the category filter drops it.
-    eligible = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true, require_common_writer: true)
+    eligible = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true)
     assert_includes eligible.map { |c| [ c.inflow_transaction_id, c.outflow_transaction_id ] }, [ inflow.entryable_id, outflow.entryable_id ]
 
     assert_no_difference -> { Transfer.count } do
@@ -679,7 +679,7 @@ class Family::AutoTransferMatchableTest < ActiveSupport::TestCase
     next_outflow = create_transaction(date: 1.day.ago.to_date, account: @depository, amount: 505)
 
     # Without the category filter the blocked outflow, one day closer, ranks first.
-    unfiltered = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true, require_common_writer: true)
+    unfiltered = @family.transfer_match_candidates(include_rejected: false, restrict_cross_currency_to_linked_accounts: true)
     assert_equal [ blocked_outflow.entryable_id, next_outflow.entryable_id ],
                  unfiltered.select { |c| c.inflow_transaction_id == inflow.entryable_id }.map(&:outflow_transaction_id)
 

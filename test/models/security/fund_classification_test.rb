@@ -244,7 +244,7 @@ class Security::FundClassificationTest < ActiveSupport::TestCase
   # Accenture, Medtronic, Eaton: US-listed and US-run, incorporated in Ireland.
   test "a stock keeps the region of its listing, not its country of incorporation" do
     acn = Security.create!(ticker: "ACN", exchange_operating_mic: "XNYS", country_code: "US")
-    provider = Provider::Eodhd.new("test_api_key")
+    provider = Provider::YahooFinance.new("test_api_key")
     provider.stubs(:enforce_daily_limit!)
     provider.stubs(:throttle_request)
     provider.stubs(:client).returns(client = mock)
@@ -268,7 +268,7 @@ class Security::FundClassificationTest < ActiveSupport::TestCase
 
     def import(data, security: @security, classifies: true)
       provider = capable_provider("provider", classification: classifies)
-      provider.stubs(:class).returns(Provider::TwelveData)
+      provider.stubs(:class).returns(Provider::YahooFinance)
       provider.stubs(:fetch_security_info).returns(provider_success_response(data))
       security.stubs(:price_data_provider).returns(provider)
       security.import_provider_details(include_classification: true)

@@ -2323,7 +2323,7 @@ class Family::DataImporterTest < ActiveSupport::TestCase
           balance: "1000",
           currency: "USD",
           accountable_type: "Property",
-          accountable: { subtype: "agri_land", year_built: nil, area_value: 50, area_unit: "sqm", id: "ignored", avm_provider: "rentcast" }
+          accountable: { subtype: "agri_land", year_built: nil, area_value: 50, area_unit: "sqm", id: "ignored" }
         }
       }
     ])
@@ -2334,7 +2334,6 @@ class Family::DataImporterTest < ActiveSupport::TestCase
     assert_equal 50, property.area_value
     assert_equal "sqm", property.area_unit
     assert_nil property.year_built
-    assert_nil property.avm_provider, "provider links are not restored"
     assert_nil property.address
   end
 
