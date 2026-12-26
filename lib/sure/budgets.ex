@@ -72,22 +72,20 @@ defmodule Sure.Budgets do
     Repo.transact(fn ->
       Repo.query!(
         """
-        insert into budgets (family_id, start_date, end_date, currency, budgeted_spending, expected_income, created_at, updated_at)
-        select f.id, $1, $2, 'USD', coalesce(previous.budgeted_spending, 0), previous.expected_income, now(), now()
-        from families f
-        left join budgets previous on previous.id = (#{latest_budget_before_sql()})
-        on conflict (family_id, start_date, end_date) do nothing
+        insert into budgets (month, expected_income, created_at, updated_at)
+        values ($1, (select expected_income from budgets where id = (#{latest_budget_before_sql()})), now(), now())
+        on conflict (month) do nothing
         """,
-        [month, Date.end_of_month(month)]
+        [month]
       )
 
       Repo.query!(
         """
-        insert into budget_categories (budget_id, category_id, budgeted_spending, rollover_enabled, currency, created_at, updated_at)
-        select b.id, previous.category_id, previous.budgeted_spending, previous.rollover_enabled, 'USD', now(), now()
+        insert into budget_categories (budget_id, category_id, budgeted_spending, rollover_enabled, created_at, updated_at)
+        select b.id, previous.category_id, previous.budgeted_spending, previous.rollover_enabled, now(), now()
         from budgets b
         join budget_categories previous on previous.budget_id = (#{latest_budget_before_sql()})
-        where b.start_date = $1
+        where b.month = $1
         on conflict (budget_id, category_id) do nothing
         """,
         [month]
@@ -110,8 +108,8 @@ defmodule Sure.Budgets do
   def set_amount(budget_id, category_id, amount) do
     Repo.query!(
       """
-      insert into budget_categories (budget_id, category_id, budgeted_spending, currency, created_at, updated_at)
-      values ($1::text::uuid, $2::text::uuid, $3, 'USD', now(), now())
+      insert into budget_categories (budget_id, category_id, budgeted_spending, created_at, updated_at)
+      values ($1::text::uuid, $2::text::uuid, $3, now(), now())
       on conflict (budget_id, category_id) do update
       set budgeted_spending = excluded.budgeted_spending, updated_at = now()
       """,
@@ -123,10 +121,10 @@ defmodule Sure.Budgets do
   def set_carries_over(budget_id, category_id, carries_over) do
     Repo.query!(
       """
-      insert into budget_categories (budget_id, category_id, budgeted_spending, rollover_enabled, currency, created_at, updated_at)
-      select later.id, $2::text::uuid, 0, $3, 'USD', now(), now()
+      insert into budget_categories (budget_id, category_id, budgeted_spending, rollover_enabled, created_at, updated_at)
+      select later.id, $2::text::uuid, 0, $3, now(), now()
       from budgets b
-      join budgets later on later.start_date >= b.start_date
+      join budgets later on later.month >= b.month
       where b.id = $1::text::uuid
       on conflict (budget_id, category_id) do update
       set rollover_enabled = excluded.rollover_enabled, updated_at = now()
@@ -138,22 +136,22 @@ defmodule Sure.Budgets do
   defp latest_budget_before_sql do
     """
     select id from budgets
-    where start_date < $1 and budgeted_spending is not null
-    order by start_date desc
+    where month < $1
+    order by month desc
     limit 1
     """
   end
 
   defp list_until(month) do
     """
-    select b.id::text, b.start_date as month, b.expected_income,
+    select b.id::text, b.month, b.expected_income,
            c.id::text as category_id, c.name, c.color,
            coalesce(bc.budgeted_spending, 0) as budgeted, coalesce(bc.rollover_enabled, false) as carries_over
     from budgets b
     join categories c on c.parent_id is null
     left join budget_categories bc on bc.budget_id = b.id and bc.category_id = c.id
-    where b.start_date <= $1 and b.budgeted_spending is not null
-    order by b.start_date, coalesce(bc.budgeted_spending, 0) desc, lower(c.name)
+    where b.month <= $1
+    order by b.month, coalesce(bc.budgeted_spending, 0) desc, lower(c.name)
     """
     |> Repo.rows!([month])
     |> Enum.chunk_by(& &1.month)

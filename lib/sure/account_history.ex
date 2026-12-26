@@ -85,7 +85,7 @@ defmodule Sure.AccountHistory do
         where account_id = $1::text::uuid and date <= $2 and date > $3 and date >= $4
           and not exists (
             select 1 from holdings h
-            where h.account_id = b.account_id and h.date = b.date and h.account_provider_id is not null
+            where h.account_id = b.account_id and h.date = b.date and h.reported_by_bank
           )
         order by date desc
         limit 1
@@ -197,26 +197,26 @@ defmodule Sure.AccountHistory do
       removed as (
         delete from holdings h
         where h.account_id = $1::text::uuid
-          and h.account_provider_id is null
+          and not h.reported_by_bank
           and ($8::date is null or h.date >= $8)
           and not exists (
             select 1 from calculated c where c.security_id = h.security_id and c.date = h.date
           )
       )
       insert into holdings (
-        account_id, security_id, date, qty, price, amount, currency,
+        account_id, security_id, date, qty, price, amount,
         cost_basis, cost_basis_source, created_at, updated_at
       )
-      select $1::text::uuid, security_id, date, qty, price, amount, 'USD',
-             cost_basis, case when cost_basis is not null then 'calculated' end, now(), now()
+      select $1::text::uuid, security_id, date, qty, price, amount,
+             cost_basis, case when cost_basis is not null then 'calculated'::cost_basis_source end, now(), now()
       from calculated
-      on conflict (account_id, security_id, date, currency) do update
+      on conflict (account_id, security_id, date) do update
       set qty = excluded.qty,
           price = excluded.price,
           amount = excluded.amount,
           cost_basis = excluded.cost_basis,
           cost_basis_source = case
-            when holdings.account_provider_id is not null and holdings.cost_basis_source = 'provider'
+            when holdings.reported_by_bank and holdings.cost_basis_source = 'provider'
               then 'provider'
             else excluded.cost_basis_source
           end,
@@ -241,8 +241,7 @@ defmodule Sure.AccountHistory do
     Repo.query!(
       """
       with calculated as (
-        select row.date, row.balance::numeric(19,4) as balance, row.cash::numeric(19,4) as cash
-        from unnest($2::date[], $3::numeric[], $4::numeric[]) as row (date, balance, cash)
+        select * from unnest($2::date[], $3::numeric[], $4::numeric[]) as row (date, balance, cash)
       ),
       removed as (
         delete from balances b
@@ -250,10 +249,10 @@ defmodule Sure.AccountHistory do
           and ($5::date is null or b.date >= $5)
           and not exists (select 1 from calculated c where c.date = b.date)
       )
-      insert into balances (account_id, date, balance, cash_balance, currency, created_at, updated_at)
-      select $1::text::uuid, date, balance, cash, 'USD', now(), now()
+      insert into balances (account_id, date, balance, cash_balance, created_at, updated_at)
+      select $1::text::uuid, date, balance, cash, now(), now()
       from calculated
-      on conflict (account_id, date, currency) do update
+      on conflict (account_id, date) do update
       set balance = excluded.balance, cash_balance = excluded.cash_balance, updated_at = now()
       where (balances.balance, balances.cash_balance)
         is distinct from (excluded.balance, excluded.cash_balance)
@@ -277,8 +276,7 @@ defmodule Sure.AccountHistory do
       where a.id = $1::text::uuid
         and a.status in ('draft', 'active')
         and a.plaid_account_id is null
-        and not exists (select 1 from account_providers ap where ap.account_id = a.id)
-        and (a.balance, a.cash_balance) is distinct from ($2::numeric(19,4), $3::numeric(19,4))
+        and (a.balance, a.cash_balance) is distinct from ($2, $3)
       """,
       [account_id, last_balance.balance, last_balance.cash]
     )
@@ -289,8 +287,7 @@ defmodule Sure.AccountHistory do
       Repo.rows!(
         """
         select a.id::text, a.balance, a.classification,
-               a.plaid_account_id is not null
-                 or exists (select 1 from account_providers ap where ap.account_id = a.id) as linked,
+               a.plaid_account_id is not null as linked,
                coalesce(min(e.date), $2) as first_entry_date,
                max(e.date) filter (where e.date <= $2 and not #{pending_sql()}) as last_entry_date,
                least(
@@ -337,7 +334,7 @@ defmodule Sure.AccountHistory do
       select security_id::text, date, qty as quantity, price, amount,
              case when cost_basis_source = 'provider' then cost_basis end as average_cost
       from holdings
-      where account_id = $1::text::uuid and account_provider_id is not null
+      where account_id = $1::text::uuid and reported_by_bank
       order by date
       """,
       [account_id]
@@ -354,7 +351,7 @@ defmodule Sure.AccountHistory do
       where e.account_id = $1::text::uuid
       union
       select security_id from holdings
-      where account_id = $1::text::uuid and account_provider_id is not null
+      where account_id = $1::text::uuid and reported_by_bank
     ),
     needed as materialized (
       select security_id,

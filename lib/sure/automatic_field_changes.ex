@@ -28,7 +28,7 @@ defmodule Sure.AutomaticFieldChanges do
         insert into data_enrichments (enrichable_type, enrichable_id, attribute_name, source, value, metadata, created_at, updated_at)
         select '#{record_type}', id, '#{field}', '#{source}', to_jsonb(value), '{}', now(), now()
         from changed
-        on conflict (enrichable_id, enrichable_type, source, attribute_name) do update
+        on conflict (enrichable_id, source, attribute_name) do update
         set value = excluded.value, metadata = excluded.metadata, updated_at = now()
         """,
         [ids, values]

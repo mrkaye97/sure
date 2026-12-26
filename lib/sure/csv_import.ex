@@ -250,9 +250,8 @@ defmodule Sure.CsvImport do
     [%{id: id}] =
       Repo.rows!(
         """
-        insert into imports (family_id, account_id, type, status, rows_count, created_at, updated_at)
-        select family_id, id, 'TransactionImport', 'complete', $2, now(), now()
-        from accounts where id = $1::text::uuid
+        insert into imports (account_id, rows_count, created_at, updated_at)
+        values ($1::text::uuid, $2, now(), now())
         returning id::text
         """,
         [account_id, row_count]
@@ -274,10 +273,10 @@ defmodule Sure.CsvImport do
     )
     insert into entries (
       account_id, import_id, import_locked, entryable_type, entryable_id,
-      date, amount, name, notes, currency, created_at, updated_at
+      date, amount, name, notes, created_at, updated_at
     )
     select $1::text::uuid, $2::text::uuid, true, 'Transaction', transaction_id,
-           date, amount, name, notes, 'USD', now(), now()
+           date, amount, name, notes, now(), now()
     from new
     returning entryable_id::text as id
     """

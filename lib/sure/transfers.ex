@@ -1,5 +1,5 @@
 defmodule Sure.Transfers do
-  @moduledoc "Links the two sides of money moved between the family's own accounts."
+  @moduledoc "Links the two sides of money moved between the user's own accounts."
 
   alias Sure.{Repo, TransactionEditing}
 
@@ -69,7 +69,7 @@ defmodule Sure.Transfers do
       where inflow.entryable_type = 'Transaction'
         and inflow.amount < 0
         and not inflow.excluded
-        and from_account.accountable_type <> 'CreditCard'
+        and from_account.type <> 'CreditCard'
         and not exists (select 1 from entries part where part.parent_entry_id in (inflow.id, outflow.id))
         and not exists (
           select 1 from transfers tr
@@ -140,10 +140,10 @@ defmodule Sure.Transfers do
     Repo.query!(
       """
       with sides as (
-        select outflow.entryable_id as outflow_id, inflow.entryable_id as inflow_id, outflow.amount,
+        select outflow.entryable_id as outflow_id, inflow.entryable_id as inflow_id,
                case
-                 when to_account.accountable_type = 'CreditCard' then 'cc_payment'
-                 when to_account.accountable_type = 'Investment' and from_account.accountable_type <> 'Investment'
+                 when to_account.type = 'CreditCard' then 'cc_payment'::transaction_kind
+                 when to_account.type = 'Investment' and from_account.type <> 'Investment'
                    then 'investment_contribution'
                  else 'funds_movement'
                end as outflow_kind
@@ -154,8 +154,8 @@ defmodule Sure.Transfers do
         where outflow.id = any($1::text[]::uuid[]) and outflow.amount > 0
       ),
       transfer as (
-        insert into transfers (inflow_transaction_id, outflow_transaction_id, amount, status, created_at, updated_at)
-        select inflow_id, outflow_id, amount, 'confirmed', now(), now() from sides
+        insert into transfers (inflow_transaction_id, outflow_transaction_id, created_at, updated_at)
+        select inflow_id, outflow_id, now(), now() from sides
       )
       update transactions t
       set kind = case when t.id = sides.inflow_id then 'funds_movement' else sides.outflow_kind end,

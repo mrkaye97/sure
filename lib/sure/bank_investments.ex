@@ -155,7 +155,7 @@ defmodule Sure.BankInvestments do
              ) as renamed
       from entries e
       left join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
-      where e.account_id = $1::text::uuid and e.source = 'plaid' and e.external_id is not null
+      where e.account_id = $1::text::uuid and e.external_id is not null
       order by e.created_at
       """,
       [account_id]
@@ -262,16 +262,16 @@ defmodule Sure.BankInvestments do
       """
       with trade as (
         insert into trades (
-          security_id, qty, price, currency, investment_activity_label, created_at, updated_at
+          security_id, qty, price, investment_activity_label, created_at, updated_at
         )
-        values ($1::text::uuid, $2, $3, 'USD', $4, now(), now())
+        values ($1::text::uuid, $2, $3, $4, now(), now())
         returning id
       )
       insert into entries (
-        account_id, entryable_type, entryable_id, source, external_id, name, date, amount,
-        currency, created_at, updated_at
+        account_id, entryable_type, entryable_id, external_id, name, date, amount,
+        created_at, updated_at
       )
-      select $5::text::uuid, 'Trade', id, 'plaid', $6, $7, $8, $9, 'USD', now(), now() from trade
+      select $5::text::uuid, 'Trade', id, $6, $7, $8, $9, now(), now() from trade
       """,
       [
         trade.security_id,
@@ -332,10 +332,9 @@ defmodule Sure.BankInvestments do
 
   defp value(holding) do
     decimal(holding["institution_value"]) ||
-      Decimal.mult(
-        decimal(holding["quantity"]) || @zero,
-        decimal(holding["institution_price"]) || @zero
-      )
+      (decimal(holding["quantity"]) || @zero)
+      |> Decimal.mult(decimal(holding["institution_price"]) || @zero)
+      |> Decimal.round(4)
   end
 
   # Everything the bank reported on this date is replaced, so a security that was
@@ -351,7 +350,7 @@ defmodule Sure.BankInvestments do
       Repo.query!(
         """
         delete from holdings
-        where account_id = $1::text::uuid and account_provider_id is not null
+        where account_id = $1::text::uuid and reported_by_bank
           and (date > $2 or (date = $2 and security_id <> all($3::text[]::uuid[])))
         """,
         [account.id, date, Enum.map(rows, & &1.security_id)]
@@ -361,29 +360,27 @@ defmodule Sure.BankInvestments do
       Repo.query!(
         """
         insert into holdings (
-          account_id, account_provider_id, security_id, provider_security_id, date, currency,
-          qty, price, amount, cost_basis, cost_basis_source, created_at, updated_at
+          account_id, security_id, date, reported_by_bank, qty, price, amount, cost_basis,
+          cost_basis_source, created_at, updated_at
         )
-        select $1::text::uuid, $2::text::uuid, security_id, security_id, $3, 'USD',
-               quantity, price, amount, cost, case when cost is not null then 'provider' end, now(), now()
-        from unnest($4::text[]::uuid[], $5::numeric[], $6::numeric[], $7::numeric[], $8::numeric[])
+        select $1::text::uuid, security_id, $2, true, quantity, price, amount, cost,
+               case when cost is not null then 'provider'::cost_basis_source end, now(), now()
+        from unnest($3::text[]::uuid[], $4::numeric[], $5::numeric[], $6::numeric[], $7::numeric[])
           as row (security_id, quantity, price, amount, cost)
-        on conflict (account_id, security_id, date, currency) do update
-        set account_provider_id = excluded.account_provider_id,
-            provider_security_id = excluded.provider_security_id,
+        on conflict (account_id, security_id, date) do update
+        set reported_by_bank = true,
             qty = excluded.qty, price = excluded.price, amount = excluded.amount,
             cost_basis = coalesce(excluded.cost_basis, holdings.cost_basis),
             cost_basis_source = coalesce(excluded.cost_basis_source, holdings.cost_basis_source),
             updated_at = now()
-        where (holdings.account_provider_id, holdings.qty, holdings.price, holdings.amount,
+        where (holdings.reported_by_bank, holdings.qty, holdings.price, holdings.amount,
                holdings.cost_basis, holdings.cost_basis_source)
-          is distinct from (excluded.account_provider_id, excluded.qty, excluded.price, excluded.amount,
+          is distinct from (excluded.reported_by_bank, excluded.qty, excluded.price, excluded.amount,
                             coalesce(excluded.cost_basis, holdings.cost_basis),
                             coalesce(excluded.cost_basis_source, holdings.cost_basis_source))
         """,
         [
           account.id,
-          account.link_id,
           date,
           Enum.map(rows, & &1.security_id),
           Enum.map(rows, & &1.quantity),
@@ -409,10 +406,12 @@ defmodule Sure.BankInvestments do
       price:
         if(zero?(quantity),
           do: decimal(hd(positions)["institution_price"]) || @zero,
-          else: Decimal.div(amount, quantity)
+          else: amount |> Decimal.div(quantity) |> Decimal.round(4)
         ),
       average_cost:
-        if(Decimal.positive?(cost) and not zero?(quantity), do: Decimal.div(cost, quantity))
+        if(Decimal.positive?(cost) and not zero?(quantity),
+          do: cost |> Decimal.div(quantity) |> Decimal.round(4)
+        )
     }
   end
 

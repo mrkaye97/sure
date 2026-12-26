@@ -1,7 +1,7 @@
 defmodule Sure.MarketPrices do
   @moduledoc """
-  Fetches daily closing prices from Yahoo Finance for every security the family
-  holds or held. Only days with a quote are saved. `Sure.HoldingCalculation` uses
+  Fetches daily closing prices from Yahoo Finance for every security that is
+  or was held. Only days with a quote are saved. `Sure.HoldingCalculation` uses
   the last known price for the others.
   """
 
@@ -51,9 +51,9 @@ defmodule Sure.MarketPrices do
         from holdings h
         join (
           select account_id, max(date) as date from holdings
-          where account_provider_id is not null group by account_id
+          where reported_by_bank group by account_id
         ) latest on latest.account_id = h.account_id
-        where h.account_provider_id is not null
+        where h.reported_by_bank
         group by h.account_id, h.security_id
       ),
       needed as (
@@ -96,7 +96,7 @@ defmodule Sure.MarketPrices do
               or k.last_quote_date is null
               or k.first_date > n.needed_from + $2::int and s.first_provider_price_on is null
               or k.last_quote_date < clock.last_market_day
-              or s.prices_fetched_at at time zone 'UTC' at time zone 'America/New_York'
+              or s.prices_fetched_at at time zone 'America/New_York'
                    < clock.last_market_day + time '#{@closing_prices_are_out}'
             )
         )
@@ -194,10 +194,10 @@ defmodule Sure.MarketPrices do
       changed_prices =
         Repo.rows!(
           """
-          insert into security_prices (security_id, date, price, currency, created_at, updated_at)
-          select $1::text::uuid, date, price, 'USD', now(), now()
+          insert into security_prices (security_id, date, price, created_at, updated_at)
+          select $1::text::uuid, date, price, now(), now()
           from unnest($2::date[], $3::numeric[]) as row (date, price)
-          on conflict (security_id, date, currency) do update
+          on conflict (security_id, date) do update
           set price = excluded.price, provisional = false, carried_forward = false, updated_at = now()
           where security_prices.price <> excluded.price
              or security_prices.provisional or security_prices.carried_forward
@@ -211,9 +211,9 @@ defmodule Sure.MarketPrices do
           Repo.query!(
             """
             insert into security_splits (
-              security_id, ex_date, numerator, denominator, source, created_at, updated_at
+              security_id, ex_date, numerator, denominator, created_at, updated_at
             )
-            values ($1::text::uuid, $2, $3, $4, 'yahoo_finance', now(), now())
+            values ($1::text::uuid, $2, $3, $4, now(), now())
             on conflict (security_id, ex_date) do nothing
             """,
             [security.id, split.date, split.numerator, split.denominator]
@@ -236,7 +236,7 @@ defmodule Sure.MarketPrices do
       Repo.query!(
         """
         update securities
-        set offline = false, offline_reason = null, failed_fetch_at = null,
+        set offline = false, failed_fetch_at = null,
             name = coalesce(name, $2),
             prices_fetched_at = now(),
             first_provider_price_on = case when $3 then $4 else first_provider_price_on end,

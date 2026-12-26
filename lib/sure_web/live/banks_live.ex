@@ -61,7 +61,7 @@ defmodule SureWeb.BanksLive do
 
   defp failed?(bank, status) do
     not status.running and status.last_started_at != nil and
-      NaiveDateTime.before?(bank.updated_at, status.last_started_at)
+      DateTime.before?(bank.updated_at, status.last_started_at)
   end
 
   def render(assigns) do
@@ -104,7 +104,7 @@ defmodule SureWeb.BanksLive do
             >Reconnect</button>
             <time
               id={"synced-#{bank.id}"}
-              datetime={"#{NaiveDateTime.to_iso8601(bank.updated_at)}Z"}
+              datetime={DateTime.to_iso8601(bank.updated_at)}
               phx-hook=".LocalTime"
               phx-update="ignore"
               class="whitespace-nowrap text-muted"

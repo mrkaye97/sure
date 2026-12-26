@@ -7,14 +7,13 @@ defmodule Sure.SyncTest do
 
   setup do
     Repo.query!("""
-    insert into families (name, timezone, created_at, updated_at)
-    values ('Test', 'America/New_York', now(), now())
+    insert into users (email, password_digest, timezone)
+    values ('person@example.com', '', 'America/New_York')
     """)
 
     Repo.query!(
       """
-      insert into plaid_items (family_id, name, plaid_id, access_token, created_at, updated_at)
-      select id, 'Bank', 'bank', $1, now(), now() from families
+      insert into plaid_items (name, plaid_id, access_token) values ('Bank', 'bank', $1)
       """,
       [RailsEncryption.encrypt("secret token")]
     )

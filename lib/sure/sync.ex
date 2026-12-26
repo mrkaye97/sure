@@ -32,7 +32,7 @@ defmodule Sure.Sync do
     [status] =
       Repo.rows!("""
       select coalesce(bool_or(state in ('available', 'executing')), false) as running,
-             max(attempted_at) filter (where state in ('completed', 'discarded')) as last_started_at
+             max(attempted_at) filter (where state in ('completed', 'discarded')) at time zone 'UTC' as last_started_at
       from oban_jobs
       where worker = 'Sure.Sync'
       """)

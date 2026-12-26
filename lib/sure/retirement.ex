@@ -45,7 +45,7 @@ defmodule Sure.Retirement do
                where chosen.account_id = a.id and chosen.retirement_plan_id = $1::text::uuid
              ) as chosen
       from accounts a
-      where a.accountable_type in ('Depository', 'Investment')
+      where a.type in ('Depository', 'Investment')
         and a.status in ('draft', 'active') and not a.exclude_from_reports
       order by lower(a.name)
       """,
@@ -73,28 +73,23 @@ defmodule Sure.Retirement do
       yearly_income: income,
       yearly_spending: spending,
       savings_rate: plan.savings_rate || share_saved(income, spending),
-      independence_number: Decimal.div(spending, plan.safe_withdrawal_rate)
+      independence_number: spending / plan.safe_withdrawal_rate
     }
   end
 
   @doc "The plan as `Sure.RetirementSimulation` expects it, or nil while something is missing."
   def simulation_plan(plan, streams, starting_point, today) do
-    inflation = Decimal.to_float(plan.inflation_rate)
-
     if plan.birth_year && today.year in plan.birth_year..(plan.birth_year + plan.end_age)//1 do
       %{
         as_of: today,
-        assets: Decimal.to_float(starting_point.assets),
-        yearly_savings:
-          Decimal.to_float(
-            Decimal.mult(starting_point.yearly_income, starting_point.savings_rate)
-          ),
-        annual_return: Decimal.to_float(plan.expected_annual_return),
-        inflation: inflation,
-        volatility: Decimal.to_float(plan.return_volatility),
+        assets: starting_point.assets,
+        yearly_savings: starting_point.yearly_income * starting_point.savings_rate,
+        annual_return: plan.expected_annual_return,
+        inflation: plan.inflation_rate,
+        volatility: plan.return_volatility,
         birth_year: plan.birth_year,
         end_age: plan.end_age,
-        streams: Enum.map(streams, &simulation_stream(&1, inflation, today))
+        streams: Enum.map(streams, &simulation_stream(&1, plan.inflation_rate, today))
       }
     end
   end
@@ -157,8 +152,8 @@ defmodule Sure.Retirement do
         Repo.query!(
           """
           insert into retirement_plan_streams
-            (retirement_plan_id, kind, name, annual_amount, start_year, end_year, indexed, valued_on, source, currency, created_at, updated_at)
-          values ($1::text::uuid, $2, $3, $4, $5, $6, $7, $8, 'manual', 'USD', now(), now())
+            (retirement_plan_id, kind, name, annual_amount, start_year, end_year, indexed, valued_on, source, created_at, updated_at)
+          values ($1::text::uuid, $2, $3, $4, $5, $6, $7, $8, 'manual', now(), now())
           """,
           [plan_id | values]
         )
@@ -188,15 +183,13 @@ defmodule Sure.Retirement do
   end
 
   defp total_balance(accounts) do
-    Enum.reduce(accounts, Decimal.new(0), &Decimal.add(&1.balance, &2))
+    accounts
+    |> Enum.reduce(Decimal.new(0), &Decimal.add(&1.balance, &2))
+    |> Decimal.to_float()
   end
 
   defp share_saved(income, spending) do
-    if Decimal.positive?(income) do
-      income |> Decimal.sub(spending) |> Decimal.div(income) |> Decimal.max(0)
-    else
-      Decimal.new(0)
-    end
+    if income > 0, do: max((income - spending) / income, 0.0), else: 0.0
   end
 
   defp simulation_stream(stream, inflation, today) do
@@ -226,7 +219,7 @@ defmodule Sure.Retirement do
     with {percent, ""} <- Decimal.parse(text || ""),
          true <- Decimal.compare(percent, 0) != :lt and Decimal.compare(percent, 100) != :gt,
          false <- field in ~w(safe_withdrawal_rate success_target) and Decimal.equal?(percent, 0) do
-      Decimal.div(percent, 100)
+      percent |> Decimal.div(100) |> Decimal.to_float()
     else
       _ -> :error
     end

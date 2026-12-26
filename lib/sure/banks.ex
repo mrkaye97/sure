@@ -1,5 +1,5 @@
 defmodule Sure.Banks do
-  @moduledoc "The family's bank connections at Plaid."
+  @moduledoc "Bank connections at Plaid."
 
   alias Sure.{BankImport, Plaid, RailsEncryption, Repo}
 
@@ -9,9 +9,7 @@ defmodule Sure.Banks do
            coalesce(array_agg(a.name order by a.name) filter (where a.id is not null), '{}') as accounts
     from plaid_items pi
     left join plaid_accounts pa on pa.plaid_item_id = pi.id
-    left join account_providers ap on ap.provider_type = 'PlaidAccount' and ap.provider_id = pa.id
-    left join accounts a on a.id = ap.account_id
-    where not pi.scheduled_for_deletion
+    left join accounts a on a.plaid_account_id = pa.id
     group by pi.id
     order by pi.name
     """)
@@ -57,8 +55,8 @@ defmodule Sure.Banks do
            Plaid.exchange_public_token(public_token) do
       Repo.query!(
         """
-        insert into plaid_items (family_id, owner_id, name, plaid_id, access_token, created_at, updated_at)
-        select family_id, id, $1, $2, $3, now(), now() from users
+        insert into plaid_items (name, plaid_id, access_token, created_at, updated_at)
+        values ($1, $2, $3, now(), now())
         """,
         [name, plaid_id, RailsEncryption.encrypt(access_token)]
       )

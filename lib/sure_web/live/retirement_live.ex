@@ -97,9 +97,6 @@ defmodule SureWeb.RetirementLive do
 
   defp assign_forecast(socket, simulation_plan, retirement_year) do
     %{plan: plan, start: start} = socket.assigns
-    income = Decimal.to_float(start.yearly_income)
-    savings_rate = Decimal.to_float(start.savings_rate)
-    target = Decimal.to_float(plan.success_target)
 
     socket
     |> assign(years: RetirementSimulation.years(simulation_plan, retirement_year))
@@ -112,9 +109,9 @@ defmodule SureWeb.RetirementLive do
              RetirementSimulation.chances(
                simulation_plan,
                retirement_year,
-               income,
-               savings_rate,
-               target
+               start.yearly_income,
+               start.savings_rate,
+               plan.success_target
              )
          }}
       end,
@@ -160,11 +157,7 @@ defmodule SureWeb.RetirementLive do
   end
 
   defp milestones(start, years) do
-    RetirementSimulation.milestones(
-      Decimal.to_float(start.assets),
-      years,
-      Decimal.to_float(start.independence_number)
-    )
+    RetirementSimulation.milestones(start.assets, years, start.independence_number)
   end
 
   defp dollars(amount) when is_float(amount), do: amount |> Decimal.from_float() |> dollars()
@@ -175,7 +168,12 @@ defmodule SureWeb.RetirementLive do
   defp percent_value(nil), do: ""
 
   defp percent_value(rate),
-    do: rate |> Decimal.mult(100) |> Decimal.normalize() |> Decimal.to_string(:normal)
+    do:
+      rate
+      |> Decimal.from_float()
+      |> Decimal.mult(100)
+      |> Decimal.normalize()
+      |> Decimal.to_string(:normal)
 
   defp stream_years(%{kind: "one_off"} = stream), do: "once, in #{stream.start_year}"
 
@@ -218,7 +216,7 @@ defmodule SureWeb.RetirementLive do
         />
         <.figure
           label="Savings rate"
-          value={"#{@start.savings_rate |> Decimal.mult(100) |> Decimal.round() |> Decimal.to_string(:normal)}%"}
+          value={share(@start.savings_rate)}
           note={"of #{dollars(@start.yearly_income)} income a year"}
         />
       </dl>
@@ -234,7 +232,7 @@ defmodule SureWeb.RetirementLive do
           />
         </.section>
         <.section
-          :if={Decimal.positive?(@start.independence_number)}
+          :if={@start.independence_number > 0}
           title="Share of your financial independence number"
         >
           <dl>
@@ -371,7 +369,7 @@ defmodule SureWeb.RetirementLive do
   attr :retirement_year, :integer, required: true
 
   defp chances(assigns) do
-    assigns = assign(assigns, target: Decimal.to_float(assigns.plan.success_target))
+    assigns = assign(assigns, target: assigns.plan.success_target)
 
     ~H"""
     <div class="grid gap-x-10 gap-y-4 pt-1 lg:grid-cols-2">

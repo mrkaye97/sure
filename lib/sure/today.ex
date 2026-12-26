@@ -1,8 +1,8 @@
 defmodule Sure.Today do
-  @doc "Today's date in the family's time zone."
+  @doc "Today's date in the user's time zone."
   def date do
     [%{today: today}] =
-      Sure.Repo.rows!("select (now() at time zone timezone)::date as today from families")
+      Sure.Repo.rows!("select (now() at time zone timezone)::date as today from users")
 
     today
   end

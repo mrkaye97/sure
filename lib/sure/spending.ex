@@ -17,7 +17,7 @@ defmodule Sure.Spending do
     and a.status in ('draft', 'active')
     and not a.exclude_from_reports
     and t.kind not in ('funds_movement', 'cc_payment', 'one_time', 'investment_contribution')
-    and coalesce(t.investment_activity_label, '') not in ('Transfer', 'Sweep In', 'Sweep Out', 'Exchange')
+    and coalesce(t.investment_activity_label not in ('Transfer', 'Sweep In', 'Sweep Out', 'Exchange'), true)
     and coalesce(t.extra -> 'plaid' ->> 'pending', 'false') <> 'true'
     and #{Sure.Accounts.not_retirement_or_health_account_sql()}
   """
@@ -110,8 +110,8 @@ defmodule Sure.Spending do
           group by month
           having sum(amount) < 0
         )
-        select coalesce((select percentile_cont(0.5) within group (order by income) from monthly_income) * 12, 0)::numeric(19, 4) as income,
-               coalesce(sum(amount) filter (where not is_income), 0) as spending
+        select coalesce((select percentile_cont(0.5) within group (order by income) from monthly_income) * 12, 0) as income,
+               coalesce(sum(amount) filter (where not is_income), 0)::float8 as spending
         from classified
         """,
         [from, to]

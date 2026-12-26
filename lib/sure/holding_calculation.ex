@@ -81,9 +81,15 @@ defmodule Sure.HoldingCalculation do
     scale_shares(row, numerator, denominator)
   end
 
-  defp in_shares_of_that_day(row, splits) do
-    {numerator, denominator} = later_splits(row, splits)
-    scale_shares(row, denominator, numerator)
+  defp in_shares_of_that_day(holding, splits) do
+    {numerator, denominator} = later_splits(holding, splits)
+    holding = scale_shares(holding, denominator, numerator)
+
+    %{
+      holding
+      | price: Decimal.round(holding.price, 4),
+        average_cost: holding.average_cost && Decimal.round(holding.average_cost, 4)
+    }
   end
 
   defp later_splits(row, splits) do

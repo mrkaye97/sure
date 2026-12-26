@@ -13,7 +13,7 @@ defmodule Sure.TransactionEditing do
     select e.id::text, e.account_id::text, a.name as account_name, e.entryable_id::text as transaction_id,
            e.name, e.date, e.amount, nullif(trim(e.notes), '') as notes, e.excluded, e.parent_entry_id::text,
            t.category_id::text, t.kind,
-           e.external_id is not null or e.plaid_id is not null as from_bank,
+           e.external_id is not null as from_bank,
            coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending,
            exists (select 1 from entries part where part.parent_entry_id = e.id) as split
     from entries e

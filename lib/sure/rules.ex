@@ -76,9 +76,8 @@ defmodule Sure.Rules do
         [%{id: id}] =
           Repo.rows!(
             """
-            insert into rules (id, family_id, name, active, resource_type, position, created_at, updated_at)
-            select coalesce($1::text::uuid, gen_random_uuid()), id, $2, true, 'transaction', 0, now(), now()
-            from families
+            insert into rules (id, name, active, position, created_at, updated_at)
+            values (coalesce($1::text::uuid, gen_random_uuid()), $2, true, 0, now(), now())
             on conflict (id) do update set name = excluded.name, updated_at = now()
             returning id::text
             """,
@@ -306,7 +305,7 @@ defmodule Sure.Rules do
       AutomaticFieldChanges.set_field(
         "transactions",
         "investment_activity_label",
-        "text",
+        "investment_activity",
         "rule",
         Enum.map(ids, &{&1, label})
       )

@@ -1,5 +1,5 @@
 defmodule Sure.PlaidCategories do
-  @moduledoc "Finds which of the family's categories fits a category from Plaid."
+  @moduledoc "Finds which category fits a category from Plaid."
 
   @path Path.expand("../../priv/plaid/categories.json", __DIR__)
   @external_resource @path

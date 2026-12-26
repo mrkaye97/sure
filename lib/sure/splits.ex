@@ -145,10 +145,10 @@ defmodule Sure.Splits do
       )
       insert into entries (
         parent_entry_id, account_id, entryable_type, entryable_id, name, amount, date, excluded,
-        currency, import_id, import_locked, created_at, updated_at
+        import_id, import_locked, created_at, updated_at
       )
       select original.id, original.account_id, 'Transaction', new_transaction.id, $2, $3, $4, $6,
-             original.currency, original.import_id, original.import_locked, clock_timestamp(), clock_timestamp()
+             original.import_id, original.import_locked, clock_timestamp(), clock_timestamp()
       from original
       cross join new_transaction
       """,

@@ -120,11 +120,11 @@ defmodule Sure.BankImport do
         """
         insert into plaid_accounts (
           id, plaid_item_id, plaid_id, name, mask, plaid_type, plaid_subtype,
-          current_balance, available_balance, currency, created_at, updated_at
+          current_balance, available_balance, created_at, updated_at
         )
         values (
           coalesce($1::text::uuid, gen_random_uuid()), $2::text::uuid, $3, $4, $5, $6, $7, $8, $9,
-          'USD', now(), now()
+          now(), now()
         )
         on conflict (id) do update
         set plaid_id = excluded.plaid_id, name = excluded.name, mask = excluded.mask,
@@ -151,11 +151,9 @@ defmodule Sure.BankImport do
 
   defp linked_account(plaid_account_id) do
     """
-    select a.id::text, a.accountable_type as type, ap.id::text as link_id,
-           a.enable_category_matcher as uses_bank_categories
-    from account_providers ap
-    join accounts a on a.id = ap.account_id
-    where ap.provider_type = 'PlaidAccount' and ap.provider_id = $1::text::uuid
+    select id::text, type, enable_category_matcher as uses_bank_categories
+    from accounts
+    where plaid_account_id = $1::text::uuid
     """
     |> Repo.rows!([plaid_account_id])
     |> List.first()
@@ -167,21 +165,11 @@ defmodule Sure.BankImport do
 
     Repo.query!(
       """
-      with account as (
-        insert into accounts (
-          family_id, owner_id, name, accountable_type, subtype, balance, currency,
-          account_providers_count, created_at, updated_at
-        )
-        select pi.family_id, pi.owner_id, pa.name, $2, $1, 0, 'USD', 1, now(), now()
-        from plaid_accounts pa
-        join plaid_items pi on pi.id = pa.plaid_item_id
-        where pa.id = $3::text::uuid
-        returning id
-      )
-      insert into account_providers (account_id, provider_type, provider_id, created_at, updated_at)
-      select id, 'PlaidAccount', $3::text::uuid, now(), now() from account
+      insert into accounts (plaid_account_id, name, type, subtype, created_at, updated_at)
+      select id, name, $2, $3, now(), now()
+      from plaid_accounts where id = $1::text::uuid
       """,
-      [subtype, type, plaid_account_id]
+      [plaid_account_id, type, subtype]
     )
 
     linked_account(plaid_account_id)
@@ -275,7 +263,7 @@ defmodule Sure.BankImport do
       Repo.query!(
         """
         update entries set amount = $2, updated_at = now()
-        where id = $1::text::uuid and amount <> $2::numeric(19,4)
+        where id = $1::text::uuid and amount <> $2
         """,
         [entry_id, balance]
       )
@@ -290,9 +278,9 @@ defmodule Sure.BankImport do
         insert into valuations (kind, created_at, updated_at) values ($1, now(), now()) returning id
       )
       insert into entries (
-        account_id, entryable_type, entryable_id, name, date, amount, currency, created_at, updated_at
+        account_id, entryable_type, entryable_id, name, date, amount, created_at, updated_at
       )
-      select $2::text::uuid, 'Valuation', id, $3, $4, $5, 'USD', now(), now() from valuation
+      select $2::text::uuid, 'Valuation', id, $3, $4, $5, now(), now() from valuation
       """,
       [kind, account.id, balance_name(account.type, kind), date, balance]
     )
@@ -310,7 +298,7 @@ defmodule Sure.BankImport do
       """
       update accounts set balance = $2, cash_balance = $3, updated_at = now()
       where id = $1::text::uuid
-        and (balance, cash_balance) is distinct from ($2::numeric(19,4), $3::numeric(19,4))
+        and (balance, cash_balance) is distinct from ($2, $3)
       """,
       [account.id, balance, cash || balance]
     )

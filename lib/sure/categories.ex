@@ -19,8 +19,8 @@ defmodule Sure.Categories do
     save(params, nil, fn name, color, parent_id ->
       Repo.query(
         """
-        insert into categories (family_id, name, color, parent_id, created_at, updated_at)
-        select id, $1, $2, $3::text::uuid, now(), now() from families
+        insert into categories (name, color, parent_id, created_at, updated_at)
+        values ($1, $2, $3::text::uuid, now(), now())
         """,
         [name, color, parent_id]
       )
@@ -104,8 +104,8 @@ defmodule Sure.Categories do
     if replacement_id do
       Repo.query!(
         """
-        insert into budget_categories (budget_id, category_id, budgeted_spending, currency, created_at, updated_at)
-        select budget_id, $2::text::uuid, budgeted_spending, currency, now(), now()
+        insert into budget_categories (budget_id, category_id, budgeted_spending, created_at, updated_at)
+        select budget_id, $2::text::uuid, budgeted_spending, now(), now()
         from budget_categories where category_id = $1::text::uuid
         on conflict (budget_id, category_id) do update
         set budgeted_spending = budget_categories.budgeted_spending + excluded.budgeted_spending,

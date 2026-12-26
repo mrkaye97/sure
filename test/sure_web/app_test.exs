@@ -6,33 +6,19 @@ defmodule SureWeb.AppTest do
   alias Sure.Repo
 
   setup do
-    [family] =
-      Repo.rows!("""
-      insert into families (name, timezone, created_at, updated_at)
-      values ('Test', 'America/New_York', now(), now())
-      returning id::text
-      """)
-
     Repo.query!(
       """
-      insert into users (family_id, email, password_digest, created_at, updated_at)
-      values ($1::text::uuid, 'person@example.com', $2, now(), now())
+      insert into users (email, password_digest, timezone)
+      values ('person@example.com', $1, 'America/New_York')
       """,
-      [family.id, Bcrypt.hash_pwd_salt("correct password")]
+      [Bcrypt.hash_pwd_salt("correct password")]
     )
 
     [groceries] =
-      Repo.rows!(
-        """
-        insert into categories (family_id, name, created_at, updated_at)
-        values ($1::text::uuid, 'Groceries', now(), now())
-        returning id::text
-        """,
-        [family.id]
-      )
+      Repo.rows!("insert into categories (name) values ('Groceries') returning id::text")
 
-    checking = insert_account(family.id, "Checking", "Depository", 1000)
-    card = insert_account(family.id, "Card", "CreditCard", 300)
+    checking = insert_account("Checking", "Depository", 1000)
+    card = insert_account("Card", "CreditCard", 300)
 
     insert_transaction(checking, "Paycheck", -500, "standard", nil)
     insert_transaction(card, "Corner shop", 80, "standard", groceries.id)
@@ -117,21 +103,20 @@ defmodule SureWeb.AppTest do
              |> Map.new(&{&1.name, &1.category})
   end
 
-  defp insert_account(family_id, name, type, balance) do
+  defp insert_account(name, type, balance) do
     [account] =
       Repo.rows!(
         """
-        insert into accounts (family_id, name, accountable_type, balance, currency, created_at, updated_at)
-        values ($1::text::uuid, $2, $3, $4, 'USD', now(), now())
+        insert into accounts (name, type, balance) values ($1, $2, $3)
         returning id::text
         """,
-        [family_id, name, type, balance]
+        [name, type, balance]
       )
 
     Repo.query!(
       """
-      insert into balances (account_id, date, balance, created_at, updated_at)
-      values ($1::text::uuid, current_date - 1, $2, now(), now())
+      insert into balances (account_id, date, balance)
+      values ($1::text::uuid, current_date - 1, $2)
       """,
       [account.id, balance]
     )
@@ -143,13 +128,11 @@ defmodule SureWeb.AppTest do
     Repo.query!(
       """
       with new_transaction as (
-        insert into transactions (kind, category_id, created_at, updated_at)
-        values ($4, $5::text::uuid, now(), now())
+        insert into transactions (kind, category_id) values ($4, $5::text::uuid)
         returning id
       )
-      insert into entries (account_id, entryable_type, entryable_id, name, amount, currency, date, created_at, updated_at)
-      select $1::text::uuid, 'Transaction', id, $2, $3, 'USD',
-             (now() at time zone 'America/New_York')::date, now(), now()
+      insert into entries (account_id, entryable_type, entryable_id, name, amount, date)
+      select $1::text::uuid, 'Transaction', id, $2, $3, (now() at time zone 'America/New_York')::date
       from new_transaction
       """,
       [account_id, name, amount, kind, category_id]

@@ -2,7 +2,7 @@ defmodule Sure.Accounts do
   alias Sure.Repo
 
   @account_columns """
-  a.id::text, a.name, a.accountable_type as type, a.classification, a.institution_name,
+  a.id::text, a.name, a.type, a.classification, a.institution_name,
   a.balance, a.cash_balance, a.exclude_from_reports, a.status
   """
 
@@ -21,8 +21,7 @@ defmodule Sure.Accounts do
     select #{@account_columns}
     from accounts a
     where a.status in ('draft', 'active')
-    order by array_position(array['Depository', 'Investment', 'CreditCard'], a.accountable_type::text),
-             lower(a.name)
+    order by a.type, lower(a.name)
     """)
   end
 
@@ -51,7 +50,7 @@ defmodule Sure.Accounts do
       with latest_snapshot as (
         select max(date) as date
         from holdings
-        where account_id::text = $1 and account_provider_id is not null
+        where account_id::text = $1 and reported_by_bank
       )
       select s.ticker, s.name, h.qty, h.price, h.amount, h.cost_basis, h.date
       from holdings h
@@ -61,7 +60,7 @@ defmodule Sure.Accounts do
         and h.qty <> 0
         and case
               when latest_snapshot.date is not null then
-                h.account_provider_id is not null and h.date = latest_snapshot.date
+                h.reported_by_bank and h.date = latest_snapshot.date
               else
                 not exists (
                   select 1 from holdings newer

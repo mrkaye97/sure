@@ -1,16 +1,12 @@
 defmodule Sure.SignIn do
   alias Sure.{RailsEncryption, Repo}
 
-  @doc "Returns the active user with this email and password, or nil."
+  @doc "Returns the user with this email and password, or nil."
   def user_with_email_and_password(email, password) do
     email = email |> String.trim() |> String.downcase()
 
     users =
-      Repo.rows!("""
-      select id::text, email, password_digest
-      from users
-      where active and password_digest is not null
-      """)
+      Repo.rows!("select id::text, email, password_digest from users")
 
     case Enum.find(users, &(plain_email(&1.email) == email)) do
       %{} = user ->
@@ -28,8 +24,8 @@ defmodule Sure.SignIn do
   defp plain_email("{" <> _ = encrypted), do: RailsEncryption.decrypt(encrypted)
   defp plain_email(email), do: email
 
-  def active_user(id) do
-    "select id::text from users where id::text = $1 and active"
+  def user(id) do
+    "select id::text from users where id::text = $1"
     |> Repo.rows!([id])
     |> List.first()
   end

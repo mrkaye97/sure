@@ -97,11 +97,11 @@ defmodule Sure.BankTransactions do
   def decimal(number) when is_integer(number), do: Decimal.new(number)
 
   defp find_existing(account_id, incoming) do
-    first("e.source = 'plaid' and e.external_id = $2", account_id, [incoming.external_id])
+    first("e.external_id = $2", account_id, [incoming.external_id])
     |> tagged(:same_id) ||
       first(
         """
-        e.external_id is null and e.amount = $2::numeric(19,4) and e.created_at < e.date
+        e.external_id is null and e.amount = $2 and e.created_at < e.date
         and e.date between $3::date - #{@days_around_scheduled} and $3::date + #{@days_around_scheduled}
         order by abs(e.date - $3::date), e.created_at
         """,
@@ -112,7 +112,7 @@ defmodule Sure.BankTransactions do
       first(
         """
         e.external_id is null and e.parent_entry_id is null
-        and e.amount = $2::numeric(19,4) and e.date = $3
+        and e.amount = $2 and e.date = $3
         order by e.created_at
         """,
         account_id,
@@ -130,12 +130,12 @@ defmodule Sure.BankTransactions do
   defp find_pending(account_id, incoming) do
     named =
       incoming.pending_id &&
-        first("e.source = 'plaid' and e.external_id = $2", account_id, [incoming.pending_id])
+        first("e.external_id = $2", account_id, [incoming.pending_id])
 
     named ||
       case matching(
              """
-             e.source = 'plaid' and not e.excluded and e.amount = $2::numeric(19,4)
+             e.external_id is not null and not e.excluded and e.amount = $2
              and e.date between $3::date - #{@days_until_posted} and $3::date
              and coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true'
              limit 2
@@ -178,7 +178,7 @@ defmodule Sure.BankTransactions do
 
   defp set_external_id(existing, external_id) do
     Repo.query!(
-      "update entries set external_id = $2, source = 'plaid', updated_at = now() where id = $1::text::uuid",
+      "update entries set external_id = $2, updated_at = now() where id = $1::text::uuid",
       [existing.entry_id, external_id]
     )
   end
@@ -192,10 +192,10 @@ defmodule Sure.BankTransactions do
           returning id
         )
         insert into entries (
-          account_id, entryable_type, entryable_id, source, external_id, name, date, amount,
-          currency, created_at, updated_at
+          account_id, entryable_type, entryable_id, external_id, name, date, amount,
+          created_at, updated_at
         )
-        select $2::text::uuid, 'Transaction', id, 'plaid', $3, $4, $5, $6, 'USD', now(), now()
+        select $2::text::uuid, 'Transaction', id, $3, $4, $5, $6, now(), now()
         from new_transaction
         returning entryable_id::text as transaction_id
         """,
@@ -220,7 +220,7 @@ defmodule Sure.BankTransactions do
     Repo.query!(
       """
       update entries
-      set external_id = $2, source = 'plaid',
+      set external_id = $2,
           date = case when $5 or coalesce(locked_attributes, '{}') ? 'date' then date else $3 end,
           amount = case when coalesce(locked_attributes, '{}') ? 'amount' then amount else $4 end,
           updated_at = now()
@@ -271,7 +271,7 @@ defmodule Sure.BankTransactions do
     Repo.query!(
       """
       update transactions t
-      set investment_activity_label = coalesce(nullif(t.investment_activity_label, ''), $2),
+      set investment_activity_label = coalesce(t.investment_activity_label, $2),
           kind = case when linked.is_transfer then t.kind else coalesce($3, t.kind) end,
           category_id = case
             when $3 = 'investment_contribution' and not linked.is_transfer
@@ -308,7 +308,7 @@ defmodule Sure.BankTransactions do
       Repo.rows!(
         """
         select id::text, date from entries
-        where account_id = $1::text::uuid and source = 'plaid' and external_id = any($2::text[])
+        where account_id = $1::text::uuid and external_id = any($2::text[])
         """,
         [account_id, external_ids]
       )
@@ -362,9 +362,8 @@ defmodule Sure.BankTransactions do
       Repo.rows!(
         """
         select id::text from merchants
-        where type = 'ProviderMerchant' and source = 'plaid'
-          and (provider_merchant_id = $1 or name = $2)
-        order by provider_merchant_id = $1 desc nulls last
+        where plaid_id = $1 or name = $2
+        order by plaid_id = $1 desc nulls last
         limit 1
         """,
         [plaid_id, name]
@@ -379,9 +378,9 @@ defmodule Sure.BankTransactions do
           Repo.rows!(
             """
             insert into merchants (
-              type, source, provider_merchant_id, name, website_url, logo_url, created_at, updated_at
+              plaid_id, name, website_url, logo_url, created_at, updated_at
             )
-            values ('ProviderMerchant', 'plaid', $1, $2, $3, $4, now(), now())
+            values ($1, $2, $3, $4, now(), now())
             returning id::text
             """,
             [plaid_id, name, transaction["website"], transaction["logo_url"]]
