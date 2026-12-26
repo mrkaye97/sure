@@ -9,7 +9,7 @@ defmodule Sure.MerchantMatcher do
   @minimum_matches 2
   @maximum_share_of_names 0.2
 
-  @doc "Prepares a list of `{name, merchant_id}` for `find/2`."
+  @doc "Prepares a list of `{name, merchant_name}` for `find/2`."
   def index(named_merchants) do
     features = Enum.map(named_merchants, fn {name, _} -> features(name) end)
     name_count = length(features)
@@ -25,7 +25,7 @@ defmodule Sure.MerchantMatcher do
       end)
 
     names_by_feature =
-      for {{{_, merchant_id}, features}, position} <-
+      for {{{_, merchant_name}, features}, position} <-
             named_merchants |> Enum.zip(features) |> Enum.with_index(),
           reduce: %{} do
         names ->
@@ -35,8 +35,8 @@ defmodule Sure.MerchantMatcher do
             Map.update(
               names,
               feature,
-              [{position, merchant_id, weight}],
-              &[{position, merchant_id, weight} | &1]
+              [{position, merchant_name, weight}],
+              &[{position, merchant_name, weight} | &1]
             )
           end)
       end
@@ -47,21 +47,21 @@ defmodule Sure.MerchantMatcher do
   def find(index, name) do
     similarities =
       for {feature, weight} <- weigh(features(name), index.rarity),
-          {position, merchant_id, other_weight} <- Map.get(index.names_by_feature, feature, []),
+          {position, merchant_name, other_weight} <- Map.get(index.names_by_feature, feature, []),
           reduce: %{} do
         similarities ->
           Map.update(
             similarities,
-            {position, merchant_id},
+            {position, merchant_name},
             weight * other_weight / 2,
             &(&1 + weight * other_weight / 2)
           )
       end
 
     matches =
-      for {{_, merchant_id}, similarity} <- similarities,
+      for {{_, merchant_name}, similarity} <- similarities,
           similarity >= @minimum_similarity,
-          do: merchant_id
+          do: merchant_name
 
     if length(matches) >= @minimum_matches and length(Enum.uniq(matches)) == 1, do: hd(matches)
   end

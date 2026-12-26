@@ -149,7 +149,6 @@ defmodule Sure.AccountHistoryCalculationTest do
       date: date,
       quantity: Decimal.new(quantity),
       price: Decimal.new(price),
-      fee: Decimal.new(0),
       label: nil
     }
   end

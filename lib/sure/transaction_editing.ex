@@ -1,34 +1,32 @@
 defmodule Sure.TransactionEditing do
   @moduledoc """
   Changes to single transactions. Every field a person changes is recorded in
-  `locked_attributes`, so that bank syncs and rules leave it alone.
+  `edited_fields`, so that bank syncs and rules leave it alone.
   """
 
   alias Sure.{AccountHistory, Repo, Today}
 
   @transfer_kinds ~w(funds_movement cc_payment investment_contribution)
 
-  def get(entry_id) do
+  def get(transaction_id) do
     """
-    select e.id::text, e.account_id::text, a.name as account_name, e.entryable_id::text as transaction_id,
-           e.name, e.date, e.amount, nullif(trim(e.notes), '') as notes, e.excluded, e.parent_entry_id::text,
+    select t.id::text, t.account_id::text, a.name as account_name,
+           t.name, t.date, t.amount, nullif(trim(t.notes), '') as notes, t.excluded, t.split_from_id::text,
            t.category_id::text, t.kind,
-           e.external_id is not null as from_bank,
-           coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending,
-           exists (select 1 from entries part where part.parent_entry_id = e.id) as split
-    from entries e
-    join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-    join accounts a on a.id = e.account_id
-    where e.id::text = $1
+           t.external_id is not null as from_bank, t.pending,
+           exists (select 1 from transactions part where part.split_from_id = t.id) as split
+    from transactions t
+    join accounts a on a.id = t.account_id
+    where t.id::text = $1
     """
-    |> Repo.rows!([entry_id])
+    |> Repo.rows!([transaction_id])
     |> List.first()
   end
 
   def transfer?(transaction), do: transaction.kind in @transfer_kinds
 
   def date_and_amount_editable?(transaction) do
-    not (transaction.from_bank or transaction.split or transaction.parent_entry_id != nil or
+    not (transaction.from_bank or transaction.split or transaction.split_from_id != nil or
            transfer?(transaction))
   end
 
@@ -36,17 +34,17 @@ defmodule Sure.TransactionEditing do
   def category_editable?(transaction), do: transaction.kind not in ~w(funds_movement cc_payment)
 
   def deletable?(transaction) do
-    not (transaction.from_bank or transaction.parent_entry_id != nil or transfer?(transaction))
+    not (transaction.from_bank or transaction.split_from_id != nil or transfer?(transaction))
   end
 
   @doc """
   Saves the form fields that changed. Fields that can't be edited on this
   transaction are ignored. Returns `{:error, message}` when a value isn't valid.
   """
-  def update(entry_id, params) do
+  def update(transaction_id, params) do
     Repo.transact(fn ->
-      lock_transactions([entry_id])
-      transaction = get(entry_id)
+      lock_transactions([transaction_id])
+      transaction = get(transaction_id)
 
       with {:ok, new_values} <- parse(params, transaction) do
         changes =
@@ -61,7 +59,7 @@ defmodule Sure.TransactionEditing do
           )
         end
 
-        {:ok, get(entry_id)}
+        {:ok, get(transaction_id)}
       end
     end)
   end
@@ -70,39 +68,32 @@ defmodule Sure.TransactionEditing do
   Sets the category of each transaction that can have one. Choosing the category
   that a transaction already has confirms it. Returns how many changed.
   """
-  def set_category(entry_ids, category_id) do
+  def set_category(transaction_ids, category_id) do
     %{num_rows: count} =
       Repo.query!(
         """
-        with changed as (
-          update transactions t
-          set category_id = $2::text::uuid,
-              locked_attributes = coalesce(t.locked_attributes, '{}') || jsonb_build_object('category_id', now()),
-              updated_at = now()
-          from entries e
-          where e.entryable_id = t.id and e.entryable_type = 'Transaction'
-            and e.id = any($1::text[]::uuid[])
-            and t.kind not in ('funds_movement', 'cc_payment')
-            and (t.category_id is distinct from $2::text::uuid
-                 or not coalesce(t.locked_attributes, '{}') ? 'category_id')
-          returning e.id
-        )
-        update entries e set user_modified = true, updated_at = now()
-        from changed where changed.id = e.id
+        update transactions t
+        set category_id = $2::text::uuid,
+            edited_fields = #{add_to_edited_fields_sql("'{category_id}'")},
+            updated_at = now()
+        where t.id = any($1::text[]::uuid[])
+          and t.kind not in ('funds_movement', 'cc_payment')
+          and (t.category_id is distinct from $2::text::uuid
+               or 'category_id' <> all(t.edited_fields))
         """,
-        [entry_ids, category_id]
+        [transaction_ids, category_id]
       )
 
     count
   end
 
-  def delete(entry_id) do
+  def delete(transaction_id) do
     Repo.transact(fn ->
-      lock_transactions([entry_id])
-      transaction = get(entry_id)
+      lock_transactions([transaction_id])
+      transaction = get(transaction_id)
 
       if deletable?(transaction) do
-        delete_with_transactions([entry_id])
+        delete_with_split_parts([transaction_id])
         recalculate_history(transaction.account_id, transaction.date)
         {:ok, nil}
       else
@@ -117,61 +108,50 @@ defmodule Sure.TransactionEditing do
   end
 
   @doc "For a transaction marked as a transfer whose other side isn't linked."
-  def mark_as_not_a_transfer(entry_id) do
+  def mark_as_not_a_transfer(transaction_id) do
     Repo.query!(
       """
       update transactions t
       set kind = 'standard',
-          locked_attributes = coalesce(t.locked_attributes, '{}') || jsonb_build_object('kind', now()),
+          edited_fields = #{add_to_edited_fields_sql("'{kind}'")},
           updated_at = now()
-      from entries e
-      where e.id = $1::text::uuid and t.id = e.entryable_id
+      where t.id = $1::text::uuid
         and not exists (
           select 1 from transfers tr where t.id in (tr.inflow_transaction_id, tr.outflow_transaction_id)
         )
       """,
-      [entry_id]
+      [transaction_id]
     )
 
     :ok
   end
 
   @doc """
-  Deletes entries, their split parts, and the transactions of both. The other side
-  of a deleted transfer becomes an ordinary transaction.
+  Deletes transactions and their split parts. The other side of a deleted transfer
+  becomes an ordinary transaction.
   """
-  def delete_with_transactions(entry_ids) do
+  def delete_with_split_parts(transaction_ids) do
     Repo.query!(
       """
       update transactions other
       set kind = 'standard', updated_at = now()
-      from entries e
-      join transfers tr on e.entryable_id in (tr.inflow_transaction_id, tr.outflow_transaction_id)
-      where (e.id = any($1::text[]::uuid[]) or e.parent_entry_id = any($1::text[]::uuid[]))
+      from transactions t
+      join transfers tr on t.id in (tr.inflow_transaction_id, tr.outflow_transaction_id)
+      where (t.id = any($1::text[]::uuid[]) or t.split_from_id = any($1::text[]::uuid[]))
         and other.id in (tr.inflow_transaction_id, tr.outflow_transaction_id)
-        and other.id <> e.entryable_id
+        and other.id <> t.id
       """,
-      [entry_ids]
+      [transaction_ids]
     )
 
-    Repo.query!(
-      """
-      with deleted as (
-        delete from entries
-        where id = any($1::text[]::uuid[]) or parent_entry_id = any($1::text[]::uuid[])
-        returning entryable_id
-      )
-      delete from transactions where id in (select entryable_id from deleted)
-      """,
-      [entry_ids]
-    )
+    Repo.query!("delete from transactions where id = any($1::text[]::uuid[])", [transaction_ids])
   end
 
-  def lock_transactions(entry_ids) do
+  def lock_transactions(transaction_ids) do
     Repo.query!(
-      "select 1 from entries where id = any($1::text[]::uuid[]) order by id for update",
+      "select 1 from transactions where id = any($1::text[]::uuid[]) order by id for update",
       [
-        entry_ids
+        transaction_ids
       ]
     )
   end
@@ -238,20 +218,14 @@ defmodule Sure.TransactionEditing do
   defp save(_transaction, changes) when changes == %{}, do: :ok
 
   defp save(transaction, changes) do
-    transaction_fields =
-      for {field, _} <- changes, field in [:category_id, :kind], do: to_string(field)
-
-    entry_fields =
-      for {field, _} <- changes, field not in [:category_id, :kind], do: to_string(field)
-
     saved = Map.merge(transaction, changes)
 
     Repo.query!(
       """
-      update entries
-      set name = $2, date = $3, amount = $4, notes = $5, excluded = $6, user_modified = true,
-          locked_attributes = coalesce(locked_attributes, '{}')
-            || (select coalesce(jsonb_object_agg(field, now()), '{}') from unnest($7::text[]) as field),
+      update transactions
+      set name = $2, date = $3, amount = $4, notes = $5, excluded = $6,
+          category_id = $7::text::uuid, kind = $8, rules_checked_at = null,
+          edited_fields = #{add_to_edited_fields_sql("$9")},
           updated_at = now()
       where id = $1::text::uuid
       """,
@@ -262,27 +236,14 @@ defmodule Sure.TransactionEditing do
         saved.amount,
         saved.notes,
         saved.excluded,
-        entry_fields
-      ]
-    )
-
-    Repo.query!(
-      """
-      update transactions
-      set category_id = $2::text::uuid, kind = $3, rules_checked_at = null,
-          extra = case when $5 then extra - 'auto_excluded_stale_pending' else extra end,
-          locked_attributes = coalesce(locked_attributes, '{}')
-            || (select coalesce(jsonb_object_agg(field, now()), '{}') from unnest($4::text[]) as field),
-          updated_at = now()
-      where id = $1::text::uuid
-      """,
-      [
-        transaction.transaction_id,
         saved.category_id,
         saved.kind,
-        transaction_fields,
-        Map.has_key?(changes, :excluded)
+        changes |> Map.keys() |> Enum.map(&to_string/1)
       ]
     )
+  end
+
+  defp add_to_edited_fields_sql(fields) do
+    "array(select unnest(edited_fields) union select unnest(#{fields}::text[]) order by 1)"
   end
 end

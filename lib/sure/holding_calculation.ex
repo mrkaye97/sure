@@ -253,7 +253,6 @@ defmodule Sure.HoldingCalculation do
     quantity
     |> Decimal.mult(average)
     |> Decimal.add(Decimal.mult(trade.quantity, trade.price))
-    |> Decimal.add(trade.fee)
     |> Decimal.div(new_quantity)
   end
 

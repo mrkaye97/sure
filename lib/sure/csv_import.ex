@@ -142,17 +142,16 @@ defmodule Sure.CsvImport do
   end
 
   @doc """
-  Pairs each transaction with the id of an entry already in the account that has
-  the same date, amount and name, or nil. Two identical rows need two entries.
+  Pairs each transaction with the id of one already in the account that has the
+  same date, amount and name, or nil. Two identical rows need two of them.
   """
   def match_existing(account_id, transactions) do
     existing =
       """
       select id::text, date, amount, name
-      from entries
+      from transactions
       where account_id = $1::text::uuid
-        and entryable_type = 'Transaction'
-        and parent_entry_id is null
+        and split_from_id is null
         and external_id is null
       order by created_at, id
       """
@@ -170,8 +169,10 @@ defmodule Sure.CsvImport do
     matched
   end
 
-  defp identity(entry),
-    do: {entry.date, entry.amount |> Decimal.normalize() |> Decimal.to_string(), entry.name}
+  defp identity(transaction) do
+    {transaction.date, transaction.amount |> Decimal.normalize() |> Decimal.to_string(),
+     transaction.name}
+  end
 
   @doc """
   Adds the new transactions, and copies the category and notes to the ones that
@@ -190,11 +191,11 @@ defmodule Sure.CsvImport do
             category_id =
               transaction.category && category_ids[String.downcase(transaction.category)]
 
-            Map.merge(transaction, %{entry_id: id, category_id: category_id})
+            Map.merge(transaction, %{id: id, category_id: category_id})
           end)
-          |> Enum.split_with(& &1.entry_id)
+          |> Enum.split_with(& &1.id)
 
-        import_id = insert_import(account_id, length(transactions))
+        import_id = insert_import(account_id)
         transaction_ids = insert_transactions(account_id, import_id, new)
         update_existing(existing)
 
@@ -213,7 +214,7 @@ defmodule Sure.CsvImport do
     select i.id::text, i.created_at, a.name as account_name, count(*) as transaction_count
     from imports i
     join accounts a on a.id = i.account_id
-    join entries e on e.import_id = i.id and e.parent_entry_id is null
+    join transactions t on t.import_id = i.id and t.split_from_id is null
     group by i.id, a.id
     order by i.created_at desc
     """)
@@ -223,17 +224,17 @@ defmodule Sure.CsvImport do
   def undo(import_id) do
     Repo.transact(
       fn ->
-        entries =
+        transactions =
           Repo.rows!(
-            "select id::text, account_id::text, date from entries where import_id = $1::text::uuid and parent_entry_id is null",
+            "select id::text, account_id::text, date from transactions where import_id = $1::text::uuid and split_from_id is null",
             [import_id]
           )
 
-        entries |> Enum.map(& &1.id) |> TransactionEditing.delete_with_transactions()
+        transactions |> Enum.map(& &1.id) |> TransactionEditing.delete_with_split_parts()
 
         Repo.query!("delete from imports where id = $1::text::uuid", [import_id])
 
-        Enum.each(entries, &AccountHistory.changed_on(&1.account_id, &1.date))
+        Enum.each(transactions, &AccountHistory.changed_on(&1.account_id, &1.date))
         AccountHistory.bring_all_up_to_date(Today.date())
 
         {:ok, nil}
@@ -246,15 +247,15 @@ defmodule Sure.CsvImport do
     for name <- names, do: {:ok, _} = Categories.create(%{"name" => name, "color" => "#737373"})
   end
 
-  defp insert_import(account_id, row_count) do
+  defp insert_import(account_id) do
     [%{id: id}] =
       Repo.rows!(
         """
-        insert into imports (account_id, rows_count, created_at, updated_at)
-        values ($1::text::uuid, $2, now(), now())
+        insert into imports (account_id, created_at, updated_at)
+        values ($1::text::uuid, now(), now())
         returning id::text
         """,
-        [account_id, row_count]
+        [account_id]
       )
 
     id
@@ -262,23 +263,14 @@ defmodule Sure.CsvImport do
 
   defp insert_transactions(account_id, import_id, transactions) do
     """
-    with new as materialized (
-      select gen_random_uuid() as transaction_id, row.*
-      from unnest($3::date[], $4::numeric[], $5::text[], $6::text[], $7::text[]::uuid[])
-        as row (date, amount, name, notes, category_id)
-    ),
-    new_transactions as (
-      insert into transactions (id, category_id, created_at, updated_at)
-      select transaction_id, category_id, now(), now() from new
+    insert into transactions (
+      account_id, import_id, date, amount, name, notes, category_id,
+      created_at, updated_at
     )
-    insert into entries (
-      account_id, import_id, import_locked, entryable_type, entryable_id,
-      date, amount, name, notes, created_at, updated_at
-    )
-    select $1::text::uuid, $2::text::uuid, true, 'Transaction', transaction_id,
-           date, amount, name, notes, now(), now()
-    from new
-    returning entryable_id::text as id
+    select $1::text::uuid, $2::text::uuid, date, amount, name, notes, category_id, now(), now()
+    from unnest($3::date[], $4::numeric[], $5::text[], $6::text[], $7::text[]::uuid[])
+      as row (date, amount, name, notes, category_id)
+    returning id::text
     """
     |> Repo.rows!([
       account_id,
@@ -293,27 +285,26 @@ defmodule Sure.CsvImport do
   end
 
   defp update_existing(transactions) do
-    ids = Enum.map(transactions, & &1.entry_id)
-
-    Repo.query!(
-      """
-      update entries e
-      set notes = coalesce(new.notes, e.notes), import_locked = true, updated_at = now()
-      from unnest($1::text[]::uuid[], $2::text[]) as new (id, notes)
-      where e.id = new.id
-      """,
-      [ids, Enum.map(transactions, & &1.notes)]
-    )
-
     Repo.query!(
       """
       update transactions t
-      set category_id = new.category_id, updated_at = now()
-      from unnest($1::text[]::uuid[], $2::text[]::uuid[]) as new (entry_id, category_id)
-      join entries e on e.id = new.entry_id
-      where t.id = e.entryable_id and new.category_id is not null
+      set notes = coalesce(new.notes, t.notes),
+          category_id = coalesce(new.category_id, t.category_id),
+          edited_fields = array(
+            select unnest(t.edited_fields)
+            union select 'notes' where new.notes is not null
+            union select 'category_id' where new.category_id is not null
+            order by 1
+          ),
+          updated_at = now()
+      from unnest($1::text[]::uuid[], $2::text[], $3::text[]::uuid[]) as new (id, notes, category_id)
+      where t.id = new.id
       """,
-      [ids, Enum.map(transactions, & &1.category_id)]
+      [
+        Enum.map(transactions, & &1.id),
+        Enum.map(transactions, & &1.notes),
+        Enum.map(transactions, & &1.category_id)
+      ]
     )
   end
 end

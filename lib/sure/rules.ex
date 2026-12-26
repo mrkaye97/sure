@@ -28,41 +28,22 @@ defmodule Sure.Rules do
   def activity_labels, do: @activity_labels
 
   @doc """
-  All rules in order. `actions` maps an action type to its value.
+  All rules in order. `groups` is explained in `Sure.RuleConditions`. `actions`
+  maps an action type to its value.
   """
   def list do
-    conditions =
-      """
-      select id::text, rule_id::text, parent_id::text, condition_type as type, operator, value
-      from rule_conditions
-      order by created_at, id
-      """
-      |> Repo.rows!()
-      |> Enum.group_by(&(&1.rule_id || &1.parent_id))
-
-    actions =
-      "select rule_id::text, action_type, value from rule_actions"
-      |> Repo.rows!()
-      |> Enum.group_by(& &1.rule_id)
-
     for rule <-
-          Repo.rows!(
-            "select id::text, name, active, position, effective_date from rules order by position, created_at, id"
-          ) do
-      Map.merge(rule, %{
-        groups: conditions |> Map.get(rule.id, []) |> Enum.flat_map(&groups(&1, conditions)),
-        actions: actions |> Map.get(rule.id, []) |> Map.new(&{&1.action_type, &1.value})
-      })
+          Repo.rows!("""
+          select id::text, name, active, position, conditions as groups, actions
+          from rules
+          order by position, created_at, id
+          """) do
+      %{rule | groups: Enum.map(rule.groups, fn group -> Enum.map(group, &condition/1) end)}
     end
   end
 
-  defp groups(%{type: "compound", id: id, operator: "or"}, conditions),
-    do: [Map.get(conditions, id, [])]
-
-  defp groups(%{type: "compound", id: id}, conditions),
-    do: conditions |> Map.get(id, []) |> Enum.map(&[&1])
-
-  defp groups(condition, _conditions), do: [[condition]]
+  defp condition(%{"type" => type, "operator" => operator, "value" => value}),
+    do: %{type: type, operator: operator, value: value}
 
   def get(id), do: Enum.find(list(), &(&1.id == id))
 
@@ -76,26 +57,15 @@ defmodule Sure.Rules do
         [%{id: id}] =
           Repo.rows!(
             """
-            insert into rules (id, name, active, position, created_at, updated_at)
-            values (coalesce($1::text::uuid, gen_random_uuid()), $2, true, 0, now(), now())
-            on conflict (id) do update set name = excluded.name, updated_at = now()
+            insert into rules (id, name, active, position, conditions, actions, created_at, updated_at)
+            values (coalesce($1::text::uuid, gen_random_uuid()), $2, true, 0, $3, $4, now(), now())
+            on conflict (id) do update
+            set name = excluded.name, conditions = excluded.conditions, actions = excluded.actions,
+                updated_at = now()
             returning id::text
             """,
-            [rule.id, rule.name]
+            [rule.id, rule.name, rule.groups, rule.actions]
           )
-
-        delete_conditions_and_actions(id)
-        Enum.each(rule.groups, &insert_group(id, &1))
-
-        for {type, value} <- rule.actions do
-          Repo.query!(
-            """
-            insert into rule_actions (rule_id, action_type, value, created_at, updated_at)
-            values ($1::text::uuid, $2, $3, now(), now())
-            """,
-            [id, type, value]
-          )
-        end
 
         move(id, rule.position)
         {:ok, id}
@@ -111,11 +81,7 @@ defmodule Sure.Rules do
   end
 
   def delete(id) do
-    Repo.transact(fn ->
-      delete_conditions_and_actions(id)
-      Repo.query!("delete from rules where id = $1::text::uuid", [id])
-      {:ok, nil}
-    end)
+    Repo.query!("delete from rules where id = $1::text::uuid", [id])
   end
 
   defp validate(rule) do
@@ -149,40 +115,6 @@ defmodule Sure.Rules do
 
   defp valid_number?({%Decimal{coef: coefficient}, ""}) when is_integer(coefficient), do: true
   defp valid_number?(_), do: false
-
-  defp insert_group(rule_id, [condition]), do: insert_condition(rule_id, nil, condition)
-
-  defp insert_group(rule_id, conditions) do
-    parent_id = insert_condition(rule_id, nil, %{type: "compound", operator: "or", value: nil})
-    Enum.each(conditions, &insert_condition(nil, parent_id, &1))
-  end
-
-  defp insert_condition(rule_id, parent_id, condition) do
-    [%{id: id}] =
-      Repo.rows!(
-        """
-        insert into rule_conditions (rule_id, parent_id, condition_type, operator, value, created_at, updated_at)
-        values ($1::text::uuid, $2::text::uuid, $3, $4, $5, clock_timestamp(), clock_timestamp())
-        returning id::text
-        """,
-        [rule_id, parent_id, condition.type, condition.operator, condition.value]
-      )
-
-    id
-  end
-
-  defp delete_conditions_and_actions(rule_id) do
-    Repo.query!(
-      """
-      delete from rule_conditions
-      where parent_id in (select id from rule_conditions where rule_id = $1::text::uuid)
-      """,
-      [rule_id]
-    )
-
-    Repo.query!("delete from rule_conditions where rule_id = $1::text::uuid", [rule_id])
-    Repo.query!("delete from rule_actions where rule_id = $1::text::uuid", [rule_id])
-  end
 
   defp move(id, position) do
     Repo.query!(
@@ -264,20 +196,18 @@ defmodule Sure.Rules do
   end
 
   def matching_transaction_ids(rule, transaction_ids \\ nil) do
-    {conditions, params} = RuleConditions.to_sql(rule.groups, 3)
+    {conditions, params} = RuleConditions.to_sql(rule.groups, 2)
 
     """
     select t.id::text
-    from entries e
-    join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-    join accounts a on a.id = e.account_id
-    where a.status in ('draft', 'active')
-      and not exists (select 1 from entries part where part.parent_entry_id = e.id)
+    from transactions t
+    join accounts a on a.id = t.account_id
+    where a.status = 'active'
+      and not exists (select 1 from transactions part where part.split_from_id = t.id)
       and ($1::text[] is null or t.id = any($1::text[]::uuid[]))
-      and ($2::date is null or e.date >= $2)
       and #{conditions}
     """
-    |> Repo.rows!([transaction_ids, rule.effective_date | params])
+    |> Repo.rows!([transaction_ids | params])
     |> MapSet.new(& &1.id)
   end
 
@@ -286,14 +216,13 @@ defmodule Sure.Rules do
   defp field("set_transaction_name"), do: "name"
   defp field("exclude_transaction"), do: "excluded"
   defp field("set_investment_activity_label"), do: "investment_activity_label"
-  defp field("fill_similar_merchants"), do: "merchant_id"
+  defp field("fill_similar_merchants"), do: "merchant_name"
 
   defp apply_action(_type, _value, []), do: 0
 
   defp apply_action("set_transaction_category", category_id, ids),
     do:
       AutomaticFieldChanges.set_field(
-        "transactions",
         "category_id",
         "uuid",
         "rule",
@@ -303,7 +232,6 @@ defmodule Sure.Rules do
   defp apply_action("set_investment_activity_label", label, ids),
     do:
       AutomaticFieldChanges.set_field(
-        "transactions",
         "investment_activity_label",
         "investment_activity",
         "rule",
@@ -313,7 +241,6 @@ defmodule Sure.Rules do
   defp apply_action("set_transaction_name", name, ids),
     do:
       AutomaticFieldChanges.set_field(
-        "entries",
         "name",
         "text",
         "rule",
@@ -323,7 +250,6 @@ defmodule Sure.Rules do
   defp apply_action("exclude_transaction", _, ids),
     do:
       AutomaticFieldChanges.set_field(
-        "entries",
         "excluded",
         "boolean",
         "rule",
@@ -334,13 +260,12 @@ defmodule Sure.Rules do
     unknown =
       Repo.rows!(
         """
-        select t.id::text, e.name
+        select t.id::text, t.name
         from transactions t
-        join entries e on e.entryable_id = t.id and e.entryable_type = 'Transaction'
         where t.id = any($1::text[]::uuid[])
-          and t.merchant_id is null
+          and t.merchant_name is null
           and t.kind not in ('funds_movement', 'cc_payment', 'investment_contribution')
-          and not coalesce(t.locked_attributes, '{}') ? 'merchant_id'
+          and 'merchant_name' <> all(t.edited_fields)
         """,
         [ids]
       )
@@ -350,25 +275,24 @@ defmodule Sure.Rules do
     else
       index =
         """
-        select e.name, t.merchant_id::text
+        select t.name, t.merchant_name
         from transactions t
-        join entries e on e.entryable_id = t.id and e.entryable_type = 'Transaction'
-        where t.merchant_id is not null
+        where t.merchant_name is not null
           and t.kind not in ('funds_movement', 'cc_payment', 'investment_contribution')
-          and not #{recently_set_by_sql("similar", "merchant_id")}
+          and not #{recently_set_by_sql("similar", "merchant_name_set_by", "merchant_name")}
         order by t.created_at desc, t.id desc
         limit $1
         """
         |> Repo.rows!([@maximum_examples])
-        |> Enum.map(&{&1.name, &1.merchant_id})
+        |> Enum.map(&{&1.name, &1.merchant_name})
         |> MerchantMatcher.index()
 
       found =
         for transaction <- unknown,
-            id = MerchantMatcher.find(index, transaction.name),
-            do: {transaction.id, id}
+            merchant_name = MerchantMatcher.find(index, transaction.name),
+            do: {transaction.id, merchant_name}
 
-      AutomaticFieldChanges.set_field("transactions", "merchant_id", "uuid", "similar", found)
+      AutomaticFieldChanges.set_field("merchant_name", "text", "similar", found)
     end
   end
 
@@ -376,15 +300,13 @@ defmodule Sure.Rules do
     uncategorized =
       Repo.rows!(
         """
-        select t.id::text, e.amount, #{classifier_text_sql()} as text
+        select t.id::text, t.amount, #{classifier_text_sql()} as text
         from transactions t
-        join entries e on e.entryable_id = t.id and e.entryable_type = 'Transaction'
-        left join merchants m on m.id = t.merchant_id
         where t.id = any($1::text[]::uuid[])
           and t.category_id is null
-          and not e.excluded
+          and not t.excluded
           and t.kind not in ('funds_movement', 'cc_payment')
-          and not coalesce(t.locked_attributes, '{}') ? 'category_id'
+          and 'category_id' <> all(t.edited_fields)
         """,
         [ids]
       )
@@ -394,11 +316,9 @@ defmodule Sure.Rules do
     else
       model =
         """
-        select t.category_id::text, e.amount, #{classifier_text_sql()} as text
+        select t.category_id::text, t.amount, #{classifier_text_sql()} as text
         from transactions t
-        join entries e on e.entryable_id = t.id and e.entryable_type = 'Transaction'
-        left join merchants m on m.id = t.merchant_id
-        where t.category_id is not null and not #{recently_set_by_sql("bayes", "category_id")}
+        where t.category_id is not null and not #{recently_set_by_sql("bayes", "category_set_by", "category_id")}
         order by t.created_at desc, t.id desc
         limit $1
         """
@@ -410,34 +330,19 @@ defmodule Sure.Rules do
             category_id = CategoryClassifier.classify(model, transaction.text, transaction.amount),
             do: {transaction.id, category_id}
 
-      AutomaticFieldChanges.set_field("transactions", "category_id", "uuid", "bayes", found)
+      AutomaticFieldChanges.set_field("category_id", "uuid", "bayes", found)
     end
   end
 
-  defp classifier_text_sql, do: "concat_ws(' ', e.name, e.notes, m.name)"
+  defp classifier_text_sql, do: "concat_ws(' ', t.name, t.notes, t.merchant_name)"
 
   # The classifier and the matcher don't learn from their own recent results. An
   # older result that nobody corrected counts as right.
-  defp recently_set_by_sql(source, field) do
+  defp recently_set_by_sql(source, set_by_column, field) do
     """
-    (not coalesce(t.locked_attributes, '{}') ? '#{field}'
-     and exists (
-       select 1 from data_enrichments de
-       where de.enrichable_type = 'Transaction'
-         and de.enrichable_id = t.id
-         and de.attribute_name = '#{field}'
-         and de.source = '#{source}'
-         and de.value = to_jsonb(t.#{field}::text)
-         and de.metadata ->> 'superseded' is distinct from 'true'
-         and de.updated_at > now() - interval '#{@days_before_own_labels_count} days'
-         and not exists (
-           select 1 from data_enrichments later
-           where later.enrichable_type = de.enrichable_type
-             and later.enrichable_id = de.enrichable_id
-             and later.attribute_name = de.attribute_name
-             and later.updated_at > de.updated_at
-         )
-     ))
+    (t.#{set_by_column} is not distinct from '#{source}'
+     and '#{field}' <> all(t.edited_fields)
+     and t.created_at > now() - interval '#{@days_before_own_labels_count} days')
     """
   end
 end

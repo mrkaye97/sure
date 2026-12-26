@@ -89,14 +89,7 @@ defmodule SureWeb.AppTest do
   } do
     insert_transaction(card, "Fruit stand", 12, "standard", groceries)
 
-    Repo.query!(
-      """
-      insert into data_enrichments (enrichable_type, enrichable_id, attribute_name, source, value)
-      select 'Transaction', entryable_id, 'category_id', 'bayes', to_jsonb($1::text)
-      from entries where name = 'Fruit stand'
-      """,
-      [groceries]
-    )
+    Repo.query!("update transactions set category_set_by = 'bayes' where name = 'Fruit stand'")
 
     conn = post(conn, ~p"/sign-in", email: "person@example.com", password: "correct password")
     {:ok, page, _html} = live(conn, ~p"/")
@@ -105,7 +98,9 @@ defmodule SureWeb.AppTest do
     assert has_element?(page, "#review", "Paycheck")
     refute has_element?(page, "#review", "Corner shop")
 
-    page |> element("#review") |> render_submit(%{"entry_id" => entry_id("Fruit stand")})
+    page
+    |> element("#review")
+    |> render_submit(%{"transaction_id" => transaction_id("Fruit stand")})
 
     refute has_element?(page, "#review", "Fruit stand")
     assert has_element?(page, "#review", "Paycheck")
@@ -151,13 +146,13 @@ defmodule SureWeb.AppTest do
 
     # The person chose no category for the book shop, so the rule leaves it alone.
     assert %{"Book shop" => nil, "Fruit shop" => "Groceries", "Toy shop" => "Groceries"} =
-             "select e.name, c.name as category from entries e join transactions t on t.id = e.entryable_id left join categories c on c.id = t.category_id"
+             "select t.name, c.name as category from transactions t left join categories c on c.id = t.category_id"
              |> Repo.rows!()
              |> Map.new(&{&1.name, &1.category})
   end
 
-  defp entry_id(name) do
-    [%{id: id}] = Repo.rows!("select id::text from entries where name = $1", [name])
+  defp transaction_id(name) do
+    [%{id: id}] = Repo.rows!("select id::text from transactions where name = $1", [name])
     id
   end
 
@@ -185,13 +180,8 @@ defmodule SureWeb.AppTest do
   defp insert_transaction(account_id, name, amount, kind, category_id) do
     Repo.query!(
       """
-      with new_transaction as (
-        insert into transactions (kind, category_id) values ($4, $5::text::uuid)
-        returning id
-      )
-      insert into entries (account_id, entryable_type, entryable_id, name, amount, date)
-      select $1::text::uuid, 'Transaction', id, $2, $3, (now() at time zone 'America/New_York')::date
-      from new_transaction
+      insert into transactions (account_id, name, amount, kind, category_id, date)
+      values ($1::text::uuid, $2, $3, $4, $5::text::uuid, (now() at time zone 'America/New_York')::date)
       """,
       [account_id, name, amount, kind, category_id]
     )

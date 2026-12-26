@@ -46,15 +46,14 @@ defmodule Sure.Transactions do
   end
 
   @matching_transactions """
-  from entries e
-  join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-  join accounts a on a.id = e.account_id
+  from transactions t
+  join accounts a on a.id = t.account_id
   left join categories c on c.id = t.category_id
-  where a.status in ('draft', 'active')
-    and not exists (select 1 from entries part where part.parent_entry_id = e.id)
+  where a.status = 'active'
+    and not exists (select 1 from transactions part where part.split_from_id = t.id)
     and ($1::text is null
-         or position(lower($1) in lower(e.name)) > 0
-         or position(lower($1) in lower(e.notes)) > 0)
+         or position(lower($1) in lower(t.name)) > 0
+         or position(lower($1) in lower(t.notes)) > 0)
     and ($2::text is null or a.id::text = $2)
     and ($3::text is null
          or c.id::text = $3
@@ -62,19 +61,19 @@ defmodule Sure.Transactions do
          or ($3 = 'uncategorized' and c.id is null and t.kind not in ('funds_movement', 'cc_payment')))
     and ($4::text is null
          or $4 = case when t.kind in ('funds_movement', 'cc_payment', 'investment_contribution') then 'transfer'
-                      when e.amount < 0 then 'income'
+                      when t.amount < 0 then 'income'
                       else 'expense' end)
-    and ($5::date is null or e.date >= $5)
-    and ($6::date is null or e.date <= $6)
+    and ($5::date is null or t.date >= $5)
+    and ($6::date is null or t.date <= $6)
   """
 
   def list(%Filters{} = filters, limit, offset) do
     Repo.rows!(
       """
-      select e.id::text, e.date, e.name, e.amount, e.excluded, 'Transaction' as type,
+      select t.id::text, t.date, t.name, t.amount, t.excluded, 'Transaction' as type,
              a.id::text as account_id, a.name as account_name,
              c.name as category_name, c.color as category_color,
-             t.kind, coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending
+             t.kind, t.pending
       #{@matching_transactions}
       order by #{order_sql(filters.sort)}
       limit $7 offset $8
@@ -83,15 +82,15 @@ defmodule Sure.Transactions do
     )
   end
 
-  @newest_first "e.date desc, e.created_at desc, e.id desc"
+  @newest_first "t.date desc, t.created_at desc, t.id desc"
 
   # Amounts are ordered by size, whether money went in or out.
   defp order_sql(nil), do: @newest_first
-  defp order_sql("date_asc"), do: "e.date, e.created_at, e.id"
-  defp order_sql("amount_desc"), do: "abs(e.amount) desc, #{@newest_first}"
-  defp order_sql("amount_asc"), do: "abs(e.amount), #{@newest_first}"
-  defp order_sql("name_asc"), do: "lower(e.name), #{@newest_first}"
-  defp order_sql("name_desc"), do: "lower(e.name) desc, #{@newest_first}"
+  defp order_sql("date_asc"), do: "t.date, t.created_at, t.id"
+  defp order_sql("amount_desc"), do: "abs(t.amount) desc, #{@newest_first}"
+  defp order_sql("amount_asc"), do: "abs(t.amount), #{@newest_first}"
+  defp order_sql("name_asc"), do: "lower(t.name), #{@newest_first}"
+  defp order_sql("name_desc"), do: "lower(t.name) desc, #{@newest_first}"
 
   @doc """
   The number of matches, and income and expenses among them. The amounts leave
@@ -103,8 +102,8 @@ defmodule Sure.Transactions do
       Repo.rows!(
         """
         select count(*) as count,
-               coalesce(-sum(e.amount) filter (where e.amount < 0 and #{counted_in_totals()}), 0) as income,
-               coalesce(sum(e.amount) filter (where e.amount > 0 and #{counted_in_totals()}), 0) as expenses
+               coalesce(-sum(t.amount) filter (where t.amount < 0 and #{counted_in_totals()}), 0) as income,
+               coalesce(sum(t.amount) filter (where t.amount > 0 and #{counted_in_totals()}), 0) as expenses
         #{@matching_transactions}
         """,
         sql_params(filters) ++ [Sure.Today.date()]
@@ -115,9 +114,9 @@ defmodule Sure.Transactions do
 
   defp counted_in_totals do
     """
-    not e.excluded
+    not t.excluded
     and t.kind not in ('funds_movement', 'cc_payment', 'investment_contribution')
-    and (e.date <= $7 or $6::date is not null or $5::date > $7)
+    and (t.date <= $7 or $6::date is not null or $5::date > $7)
     and #{Sure.Accounts.not_retirement_or_health_account_sql()}
     """
   end

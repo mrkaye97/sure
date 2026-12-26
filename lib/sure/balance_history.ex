@@ -20,9 +20,7 @@ defmodule Sure.BalanceHistory do
              )), 0) as value
       from generate_series($2::date::timestamp, $1::date::timestamp, make_interval(days => -$3::int)) as day
       left join accounts a
-        on a.status in ('draft', 'active', 'disabled')
-       and not a.exclude_from_reports
-       and (a.status <> 'disabled' or day < coalesce(a.disabled_at, a.updated_at)::date)
+        on a.status = 'active' or day < coalesce(a.disabled_at, a.updated_at)::date
       group by day
       order by day
       """,

@@ -1,13 +1,16 @@
 defmodule Sure.AccountHistory do
   @moduledoc """
-  An account's holdings and balances on every day, calculated from its entries and
-  prices. `accounts.history_valid_until` is the last day that is up to date. It's
-  null when nothing has been calculated yet.
+  An account's holdings and balances on every day, calculated from its
+  transactions, trades, valuations and prices. `accounts.history_valid_until` is
+  the last day that is up to date. It's null when nothing has been calculated yet.
   """
 
   alias Sure.{BalanceCalculation, HoldingCalculation, Repo}
 
-  @doc "Call this in the same database transaction as any change to an entry or bank holding."
+  @doc """
+  Call this in the same database transaction as any change to a transaction, trade,
+  valuation or bank holding.
+  """
   def changed_on(account_id, date) do
     Repo.query!(
       """
@@ -274,8 +277,8 @@ defmodule Sure.AccountHistory do
       update accounts a
       set balance = $2, cash_balance = $3, updated_at = now()
       where a.id = $1::text::uuid
-        and a.status in ('draft', 'active')
-        and a.plaid_account_id is null
+        and a.status = 'active'
+        and a.plaid_id is null
         and (a.balance, a.cash_balance) is distinct from ($2, $3)
       """,
       [account_id, last_balance.balance, last_balance.cash]
@@ -286,25 +289,31 @@ defmodule Sure.AccountHistory do
     [account] =
       Repo.rows!(
         """
+        with entries as (
+          select date, pending, null::valuation_kind as valuation_kind
+          from transactions where account_id::text = $1
+          union all
+          select date, false, null from trades where account_id::text = $1
+          union all
+          select date, false, kind from valuations where account_id::text = $1
+        )
         select a.id::text, a.balance, a.classification,
-               a.plaid_account_id is not null as linked,
+               a.plaid_id is not null as linked,
                coalesce(min(e.date), $2) as first_entry_date,
-               max(e.date) filter (where e.date <= $2 and not #{pending_sql()}) as last_entry_date,
+               max(e.date) filter (where e.date <= $2 and not e.pending) as last_entry_date,
                least(
                  coalesce(
-                   min(e.date) filter (where v.kind = 'opening_anchor'),
+                   min(e.date) filter (where e.valuation_kind = 'opening_anchor'),
                    least(
-                     min(e.date) filter (where v.id is not null),
-                     min(e.date) filter (where v.id is null) - 1
+                     min(e.date) filter (where e.valuation_kind is not null),
+                     min(e.date) filter (where e.valuation_kind is null) - 1
                    )
                  ),
-                 min(e.date) filter (where not #{pending_sql()}),
+                 min(e.date) filter (where not e.pending),
                  $2
                ) as first_balance_date
         from accounts a
-        left join entries e on e.account_id = a.id
-        left join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-        left join valuations v on v.id = e.entryable_id and e.entryable_type = 'Valuation'
+        left join entries e on true
         where a.id::text = $1
         group by a.id
         """,
@@ -317,12 +326,10 @@ defmodule Sure.AccountHistory do
   defp load_trades(account_id) do
     Repo.rows!(
       """
-      select tr.security_id::text, e.date, tr.qty as quantity, tr.price, tr.fee,
-             tr.investment_activity_label as label
-      from entries e
-      join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
-      where e.account_id = $1::text::uuid
-      order by e.date, e.created_at, tr.qty < 0, e.id
+      select security_id::text, date, qty as quantity, price, investment_activity_label as label
+      from trades
+      where account_id = $1::text::uuid
+      order by date, created_at, qty < 0, id
       """,
       [account_id]
     )
@@ -345,10 +352,8 @@ defmodule Sure.AccountHistory do
   defp load_market_prices(account_id, history_start, first_date) do
     """
     with held as (
-      select tr.security_id
-      from entries e
-      join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
-      where e.account_id = $1::text::uuid
+      select security_id from trades
+      where account_id = $1::text::uuid
       union
       select security_id from holdings
       where account_id = $1::text::uuid and reported_by_bank
@@ -385,21 +390,24 @@ defmodule Sure.AccountHistory do
   # other way around.
   defp load_cash_changes(account, first_date, today) do
     """
-    select e.date,
-           sum(e.amount) * case when $3::text = 'asset' then -1 else 1 end as change
-    from entries e
-    left join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-    where e.account_id = $1::text::uuid
-      and e.entryable_type in ('Transaction', 'Trade')
-      and e.date between $4 and $2
-      and not #{pending_sql()}
-      and (not exists (select 1 from entries part where part.parent_entry_id = e.id)
-           or #{spread_over_dates_sql("e")})
-      and not exists (
-        select 1 from entries parent
-        where parent.id = e.parent_entry_id and #{spread_over_dates_sql("parent")}
-      )
-    group by e.date
+    with moved as (
+      select t.date, t.amount
+      from transactions t
+      where t.account_id = $1::text::uuid
+        and not t.pending
+        and (not exists (select 1 from transactions part where part.split_from_id = t.id)
+             or #{spread_over_dates_sql("t")})
+        and not exists (
+          select 1 from transactions original
+          where original.id = t.split_from_id and #{spread_over_dates_sql("original")}
+        )
+      union all
+      select date, amount from trades where account_id = $1::text::uuid
+    )
+    select date, sum(amount) * case when $3::text = 'asset' then -1 else 1 end as change
+    from moved
+    where date between $4 and $2
+    group by date
     """
     |> Repo.rows!([account.id, today, account.classification, first_date])
     |> Map.new(&{&1.date, &1.change})
@@ -408,18 +416,15 @@ defmodule Sure.AccountHistory do
   defp load_valuations(account_id, today) do
     Repo.rows!(
       """
-      select e.date, e.amount as balance, v.kind
-      from entries e
-      join valuations v on v.id = e.entryable_id and e.entryable_type = 'Valuation'
-      where e.account_id = $1::text::uuid and e.date <= $2
+      select date, balance, kind
+      from valuations
+      where account_id = $1::text::uuid and date <= $2
       """,
       [account_id, today]
     )
   end
 
-  defp pending_sql, do: "coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true'"
-
-  defp spread_over_dates_sql(entry) do
-    "exists (select 1 from entries part where part.parent_entry_id = #{entry}.id and part.date <> #{entry}.date)"
+  defp spread_over_dates_sql(transaction) do
+    "exists (select 1 from transactions part where part.split_from_id = #{transaction}.id and part.date <> #{transaction}.date)"
   end
 end

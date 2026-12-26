@@ -131,7 +131,6 @@ defmodule SureWeb.RulesLive do
       id: nil,
       name: name,
       position: length(socket.assigns.rules) + 1,
-      effective_date: nil,
       groups: [[%{@new_condition | value: name}]],
       actions: actions
     }

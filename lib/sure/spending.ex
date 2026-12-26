@@ -7,17 +7,15 @@ defmodule Sure.Spending do
   # Leaves out money moved between accounts, one-time transactions, investment
   # contributions and retirement or health accounts.
   @pending_and_reportable_transactions """
-  select e.id as entry_id, t.id as transaction_id, t.category_id, e.date, e.amount,
+  select t.id as transaction_id, t.category_id, t.date, t.amount,
          coalesce(c.parent_id, c.id) as top_level_category_id, c.name as category_name,
-         coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending
-  from entries e
-  join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-  join accounts a on a.id = e.account_id
+         t.pending
+  from transactions t
+  join accounts a on a.id = t.account_id
   left join categories c on c.id = t.category_id
-  where e.date between $1 and $2
-    and not e.excluded
-    and a.status in ('draft', 'active')
-    and not a.exclude_from_reports
+  where t.date between $1 and $2
+    and not t.excluded
+    and a.status = 'active'
     and t.kind not in ('funds_movement', 'cc_payment', 'one_time', 'investment_contribution')
     and coalesce(t.investment_activity_label not in ('Transfer', 'Sweep In', 'Sweep Out', 'Exchange'), true)
     and #{Sure.Accounts.not_retirement_or_health_account_sql()}
@@ -93,22 +91,13 @@ defmodule Sure.Spending do
     Repo.rows!(
       """
       with reportable_transactions as (#{@reportable_transactions})
-      select e.id::text, e.date, e.name, e.amount, a.name as account_name, r.category_id::text
+      select t.id::text, t.date, t.name, t.amount, a.name as account_name, r.category_id::text
       from reportable_transactions r
-      join entries e on e.id = r.entry_id
       join transactions t on t.id = r.transaction_id
-      join accounts a on a.id = e.account_id
+      join accounts a on a.id = t.account_id
       where r.category_id is null
-         or (not coalesce(t.locked_attributes, '{}') ? 'category_id'
-             and exists (
-               select 1 from data_enrichments de
-               where de.enrichable_type = 'Transaction'
-                 and de.enrichable_id = t.id
-                 and de.attribute_name = 'category_id'
-                 and de.source = 'bayes'
-                 and de.value = to_jsonb(t.category_id::text)
-             ))
-      order by e.date desc, e.created_at desc, e.id desc
+         or (t.category_set_by = 'bayes' and 'category_id' <> all(t.edited_fields))
+      order by t.date desc, t.created_at desc, t.id desc
       """,
       [from, to]
     )

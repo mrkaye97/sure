@@ -13,7 +13,7 @@ defmodule SureWeb.TransactionPanel do
     socket = assign(socket, assigns)
     showing_id = socket.assigns[:transaction] && socket.assigns.transaction.id
 
-    if showing_id == socket.assigns.entry_id do
+    if showing_id == socket.assigns.transaction_id do
       {:ok, socket}
     else
       {:ok, load(socket)}
@@ -21,11 +21,11 @@ defmodule SureWeb.TransactionPanel do
   end
 
   defp load(socket) do
-    transaction = TransactionEditing.get(socket.assigns.entry_id)
+    transaction = TransactionEditing.get(socket.assigns.transaction_id)
 
     assign(socket,
       transaction: transaction,
-      other_side: Transfers.other_side(transaction.transaction_id),
+      other_side: Transfers.other_side(transaction.id),
       possible_other_sides: Transfers.possible_other_sides(transaction.id),
       parts: Splits.list_parts(transaction.id),
       new_parts: nil,
@@ -314,7 +314,7 @@ defmodule SureWeb.TransactionPanel do
         <button
           type="button"
           phx-click="show"
-          phx-value-id={@other_side.entry_id}
+          phx-value-id={@other_side.transaction_id}
           phx-target={@myself}
           class="cursor-pointer text-left hover:underline"
         >{@other_side.account_name} · {short_date(@other_side.date)} · {@other_side.name}</button>
@@ -348,7 +348,7 @@ defmodule SureWeb.TransactionPanel do
             <button
               type="button"
               phx-click="link_transfer"
-              phx-value-id={other.entry_id}
+              phx-value-id={other.transaction_id}
               phx-target={@myself}
               class="button-link ml-auto shrink-0"
             >Link</button>
@@ -356,11 +356,11 @@ defmodule SureWeb.TransactionPanel do
         </ul>
       </.section>
 
-      <.section :if={@transaction.parent_entry_id} title="Split" class="mt-5">
+      <.section :if={@transaction.split_from_id} title="Split" class="mt-5">
         <button
           type="button"
           phx-click="show"
-          phx-value-id={@transaction.parent_entry_id}
+          phx-value-id={@transaction.split_from_id}
           phx-target={@myself}
           class="button-link"
         >Part of a split transaction. Show the original.</button>

@@ -8,8 +8,7 @@ defmodule Sure.Banks do
     select pi.id::text, pi.name, pi.status, pi.updated_at,
            coalesce(array_agg(a.name order by a.name) filter (where a.id is not null), '{}') as accounts
     from plaid_items pi
-    left join plaid_accounts pa on pa.plaid_item_id = pi.id
-    left join accounts a on a.plaid_account_id = pa.id
+    left join accounts a on a.plaid_item_id = pi.id
     group by pi.id
     order by pi.name
     """)

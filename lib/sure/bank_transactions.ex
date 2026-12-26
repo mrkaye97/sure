@@ -14,10 +14,7 @@ defmodule Sure.BankTransactions do
   def store(_account, %{changed: [], removed: []}), do: :ok
 
   def store(account, %{changed: changed, removed: removed}) do
-    categories =
-      if account.uses_bank_categories,
-        do: Repo.rows!("select id::text, name from categories order by name"),
-        else: []
+    categories = Repo.rows!("select id::text, name from categories order by name")
 
     for transaction <- changed do
       store_one(account, %{
@@ -32,8 +29,7 @@ defmodule Sure.BankTransactions do
             transaction["personal_finance_category"]["detailed"],
             categories
           ),
-        merchant_id: merchant_id(transaction),
-        details: details(transaction),
+        merchant_name: present(transaction["merchant_name"]),
         label: nil
       })
     end
@@ -57,10 +53,7 @@ defmodule Sure.BankTransactions do
           else: update(account, existing, incoming)
 
       {:pending, existing} ->
-        claimed_ids = existing.extra["auto_claimed_pending_ids"] || []
-        claimed_ids = Enum.uniq(claimed_ids ++ [existing.external_id])
-        extra = Map.put(existing.extra, "auto_claimed_pending_ids", claimed_ids)
-        update(account, %{existing | extra: extra}, incoming)
+        update(account, %{existing | replaced_pending: true}, incoming)
 
       nil ->
         insert(account, incoming)
@@ -97,13 +90,13 @@ defmodule Sure.BankTransactions do
   def decimal(number) when is_integer(number), do: Decimal.new(number)
 
   defp find_existing(account_id, incoming) do
-    first("e.external_id = $2", account_id, [incoming.external_id])
+    first("t.external_id = $2", account_id, [incoming.external_id])
     |> tagged(:same_id) ||
       first(
         """
-        e.external_id is null and e.amount = $2 and e.created_at < e.date
-        and e.date between $3::date - #{@days_around_scheduled} and $3::date + #{@days_around_scheduled}
-        order by abs(e.date - $3::date), e.created_at
+        t.external_id is null and t.amount = $2 and t.created_at < t.date
+        and t.date between $3::date - #{@days_around_scheduled} and $3::date + #{@days_around_scheduled}
+        order by abs(t.date - $3::date), t.created_at
         """,
         account_id,
         [incoming.amount, incoming.date]
@@ -111,9 +104,9 @@ defmodule Sure.BankTransactions do
       |> tagged(:entered_by_hand) ||
       first(
         """
-        e.external_id is null and e.parent_entry_id is null
-        and e.amount = $2 and e.date = $3
-        order by e.created_at
+        t.external_id is null and t.split_from_id is null
+        and t.amount = $2 and t.date = $3
+        order by t.created_at
         """,
         account_id,
         [incoming.amount, incoming.date]
@@ -130,14 +123,14 @@ defmodule Sure.BankTransactions do
   defp find_pending(account_id, incoming) do
     named =
       incoming.pending_id &&
-        first("e.external_id = $2", account_id, [incoming.pending_id])
+        first("t.external_id = $2", account_id, [incoming.pending_id])
 
     named ||
       case matching(
              """
-             e.external_id is not null and not e.excluded and e.amount = $2
-             and e.date between $3::date - #{@days_until_posted} and $3::date
-             and coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true'
+             t.external_id is not null and not t.excluded and t.amount = $2
+             and t.date between $3::date - #{@days_until_posted} and $3::date
+             and t.pending
              limit 2
              """,
              account_id,
@@ -154,23 +147,26 @@ defmodule Sure.BankTransactions do
   defp matching(condition, account_id, params) do
     Repo.rows!(
       """
-      select e.id::text as entry_id, t.id::text as transaction_id, e.external_id, e.date, t.extra,
-             e.excluded, e.user_modified, e.import_locked
-      from entries e
-      join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-      where e.account_id = $1::text::uuid and #{condition}
+      select t.id::text, t.external_id, t.date, t.replaced_pending,
+             t.excluded, t.edited_fields, t.import_id is not null as imported
+      from transactions t
+      where t.account_id = $1::text::uuid and #{condition}
       """,
       [account_id | params]
     )
   end
 
   defp protected?(existing),
-    do: existing.excluded or existing.user_modified or existing.import_locked
+    do: existing.excluded or existing.edited_fields != [] or existing.imported
 
   # Whether a transaction has posted is the bank's fact, so it changes even when a
   # person edited the transaction.
-  defp refresh_protected(account, %{excluded: false, import_locked: false} = existing, incoming) do
-    set_extra(existing, extra(existing, incoming))
+  defp refresh_protected(account, %{excluded: false, imported: false} = existing, incoming) do
+    Repo.query!(
+      "update transactions set pending = $2, updated_at = now() where id = $1::text::uuid and pending <> $2",
+      [existing.id, incoming.pending]
+    )
+
     AccountHistory.changed_on(account.id, existing.date)
   end
 
@@ -178,84 +174,74 @@ defmodule Sure.BankTransactions do
 
   defp set_external_id(existing, external_id) do
     Repo.query!(
-      "update entries set external_id = $2, updated_at = now() where id = $1::text::uuid",
-      [existing.entry_id, external_id]
+      "update transactions set external_id = $2, updated_at = now() where id = $1::text::uuid",
+      [existing.id, external_id]
     )
   end
 
   defp insert(account, incoming) do
-    [%{transaction_id: transaction_id}] =
+    [%{id: id}] =
       Repo.rows!(
         """
-        with new_transaction as (
-          insert into transactions (extra, created_at, updated_at) values ($1, now(), now())
-          returning id
+        insert into transactions (
+          account_id, external_id, name, date, amount, pending, created_at, updated_at
         )
-        insert into entries (
-          account_id, entryable_type, entryable_id, external_id, name, date, amount,
-          created_at, updated_at
-        )
-        select $2::text::uuid, 'Transaction', id, $3, $4, $5, $6, now(), now()
-        from new_transaction
-        returning entryable_id::text as transaction_id
+        values ($1::text::uuid, $2, $3, $4, $5, $6, now(), now())
+        returning id::text
         """,
         [
-          extra(%{extra: %{}}, incoming),
           account.id,
           incoming.external_id,
           incoming.name,
           incoming.date,
-          incoming.amount
+          incoming.amount,
+          incoming.pending
         ]
       )
 
     AccountHistory.changed_on(account.id, incoming.date)
-    set_details(account, transaction_id, incoming)
+    set_details(account, id, incoming)
   end
 
   # A posted transaction keeps the date of its pending version.
   defp update(account, existing, incoming) do
-    set_extra(existing, extra(existing, incoming))
-
     Repo.query!(
       """
-      update entries
+      update transactions
       set external_id = $2,
-          date = case when $5 or coalesce(locked_attributes, '{}') ? 'date' then date else $3 end,
-          amount = case when coalesce(locked_attributes, '{}') ? 'amount' then amount else $4 end,
+          date = case when $6 or 'date' = any(edited_fields) then date else $3 end,
+          amount = case when 'amount' = any(edited_fields) then amount else $4 end,
+          pending = $5,
+          replaced_pending = $6,
+          rules_checked_at = null,
           updated_at = now()
       where id = $1::text::uuid
       """,
       [
-        existing.entry_id,
+        existing.id,
         incoming.external_id,
         incoming.date,
         incoming.amount,
-        Map.has_key?(existing.extra, "auto_claimed_pending_ids")
+        incoming.pending,
+        existing.replaced_pending
       ]
     )
 
-    Repo.query!("update transactions set rules_checked_at = null where id = $1::text::uuid", [
-      existing.transaction_id
-    ])
-
     AccountHistory.changed_on(account.id, Enum.min([existing.date, incoming.date], Date))
 
-    AutomaticFieldChanges.set_field("entries", "name", "text", "plaid", [
-      {existing.transaction_id, incoming.name}
+    AutomaticFieldChanges.set_field("name", "text", "plaid", [
+      {existing.id, incoming.name}
     ])
 
-    set_details(account, existing.transaction_id, incoming)
+    set_details(account, existing.id, incoming)
   end
 
   defp set_details(account, transaction_id, incoming) do
-    for {field, value} when value != nil <- [
-          {"category_id", incoming.category_id},
-          {"merchant_id", incoming.merchant_id}
+    for {field, sql_type, value} when value != nil <- [
+          {"category_id", "uuid", incoming.category_id},
+          {"merchant_name", "text", incoming.merchant_name}
         ] do
-      AutomaticFieldChanges.set_field("transactions", field, "uuid", "plaid", [
-        {transaction_id, value}
-      ])
+      AutomaticFieldChanges.set_field(field, sql_type, "plaid", [{transaction_id, value}])
     end
 
     set_label_and_kind(transaction_id, incoming.label, kind(account, incoming.label))
@@ -291,30 +277,20 @@ defmodule Sure.BankTransactions do
     )
   end
 
-  defp extra(existing, %{details: nil}), do: existing.extra
-  defp extra(existing, incoming), do: Map.put(existing.extra, "plaid", incoming.details)
-
-  defp set_extra(existing, extra) do
-    Repo.query!(
-      "update transactions set extra = $2, updated_at = now() where id = $1::text::uuid and extra <> $2",
-      [existing.transaction_id, extra]
-    )
-  end
-
   defp delete_removed(_account_id, []), do: :ok
 
   defp delete_removed(account_id, external_ids) do
-    entries =
+    removed =
       Repo.rows!(
         """
-        select id::text, date from entries
+        select id::text, date from transactions
         where account_id = $1::text::uuid and external_id = any($2::text[])
         """,
         [account_id, external_ids]
       )
 
-    TransactionEditing.delete_with_transactions(Enum.map(entries, & &1.id))
-    Enum.each(entries, &AccountHistory.changed_on(account_id, &1.date))
+    TransactionEditing.delete_with_split_parts(Enum.map(removed, & &1.id))
+    Enum.each(removed, &AccountHistory.changed_on(account_id, &1.date))
   end
 
   defp name(transaction) do
@@ -327,68 +303,6 @@ defmodule Sure.BankTransactions do
     end
   end
 
-  defp details(transaction) do
-    without_empty_values(%{
-      "pending" => transaction["pending"],
-      "pending_transaction_id" => transaction["pending_transaction_id"],
-      "original_description" => transaction["original_description"],
-      "payment_channel" => transaction["payment_channel"],
-      "transaction_code" => transaction["transaction_code"],
-      "payment_meta" => transaction["payment_meta"],
-      "counterparties" => transaction["counterparties"]
-    }) || %{}
-  end
-
-  defp without_empty_values(map) when is_map(map) do
-    kept =
-      map
-      |> Enum.map(fn {key, value} -> {key, without_empty_values(value)} end)
-      |> Enum.reject(fn {_key, value} -> value == nil end)
-
-    if kept != [], do: Map.new(kept)
-  end
-
-  defp without_empty_values([]), do: nil
-  defp without_empty_values(list) when is_list(list), do: Enum.map(list, &without_empty_values/1)
-  defp without_empty_values(text) when is_binary(text), do: present(text)
-  defp without_empty_values(value), do: value
-
   defp present(nil), do: nil
   defp present(text), do: if(String.trim(text) != "", do: text)
-
-  defp merchant_id(%{"merchant_entity_id" => plaid_id, "merchant_name" => name} = transaction)
-       when plaid_id not in [nil, ""] and name not in [nil, ""] do
-    existing =
-      Repo.rows!(
-        """
-        select id::text from merchants
-        where plaid_id = $1 or name = $2
-        order by plaid_id = $1 desc nulls last
-        limit 1
-        """,
-        [plaid_id, name]
-      )
-
-    case existing do
-      [%{id: id}] ->
-        id
-
-      [] ->
-        [%{id: id}] =
-          Repo.rows!(
-            """
-            insert into merchants (
-              plaid_id, name, website_url, logo_url, created_at, updated_at
-            )
-            values ($1, $2, $3, $4, now(), now())
-            returning id::text
-            """,
-            [plaid_id, name, transaction["website"], transaction["logo_url"]]
-          )
-
-        id
-    end
-  end
-
-  defp merchant_id(_transaction), do: nil
 end

@@ -167,7 +167,7 @@ defmodule SureWeb.TransactionsLive do
         :if={@editing_id}
         module={TransactionPanel}
         id="transaction-panel"
-        entry_id={@editing_id}
+        transaction_id={@editing_id}
         categories={@categories}
       />
     </Layouts.app>

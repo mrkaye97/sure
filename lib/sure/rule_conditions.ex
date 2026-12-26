@@ -4,7 +4,7 @@ defmodule Sure.RuleConditions do
   transaction matches when every group has at least one condition that's true.
   """
 
-  @text_fields %{"transaction_name" => "e.name", "transaction_notes" => "e.notes"}
+  @text_fields %{"transaction_name" => "t.name", "transaction_notes" => "t.notes"}
   @text_operators ~w(like not_like starts_with ends_with = != matches_regex is_null is_not_null)
   @number_operators ~w(= != > >= < <=)
 
@@ -59,19 +59,19 @@ defmodule Sure.RuleConditions do
 
   defp condition_sql(%{type: "transaction_amount", operator: operator}, parameter)
        when operator in @number_operators do
-    "abs(e.amount) #{operator} #{parameter}::numeric"
+    "abs(t.amount) #{operator} #{parameter}::numeric"
   end
 
   defp condition_sql(%{type: "transaction_type"}, parameter) do
     """
     case when t.kind in ('funds_movement', 'cc_payment', 'investment_contribution') then 'transfer'
-         when e.amount < 0 then 'income'
+         when t.amount < 0 then 'income'
          else 'expense' end = #{parameter}::text
     """
   end
 
   defp condition_sql(%{type: "transaction_account", operator: operator}, parameter)
        when operator in ["=", "!="] do
-    "e.account_id::text #{operator} #{parameter}::text"
+    "t.account_id::text #{operator} #{parameter}::text"
   end
 end

@@ -8,13 +8,12 @@ defmodule Sure.Transfers do
   @doc "The other side of the transfer this transaction belongs to, or nil."
   def other_side(transaction_id) do
     """
-    select tr.id::text as transfer_id, e.id::text as entry_id, e.name, e.date, a.name as account_name
+    select tr.id::text as transfer_id, t.id::text as transaction_id, t.name, t.date, a.name as account_name
     from transfers tr
-    join entries e
-      on e.entryable_type = 'Transaction'
-     and e.entryable_id = case when tr.inflow_transaction_id::text = $1
+    join transactions t
+      on t.id = case when tr.inflow_transaction_id::text = $1
                                then tr.outflow_transaction_id else tr.inflow_transaction_id end
-    join accounts a on a.id = e.account_id
+    join accounts a on a.id = t.account_id
     where $1 in (tr.inflow_transaction_id::text, tr.outflow_transaction_id::text)
     """
     |> Repo.rows!([transaction_id])
@@ -22,29 +21,28 @@ defmodule Sure.Transfers do
   end
 
   @doc "Transactions of the opposite amount in other accounts, closest date first."
-  def possible_other_sides(entry_id) do
+  def possible_other_sides(transaction_id) do
     Repo.rows!(
       """
-      select other.id::text as entry_id, other.name, other.date, a.name as account_name
-      from entries e
-      join entries other
-        on other.entryable_type = 'Transaction'
-       and other.amount = -e.amount
-       and other.account_id <> e.account_id
-       and other.date between e.date - $2::int and e.date + $2::int
+      select other.id::text as transaction_id, other.name, other.date, a.name as account_name
+      from transactions t
+      join transactions other
+        on other.amount = -t.amount
+       and other.account_id <> t.account_id
+       and other.date between t.date - $2::int and t.date + $2::int
        and not other.excluded
-      join accounts a on a.id = other.account_id and a.status in ('draft', 'active')
-      where e.id::text = $1
-        and e.amount <> 0
-        and not e.excluded
+      join accounts a on a.id = other.account_id and a.status = 'active'
+      where t.id::text = $1
+        and t.amount <> 0
+        and not t.excluded
         and not exists (
           select 1 from transfers tr
-          where tr.inflow_transaction_id in (e.entryable_id, other.entryable_id)
-             or tr.outflow_transaction_id in (e.entryable_id, other.entryable_id)
+          where tr.inflow_transaction_id in (t.id, other.id)
+             or tr.outflow_transaction_id in (t.id, other.id)
         )
-      order by abs(other.date - e.date), other.id
+      order by abs(other.date - t.date), other.id
       """,
-      [entry_id, @days_between_sides]
+      [transaction_id, @days_between_sides]
     )
   end
 
@@ -57,29 +55,27 @@ defmodule Sure.Transfers do
     Repo.transact(fn ->
       """
       select outflow.id::text as outflow_id, inflow.id::text as inflow_id
-      from entries inflow
-      join entries outflow
-        on outflow.entryable_type = 'Transaction'
-       and outflow.amount = -inflow.amount
+      from transactions inflow
+      join transactions outflow
+        on outflow.amount = -inflow.amount
        and outflow.account_id <> inflow.account_id
        and outflow.date between inflow.date - $1::int and inflow.date + $1::int
        and not outflow.excluded
-      join accounts to_account on to_account.id = inflow.account_id and to_account.status in ('draft', 'active')
-      join accounts from_account on from_account.id = outflow.account_id and from_account.status in ('draft', 'active')
-      where inflow.entryable_type = 'Transaction'
-        and inflow.amount < 0
+      join accounts to_account on to_account.id = inflow.account_id and to_account.status = 'active'
+      join accounts from_account on from_account.id = outflow.account_id and from_account.status = 'active'
+      where inflow.amount < 0
         and not inflow.excluded
         and from_account.type <> 'CreditCard'
-        and not exists (select 1 from entries part where part.parent_entry_id in (inflow.id, outflow.id))
+        and not exists (select 1 from transactions part where part.split_from_id in (inflow.id, outflow.id))
         and not exists (
           select 1 from transfers tr
-          where tr.inflow_transaction_id in (inflow.entryable_id, outflow.entryable_id)
-             or tr.outflow_transaction_id in (inflow.entryable_id, outflow.entryable_id)
+          where tr.inflow_transaction_id in (inflow.id, outflow.id)
+             or tr.outflow_transaction_id in (inflow.id, outflow.id)
         )
         and not exists (
           select 1 from rejected_transfers rejected
-          where rejected.inflow_transaction_id = inflow.entryable_id
-            and rejected.outflow_transaction_id = outflow.entryable_id
+          where rejected.inflow_transaction_id = inflow.id
+            and rejected.outflow_transaction_id = outflow.id
         )
       order by abs(outflow.date - inflow.date), inflow.date, inflow.id, outflow.id
       """
@@ -97,12 +93,15 @@ defmodule Sure.Transfers do
     end)
   end
 
-  def link(entry_id, other_entry_id) do
+  def link(transaction_id, other_transaction_id) do
     Repo.transact(fn ->
-      TransactionEditing.lock_transactions([entry_id, other_entry_id])
+      TransactionEditing.lock_transactions([transaction_id, other_transaction_id])
 
-      if Enum.any?(possible_other_sides(entry_id), &(&1.entry_id == other_entry_id)) do
-        insert(entry_id, other_entry_id)
+      if Enum.any?(
+           possible_other_sides(transaction_id),
+           &(&1.transaction_id == other_transaction_id)
+         ) do
+        insert(transaction_id, other_transaction_id)
         {:ok, nil}
       else
         {:error, "These two transactions can't be linked anymore."}
@@ -125,7 +124,7 @@ defmodule Sure.Transfers do
           on conflict do nothing
         )
         update transactions t
-        set kind = 'standard', locked_attributes = coalesce(t.locked_attributes, '{}') - 'kind', updated_at = now()
+        set kind = 'standard', edited_fields = array_remove(t.edited_fields, 'kind'), updated_at = now()
         from removed
         where t.id in (removed.inflow_transaction_id, removed.outflow_transaction_id)
         """,
@@ -136,19 +135,19 @@ defmodule Sure.Transfers do
     end)
   end
 
-  defp insert(entry_id, other_entry_id) do
+  defp insert(transaction_id, other_transaction_id) do
     Repo.query!(
       """
       with sides as (
-        select outflow.entryable_id as outflow_id, inflow.entryable_id as inflow_id,
+        select outflow.id as outflow_id, inflow.id as inflow_id,
                case
                  when to_account.type = 'CreditCard' then 'cc_payment'::transaction_kind
                  when to_account.type = 'Investment' and from_account.type <> 'Investment'
                    then 'investment_contribution'
                  else 'funds_movement'
                end as outflow_kind
-        from entries outflow
-        join entries inflow on inflow.id = any($1::text[]::uuid[]) and inflow.amount < 0
+        from transactions outflow
+        join transactions inflow on inflow.id = any($1::text[]::uuid[]) and inflow.amount < 0
         join accounts from_account on from_account.id = outflow.account_id
         join accounts to_account on to_account.id = inflow.account_id
         where outflow.id = any($1::text[]::uuid[]) and outflow.amount > 0
@@ -168,7 +167,7 @@ defmodule Sure.Transfers do
       from sides
       where t.id in (sides.inflow_id, sides.outflow_id)
       """,
-      [[entry_id, other_entry_id]]
+      [[transaction_id, other_transaction_id]]
     )
   end
 end

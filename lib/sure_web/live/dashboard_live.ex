@@ -56,15 +56,15 @@ defmodule SureWeb.DashboardLive do
   def handle_event("confirm_categories", %{"category_ids" => category_ids} = params, socket) do
     confirmed =
       case params do
-        %{"entry_id" => entry_id} -> Map.take(category_ids, [entry_id])
+        %{"transaction_id" => transaction_id} -> Map.take(category_ids, [transaction_id])
         _ -> category_ids
       end
 
     confirmed
-    |> Enum.reject(fn {_entry_id, category_id} -> category_id == "" end)
+    |> Enum.reject(fn {_transaction_id, category_id} -> category_id == "" end)
     |> Enum.group_by(&elem(&1, 1), &elem(&1, 0))
-    |> Enum.each(fn {category_id, entry_ids} ->
-      TransactionEditing.set_category(entry_ids, category_id)
+    |> Enum.each(fn {category_id, transaction_ids} ->
+      TransactionEditing.set_category(transaction_ids, category_id)
     end)
 
     {:noreply, socket |> assign(chosen_category_ids: category_ids) |> load()}
@@ -386,7 +386,7 @@ defmodule SureWeb.DashboardLive do
 
   attr :transactions, :list, required: true, doc: "the ones on screen"
   attr :all, :list, required: true
-  attr :chosen_category_ids, :map, required: true, doc: "by entry id, not saved yet"
+  attr :chosen_category_ids, :map, required: true, doc: "by transaction id, not saved yet"
   attr :categories, :list, required: true
   attr :categories_by_id, :map, required: true
 
@@ -435,7 +435,7 @@ defmodule SureWeb.DashboardLive do
                   selected={row.chosen_category_id}
                 />
                 <button
-                  name="entry_id"
+                  name="transaction_id"
                   value={row.id}
                   disabled={row.chosen_category_id == ""}
                   aria-label={"Confirm #{row.name}"}

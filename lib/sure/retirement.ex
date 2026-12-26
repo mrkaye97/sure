@@ -46,7 +46,7 @@ defmodule Sure.Retirement do
              ) as chosen
       from accounts a
       where a.type in ('Depository', 'Investment')
-        and a.status in ('draft', 'active') and not a.exclude_from_reports
+        and a.status = 'active'
       order by lower(a.name)
       """,
       [plan_id]

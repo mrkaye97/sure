@@ -109,7 +109,7 @@ defmodule Sure.BankInvestments do
           converted = convert(transaction, securities),
           do: converted
 
-    saved = saved_entries(account.id)
+    saved = saved_transactions_and_trades(account.id)
     saved_by_id = Map.new(saved, &{&1.external_id, &1})
     sent_ids = MapSet.new(incoming, & &1.external_id)
 
@@ -126,7 +126,7 @@ defmodule Sure.BankInvestments do
 
       case {saved_by_id[transaction.external_id], same} do
         {nil, %{}} ->
-          set_external_id(same.entry_id, transaction.external_id)
+          set_external_id(same, transaction.external_id)
           store_transaction(account, transaction, same)
           Map.put(no_longer_sent, identity(transaction), List.delete(candidates, same))
 
@@ -142,24 +142,32 @@ defmodule Sure.BankInvestments do
      transaction.amount |> Decimal.abs() |> Decimal.round(2) |> Decimal.to_string()}
   end
 
-  defp saved_entries(account_id) do
-    Repo.rows!(
-      """
-      select e.id::text as entry_id, e.entryable_id::text, e.entryable_type as type, e.external_id,
-             e.date, e.name, e.amount, e.user_modified, tr.security_id::text, tr.qty as quantity,
-             tr.price,
-             coalesce(e.locked_attributes, '{}') ? 'name' or exists (
-               select 1 from data_enrichments de
-               where de.enrichable_type = 'Entry' and de.enrichable_id = e.id
-                 and de.attribute_name = 'name' and de.source = 'rule'
-             ) as renamed
-      from entries e
-      left join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
-      where e.account_id = $1::text::uuid and e.external_id is not null
-      order by e.created_at
-      """,
-      [account_id]
-    )
+  defp saved_transactions_and_trades(account_id) do
+    transactions =
+      Repo.rows!(
+        """
+        select id::text, 'Transaction' as type, external_id, date, name, amount,
+               'name' = any(edited_fields) or name_set_by is not distinct from 'rule' as renamed
+        from transactions
+        where account_id = $1::text::uuid and external_id is not null
+        order by created_at
+        """,
+        [account_id]
+      )
+
+    trades =
+      Repo.rows!(
+        """
+        select id::text, 'Trade' as type, external_id, date, name, amount, false as renamed,
+               security_id::text, qty as quantity, price
+        from trades
+        where account_id = $1::text::uuid and external_id is not null
+        order by created_at
+        """,
+        [account_id]
+      )
+
+    transactions ++ trades
   end
 
   defp convert(%{"type" => type} = transaction, _securities) when type in @cash_types do
@@ -178,7 +186,7 @@ defmodule Sure.BankInvestments do
     quantity = signed_quantity(transaction)
 
     if security_id && quantity do
-      price = price(transaction)
+      price = transaction |> price() |> Decimal.round(10)
 
       %{
         type: "Trade",
@@ -189,7 +197,7 @@ defmodule Sure.BankInvestments do
         label: label(transaction),
         security_id: security_id,
         quantity: quantity,
-        price: Decimal.round(price, 10)
+        price: price
       }
     end
   end
@@ -243,15 +251,15 @@ defmodule Sure.BankInvestments do
   defp label(_transaction), do: "Other"
 
   defp store_transaction(account, %{type: "Transaction"} = transaction, existing) do
-    unless existing && existing.type == "Transaction" && same_entry?(existing, transaction) do
+    unless existing && existing.type == "Transaction" &&
+             same_date_and_amount?(existing, transaction) do
       BankTransactions.store_one(
         account,
         Map.merge(transaction, %{
           pending: false,
           pending_id: nil,
           category_id: nil,
-          merchant_id: nil,
-          details: nil
+          merchant_name: nil
         })
       )
     end
@@ -260,29 +268,21 @@ defmodule Sure.BankInvestments do
   defp store_transaction(account, %{type: "Trade"} = trade, nil) do
     Repo.query!(
       """
-      with trade as (
-        insert into trades (
-          security_id, qty, price, investment_activity_label, created_at, updated_at
-        )
-        values ($1::text::uuid, $2, $3, $4, now(), now())
-        returning id
-      )
-      insert into entries (
-        account_id, entryable_type, entryable_id, external_id, name, date, amount,
+      insert into trades (
+        account_id, external_id, name, date, security_id, qty, price, investment_activity_label,
         created_at, updated_at
       )
-      select $5::text::uuid, 'Trade', id, $6, $7, $8, $9, now(), now() from trade
+      values ($1::text::uuid, $2, $3, $4, $5::text::uuid, $6, $7, $8, now(), now())
       """,
       [
-        trade.security_id,
-        trade.quantity,
-        trade.price,
-        trade.label,
         account.id,
         trade.external_id,
         trade.name,
         trade.date,
-        trade.amount
+        trade.security_id,
+        trade.quantity,
+        trade.price,
+        trade.label
       ]
     )
 
@@ -290,27 +290,23 @@ defmodule Sure.BankInvestments do
   end
 
   defp store_transaction(account, %{type: "Trade"} = trade, existing) do
-    unless same_entry?(existing, trade) and existing.security_id == trade.security_id and
+    unless same_date_and_amount?(existing, trade) and existing.security_id == trade.security_id and
              Decimal.equal?(existing.quantity, trade.quantity) and
              Decimal.equal?(existing.price, trade.price) do
       Repo.query!(
         """
-        with trade as (
-          update trades set security_id = $2::text::uuid, qty = $3, price = $4, updated_at = now()
-          where id = $1::text::uuid
-        )
-        update entries set name = $6, date = $7, amount = $8, updated_at = now()
-        where id = $5::text::uuid
+        update trades
+        set name = $2, date = $3, security_id = $4::text::uuid, qty = $5, price = $6,
+            updated_at = now()
+        where id = $1::text::uuid
         """,
         [
-          existing.entryable_id,
-          trade.security_id,
-          trade.quantity,
-          trade.price,
-          existing.entry_id,
+          existing.id,
           trade.name,
           trade.date,
-          trade.amount
+          trade.security_id,
+          trade.quantity,
+          trade.price
         ]
       )
 
@@ -319,14 +315,16 @@ defmodule Sure.BankInvestments do
   end
 
   # The name can differ because a rule changed it.
-  defp same_entry?(existing, transaction) do
+  defp same_date_and_amount?(existing, transaction) do
     existing.date == transaction.date and Decimal.equal?(existing.amount, transaction.amount)
   end
 
-  defp set_external_id(entry_id, external_id) do
+  defp set_external_id(existing, external_id) do
+    table = if existing.type == "Trade", do: "trades", else: "transactions"
+
     Repo.query!(
-      "update entries set external_id = $2, updated_at = now() where id = $1::text::uuid",
-      [entry_id, external_id]
+      "update #{table} set external_id = $2, updated_at = now() where id = $1::text::uuid",
+      [existing.id, external_id]
     )
   end
 

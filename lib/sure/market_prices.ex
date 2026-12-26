@@ -40,13 +40,17 @@ defmodule Sure.MarketPrices do
     Repo.rows!(
       """
       with positions as (
-        select tr.security_id, min(e.date) as needed_from,
-               case when sum(tr.qty) <> 0 then $1 else max(e.date) end as needed_until
-        from entries e
-        join trades tr on tr.id = e.entryable_id and e.entryable_type = 'Trade'
-        group by e.account_id, tr.security_id
+        select security_id, min(date) as needed_from,
+               case when sum(qty) <> 0 then $1 else max(date) end as needed_until
+        from trades
+        group by account_id, security_id
         union all
-        select h.security_id, (select min(e.date) from entries e where e.account_id = h.account_id),
+        select h.security_id,
+               least(
+                 (select min(date) from transactions where account_id = h.account_id),
+                 (select min(date) from trades where account_id = h.account_id),
+                 (select min(date) from valuations where account_id = h.account_id)
+               ),
                case when bool_or(h.date = latest.date and h.qty <> 0) then $1 else max(h.date) end
         from holdings h
         join (
@@ -62,7 +66,7 @@ defmodule Sure.MarketPrices do
       ),
       known as (
         select security_id, min(date) as first_date,
-               max(date) filter (where not carried_forward and not provisional) as last_quote_date
+               max(date) as last_quote_date
         from security_prices group by security_id
       ),
       clock as (
@@ -198,9 +202,8 @@ defmodule Sure.MarketPrices do
           select $1::text::uuid, date, price, now(), now()
           from unnest($2::date[], $3::numeric[]) as row (date, price)
           on conflict (security_id, date) do update
-          set price = excluded.price, provisional = false, carried_forward = false, updated_at = now()
+          set price = excluded.price, updated_at = now()
           where security_prices.price <> excluded.price
-             or security_prices.provisional or security_prices.carried_forward
           returning date
           """,
           [security.id, dates, prices]
@@ -261,9 +264,7 @@ defmodule Sure.MarketPrices do
             """
             select account_id::text as id from holdings where security_id = $1::text::uuid
             union
-            select e.account_id::text from trades tr
-            join entries e on e.entryable_id = tr.id and e.entryable_type = 'Trade'
-            where tr.security_id = $1::text::uuid
+            select account_id::text from trades where security_id = $1::text::uuid
             """,
             [security_id]
           ) do

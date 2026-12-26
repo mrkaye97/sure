@@ -96,7 +96,10 @@ defmodule Sure.Categories do
   end
 
   defp used_by_rule?(id) do
-    Repo.rows!("select 1 as found from rule_actions where value = $1", [id]) != []
+    Repo.rows!(
+      "select 1 as found from rules where actions ->> 'set_transaction_category' = $1",
+      [id]
+    ) != []
   end
 
   # A budget can already have an amount for the replacement. The two are added.
@@ -114,15 +117,15 @@ defmodule Sure.Categories do
         [id, replacement_id]
       )
 
-      Repo.query!("update rule_actions set value = $2, updated_at = now() where value = $1", [
-        id,
-        replacement_id
-      ])
-
-      Repo.query!("update rule_conditions set value = $2, updated_at = now() where value = $1", [
-        id,
-        replacement_id
-      ])
+      Repo.query!(
+        """
+        update rules
+        set actions = jsonb_set(actions, '{set_transaction_category}', to_jsonb($2::text)),
+            updated_at = now()
+        where actions ->> 'set_transaction_category' = $1
+        """,
+        [id, replacement_id]
+      )
     end
 
     Repo.query!("delete from budget_categories where category_id = $1::text::uuid", [id])

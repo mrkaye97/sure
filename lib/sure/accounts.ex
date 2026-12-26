@@ -3,7 +3,7 @@ defmodule Sure.Accounts do
 
   @account_columns """
   a.id::text, a.name, a.type, a.classification, a.institution_name,
-  a.balance, a.cash_balance, a.exclude_from_reports, a.status
+  a.balance, a.cash_balance, a.status
   """
 
   @doc "A SQL condition on the accounts alias `a`."
@@ -20,7 +20,7 @@ defmodule Sure.Accounts do
     Repo.rows!("""
     select #{@account_columns}
     from accounts a
-    where a.status in ('draft', 'active')
+    where a.status = 'active'
     order by a.type, lower(a.name)
     """)
   end
@@ -32,9 +32,7 @@ defmodule Sure.Accounts do
   end
 
   def net_worth(accounts) do
-    accounts
-    |> Enum.reject(& &1.exclude_from_reports)
-    |> Enum.reduce(Decimal.new(0), fn
+    Enum.reduce(accounts, Decimal.new(0), fn
       %{classification: "asset"} = account, total -> Decimal.add(total, account.balance)
       %{classification: "liability"} = account, total -> Decimal.sub(total, account.balance)
     end)
@@ -79,15 +77,35 @@ defmodule Sure.Accounts do
   def list_entries(account_id, limit, offset) do
     Repo.rows!(
       """
-      select e.id::text, e.date, e.name, e.amount, e.excluded, e.entryable_type as type,
-             c.name as category_name, c.color as category_color,
-             t.kind, coalesce(t.extra -> 'plaid' ->> 'pending', 'false') = 'true' as pending
+      with entries as (
+        select id, date, name, amount, excluded, 'Transaction' as type, category_id, kind, pending, created_at
+        from transactions t
+        where account_id::text = $1
+          and not exists (select 1 from transactions part where part.split_from_id = t.id)
+        union all
+        select id, date, name, amount, false, 'Trade', null, null, false, created_at
+        from trades
+        where account_id::text = $1
+        union all
+        select null, v.date,
+               case
+                 when v.kind = 'opening_anchor' and a.type = 'Investment' then 'Opening account value'
+                 when v.kind = 'opening_anchor' then 'Opening balance'
+                 when v.kind = 'current_anchor' and a.type = 'Investment' then 'Current account value'
+                 when v.kind = 'current_anchor' then 'Current balance'
+                 when a.type = 'Investment' then 'Manual value update'
+                 else 'Manual balance update'
+               end,
+               v.balance, false, 'Valuation', null, null, false, v.created_at
+        from valuations v
+        join accounts a on a.id = v.account_id
+        where a.id::text = $1
+      )
+      select e.id::text, e.date, e.name, e.amount, e.excluded, e.type,
+             c.name as category_name, c.color as category_color, e.kind, e.pending
       from entries e
-      left join transactions t on t.id = e.entryable_id and e.entryable_type = 'Transaction'
-      left join categories c on c.id = t.category_id
-      where e.account_id::text = $1
-        and not exists (select 1 from entries part where part.parent_entry_id = e.id)
-      order by e.date desc, (e.entryable_type = 'Valuation') desc, e.created_at desc, e.id desc
+      left join categories c on c.id = e.category_id
+      order by e.date desc, (e.type = 'Valuation') desc, e.created_at desc, e.id desc
       limit $2 offset $3
       """,
       [account_id, limit, offset]

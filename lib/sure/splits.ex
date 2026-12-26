@@ -7,22 +7,21 @@ defmodule Sure.Splits do
 
   alias Sure.{Repo, TransactionEditing}
 
-  def list_parts(entry_id) do
+  def list_parts(transaction_id) do
     Repo.rows!(
       """
-      select e.id::text, e.name, e.amount, e.date, e.excluded, t.category_id::text, c.name as category_name
-      from entries e
-      join transactions t on t.id = e.entryable_id
+      select t.id::text, t.name, t.amount, t.date, t.excluded, t.category_id::text, c.name as category_name
+      from transactions t
       left join categories c on c.id = t.category_id
-      where e.parent_entry_id::text = $1
-      order by e.date, e.created_at, e.id
+      where t.split_from_id::text = $1
+      order by t.date, t.created_at, t.id
       """,
-      [entry_id]
+      [transaction_id]
     )
   end
 
   def splittable?(transaction) do
-    not (transaction.pending or transaction.parent_entry_id != nil or
+    not (transaction.pending or transaction.split_from_id != nil or
            TransactionEditing.transfer?(transaction) or
            (transaction.excluded and not transaction.split))
   end
@@ -31,19 +30,19 @@ defmodule Sure.Splits do
   Replaces the transaction's parts. Each part has a name, an amount, a category,
   whether it's excluded, and a date. The amounts must add up to the original.
   """
-  def split(entry_id, parts) do
+  def split(transaction_id, parts) do
     Repo.transact(fn ->
-      TransactionEditing.lock_transactions([entry_id])
-      transaction = TransactionEditing.get(entry_id)
+      TransactionEditing.lock_transactions([transaction_id])
+      transaction = TransactionEditing.get(transaction_id)
 
       with :ok <- check_splittable(transaction),
            :ok <- check_parts(parts, transaction.amount),
-           :ok <- delete_parts(entry_id) do
-        Enum.each(parts, &insert_part(entry_id, &1))
+           :ok <- delete_parts(transaction_id) do
+        Enum.each(parts, &insert_part(transaction_id, &1))
 
         Repo.query!(
-          "update entries set excluded = true, user_modified = true, updated_at = now() where id = $1::text::uuid",
-          [entry_id]
+          "update transactions set excluded = true, updated_at = now() where id = $1::text::uuid",
+          [transaction_id]
         )
 
         {:ok, nil}
@@ -52,9 +51,9 @@ defmodule Sure.Splits do
   end
 
   @doc "Divides a yearly charge into one part for each month of its year."
-  def spread_over_year(entry_id) do
-    transaction = TransactionEditing.get(entry_id)
-    split(entry_id, monthly_parts(transaction))
+  def spread_over_year(transaction_id) do
+    transaction = TransactionEditing.get(transaction_id)
+    split(transaction_id, monthly_parts(transaction))
   end
 
   def monthly_parts(transaction) do
@@ -72,14 +71,14 @@ defmodule Sure.Splits do
     end
   end
 
-  def undo_split(entry_id) do
+  def undo_split(transaction_id) do
     Repo.transact(fn ->
-      TransactionEditing.lock_transactions([entry_id])
+      TransactionEditing.lock_transactions([transaction_id])
 
-      with :ok <- delete_parts(entry_id) do
+      with :ok <- delete_parts(transaction_id) do
         Repo.query!(
-          "update entries set excluded = false, updated_at = now() where id = $1::text::uuid",
-          [entry_id]
+          "update transactions set excluded = false, updated_at = now() where id = $1::text::uuid",
+          [transaction_id]
         )
 
         {:ok, nil}
@@ -102,57 +101,52 @@ defmodule Sure.Splits do
     end
   end
 
-  defp delete_parts(entry_id) do
+  defp delete_parts(transaction_id) do
     [%{in_transfer: in_transfer}] =
       Repo.rows!(
         """
         select exists (
           select 1
-          from entries part
-          join transfers on part.entryable_id in (transfers.inflow_transaction_id, transfers.outflow_transaction_id)
-          where part.parent_entry_id = $1::text::uuid
+          from transactions part
+          join transfers on part.id in (transfers.inflow_transaction_id, transfers.outflow_transaction_id)
+          where part.split_from_id = $1::text::uuid
         ) as in_transfer
         """,
-        [entry_id]
+        [transaction_id]
       )
 
     if in_transfer do
       {:error, "A part of this split is linked as a transfer. Unlink it first."}
     else
-      entry_id
+      transaction_id
       |> list_parts()
       |> Enum.map(& &1.id)
-      |> TransactionEditing.delete_with_transactions()
+      |> TransactionEditing.delete_with_split_parts()
 
       :ok
     end
   end
 
-  defp insert_part(entry_id, part) do
+  defp insert_part(transaction_id, part) do
     Repo.query!(
       """
-      with original as (
-        select e.*, t.merchant_id, t.kind, t.investment_activity_label
-        from entries e
-        join transactions t on t.id = e.entryable_id
-        where e.id = $1::text::uuid
-      ),
-      new_transaction as (
-        insert into transactions (category_id, merchant_id, kind, investment_activity_label, created_at, updated_at)
-        select $5::text::uuid, merchant_id, kind, investment_activity_label, clock_timestamp(), clock_timestamp()
-        from original
-        returning id
+      insert into transactions (
+        split_from_id, account_id, name, amount, date, category_id, excluded, merchant_name, kind,
+        investment_activity_label, import_id, created_at, updated_at
       )
-      insert into entries (
-        parent_entry_id, account_id, entryable_type, entryable_id, name, amount, date, excluded,
-        import_id, import_locked, created_at, updated_at
-      )
-      select original.id, original.account_id, 'Transaction', new_transaction.id, $2, $3, $4, $6,
-             original.import_id, original.import_locked, clock_timestamp(), clock_timestamp()
-      from original
-      cross join new_transaction
+      select id, account_id, $2, $3, $4, $5::text::uuid, $6, merchant_name, kind,
+             investment_activity_label, import_id, clock_timestamp(), clock_timestamp()
+      from transactions
+      where id = $1::text::uuid
       """,
-      [entry_id, String.trim(part.name), part.amount, part.date, part.category_id, part.excluded]
+      [
+        transaction_id,
+        String.trim(part.name),
+        part.amount,
+        part.date,
+        part.category_id,
+        part.excluded
+      ]
     )
   end
 end

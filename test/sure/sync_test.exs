@@ -54,10 +54,10 @@ defmodule Sure.SyncTest do
     assert %{"payment out" => %{kind: "cc_payment"}, "payment in" => %{kind: "funds_movement"}} =
              transactions()
 
-    pending_entry_id = transactions()["pending"].entry_id
+    pending_id = transactions()["pending"].id
 
     Repo.query!("""
-    update entries set name = 'My name', user_modified = true, locked_attributes = '{"name": "now"}'
+    update transactions set name = 'My name', edited_fields = '{name}'
     where external_id = 'shop'
     """)
 
@@ -80,7 +80,7 @@ defmodule Sure.SyncTest do
     saved = transactions()
     assert saved["shop"].name == "My name"
     assert Decimal.equal?(saved["posted"].amount, 24)
-    assert saved["posted"].entry_id == pending_entry_id
+    assert saved["posted"].id == pending_id
     refute Map.has_key?(saved, "pending")
     refute Map.has_key?(saved, "mistake")
     assert_received {:cursor, nil}
@@ -200,8 +200,7 @@ defmodule Sure.SyncTest do
 
   defp transactions do
     """
-    select e.id::text as entry_id, e.external_id, e.name, e.amount, t.kind
-    from entries e join transactions t on t.id = e.entryable_id
+    select id::text, external_id, name, amount, kind from transactions
     """
     |> Repo.rows!()
     |> Map.new(&{&1.external_id, &1})

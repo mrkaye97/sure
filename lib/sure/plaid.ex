@@ -4,12 +4,11 @@ defmodule Sure.Plaid do
   @days_of_history 730
   @page_size 500
   @maximum_restarts 3
-  @products_not_available ~w(PRODUCTS_NOT_SUPPORTED ACCESS_NOT_GRANTED NO_INVESTMENT_ACCOUNTS NO_LIABILITY_ACCOUNTS)
+  @products_not_available ~w(PRODUCTS_NOT_SUPPORTED ACCESS_NOT_GRANTED NO_INVESTMENT_ACCOUNTS)
 
   @doc """
   Everything a sync needs from one bank. Transactions are the changes since
-  `cursor`. Investments and credit cards are nil when the bank doesn't have them.
-  Investments are `:unchanged` when Plaid hasn't asked the bank for them again since
+  `cursor`. Investments are nil when the bank doesn't have them, and `:unchanged` when Plaid hasn't asked the bank for them again since
   `investments_updated_at`, the value a previous call returned.
   """
   def fetch(access_token, cursor, investments_updated_at, today) do
@@ -26,20 +25,13 @@ defmodule Sure.Plaid do
              if latest_update != nil and latest_update == investments_updated_at,
                do: {:ok, :unchanged},
                else: investments(access_token, today)
-           end),
-         {:ok, credit_cards} <-
-           fetch_if("liabilities" in products and has_account?(accounts, "credit"), fn ->
-             credit_cards(access_token)
            end) do
       {:ok,
        %{
          accounts: accounts,
          transactions: transactions,
          investments: investments,
-         investments_updated_at: latest_update,
-         credit_cards: credit_cards,
-         available_products: item["available_products"] || [],
-         billed_products: item["billed_products"] || []
+         investments_updated_at: latest_update
        }}
     end
   end
@@ -60,7 +52,7 @@ defmodule Sure.Plaid do
       else
         %{
           products: ["transactions"],
-          additional_consented_products: ["investments", "liabilities"],
+          additional_consented_products: ["investments"],
           transactions: %{days_requested: @days_of_history}
         }
       end
@@ -170,12 +162,6 @@ defmodule Sure.Plaid do
       else
         investment_transactions(access_token, today, transactions, securities)
       end
-    end
-  end
-
-  defp credit_cards(access_token) do
-    with {:ok, response} <- post("/liabilities/get", %{access_token: access_token}) do
-      {:ok, response["liabilities"]["credit"] || []}
     end
   end
 

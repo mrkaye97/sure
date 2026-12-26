@@ -44,14 +44,13 @@ defmodule Sure.BankImport do
   end
 
   defp store_accounts(bank_id, fetched, today) do
-    known = known_bank_accounts(bank_id)
+    known = linked_accounts(bank_id)
     bank_accounts = Enum.filter(fetched.accounts, &supported?(&1, known))
     sent_ids = MapSet.new(bank_accounts, & &1["account_id"])
     no_longer_sent = Enum.reject(known, &(&1.plaid_id in sent_ids))
 
     for bank_account <- bank_accounts do
-      plaid_account_id = store_bank_account(bank_id, bank_account, known, no_longer_sent)
-      account = linked_account(plaid_account_id) || create_account(plaid_account_id, bank_account)
+      account = store_account(bank_id, bank_account, known, no_longer_sent)
       plaid_id = bank_account["account_id"]
 
       BankTransactions.store(account, changes_of(fetched.transactions, plaid_id))
@@ -65,11 +64,6 @@ defmodule Sure.BankImport do
 
         store_current_balance(account, balance(bank_account), cash, date)
       end
-
-      store_credit_card(
-        account,
-        Enum.find(fetched.credit_cards || [], &(&1["account_id"] == plaid_id))
-      )
     end
   end
 
@@ -86,26 +80,24 @@ defmodule Sure.BankImport do
     bank_account["balances"]["current"] || bank_account["balances"]["available"]
   end
 
-  defp known_bank_accounts(bank_id) do
+  defp linked_accounts(bank_id) do
     Repo.rows!(
-      """
-      select id::text, plaid_id, mask, plaid_type, plaid_subtype
-      from plaid_accounts where plaid_item_id = $1::text::uuid
-      """,
+      "select id::text, plaid_id, mask, type, subtype from accounts where plaid_item_id = $1::text::uuid",
       [bank_id]
     )
   end
 
   # Banks sometimes give an account a new id. It's the same account when exactly
   # one account that is no longer sent has the same last digits and type.
-  defp store_bank_account(bank_id, bank_account, known, no_longer_sent) do
+  defp store_account(bank_id, bank_account, known, no_longer_sent) do
+    type = Map.fetch!(@account_types, bank_account["type"])
+    subtype = Map.get(@subtypes, bank_account["subtype"], bank_account["subtype"] || "other")
     same_id = Enum.find(known, &(&1.plaid_id == bank_account["account_id"]))
 
     same_digits =
       Enum.filter(no_longer_sent, fn account ->
         account.mask != nil and
-          {account.mask, account.plaid_type, account.plaid_subtype} ==
-            {bank_account["mask"], bank_account["type"], bank_account["subtype"]}
+          {account.mask, account.type, account.subtype} == {bank_account["mask"], type, subtype}
       end)
 
     existing_id =
@@ -115,64 +107,31 @@ defmodule Sure.BankImport do
         _ -> nil
       end
 
-    [%{id: id}] =
+    [account] =
       Repo.rows!(
         """
-        insert into plaid_accounts (
-          id, plaid_item_id, plaid_id, name, mask, plaid_type, plaid_subtype,
-          current_balance, available_balance, created_at, updated_at
+        insert into accounts (
+          id, plaid_item_id, plaid_id, mask, name, type, subtype, created_at, updated_at
         )
         values (
-          coalesce($1::text::uuid, gen_random_uuid()), $2::text::uuid, $3, $4, $5, $6, $7, $8, $9,
-          now(), now()
+          coalesce($1::text::uuid, gen_random_uuid()), $2::text::uuid, $3, $4, $5, $6, $7, now(), now()
         )
         on conflict (id) do update
-        set plaid_id = excluded.plaid_id, name = excluded.name, mask = excluded.mask,
-            plaid_type = excluded.plaid_type, plaid_subtype = excluded.plaid_subtype,
-            current_balance = excluded.current_balance,
-            available_balance = excluded.available_balance, updated_at = now()
-        returning id::text
+        set plaid_id = excluded.plaid_id, mask = excluded.mask, updated_at = now()
+        returning id::text, type
         """,
         [
           existing_id,
           bank_id,
           bank_account["account_id"],
-          bank_account["name"],
           bank_account["mask"],
-          bank_account["type"],
-          bank_account["subtype"],
-          bank_account["balances"]["current"],
-          bank_account["balances"]["available"]
+          bank_account["name"],
+          type,
+          subtype
         ]
       )
 
-    id
-  end
-
-  defp linked_account(plaid_account_id) do
-    """
-    select id::text, type, enable_category_matcher as uses_bank_categories
-    from accounts
-    where plaid_account_id = $1::text::uuid
-    """
-    |> Repo.rows!([plaid_account_id])
-    |> List.first()
-  end
-
-  defp create_account(plaid_account_id, bank_account) do
-    type = Map.fetch!(@account_types, bank_account["type"])
-    subtype = Map.get(@subtypes, bank_account["subtype"], bank_account["subtype"] || "other")
-
-    Repo.query!(
-      """
-      insert into accounts (plaid_account_id, name, type, subtype, created_at, updated_at)
-      select id, name, $2, $3, now(), now()
-      from plaid_accounts where id = $1::text::uuid
-      """,
-      [plaid_account_id, type, subtype]
-    )
-
-    linked_account(plaid_account_id)
+    account
   end
 
   defp changes_of(nil, _plaid_id), do: %{changed: [], removed: []}
@@ -196,102 +155,55 @@ defmodule Sure.BankImport do
     }
   end
 
-  # The bank's latest balance is one entry that moves forward. When a newer
+  # The bank's latest balance is one valuation that moves forward. When a newer
   # balance arrives, the previous one stays behind as a known past balance.
   defp store_current_balance(_account, nil, _cash, _date), do: :ok
 
   defp store_current_balance(account, balance, cash, date) do
     latest =
       """
-      select e.id::text, e.date, v.id::text as valuation_id
-      from entries e
-      join valuations v on v.id = e.entryable_id and e.entryable_type = 'Valuation'
-      where e.account_id = $1::text::uuid and v.kind = 'current_anchor'
-      order by e.date desc, e.created_at desc
+      select date from valuations
+      where account_id = $1::text::uuid and kind = 'current_anchor'
+      order by date desc
       limit 1
       """
       |> Repo.rows!([account.id])
       |> List.first()
 
-    cond do
-      latest == nil ->
-        insert_balance(account, "current_anchor", balance, date)
-        update_account_balance(account, balance, cash)
-
-      Date.after?(latest.date, date) ->
-        replace_past_balance(account, balance, date)
-
-      Date.before?(latest.date, date) ->
-        Repo.query!(
-          """
-          with valuation as (
-            update valuations set kind = 'reconciliation', updated_at = now()
-            where id = $1::text::uuid
-          )
-          update entries set name = $2, updated_at = now() where id = $3::text::uuid
-          """,
-          [latest.valuation_id, balance_name(account.type, "reconciliation"), latest.id]
-        )
-
-        insert_balance(account, "current_anchor", balance, date)
-        update_account_balance(account, balance, cash)
-
-      true ->
-        set_balance(account, latest.id, balance, date)
-        update_account_balance(account, balance, cash)
-    end
-  end
-
-  defp replace_past_balance(account, balance, date) do
-    existing =
-      Repo.rows!(
+    if latest != nil and Date.after?(latest.date, date) do
+      set_balance(account, "reconciliation", balance, date)
+    else
+      Repo.query!(
         """
-        select id::text from entries
-        where account_id = $1::text::uuid and entryable_type = 'Valuation' and date = $2
+        update valuations set kind = 'reconciliation', updated_at = now()
+        where account_id = $1::text::uuid and kind = 'current_anchor' and date < $2
         """,
         [account.id, date]
       )
 
-    case existing do
-      [%{id: id} | _] -> set_balance(account, id, balance, date)
-      [] -> insert_balance(account, "reconciliation", balance, date)
+      set_balance(account, "current_anchor", balance, date)
+      update_account_balance(account, balance, cash)
     end
   end
 
-  defp set_balance(account, entry_id, balance, date) do
+  defp set_balance(account, kind, balance, date) do
     %{num_rows: changed} =
       Repo.query!(
         """
-        update entries set amount = $2, updated_at = now()
-        where id = $1::text::uuid and amount <> $2
+        insert into valuations (account_id, date, kind, balance, created_at, updated_at)
+        values ($1::text::uuid, $2, $3, $4, now(), now())
+        on conflict (account_id, date) do update
+        set balance = excluded.balance,
+            kind = case when excluded.kind = 'current_anchor' then excluded.kind else valuations.kind end,
+            updated_at = now()
+        where valuations.balance <> excluded.balance
+           or (excluded.kind = 'current_anchor' and valuations.kind <> 'current_anchor')
         """,
-        [entry_id, balance]
+        [account.id, date, kind, balance]
       )
 
     if changed > 0, do: AccountHistory.changed_on(account.id, date)
   end
-
-  defp insert_balance(account, kind, balance, date) do
-    Repo.query!(
-      """
-      with valuation as (
-        insert into valuations (kind, created_at, updated_at) values ($1, now(), now()) returning id
-      )
-      insert into entries (
-        account_id, entryable_type, entryable_id, name, date, amount, created_at, updated_at
-      )
-      select $2::text::uuid, 'Valuation', id, $3, $4, $5, now(), now() from valuation
-      """,
-      [kind, account.id, balance_name(account.type, kind), date, balance]
-    )
-
-    AccountHistory.changed_on(account.id, date)
-  end
-
-  defp balance_name("Investment", "current_anchor"), do: "Current account value"
-  defp balance_name(_type, "current_anchor"), do: "Current balance"
-  defp balance_name("Investment", "reconciliation"), do: "Manual value update"
-  defp balance_name(_type, "reconciliation"), do: "Manual balance update"
 
   defp update_account_balance(account, balance, cash) do
     Repo.query!(
@@ -304,49 +216,17 @@ defmodule Sure.BankImport do
     )
   end
 
-  defp store_credit_card(_account, nil), do: :ok
-
-  defp store_credit_card(account, card) do
-    rates = card["aprs"] || []
-    purchase_rate = Enum.find(rates, List.first(rates), &(&1["apr_type"] == "purchase_apr"))
-
-    Repo.query!(
-      """
-      update accounts
-      set minimum_payment = coalesce($2, minimum_payment),
-          apr = case when intro_apr_expires_on is null then coalesce($3, apr) else apr end,
-          statement_close_day = coalesce(statement_close_day, $4),
-          due_day = coalesce(due_day, $5),
-          updated_at = now()
-      where id = $1::text::uuid
-      """,
-      [
-        account.id,
-        card["minimum_payment_amount"],
-        purchase_rate["apr_percentage"],
-        day_of_month(card["last_statement_issue_date"]),
-        day_of_month(card["next_payment_due_date"])
-      ]
-    )
-  end
-
-  defp day_of_month(nil), do: nil
-  defp day_of_month(date), do: Date.from_iso8601!(date).day
-
   defp store_sync_position(bank_id, fetched) do
     Repo.query!(
       """
       update plaid_items
       set next_cursor = coalesce($2, next_cursor), status = 'good',
-          available_products = $3, billed_products = $4,
-          investments_updated_at = $5, updated_at = now()
+          investments_updated_at = $3, updated_at = now()
       where id = $1::text::uuid
       """,
       [
         bank_id,
         fetched.transactions && fetched.transactions.cursor,
-        fetched.available_products,
-        fetched.billed_products,
         fetched.investments_updated_at
       ]
     )
