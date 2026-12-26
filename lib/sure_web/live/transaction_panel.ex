@@ -211,7 +211,9 @@ defmodule SureWeb.TransactionPanel do
     >
       <header class="mb-3 flex items-start justify-between gap-3">
         <div class="min-w-0">
-          <h2 class="truncate font-semibold" title={@transaction.name}>{@transaction.name}</h2>
+          <h2 class="truncate text-base font-semibold" title={@transaction.name}>
+            {@transaction.name}
+          </h2>
           <p class="text-muted">
             {@transaction.account_name} · {short_date(@transaction.date)}<span :if={
               @transaction.pending
@@ -219,7 +221,9 @@ defmodule SureWeb.TransactionPanel do
           </p>
         </div>
         <div class="text-right">
-          <p class="font-semibold">{@transaction.amount |> Decimal.negate() |> signed_money()}</p>
+          <p class="text-base font-semibold">
+            {@transaction.amount |> Decimal.negate() |> signed_money()}
+          </p>
           <button type="button" phx-click="close" phx-target={@myself} class="button-link">Close</button>
         </div>
       </header>
@@ -307,9 +311,9 @@ defmodule SureWeb.TransactionPanel do
       </form>
       <div class="mt-2"><.error_message message={@error} /></div>
 
-      <.section :if={@other_side} title="Transfer" class="mt-5">
+      <.section :if={@other_side} title="Transfer" class="mt-7">
         <:actions>
-          <button type="button" phx-click="unlink_transfer" phx-target={@myself} class="button-link">Unlink</button>
+          <button type="button" phx-click="unlink_transfer" phx-target={@myself} class="accent-link">Unlink</button>
         </:actions>
         <button
           type="button"
@@ -326,7 +330,7 @@ defmodule SureWeb.TransactionPanel do
             (@possible_other_sides != [] or TransactionEditing.transfer?(@transaction))
         }
         title="Transfer"
-        class="mt-5"
+        class="mt-7"
       >
         <:actions>
           <button
@@ -334,7 +338,7 @@ defmodule SureWeb.TransactionPanel do
             type="button"
             phx-click="not_a_transfer"
             phx-target={@myself}
-            class="button-link"
+            class="accent-link"
           >Not a transfer</button>
         </:actions>
         <p :if={@possible_other_sides == []} class="text-muted">
@@ -356,7 +360,7 @@ defmodule SureWeb.TransactionPanel do
         </ul>
       </.section>
 
-      <.section :if={@transaction.split_from_id} title="Split" class="mt-5">
+      <.section :if={@transaction.split_from_id} title="Split" class="mt-7">
         <button
           type="button"
           phx-click="show"
@@ -366,7 +370,7 @@ defmodule SureWeb.TransactionPanel do
         >Part of a split transaction. Show the original.</button>
       </.section>
 
-      <.section :if={Splits.splittable?(@transaction)} title="Split" class="mt-5">
+      <.section :if={Splits.splittable?(@transaction)} title="Split" class="mt-7">
         <:actions>
           <span :if={@new_parts == nil} class="flex gap-3">
             <button
@@ -374,7 +378,7 @@ defmodule SureWeb.TransactionPanel do
               type="button"
               phx-click="start_split"
               phx-target={@myself}
-              class="button-link"
+              class="accent-link"
             >{if @parts == [], do: "Split into parts", else: "Edit"}</button>
             <button
               :if={@parts == []}
@@ -382,14 +386,14 @@ defmodule SureWeb.TransactionPanel do
               phx-click="spread_over_year"
               phx-target={@myself}
               data-confirm={"Spread this over the 12 months of #{@transaction.date.year}?"}
-              class="button-link"
+              class="accent-link"
             >Spread over the year</button>
             <button
               :if={@parts != []}
               type="button"
               phx-click="undo_split"
               phx-target={@myself}
-              class="button-link"
+              class="accent-link"
             >Undo</button>
           </span>
         </:actions>

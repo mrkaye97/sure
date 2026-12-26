@@ -4,7 +4,7 @@ defmodule SureWeb.SessionHTML do
   def new(assigns) do
     ~H"""
     <main class="mx-auto mt-32 w-72">
-      <h1 class="mb-4 text-lg font-semibold">Sure</h1>
+      <h1 class="mb-4 text-2xl font-bold">Sure</h1>
       <p :if={@error} role="alert" class="mb-3 text-negative">{@error}</p>
       <form action={~p"/sign-in"} method="post" class="space-y-3">
         <input type="hidden" name="_csrf_token" value={get_csrf_token()} />
@@ -30,7 +30,7 @@ defmodule SureWeb.SessionHTML do
             class="field w-full"
           />
         </label>
-        <button class="w-full rounded bg-text px-3 py-1.5 font-medium text-surface">Sign in</button>
+        <button class="button-primary w-full py-1.5">Sign in</button>
       </form>
     </main>
     """

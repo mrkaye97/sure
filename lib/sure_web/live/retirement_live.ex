@@ -192,12 +192,11 @@ defmodule SureWeb.RetirementLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:retirement}>
-      <header class="mb-4 flex items-baseline justify-between gap-4">
-        <h1 class="text-base font-semibold">
-          {@missing || outcome(@plan, @years, @retirement_year)}
-        </h1>
-        <button type="button" phx-click="edit_settings" class="button-link">Settings</button>
-      </header>
+      <.page_header title={@missing || outcome(@plan, @years, @retirement_year)}>
+        <:actions>
+          <button type="button" phx-click="edit_settings" class="button">Settings</button>
+        </:actions>
+      </.page_header>
 
       <.settings_form
         :if={@editing == :settings}
@@ -207,26 +206,28 @@ defmodule SureWeb.RetirementLive do
         error={@error}
       />
 
-      <dl class="mb-5 flex flex-wrap gap-x-10 gap-y-3">
+      <dl class="mb-7 flex flex-wrap gap-x-8 gap-y-4">
         <.figure label="Cash and investments in the plan" value={dollars(@start.assets)} />
         <.figure
           label="Financial independence number"
           value={dollars(@start.independence_number)}
-          note={"#{dollars(@start.yearly_spending)} spent in the last 12 months ÷ #{percent_value(@plan.safe_withdrawal_rate)}%"}
-        />
+        >
+          {"#{dollars(@start.yearly_spending)} spent in the last 12 months ÷ #{percent_value(@plan.safe_withdrawal_rate)}%"}
+        </.figure>
         <.figure
           label="Savings rate"
           value={share(@start.savings_rate)}
-          note={"of #{dollars(@start.yearly_income)} income a year"}
-        />
+        >
+          {"of #{dollars(@start.yearly_income)} income a year"}
+        </.figure>
       </dl>
 
-      <div :if={@years != []} class="grid gap-x-10 gap-y-7 lg:grid-cols-3">
+      <div :if={@years != []} class="grid gap-x-12 gap-y-9 lg:grid-cols-3">
         <.section title="Savings at the end of each year, in today's money" class="lg:col-span-2">
           <.line_chart
             id="retirement-chart"
             label="Savings at the end of each year, in today's money"
-            class="h-48"
+            class="h-60"
             includes_zero
             lines={[%{points: Enum.map(@years, &chart_point/1), class: "text-accent"}]}
           />
@@ -238,7 +239,7 @@ defmodule SureWeb.RetirementLive do
           <dl>
             <div
               :for={{share, reached} <- milestones(@start, @years)}
-              class="flex justify-between border-t border-line py-1 first:border-t-0"
+              class="flex justify-between py-1.5"
             >
               <dt>{share(share)}</dt>
               <dd class="text-muted">
@@ -264,9 +265,9 @@ defmodule SureWeb.RetirementLive do
         </.section>
       </div>
 
-      <.section title="Spending and income in the plan" class="mt-7">
+      <.section title="Spending and income in the plan" class="mt-9">
         <:actions>
-          <button type="button" phx-click="new_stream" class="button-link">Add</button>
+          <button type="button" phx-click="new_stream" class="accent-link">Add</button>
         </:actions>
         <.stream_form
           :if={is_map(@editing) and @editing.id == nil}
@@ -277,7 +278,7 @@ defmodule SureWeb.RetirementLive do
           Nothing added yet. Start with what you expect to spend each year once you retire.
         </p>
         <ul>
-          <li :for={stream <- @plan_streams} class="border-t border-line first:border-t-0">
+          <li :for={stream <- @plan_streams}>
             <.stream_form
               :if={is_map(@editing) and @editing.id == stream.id}
               stream={stream}
@@ -285,14 +286,14 @@ defmodule SureWeb.RetirementLive do
             />
             <div
               :if={not is_map(@editing) or @editing.id != stream.id}
-              class="flex flex-wrap items-baseline gap-x-4 py-1"
+              class="flex flex-wrap items-baseline gap-x-4 py-1.5"
             >
-              <span>{stream.name}</span>
+              <span class="font-medium">{stream.name}</span>
               <span class="text-muted">
                 {stream_kind(stream.kind)}, {stream_years(stream)}{if !stream.indexed,
                   do: ", doesn't rise with inflation"}
               </span>
-              <span class="ml-auto">{dollars(stream.annual_amount)}</span>
+              <span class="ml-auto font-medium">{dollars(stream.annual_amount)}</span>
               <button
                 type="button"
                 phx-click="edit_stream"
@@ -311,8 +312,8 @@ defmodule SureWeb.RetirementLive do
         </ul>
       </.section>
 
-      <details :if={@years != []} class="mt-7">
-        <summary class="cursor-pointer text-muted">Year by year</summary>
+      <details :if={@years != []} class="mt-9">
+        <summary class="accent-link">Year by year</summary>
         <div class="mt-1 overflow-x-auto">
           <table class="w-full">
             <thead>
@@ -329,9 +330,9 @@ defmodule SureWeb.RetirementLive do
             <tbody>
               <tr
                 :for={year <- @years}
-                class={["border-t border-line text-right", year.runs_out && "text-negative"]}
+                class={["text-right", year.runs_out && "text-negative"]}
               >
-                <td class="py-1 text-left">
+                <td class="py-1.5 text-left">
                   {year.year}
                   <span :if={year.year == @retirement_year} class="ml-1 text-muted">retired</span>
                 </td>
@@ -350,20 +351,6 @@ defmodule SureWeb.RetirementLive do
     """
   end
 
-  attr :label, :string, required: true
-  attr :value, :string, required: true
-  attr :note, :string, default: nil
-
-  defp figure(assigns) do
-    ~H"""
-    <div>
-      <dt class="text-muted">{@label}</dt>
-      <dd class="text-lg font-semibold">{@value}</dd>
-      <dd :if={@note} class="text-muted">{@note}</dd>
-    </div>
-    """
-  end
-
   attr :chances, :map, required: true
   attr :plan, :map, required: true
   attr :retirement_year, :integer, required: true
@@ -372,13 +359,14 @@ defmodule SureWeb.RetirementLive do
     assigns = assign(assigns, target: assigns.plan.success_target)
 
     ~H"""
-    <div class="grid gap-x-10 gap-y-4 pt-1 lg:grid-cols-2">
-      <dl class="space-y-3">
+    <div class="grid gap-x-12 gap-y-4 lg:grid-cols-2">
+      <dl class="space-y-4">
         <.figure
           label={"Retiring in #{@retirement_year}"}
           value={share(@chances.success)}
-          note={"of #{RetirementSimulation.paths()} simulations, with yearly returns varying by #{percent_value(@plan.return_volatility)}%"}
-        />
+        >
+          {"of #{RetirementSimulation.paths()} simulations, with yearly returns varying by #{percent_value(@plan.return_volatility)}%"}
+        </.figure>
         <.figure
           label="The same returns with the worst years right after retiring"
           value={share(@chances.worst_years_first)}
@@ -408,9 +396,9 @@ defmodule SureWeb.RetirementLive do
         <tbody>
           <tr
             :for={{annual_return, chances} <- @chances.by_return_and_savings}
-            class="border-t border-line text-right"
+            class="text-right"
           >
-            <th class="py-1 text-left font-normal text-muted">{share(annual_return)}</th>
+            <th class="py-1.5 text-left font-normal text-muted">{share(annual_return)}</th>
             <td :for={{_, chance} <- chances} class={chance >= @target && "text-positive"}>
               {share(chance)}
             </td>
@@ -431,7 +419,7 @@ defmodule SureWeb.RetirementLive do
     <form
       id="retirement-settings"
       phx-submit="save_settings"
-      class="mb-6 max-w-2xl space-y-3 rounded border border-line p-3"
+      class="mb-9 max-w-2xl space-y-4"
     >
       <div class="grid gap-3 sm:grid-cols-3">
         <label class="sm:col-span-2">

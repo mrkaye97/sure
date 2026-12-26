@@ -20,6 +20,7 @@
 @layer base {
   :root {
     color-scheme: dark;
+    accent-color: var(--color-accent);
   }
 
   body {
@@ -37,6 +38,10 @@
 
 @utility button-primary {
   @apply cursor-pointer rounded-md border border-highlight bg-highlight px-2.5 py-1 font-medium hover:border-accent;
+}
+
+@utility accent-link {
+  @apply cursor-pointer font-medium text-accent hover:underline;
 }
 
 @utility button-link {

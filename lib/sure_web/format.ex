@@ -26,6 +26,14 @@ defmodule SureWeb.Format do
   def account_type("Investment"), do: "Investments"
   def account_type("CreditCard"), do: "Credit cards"
 
+  def days_to_go(1), do: "1 day to go"
+  def days_to_go(days), do: "#{days} days to go"
+
+  def percent_of(_amount, %Decimal{coef: 0}), do: 0
+
+  def percent_of(amount, whole),
+    do: amount |> Decimal.div(whole) |> Decimal.mult(100) |> Decimal.round(1)
+
   defp number(amount, decimals) do
     {whole, fraction} =
       case amount |> Decimal.round(decimals) |> Decimal.to_string(:normal) |> String.split(".") do

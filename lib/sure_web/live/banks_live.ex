@@ -68,28 +68,27 @@ defmodule SureWeb.BanksLive do
     ~H"""
     <Layouts.app current_page={:banks}>
       <div id="banks" phx-hook=".PlaidLink" class="max-w-2xl">
-        <header class="mb-3 flex items-baseline gap-4">
-          <h1 class="mr-auto font-semibold">Banks</h1>
-          <span :if={@status.running} role="status" class="text-muted">Syncing…</span>
-          <button
-            :if={@sync_enabled and not @status.running}
-            type="button"
-            phx-click="sync"
-            class="button-link"
-          >
-            Sync now
-          </button>
-          <button :if={@sync_enabled} type="button" phx-click="add" class="button-link">Add bank</button>
-        </header>
+        <.page_header title="Banks">
+          <:actions>
+            <span :if={@status.running} role="status" class="text-muted">Syncing…</span>
+            <button
+              :if={@sync_enabled and not @status.running}
+              type="button"
+              phx-click="sync"
+              class="button"
+            >Sync now</button>
+            <button :if={@sync_enabled} type="button" phx-click="add" class="button">Add bank</button>
+          </:actions>
+        </.page_header>
         <p :if={not @sync_enabled} class="mb-3 text-muted">
           Syncing is turned off in this copy of the app.
         </p>
         <.error_message message={@error} />
         <ul>
-          <li :for={bank <- @banks} class="flex items-baseline gap-4 border-t border-line py-2">
+          <li :for={bank <- @banks} class="flex flex-wrap items-baseline gap-x-4 py-2">
             <div class="mr-auto">
-              <div class="font-medium">{bank.name}</div>
-              <div class="text-muted">{Enum.join(bank.accounts, ", ")}</div>
+              <div class="font-semibold">{bank.name}</div>
+              <div class="text-xs text-muted">{Enum.join(bank.accounts, ", ")}</div>
             </div>
             <span :if={bank.status == "requires_update"} class="text-negative">Sign in again</span>
             <span :if={bank.status == "good" and failed?(bank, @status)} class="text-negative">
@@ -100,7 +99,7 @@ defmodule SureWeb.BanksLive do
               type="button"
               phx-click="reconnect"
               phx-value-id={bank.id}
-              class="button-link"
+              class="accent-link"
             >Reconnect</button>
             <time
               id={"synced-#{bank.id}"}

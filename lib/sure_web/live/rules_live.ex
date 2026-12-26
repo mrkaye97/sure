@@ -261,32 +261,28 @@ defmodule SureWeb.RulesLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:rules}>
-      <header class="mb-3 flex items-baseline gap-4">
-        <h1 class="font-semibold">Rules</h1>
+      <.page_header title="Rules">
         <p :if={@message} role="status" class="text-positive">{@message}</p>
-        <button
-          type="button"
-          phx-click="run"
-          phx-disable-with="Running…"
-          class="button-link ml-auto"
-        >Run now</button>
-        <button type="button" phx-click="new" class="button-link">New rule</button>
-      </header>
+        <:actions>
+          <button type="button" phx-click="run" phx-disable-with="Running…" class="button">Run now</button>
+          <button type="button" phx-click="new" class="button">New rule</button>
+        </:actions>
+      </.page_header>
       <p class="mb-3 text-muted">
         Rules run in this order. The first rule that matches a transaction decides. Your own edits are never changed.
       </p>
       <.rule_form :if={@editing && @editing.id == nil} {assigns} />
       <ol>
-        <li :for={rule <- @rules} class="border-t border-line">
+        <li :for={rule <- @rules}>
           <.rule_form :if={@editing && @editing.id == rule.id} {assigns} />
           <div
             :if={@editing == nil or @editing.id != rule.id}
-            class={["flex items-baseline gap-3 py-1", not rule.active && "text-faint"]}
+            class={["flex items-baseline gap-3 py-1.5", not rule.active && "text-faint"]}
           >
             <span class="w-6 shrink-0 text-right text-muted">{rule.position}</span>
             <p class="min-w-0">
               <span>{describe_conditions(rule, assigns)}</span>
-              <span class="text-muted"> → {Enum.map_join(
+              <span class={rule.active && "text-muted"}> → {Enum.map_join(
                 rule.actions,
                 ", ",
                 &describe_action(&1, assigns)
@@ -322,7 +318,7 @@ defmodule SureWeb.RulesLive do
       id="rule-form"
       phx-change="change"
       phx-submit="save"
-      class="my-2 space-y-3 rounded border border-line p-3"
+      class="my-4 space-y-4"
     >
       <fieldset class="space-y-1.5">
         <legend class="mb-1 text-muted">When all of these are true</legend>
@@ -373,7 +369,7 @@ defmodule SureWeb.RulesLive do
       <fieldset class="flex flex-wrap items-end gap-3">
         <legend class="mb-1 text-muted">Make these changes</legend>
         <label class="w-52">
-          <span class="text-muted">Category</span>
+          <span class="block text-muted">Category</span>
           <.category_select
             name="set_transaction_category"
             empty_label="Don't change"

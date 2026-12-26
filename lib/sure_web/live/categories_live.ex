@@ -50,10 +50,11 @@ defmodule SureWeb.CategoriesLive do
     ~H"""
     <Layouts.app current_page={:categories}>
       <div class="max-w-2xl">
-        <header class="mb-3 flex items-baseline justify-between">
-          <h1 class="font-semibold">Categories</h1>
-          <button type="button" phx-click="new" class="button-link">New category</button>
-        </header>
+        <.page_header title="Categories">
+          <:actions>
+            <button type="button" phx-click="new" class="button">New category</button>
+          </:actions>
+        </.page_header>
         <.category_form
           :if={@editing && @editing.id == "new"}
           category={@editing}
@@ -61,7 +62,7 @@ defmodule SureWeb.CategoriesLive do
           error={@error}
         />
         <ul>
-          <li :for={category <- @categories} class="border-t border-line">
+          <li :for={category <- @categories}>
             <.category_form
               :if={@editing && @editing.id == category.id}
               category={category}
@@ -88,19 +89,24 @@ defmodule SureWeb.CategoriesLive do
             </form>
             <div
               :if={@deleting_id != category.id and (@editing == nil or @editing.id != category.id)}
-              class={["flex items-center gap-4 py-1", category.parent_id && "pl-6"]}
+              class={["flex items-center gap-4 py-1.5 font-medium", category.parent_id && "pl-10"]}
             >
               <.category name={category.name} color={category.color} />
               <.link
                 navigate={~p"/transactions?#{%{category_id: category.id}}"}
-                class="ml-auto text-muted hover:text-text"
+                class="ml-auto font-normal text-muted hover:text-text"
               >{category.transaction_count}</.link>
-              <button type="button" phx-click="edit" phx-value-id={category.id} class="button-link">Edit</button>
+              <button
+                type="button"
+                phx-click="edit"
+                phx-value-id={category.id}
+                class="button-link font-normal"
+              >Edit</button>
               <button
                 type="button"
                 phx-click="ask_delete"
                 phx-value-id={category.id}
-                class="button-link"
+                class="button-link font-normal"
               >Delete</button>
             </div>
           </li>
@@ -123,7 +129,7 @@ defmodule SureWeb.CategoriesLive do
         name="color"
         value={@category.color}
         aria-label="Colour"
-        class="h-7 w-9"
+        class="h-7.5 w-9"
       />
       <input
         name="name"

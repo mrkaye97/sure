@@ -75,7 +75,7 @@ defmodule SureWeb.TransactionsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:transactions}>
-      <h1 class="sr-only">Transactions</h1>
+      <.page_header title="Transactions" />
       <form
         id="transaction-filters"
         phx-change="filter"
@@ -89,7 +89,7 @@ defmodule SureWeb.TransactionsLive do
           placeholder="Search names and notes"
           aria-label="Search"
           phx-debounce="200"
-          class="field w-56"
+          class="field w-48"
         />
         <.filter_select
           name="account_id"
@@ -125,16 +125,16 @@ defmodule SureWeb.TransactionsLive do
             {"name_desc", "Name (Z–A)"}
           ]}
         />
-        <.link
-          :if={@filters != %Filters{sort: @filters.sort}}
-          patch={transactions_path(%Filters{sort: @filters.sort})}
-          class="text-muted hover:text-text"
-        >Clear</.link>
       </form>
-      <div class="my-3 flex min-h-7 flex-wrap items-center gap-3 text-muted">
+      <div class="my-4 flex min-h-7.5 flex-wrap items-center gap-3 text-muted">
         <p id="transaction-totals">
           {@totals.count} transactions · {money(@totals.income)} in · {money(@totals.expenses)} out
         </p>
+        <.link
+          :if={@filters != %Filters{sort: @filters.sort}}
+          patch={transactions_path(%Filters{sort: @filters.sort})}
+          class="accent-link"
+        >Clear filters</.link>
         <button
           :if={@transactions != [] and MapSet.size(@selected_ids) == 0}
           type="button"
@@ -181,7 +181,7 @@ defmodule SureWeb.TransactionsLive do
 
   defp filter_select(assigns) do
     ~H"""
-    <select name={@name} aria-label={@label} class="field w-44">
+    <select name={@name} aria-label={@label} class="field w-36">
       <option value="">{@label}</option>
       <option :for={{value, text} <- @options} value={value} selected={value == @selected}>
         {text}

@@ -122,14 +122,17 @@ defmodule SureWeb.ImportLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:import}>
-      <h1 class="mb-3 font-semibold">Import transactions</h1>
+      <.page_header title="Import transactions" />
       <p :if={@message} role="status" class="mb-3 text-positive">{@message}</p>
       <.error_message message={@error} />
 
       <form :if={@file == nil} id="upload-form" phx-change="choose_file" class="mb-6">
         <label class="block">
           <span class="mb-1 block text-muted">A CSV file with at least a date and an amount column</span>
-          <.live_file_input upload={@uploads.csv} />
+          <.live_file_input
+            upload={@uploads.csv}
+            class="text-muted file:button file:mr-3 file:text-text"
+          />
         </label>
         <p :for={entry <- @uploads.csv.entries} class="text-negative">
           <span :for={error <- upload_errors(@uploads.csv, entry)}>
@@ -207,19 +210,19 @@ defmodule SureWeb.ImportLive do
           </div>
         </form>
 
-        <table class="mb-6 w-full">
-          <caption class="pb-1 text-left text-muted">The first rows</caption>
+        <table class="mt-7 mb-9 w-full">
+          <caption class="pb-1 text-left text-base font-semibold">The first rows</caption>
           <tbody>
             <tr
               :for={{transaction, existing_id} <- Enum.take(@preview.matched, 10)}
-              class={["border-t border-line", existing_id && "text-muted"]}
+              class={existing_id && "text-muted"}
             >
-              <td class="py-1 pr-3 whitespace-nowrap">{short_date(transaction.date)}</td>
-              <td class="py-1 pr-3">
+              <td class="py-1.5 pr-3 whitespace-nowrap text-muted">{short_date(transaction.date)}</td>
+              <td class="py-1.5 pr-3 font-medium">
                 {transaction.name}<span :if={existing_id} class="ml-1 text-xs">already in this account</span>
               </td>
-              <td class="hidden py-1 pr-3 sm:table-cell">{transaction.category}</td>
-              <td class="py-1 text-right">
+              <td class="hidden py-1.5 pr-3 sm:table-cell">{transaction.category}</td>
+              <td class="py-1.5 text-right font-medium">
                 {transaction.amount |> Decimal.negate() |> signed_money()}
               </td>
             </tr>
@@ -229,9 +232,9 @@ defmodule SureWeb.ImportLive do
 
       <.section :if={@imports != []} title="Earlier imports" class="max-w-2xl">
         <ul>
-          <li :for={import <- @imports} class="flex gap-4 border-b border-line py-1">
-            <span>{short_date(import.created_at)}</span>
-            <span class="text-muted">{import.account_name}</span>
+          <li :for={import <- @imports} class="flex gap-4 py-1.5">
+            <span class="text-muted">{short_date(import.created_at)}</span>
+            <span class="font-medium">{import.account_name}</span>
             <span class="ml-auto">{import.transaction_count} transactions</span>
             <button
               type="button"

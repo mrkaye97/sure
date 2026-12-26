@@ -96,24 +96,14 @@ defmodule SureWeb.DashboardLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:dashboard}>
-      <header class="mb-4 flex items-center gap-3">
-        <h1 class="text-2xl font-bold">{month(@month)}</h1>
-        <nav aria-label="Month" class="flex gap-1">
-          <.link
-            patch={dashboard_path(@period, @previous_month)}
-            aria-label="Previous month"
-            class="rounded-md bg-line px-2.5 py-1"
-          >←</.link>
-          <.link
-            :if={!@is_current_month}
-            patch={dashboard_path(@period, Date.shift(@month, month: 1))}
-            aria-label="Next month"
-            class="rounded-md bg-line px-2.5 py-1"
-          >→</.link>
-        </nav>
-      </header>
+      <.page_header title={month(@month)}>
+        <.month_links
+          previous={dashboard_path(@period, @previous_month)}
+          next={!@is_current_month && dashboard_path(@period, Date.shift(@month, month: 1))}
+        />
+      </.page_header>
 
-      <div class="grid gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
+      <div class="grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,1fr)_22.5rem]">
         <div class="space-y-9">
           <.month_spending
             month={@month}
@@ -143,7 +133,7 @@ defmodule SureWeb.DashboardLive do
         </div>
       </div>
 
-      <div class="mt-12 grid gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <div class="mt-12 grid grid-cols-1 gap-x-12 gap-y-9 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <section>
           <header class="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -237,24 +227,19 @@ defmodule SureWeb.DashboardLive do
             than {if @days_left, do: "by this day "}in {Calendar.strftime(@previous_month, "%B")}
           </dd>
         </div>
-        <div :if={@budget}>
-          <dt class="text-muted">Left in budget</dt>
-          <dd class={["text-2xl font-semibold", Decimal.negative?(@left) && "text-negative"]}>
-            {money(@left)}
-          </dd>
-          <dd class="text-muted">
-            <span :if={@days_left}>{@days_left} {if @days_left == 1, do: "day", else: "days"} to go</span>
-            <span :if={@days_left && Decimal.positive?(@pending)}> · {money(@pending)} pending</span>
-            <span :if={!@days_left}>of {money(@budgeted)}</span>
-          </dd>
-        </div>
-        <div>
-          <dt class="text-muted">Income</dt>
-          <dd class="text-2xl font-semibold">{money(@income)}</dd>
-          <dd :if={@budget && @budget.expected_income} class="text-muted">
-            of {money(@budget.expected_income)} expected
-          </dd>
-        </div>
+        <.figure
+          :if={@budget}
+          label="Left in budget"
+          value={money(@left)}
+          class={Decimal.negative?(@left) && "text-negative"}
+        >
+          <span :if={@days_left}>{days_to_go(@days_left)}</span>
+          <span :if={@days_left && Decimal.positive?(@pending)}> · {money(@pending)} pending</span>
+          <span :if={!@days_left}>of {money(@budgeted)}</span>
+        </.figure>
+        <.figure label="Income" value={money(@income)}>
+          <span :if={@budget && @budget.expected_income}>of {money(@budget.expected_income)} expected</span>
+        </.figure>
       </dl>
       <ul class="flex flex-wrap justify-end gap-x-4 text-xs text-muted" aria-hidden="true">
         <li class="flex items-center gap-1.5">
@@ -307,7 +292,7 @@ defmodule SureWeb.DashboardLive do
       <:actions>
         <.link
           navigate={~p"/budgets?#{%{month: month_param(@month)}}"}
-          class="font-medium text-accent hover:underline"
+          class="accent-link"
         >Edit budget</.link>
       </:actions>
       <table class="w-full">
@@ -358,29 +343,6 @@ defmodule SureWeb.DashboardLive do
         </tbody>
       </table>
     </.section>
-    """
-  end
-
-  attr :category, :map, required: true
-
-  defp budget_bar(assigns) do
-    %{left: left, spent: spent, available: available} = assigns.category
-    is_over = Decimal.negative?(left)
-
-    assigns =
-      assign(assigns,
-        is_over: is_over,
-        colored: if(is_over, do: share(available, spent), else: share(spent, available))
-      )
-
-    ~H"""
-    <div
-      class={["flex h-2 overflow-hidden rounded-full", @is_over && "bg-negative"]}
-      style={!@is_over && "background: color-mix(in srgb, #{@category.color} 25%, var(--color-line))"}
-    >
-      <div style={"width: #{@colored}%; background: color-mix(in srgb, #{@category.color} 50%, var(--color-faint))"}>
-      </div>
-    </div>
     """
   end
 
@@ -449,7 +411,7 @@ defmodule SureWeb.DashboardLive do
           :if={length(@rows) < length(@all)}
           type="button"
           phx-click="show_all_to_review"
-          class="w-full cursor-pointer py-1.5 font-medium text-accent hover:underline"
+          class="accent-link w-full py-1.5"
         >Show all {length(@all)}</button>
         <button :if={@confirmable_count > 1} class="button-primary mt-2 w-full">
           Confirm these {@confirmable_count} categories
@@ -478,7 +440,7 @@ defmodule SureWeb.DashboardLive do
 
   defp all_transactions_link(assigns) do
     ~H"""
-    <.link navigate={~p"/transactions"} class="font-medium text-accent hover:underline">All transactions</.link>
+    <.link navigate={~p"/transactions"} class="accent-link">All transactions</.link>
     """
   end
 
@@ -525,9 +487,15 @@ defmodule SureWeb.DashboardLive do
           title={"Income #{money(row.income)}, expenses #{money(row.expenses)}"}
         >
           <div class="flex h-28 items-end justify-center gap-0.5 border-b border-line">
-            <div class="w-5 rounded-t bg-income" style={"height: #{share(row.income, @largest)}%"}>
+            <div
+              class="w-5 rounded-t bg-income"
+              style={"height: #{percent_of(row.income, @largest)}%"}
+            >
             </div>
-            <div class="w-5 rounded-t bg-expenses" style={"height: #{share(row.expenses, @largest)}%"}>
+            <div
+              class="w-5 rounded-t bg-expenses"
+              style={"height: #{percent_of(row.expenses, @largest)}%"}
+            >
             </div>
           </div>
           <p class="mt-1">{Calendar.strftime(row.month, "%b")}</p>
@@ -610,9 +578,4 @@ defmodule SureWeb.DashboardLive do
   defp largest_monthly_amount(months) do
     months |> Enum.flat_map(&[&1.income, &1.expenses]) |> Enum.reduce(&Decimal.max/2)
   end
-
-  defp share(_amount, %Decimal{coef: 0}), do: 0
-
-  defp share(amount, largest),
-    do: amount |> Decimal.div(largest) |> Decimal.mult(100) |> Decimal.round(1)
 end

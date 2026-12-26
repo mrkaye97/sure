@@ -1,6 +1,8 @@
 defmodule SureWeb.BudgetsLive do
   use SureWeb, :live_view
 
+  import SureWeb.CategoryIcon
+
   alias Sure.{Budgets, Spending, Today, TransactionEditing}
 
   def handle_params(params, _uri, socket) do
@@ -51,7 +53,15 @@ defmodule SureWeb.BudgetsLive do
   defp load(socket) do
     month = socket.assigns.month
     [%{income: income}] = Spending.monthly_income_and_expenses(month, Date.end_of_month(month))
-    assign(socket, budget: Budgets.get(month), income: income)
+    socket |> assign(budget: Budgets.get(month), income: income) |> assign_totals()
+  end
+
+  defp assign_totals(%{assigns: %{budget: nil}} = socket), do: socket
+
+  defp assign_totals(%{assigns: %{budget: budget}} = socket) do
+    spent = Decimal.add(sum(budget.categories, :spent), budget.uncategorized_spent)
+    budgeted = sum(budget.categories, :available)
+    assign(socket, spent: spent, budgeted: budgeted, left: Decimal.sub(budgeted, spent))
   end
 
   defp sum(categories, field),
@@ -66,60 +76,59 @@ defmodule SureWeb.BudgetsLive do
   def render(assigns) do
     ~H"""
     <Layouts.app current_page={:budgets}>
-      <header class="mb-4 flex items-baseline gap-4">
-        <h1 class="text-base font-semibold">{month(@month)}</h1>
-        <.link patch={month_path(Date.shift(@month, month: -1))} class="text-muted hover:text-text">← Previous</.link>
-        <.link patch={month_path(Date.shift(@month, month: 1))} class="text-muted hover:text-text">Next →</.link>
+      <.page_header title={month(@month)}>
+        <.month_links
+          previous={month_path(Date.shift(@month, month: -1))}
+          next={month_path(Date.shift(@month, month: 1))}
+        />
         <.error_message message={@error} />
-      </header>
+      </.page_header>
 
-      <div :if={@budget == nil} class="py-6">
+      <div :if={@budget == nil}>
         <p class="mb-3 text-muted">There is no budget for {month(@month)}.</p>
         <button type="button" phx-click="create" class="button-primary">Copy the previous budget</button>
       </div>
 
       <div :if={@budget}>
-        <dl class="mb-5 flex flex-wrap gap-x-10 gap-y-3">
-          <.total
-            label="Spent"
-            amount={Decimal.add(sum(@budget.categories, :spent), @budget.uncategorized_spent)}
-            of={sum(@budget.categories, :available)}
-          />
-          <div>
-            <dt class="text-muted">Income</dt>
-            <dd class="flex items-baseline gap-1.5">
-              <span class="text-lg font-semibold">{money(@income)}</span>
-              <span class="text-muted">of</span>
-              <form
-                id="expected-income"
-                phx-change="set_expected_income"
-                phx-submit="set_expected_income"
-              >
-                <.amount_input
-                  id="expected-income-amount"
-                  label="Expected income"
-                  amount={@budget.expected_income || 0}
-                />
-              </form>
-            </dd>
-          </div>
-          <div :if={Date.beginning_of_month(@today) == @month}>
-            <dt class="text-muted">Days left</dt>
-            <dd class="text-lg font-semibold">{Date.diff(Date.end_of_month(@month), @today) + 1}</dd>
-          </div>
+        <dl class="mb-7 flex flex-wrap gap-x-8 gap-y-4">
+          <.figure label="Spent" value={money(@spent)}>of {money(@budgeted)}</.figure>
+          <.figure
+            label="Left in budget"
+            value={money(@left)}
+            class={Decimal.negative?(@left) && "text-negative"}
+          >
+            <span :if={Date.beginning_of_month(@today) == @month}>
+              {days_to_go(Date.diff(Date.end_of_month(@month), @today) + 1)}
+            </span>
+          </.figure>
+          <.figure label="Income" value={money(@income)}>
+            <form
+              id="expected-income"
+              phx-change="set_expected_income"
+              phx-submit="set_expected_income"
+              class="flex items-center gap-1.5"
+            >
+              of
+              <.amount_input
+                id="expected-income-amount"
+                label="Expected income"
+                amount={@budget.expected_income || 0}
+              /> expected
+            </form>
+          </.figure>
         </dl>
 
         <table class="w-full">
           <thead>
             <tr class="text-muted">
-              <th class="text-left font-normal">Category</th>
-              <th class="hidden text-left font-normal sm:table-cell">
-                <span class="sr-only">Used</span>
+              <th class="text-left pb-1 font-normal">Category</th>
+              <th class="hidden text-left pb-1 font-normal sm:table-cell">
+                Used
               </th>
-              <th class="text-right font-normal">Budget</th>
-              <th class="hidden text-right font-normal sm:table-cell">Carried over</th>
-              <th class="text-right font-normal">Spent</th>
-              <th class="text-right font-normal">Left</th>
+              <th class="text-right pb-1 font-normal">Budget</th>
+              <th class="hidden text-right pb-1 font-normal sm:table-cell">Carried over</th>
+              <th class="text-right pb-1 font-normal">Spent</th>
+              <th class="text-right pb-1 font-normal">Left</th>
             </tr>
           </thead>
           <tbody>
@@ -128,9 +137,12 @@ defmodule SureWeb.BudgetsLive do
               category={category}
               month={@month}
             />
-            <tr :if={Decimal.positive?(@budget.uncategorized_spent)} class="border-t border-line">
-              <td class="py-1">
-                <.link navigate={transactions_path(@month, "uncategorized")} class="hover:underline">Uncategorized</.link>
+            <tr :if={Decimal.positive?(@budget.uncategorized_spent)}>
+              <td class="py-1.5">
+                <.link
+                  navigate={transactions_path(@month, "uncategorized")}
+                  class="inline-flex items-center gap-2.5 font-medium hover:underline"
+                ><.category_icon />Uncategorized</.link>
               </td>
               <td class="hidden sm:table-cell"></td>
               <td></td>
@@ -142,7 +154,7 @@ defmodule SureWeb.BudgetsLive do
         </table>
 
         <details :if={not Enum.all?(@budget.categories, &Budgets.used?/1)} class="mt-4">
-          <summary class="cursor-pointer text-muted">Categories without a budget</summary>
+          <summary class="accent-link">Categories without a budget</summary>
           <table class="mt-1 w-full">
             <tbody>
               <.category_row
@@ -158,44 +170,19 @@ defmodule SureWeb.BudgetsLive do
     """
   end
 
-  attr :label, :string, required: true
-  attr :amount, :any, required: true
-  attr :of, :any, required: true
-
-  defp total(assigns) do
-    ~H"""
-    <div>
-      <dt class="text-muted">{@label}</dt>
-      <dd>
-        <span class="text-lg font-semibold">{money(@amount)}</span>
-        <span class="text-muted">of {money(@of)}</span>
-      </dd>
-    </div>
-    """
-  end
-
   attr :category, :map, required: true
   attr :month, :any, required: true
 
   defp category_row(assigns) do
     ~H"""
-    <tr class="border-t border-line">
-      <td class="py-1 pr-3">
-        <.link navigate={transactions_path(@month, @category.id)} class="hover:underline">
+    <tr>
+      <td class="py-1.5 pr-1 sm:pr-3">
+        <.link navigate={transactions_path(@month, @category.id)} class="font-medium hover:underline">
           <.category name={@category.name} color={@category.color} />
         </.link>
       </td>
       <td class="hidden w-1/4 pr-6 sm:table-cell">
-        <div class="h-1 rounded bg-line">
-          <div
-            class={[
-              "h-1 rounded",
-              if(Decimal.negative?(@category.left), do: "bg-negative", else: "bg-accent")
-            ]}
-            style={"width: #{Budgets.percent_used(@category)}%"}
-          >
-          </div>
-        </div>
+        <.budget_bar category={@category} />
       </td>
       <td class="py-0.5 text-right">
         <form id={"budget-#{@category.id}"} phx-change="set_amount" phx-submit="set_amount">
@@ -220,8 +207,11 @@ defmodule SureWeb.BudgetsLive do
           />
         </label>
       </td>
-      <td class="pl-3 text-right">{money(@category.spent)}</td>
-      <td class={["pl-3 text-right", Decimal.negative?(@category.left) && "text-negative"]}>
+      <td class="pl-2 text-right sm:pl-3">{money(@category.spent)}</td>
+      <td class={[
+        "pl-2 text-right sm:pl-3 font-semibold",
+        Decimal.negative?(@category.left) && "text-negative"
+      ]}>
         {money(@category.left)}
       </td>
     </tr>
@@ -247,7 +237,7 @@ defmodule SureWeb.BudgetsLive do
       inputmode="decimal"
       phx-debounce="blur"
       aria-label={@label}
-      class="field w-16 text-right sm:w-20"
+      class="field w-14 text-right sm:w-20"
     />
     """
   end

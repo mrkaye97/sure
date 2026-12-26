@@ -55,28 +55,27 @@ defmodule SureWeb.AccountLive do
   def render(assigns) do
     ~H"""
     <Layouts.app>
-      <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <div>
-          <h1 class="text-muted">
-            {@account.name}<span :if={@account.institution_name}> · {@account.institution_name}</span>
-          </h1>
-          <p class="text-2xl font-semibold">
+      <.page_header title={@account.name}>
+        <span :if={@account.institution_name} class="text-muted">{@account.institution_name}</span>
+      </.page_header>
+      <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <dl>
+          <dt class="text-muted">
+            {if @account.classification == "liability", do: "Owed", else: "Balance"}
+          </dt>
+          <dd class="text-5xl font-semibold tracking-tight proportional-nums">
             {money(@account.balance)}
-            <span
-              :if={@account.classification == "liability"}
-              class="ml-1 text-sm font-normal text-muted"
-            >owed</span>
-            <span :if={@account.type == "Investment"} class="ml-2 text-sm font-normal text-muted">{money(
-              @account.cash_balance
-            )} in cash</span>
-          </p>
-        </div>
+          </dd>
+          <dd :if={@account.type == "Investment"} class="mt-1 text-muted">
+            {money(@account.cash_balance)} in cash
+          </dd>
+        </dl>
         <.period_links selected={@period} path_for={&~p"/accounts/#{@account.id}?#{%{period: &1}}"} />
-      </header>
+      </div>
       <.line_chart
         id="balance-chart"
         label={"Balance of #{@account.name} over time"}
-        class="mt-3 h-40"
+        class="mt-5 h-60"
         lines={[
           %{
             points:
@@ -89,36 +88,36 @@ defmodule SureWeb.AccountLive do
         ]}
       />
 
-      <.section :if={@holdings != []} title="Holdings" class="mt-6">
+      <.section :if={@holdings != []} title="Holdings" class="mt-9">
         <:actions><span class="text-muted">as of {short_date(hd(@holdings).date)}</span></:actions>
         <table class="w-full">
           <thead>
             <tr class="text-muted">
-              <th class="text-left font-normal">Security</th>
-              <th class="hidden text-right font-normal sm:table-cell">Quantity</th>
-              <th class="hidden text-right font-normal sm:table-cell">Price</th>
-              <th class="hidden text-right font-normal sm:table-cell">Average cost</th>
-              <th class="text-right font-normal">Value</th>
+              <th class="text-left pb-1 font-normal">Security</th>
+              <th class="hidden text-right pb-1 font-normal sm:table-cell">Quantity</th>
+              <th class="hidden text-right pb-1 font-normal sm:table-cell">Price</th>
+              <th class="hidden text-right pb-1 font-normal sm:table-cell">Average cost</th>
+              <th class="text-right pb-1 font-normal">Value</th>
             </tr>
           </thead>
           <tbody>
-            <tr :for={holding <- @holdings} class="border-t border-line">
-              <td class="py-1 pr-3">
+            <tr :for={holding <- @holdings}>
+              <td class="py-1.5 pr-3">
                 <span class="font-medium">{holding.ticker}</span>
                 <span class="ml-1 text-muted">{holding.name}</span>
               </td>
-              <td class="hidden py-1 text-right sm:table-cell">{quantity(holding.qty)}</td>
-              <td class="hidden py-1 text-right sm:table-cell">{money(holding.price)}</td>
-              <td class="hidden py-1 text-right sm:table-cell">
+              <td class="hidden py-1.5 text-right sm:table-cell">{quantity(holding.qty)}</td>
+              <td class="hidden py-1.5 text-right sm:table-cell">{money(holding.price)}</td>
+              <td class="hidden py-1.5 text-right sm:table-cell">
                 {if holding.cost_basis, do: money(holding.cost_basis), else: "–"}
               </td>
-              <td class="py-1 text-right">{money(holding.amount)}</td>
+              <td class="py-1.5 text-right font-medium">{money(holding.amount)}</td>
             </tr>
           </tbody>
         </table>
       </.section>
 
-      <.section title="Activity" class="mt-6">
+      <.section title="Activity" class="mt-9">
         <.entries_table entries={@entries} />
         <.page_links
           page={@page}
