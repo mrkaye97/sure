@@ -228,7 +228,7 @@ defmodule SureWeb.RetirementLive do
             label="Savings at the end of each year, in today's money"
             class="h-48"
             includes_zero
-            lines={[%{points: Enum.map(@years, &chart_point/1), class: "stroke-accent"}]}
+            lines={[%{points: Enum.map(@years, &chart_point/1), class: "text-accent"}]}
           />
         </.section>
         <.section

@@ -45,6 +45,8 @@ defmodule SureWeb.AppTest do
     # Groceries are net of the refund, and the card payment isn't spending.
     assert html =~ "$50.00"
     refute html =~ "$280.00"
+    # The refund isn't income.
+    assert html =~ "Income $500.00, expenses $50.00"
 
     {:ok, transactions, _html} = live(conn, ~p"/transactions")
     assert render(transactions) =~ "4 transactions · $530.00 in · $80.00 out"
@@ -56,6 +58,57 @@ defmodule SureWeb.AppTest do
     {:ok, _account, html} = live(conn, ~p"/accounts/#{checking}")
     assert html =~ "Paycheck"
     refute html =~ "Corner shop"
+  end
+
+  test "the retirement page forecasts savings from the last year's income and spending", %{
+    conn: conn
+  } do
+    Repo.query!("""
+    with plan as (
+      insert into retirement_plans (user_id, birth_year, retirement_date)
+      select id, 1990, '2055-01-01' from users
+      returning id
+    )
+    insert into retirement_plan_streams (retirement_plan_id, kind, name, annual_amount, valued_on)
+    select id, 'expense', 'Living costs', 40000, current_date from plan
+    """)
+
+    conn = post(conn, ~p"/sign-in", email: "person@example.com", password: "correct password")
+    {:ok, page, _html} = live(conn, ~p"/retirement")
+
+    assert has_element?(page, "#retirement-chart")
+
+    assert render_async(page, 5000) =~
+             "The same returns with the worst years right after retiring"
+  end
+
+  test "a category that the classifier chose is reviewed until a person confirms it", %{
+    conn: conn,
+    card: card,
+    groceries: groceries
+  } do
+    insert_transaction(card, "Fruit stand", 12, "standard", groceries)
+
+    Repo.query!(
+      """
+      insert into data_enrichments (enrichable_type, enrichable_id, attribute_name, source, value)
+      select 'Transaction', entryable_id, 'category_id', 'bayes', to_jsonb($1::text)
+      from entries where name = 'Fruit stand'
+      """,
+      [groceries]
+    )
+
+    conn = post(conn, ~p"/sign-in", email: "person@example.com", password: "correct password")
+    {:ok, page, _html} = live(conn, ~p"/")
+
+    assert has_element?(page, "#review", "Fruit stand")
+    assert has_element?(page, "#review", "Paycheck")
+    refute has_element?(page, "#review", "Corner shop")
+
+    page |> element("#review") |> render_submit(%{"entry_id" => entry_id("Fruit stand")})
+
+    refute has_element?(page, "#review", "Fruit stand")
+    assert has_element?(page, "#review", "Paycheck")
   end
 
   test "edits, imports and rules change transactions and the account's balance", %{
@@ -101,6 +154,11 @@ defmodule SureWeb.AppTest do
              "select e.name, c.name as category from entries e join transactions t on t.id = e.entryable_id left join categories c on c.id = t.category_id"
              |> Repo.rows!()
              |> Map.new(&{&1.name, &1.category})
+  end
+
+  defp entry_id(name) do
+    [%{id: id}] = Repo.rows!("select id::text from entries where name = $1", [name])
+    id
   end
 
   defp insert_account(name, type, balance) do

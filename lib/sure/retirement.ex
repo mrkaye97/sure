@@ -66,6 +66,7 @@ defmodule Sure.Retirement do
         Date.add(this_month, -1)
       )
 
+    spending = Decimal.to_float(spending)
     chosen = Enum.filter(accounts, & &1.chosen)
 
     %{

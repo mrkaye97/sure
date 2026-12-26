@@ -6,14 +6,7 @@ end
 
 config :sure, SureWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
-# The keys that Rails encrypted emails and bank tokens with.
-if password = System.get_env("ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY") do
-  config :sure, :rails_encryption,
-    password: password,
-    salt: System.fetch_env!("ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT")
-end
-
-# Turn this on in only one place, and only after the Rails app has stopped syncing.
+# Turn this on in only one place.
 if System.get_env("SYNC_ENABLED") == "true" do
   config :sure,
     sync_enabled: true,

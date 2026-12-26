@@ -1,7 +1,7 @@
 defmodule Sure.Banks do
   @moduledoc "Bank connections at Plaid."
 
-  alias Sure.{BankImport, Plaid, RailsEncryption, Repo}
+  alias Sure.{BankImport, Plaid, Repo, TokenEncryption}
 
   def list do
     Repo.rows!("""
@@ -58,7 +58,7 @@ defmodule Sure.Banks do
         insert into plaid_items (name, plaid_id, access_token, created_at, updated_at)
         values ($1, $2, $3, now(), now())
         """,
-        [name, plaid_id, RailsEncryption.encrypt(access_token)]
+        [name, plaid_id, TokenEncryption.encrypt(access_token)]
       )
 
       :ok
@@ -81,6 +81,6 @@ defmodule Sure.Banks do
         [bank_id]
       )
 
-    %{bank | access_token: RailsEncryption.decrypt(bank.access_token)}
+    %{bank | access_token: TokenEncryption.decrypt(bank.access_token)}
   end
 end

@@ -57,27 +57,6 @@ defmodule SureWeb.BudgetsLive do
   defp sum(categories, field),
     do: Enum.reduce(categories, Decimal.new(0), &Decimal.add(&1[field], &2))
 
-  defp used?(category) do
-    Enum.any?([category.budgeted, category.carried_over, category.spent], &Decimal.positive?/1)
-  end
-
-  defp percent_used(category) do
-    cond do
-      Decimal.positive?(category.available) ->
-        category.spent
-        |> Decimal.div(category.available)
-        |> Decimal.mult(100)
-        |> Decimal.min(100)
-        |> Decimal.to_float()
-
-      Decimal.positive?(category.spent) ->
-        100
-
-      true ->
-        0
-    end
-  end
-
   defp month_path(month), do: ~p"/budgets?#{%{month: Calendar.strftime(month, "%Y-%m")}}"
 
   defp transactions_path(month, category_id) do
@@ -145,7 +124,7 @@ defmodule SureWeb.BudgetsLive do
           </thead>
           <tbody>
             <.category_row
-              :for={category <- Enum.filter(@budget.categories, &used?/1)}
+              :for={category <- Enum.filter(@budget.categories, &Budgets.used?/1)}
               category={category}
               month={@month}
             />
@@ -162,12 +141,12 @@ defmodule SureWeb.BudgetsLive do
           </tbody>
         </table>
 
-        <details :if={not Enum.all?(@budget.categories, &used?/1)} class="mt-4">
+        <details :if={not Enum.all?(@budget.categories, &Budgets.used?/1)} class="mt-4">
           <summary class="cursor-pointer text-muted">Categories without a budget</summary>
           <table class="mt-1 w-full">
             <tbody>
               <.category_row
-                :for={category <- Enum.reject(@budget.categories, &used?/1)}
+                :for={category <- Enum.reject(@budget.categories, &Budgets.used?/1)}
                 category={category}
                 month={@month}
               />
@@ -213,7 +192,7 @@ defmodule SureWeb.BudgetsLive do
               "h-1 rounded",
               if(Decimal.negative?(@category.left), do: "bg-negative", else: "bg-accent")
             ]}
-            style={"width: #{percent_used(@category)}%"}
+            style={"width: #{Budgets.percent_used(@category)}%"}
           >
           </div>
         </div>

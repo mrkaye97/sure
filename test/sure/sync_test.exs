@@ -3,7 +3,7 @@ defmodule Sure.SyncTest do
 
   import ExUnit.CaptureLog
 
-  alias Sure.{AccountHistory, RailsEncryption, Repo, Sync, Today}
+  alias Sure.{AccountHistory, Repo, Sync, Today, TokenEncryption}
 
   setup do
     Repo.query!("""
@@ -15,7 +15,7 @@ defmodule Sure.SyncTest do
       """
       insert into plaid_items (name, plaid_id, access_token) values ('Bank', 'bank', $1)
       """,
-      [RailsEncryption.encrypt("secret token")]
+      [TokenEncryption.encrypt("secret token")]
     )
 
     Req.Test.stub(Sure.MarketPrices, &Plug.Conn.send_resp(&1, 404, ""))

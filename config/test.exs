@@ -15,8 +15,6 @@ config :sure, Sure.Repo,
 
 config :sure, Oban, testing: :manual
 
-config :sure, :rails_encryption, password: "test", salt: "test"
-
 config :sure, :plaid,
   url: "https://plaid.test",
   request: [plug: {Req.Test, Sure.Plaid}, retry: false]

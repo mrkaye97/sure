@@ -11,8 +11,8 @@ defmodule SureWeb.CoreComponents do
   def section(assigns) do
     ~H"""
     <section class={@class}>
-      <header class="mb-1.5 flex items-baseline justify-between gap-4 border-b border-line pb-1">
-        <h2 class="font-semibold">{@title}</h2>
+      <header class="mb-2 flex items-baseline justify-between gap-4">
+        <h2 class="text-base font-semibold">{@title}</h2>
         {render_slot(@actions)}
       </header>
       {render_slot(@inner_block)}
@@ -25,12 +25,12 @@ defmodule SureWeb.CoreComponents do
 
   def period_links(assigns) do
     ~H"""
-    <nav aria-label="Period" class="flex gap-3">
+    <nav aria-label="Period" class="flex gap-1">
       <.link
         :for={{key, label} <- SureWeb.Period.labels()}
         patch={@path_for.(key)}
         aria-current={key == @selected && "true"}
-        class="text-muted hover:text-text aria-[current=true]:font-medium aria-[current=true]:text-text"
+        class="rounded-md px-2 py-1 text-muted hover:text-text aria-[current=true]:bg-line aria-[current=true]:font-medium aria-[current=true]:text-text"
       >{label}</.link>
     </nav>
     """

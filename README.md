@@ -32,8 +32,6 @@ I took out the features I wasn't using, including:
 - Goals and recurring bills
 - Property and loan accounts
 
-The last Rails version in this repository is commit `a93a45265`.
-
 ## Development
 
 All database access is raw SQL. Postgres 18 runs in the `sure-postgres` container on
@@ -62,21 +60,18 @@ calls `Sure.AccountHistory.changed_on/2`, and only the days from then on are cal
 again. Rules run on new and changed transactions, or on all of them after a rule
 changed.
 
-Syncing is off unless `SYNC_ENABLED=true` is set. Turn it on in one place only, and
-never next to a Rails app that still syncs. It needs `PLAID_CLIENT_ID` and
-`PLAID_SECRET`, and the encryption keys below.
+Syncing is off unless `SYNC_ENABLED=true` is set. Turn it on in one place only. It
+needs `PLAID_CLIENT_ID` and `PLAID_SECRET`.
 
 ## Production
 
 `docker build -t sure .` makes an image that listens on port 3000, updates the
-database when it starts, and answers on `/up` when it's healthy. It reads the same
-variables as the Rails app did:
+database when it starts, and answers on `/up` when it's healthy. It needs:
 
 - `DB_HOST`, `DB_PORT`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`
-- `APP_DOMAIN`, `SECRET_KEY_BASE`
-- `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY` and
-  `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT`. These must be the original values,
-  or signing in and syncing stop working.
+- `APP_DOMAIN`
+- `SECRET_KEY_BASE`. It also encrypts the saved Plaid access tokens, so if it changes,
+  every bank has to be added again.
 
 ## License and credits
 

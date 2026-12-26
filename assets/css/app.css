@@ -3,36 +3,40 @@
 @source "../../lib/sure_web";
 
 @theme {
-  --color-surface: light-dark(#ffffff, #151617);
-  --color-text: light-dark(#1c1d1f, #e6e6e4);
-  --color-muted: light-dark(#696c71, #96999e);
-  --color-faint: light-dark(#b9bcc1, #55585d);
-  --color-line: light-dark(#e7e8ea, #2a2c2f);
-  --color-accent: light-dark(#2759a8, #82aaf0);
-  --color-positive: light-dark(#1c7a45, #67c08d);
-  --color-negative: light-dark(#b3352c, #ee8a80);
+  --color-surface: #14282c;
+  --color-text: #e4e8e1;
+  --color-muted: #93a5a3;
+  --color-faint: #6d8583;
+  --color-line: #2c4247;
+  --color-highlight: #2b4336;
+  --color-accent: #98b86e;
+  --color-positive: #98b86e;
+  --color-negative: #e8907a;
+  --color-income: #6b8760;
+  --color-expenses: #5c7679;
+  --color-investments: #7fa9ad;
 }
 
 @layer base {
   :root {
-    color-scheme: light dark;
+    color-scheme: dark;
   }
 
   body {
-    @apply bg-surface text-[13px] leading-5 text-text tabular-nums;
+    @apply bg-surface text-sm leading-5 text-text tabular-nums;
   }
 }
 
 @utility field {
-  @apply rounded border border-line bg-surface px-2 py-1 focus:border-accent focus:outline-none;
+  @apply rounded-md border border-line bg-line px-2 py-1 focus:border-accent focus:outline-none;
 }
 
 @utility button {
-  @apply cursor-pointer rounded border border-line px-2.5 py-1 hover:border-faint disabled:cursor-default disabled:text-faint;
+  @apply cursor-pointer rounded-md border border-line bg-line px-2.5 py-1 hover:border-faint disabled:cursor-default disabled:text-muted;
 }
 
 @utility button-primary {
-  @apply cursor-pointer rounded border border-accent bg-accent px-2.5 py-1 text-surface hover:opacity-90;
+  @apply cursor-pointer rounded-md border border-highlight bg-highlight px-2.5 py-1 font-medium hover:border-accent;
 }
 
 @utility button-link {

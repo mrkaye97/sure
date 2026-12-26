@@ -84,7 +84,7 @@ defmodule SureWeb.AccountLive do
                 @history,
                 &%{label: short_date(&1.date), value: &1.value, text: money(&1.value)}
               ),
-            class: "stroke-accent"
+            class: "text-accent"
           }
         ]}
       />

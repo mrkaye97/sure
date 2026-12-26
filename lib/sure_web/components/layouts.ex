@@ -8,9 +8,9 @@ defmodule SureWeb.Layouts do
 
   def app(assigns) do
     ~H"""
-    <header class="border-b border-line">
-      <nav class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-2">
-        <span class="font-semibold">Sure</span>
+    <header>
+      <nav class="mx-auto flex max-w-6xl flex-wrap items-center gap-1 px-4 pt-3">
+        <span class="mr-3 text-base font-bold">Sure</span>
         <.nav_link to={~p"/"} current={@current_page == :dashboard}>Dashboard</.nav_link>
         <.nav_link to={~p"/transactions"} current={@current_page == :transactions}>Transactions</.nav_link>
         <.nav_link to={~p"/budgets"} current={@current_page == :budgets}>Budgets</.nav_link>
@@ -19,7 +19,11 @@ defmodule SureWeb.Layouts do
         <.nav_link to={~p"/rules"} current={@current_page == :rules}>Rules</.nav_link>
         <.nav_link to={~p"/import"} current={@current_page == :import}>Import</.nav_link>
         <.nav_link to={~p"/banks"} current={@current_page == :banks}>Banks</.nav_link>
-        <.link href={~p"/sign-out"} method="delete" class="ml-auto text-muted hover:text-text">Sign out</.link>
+        <.link
+          href={~p"/sign-out"}
+          method="delete"
+          class="ml-auto px-2.5 py-1 text-muted hover:text-text"
+        >Sign out</.link>
       </nav>
     </header>
     <main class="mx-auto max-w-6xl px-4 py-5">{render_slot(@inner_block)}</main>
@@ -45,7 +49,7 @@ defmodule SureWeb.Layouts do
     <.link
       navigate={@to}
       aria-current={@current && "page"}
-      class="text-muted hover:text-text aria-[current=page]:text-text aria-[current=page]:font-medium"
+      class="rounded-md px-2.5 py-1 text-muted hover:text-text aria-[current=page]:bg-highlight aria-[current=page]:font-medium aria-[current=page]:text-accent"
     >{render_slot(@inner_block)}</.link>
     """
   end

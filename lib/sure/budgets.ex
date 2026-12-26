@@ -43,6 +43,27 @@ defmodule Sure.Budgets do
     end
   end
 
+  def used?(category) do
+    Enum.any?([category.budgeted, category.carried_over, category.spent], &Decimal.positive?/1)
+  end
+
+  def percent_used(category) do
+    cond do
+      Decimal.positive?(category.available) ->
+        category.spent
+        |> Decimal.div(category.available)
+        |> Decimal.mult(100)
+        |> Decimal.min(100)
+        |> Decimal.to_float()
+
+      Decimal.positive?(category.spent) ->
+        100
+
+      true ->
+        0
+    end
+  end
+
   @doc """
   What each category brings into the last month, given the months in order.
   """

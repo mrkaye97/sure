@@ -66,7 +66,10 @@ defmodule Sure.TransactionEditing do
     end)
   end
 
-  @doc "Sets the category of each transaction that can have one. Returns how many changed."
+  @doc """
+  Sets the category of each transaction that can have one. Choosing the category
+  that a transaction already has confirms it. Returns how many changed.
+  """
   def set_category(entry_ids, category_id) do
     %{num_rows: count} =
       Repo.query!(
@@ -80,7 +83,8 @@ defmodule Sure.TransactionEditing do
           where e.entryable_id = t.id and e.entryable_type = 'Transaction'
             and e.id = any($1::text[]::uuid[])
             and t.kind not in ('funds_movement', 'cc_payment')
-            and t.category_id is distinct from $2::text::uuid
+            and (t.category_id is distinct from $2::text::uuid
+                 or not coalesce(t.locked_attributes, '{}') ? 'category_id')
           returning e.id
         )
         update entries e set user_modified = true, updated_at = now()
