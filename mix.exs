@@ -73,7 +73,6 @@ defmodule Sure.MixProject do
       setup: ["deps.get", "assets.setup", "assets.build"],
       test: [
         "ecto.create --quiet",
-        "ecto.load --skip-if-loaded --quiet",
         "ecto.migrate --quiet",
         "test"
       ],

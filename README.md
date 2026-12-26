@@ -48,7 +48,7 @@ mix phx.server
 
 Then open http://localhost:4000 and sign in with your usual email and password.
 
-`mix test` creates its own database from `priv/repo/structure.sql`.
+`mix test` creates its own database.
 
 ## Syncing with banks
 

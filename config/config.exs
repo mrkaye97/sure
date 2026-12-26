@@ -10,7 +10,7 @@ import Config
 config :sure,
   ecto_repos: [Sure.Repo]
 
-# The copied database has a schema_migrations table that belongs to Rails.
+# Existing databases record their migrations here, not in Ecto's default table.
 config :sure, Sure.Repo, migration_source: "ecto_schema_migrations"
 
 config :sure, Oban,
